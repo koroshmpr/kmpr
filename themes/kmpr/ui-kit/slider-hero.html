@@ -1,0 +1,19 @@
+<!-- {"title": "اسلایدر تمام‌عرض بدون جاوااسکریپت", "cat": "slider", "desc": "اسلایدر بنر با نقطه‌های ناوبری؛ فقط با radio و has-[] کار می‌کند.", "order": 10} -->
+<section class="group relative overflow-hidden rounded-3xl" aria-roledescription="carousel" aria-label="بنرها">
+  <input type="radio" name="hs" id="hs-1" class="sr-only" checked><input type="radio" name="hs" id="hs-2" class="sr-only"><input type="radio" name="hs" id="hs-3" class="sr-only">
+  <div class="flex transition-transform duration-500 group-has-[#hs-2:checked]:translate-x-full group-has-[#hs-3:checked]:translate-x-[200%]">
+      <div class="flex aspect-[16/7] w-full shrink-0 flex-col items-start justify-end bg-gradient-to-br from-amber-400 to-rose-500 p-6 text-white md:p-10">
+        <h3 class="text-2xl font-black md:text-4xl">تخفیف پاییزه</h3>
+        <p class="mt-2 text-white/90">تا ۴۰٪ روی همه دوره‌ها</p>
+      </div>
+      <div class="flex aspect-[16/7] w-full shrink-0 flex-col items-start justify-end bg-gradient-to-br from-sky-400 to-indigo-600 p-6 text-white md:p-10">
+        <h3 class="text-2xl font-black md:text-4xl">دوره جدید Next.js</h3>
+        <p class="mt-2 text-white/90">از صفر تا انتشار</p>
+      </div>
+      <div class="flex aspect-[16/7] w-full shrink-0 flex-col items-start justify-end bg-gradient-to-br from-emerald-400 to-teal-600 p-6 text-white md:p-10">
+        <h3 class="text-2xl font-black md:text-4xl">مشاوره رایگان</h3>
+        <p class="mt-2 text-white/90">۳۰ دقیقه با متخصص</p>
+      </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-4 flex justify-center gap-2"><label for="hs-1" class="size-3 cursor-pointer rounded-full bg-white/50 group-has-[#hs-1:checked]:w-8 group-has-[#hs-1:checked]:bg-white transition-all" aria-label="اسلاید ۱"></label><label for="hs-2" class="size-3 cursor-pointer rounded-full bg-white/50 group-has-[#hs-2:checked]:w-8 group-has-[#hs-2:checked]:bg-white transition-all" aria-label="اسلاید ۲"></label><label for="hs-3" class="size-3 cursor-pointer rounded-full bg-white/50 group-has-[#hs-3:checked]:w-8 group-has-[#hs-3:checked]:bg-white transition-all" aria-label="اسلاید ۳"></label></div>
+</section>

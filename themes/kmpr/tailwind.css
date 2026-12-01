@@ -5,6 +5,7 @@
 @source "./template-parts/**/*.php";
 @source "./inc/**/*.php";
 @source "./javascript/**/*.js";
+@source not "./ui-kit"; /* copyable components build their own CSS (tailwind/ui-kit.css) */
 
 @import "./tailwind/partials/header.css";
 @import "tailwindcss/preflight";

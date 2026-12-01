@@ -18,6 +18,7 @@
   },
   "scripts": {
     "development:tailwind:frontend": "npx postcss ./tailwind.css -o ./public/css/style.css --verbose",
+    "development:tailwind:uikit": "npx postcss ./tailwind/ui-kit.css -o ./public/css/ui-kit.css",
     "development:tailwind:editor": "cross-env _TW_TARGET=editor npx postcss ./tailwind/tailwind-editor.css -o ./public/css/style-editor.css",
     "development:tailwind:editor:extra": "npx postcss ./tailwind/tailwind-editor-extra.css -o ./public/css/style-editor-extra.css",
     "development:esbuild": "npx esbuild ./javascript/app.js --target=es2020 --bundle --format=esm --splitting --chunk-names=chunks/[name]-[hash] --outdir=./public/js && npx esbuild ./javascript/motion-entry.js --target=es2020 --bundle --format=iife --minify --outfile=./public/js/motion.js && npx esbuild ./javascript/block-editor.js --target=es2020 --bundle --outdir=./public/js",
@@ -34,6 +35,7 @@
     "watch:panel": "npx esbuild ./javascript/owner-panel/index.js --target=es2020 --bundle --format=iife --charset=utf8 --outfile=./public/js/owner-panel.js --watch",
     "watch": "run-p \"watch:**\"",
     "production:tailwind:frontend": "cross-env NODE_ENV=production npm run development:tailwind:frontend",
+    "production:tailwind:uikit": "cross-env NODE_ENV=production npm run development:tailwind:uikit",
     "production:tailwind:editor": "npm run development:tailwind:editor -- --minify",
     "production:tailwind:editor:extra": "npm run development:tailwind:editor:extra -- --minify",
     "production:esbuild": "npx esbuild ./javascript/app.js --target=es2020 --bundle --format=esm --splitting --minify --chunk-names=chunks/[name]-[hash] --outdir=./public/js && npx esbuild ./javascript/motion-entry.js --target=es2020 --bundle --format=iife --minify --outfile=./public/js/motion.js && npx esbuild ./javascript/block-editor.js --target=es2020 --bundle --minify --outdir=./public/js",

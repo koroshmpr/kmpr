@@ -112,6 +112,7 @@ require_once KMPR_INC . 'article-banners.php'; // [kmpr_banner] in-article banne
 require_once KMPR_INC . 'acf-portfolio-extra.php';
 require_once KMPR_INC . 'acf-services-extra.php';
 require_once KMPR_INC . 'games.php';
+require_once KMPR_INC . 'ui-kit.php'; // /tailwind-components/ copyable Tailwind components (switch: uikit_on)
 require_once KMPR_INC . 'games-draw.php'; // «نقاش‌باشی» online draw-and-guess rooms (own events table, dashboard switch)
 require_once KMPR_INC . 'games-lobby.php'; // lobby presence + generated 2D cover art
 require_once KMPR_INC . 'games-promo.php'; // «یک دست بازی» strip: 404, end of articles, [kmpr_games] (dashboard switches)

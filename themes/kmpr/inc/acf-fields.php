@@ -168,6 +168,8 @@ function kmpr_register_acf_schema()
             )),
             kmpr_acf('field_kmpr_motion_on', 'motion_entrances', 'انیمیشن ورود بخش‌ها', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'خاموش: همه بخش‌ها بدون انیمیشن و فوراً نمایش داده می‌شوند.')),
             kmpr_acf('field_kmpr_vt_on', 'page_transitions', 'انیمیشن جابه‌جایی بین صفحات', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'محو و بالا آمدن نرم صفحه جدید هنگام کلیک روی لینک‌ها (مرورگرهای جدید).')),
+            kmpr_acf_tab('field_kmpr_tab_uikit', 'کامپوننت‌های Tailwind'),
+            kmpr_acf('field_kmpr_uikit_on', 'uikit_on', 'صفحه کامپوننت‌های آماده Tailwind', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'صفحه /tailwind-components/ با پیش‌نمایش و کپی کد کامپوننت‌ها (فایل‌ها در پوشه ui-kit قالب). خاموش = صفحه ۴۰۴ می‌شود.')),
         ),
         'location' => array(array(array('param' => 'options_page', 'operator' => '==', 'value' => 'acf-options-theme-settings'))),
         'menu_order' => 0,
