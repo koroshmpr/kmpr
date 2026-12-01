@@ -96,3 +96,9 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `tailwind/custom/games/hub-mobile.css`: short spotlight, «الان چی بازی کنم؟» as one swipe row, sticky glass genre chips (`.gc-chipbar[data-gc-chips]`), only «ادامه بازی» + «تازه‌ها» rails (app-icon size; rails get `.gc-rail--{new|hot|online|genre|term}`), then ONE app-icon grid `.gc-all` (all game links in HTML; `li[data-cats="slugs [online]"]`). HUD shows only in «رتبه‌ها»; one money block (`after_hero` pass hidden when `after_rails` exists); B2B CTA = one line `.gc-cta__line`.
 - `hub.js gridFilter()`: chips filter the grid on phones only (desktop chips stay genre-page links), hash `#cat-<slug>`; dock/header «پروفایل» on phones opens the profile editor.
 - Dock (`template-parts/games/dock.php`): glass pill بازی‌ها/لابی/رتبه‌ها/پروفایل, auto-hide on scroll down (inline script, `.is-away` = transform only). `.gc-pane` gets its view-transition-name only during a tab switch (`html.gc-vt`) — a permanent name kills the chips' backdrop blur.
+
+## 2026-12-02 — «باگ‌شکن» + «پوکر تاس» (seeder `$ver = 10`)
+- `bug-breaker` (arcade, canvas): dev-themed brick breaker. Fixed 1/120 s physics step + ball sub-steps ≤ 0.7×radius (no tunnelling — described in the «بازی‌سازی وب» course, lesson 5; keep the engine and the lesson in sync). Field width = stage width capped 560.
+- `dice-poker` (casual, `kind: 'match'`, online): 5 dice, 3 rolls, hold between rolls, best of 3/5/7 hands. Server handler `inc/games-dice.php` (rolls with `random_int`, client only sends holds) — rules mirrored in the engine for AI/local; keep RANKS/order identical.
+- Header switcher (`header-bar.php`) falls back to the generated art when a game has no featured image; covers are no longer zoomed into their left half (hub.css).
+- Headless engine harness used for the test: mount the engine with a stub `api` (incl. `begin()`) served next to the theme root.

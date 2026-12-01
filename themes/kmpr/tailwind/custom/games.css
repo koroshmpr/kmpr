@@ -19,5 +19,7 @@
 @import "./games/server-ping.css";
 @import "./games/bits.css";
 @import "./games/naqqash.css";
+@import "./games/bug-breaker.css";
+@import "./games/dice-poker.css";
 @import "./games/page.css";
 @import "./games/hub-mobile.css";

@@ -121,7 +121,8 @@ if ($gh_games) : ?>
                 $is_cur = (int) $g->ID === (int) $gh_current; ?>
                 <li data-gsw-item="<?= esc_attr(mb_strtolower(get_the_title($g) . ' ' . $genre . ' ' . $g->post_name)); ?>">
                     <a href="<?= esc_url(get_permalink($g)); ?>" class="gsw__card<?= $is_cur ? ' is-current' : ''; ?>"<?= $is_cur ? ' aria-current="page"' : ''; ?>>
-                        <span class="gsw__art"><?php if ($thumb) : ?><img src="<?= esc_url($thumb); ?>" alt="" width="320" height="180" loading="lazy" decoding="async"><?php endif; ?></span>
+                        <span class="gsw__art"><?php if ($thumb) : ?><img src="<?= esc_url($thumb); ?>" alt="" width="320" height="180" loading="lazy" decoding="async"><?php else : echo kmpr_game_art_html(kmpr_game_data($g->ID, 'medium_large')); // phpcs:ignore -- same generated art as the hub cards
+                        endif; ?></span>
                         <?php if ($is_cur) : ?><span class="gsw__now"><span class="gsw__dot"></span>در حال بازی</span><?php endif; ?>
                         <span class="gsw__meta">
                             <span class="gsw__name"><?= esc_html(get_the_title($g)); ?></span>

@@ -933,11 +933,9 @@ html.game-lock .gh {
 	padding-top: calc(4rem + env(safe-area-inset-top));
 }
 
-/* Covers carry their own title on the right half — tiles show only the art (left half). */
+/* Covers: fill the tile and crop only what the tile's aspect needs (no 185% zoom into the left half —
+   that showed the wrong part of every cover that is not laid out «art left, title right»). */
 .gc-tile__media img {
-	width: 185%;
-	max-width: none;
-	inset: 0 auto 0 0;
 	object-position: left center;
 }
 .gh__back {
@@ -1517,8 +1515,9 @@ html.is-standalone .gh {
 .gsw__card:active { transform: scale(0.98); }
 .gsw__card.is-current { border-color: #f59e0b; box-shadow: 0 0 0 2px #f59e0b inset, 0 14px 34px -14px rgb(245 158 11 / 0.6); }
 .gsw__art { position: absolute; inset: 0; z-index: -1; overflow: hidden; direction: ltr; }
-.gsw__art img { position: absolute; top: 50%; left: 0; width: 215%; height: auto; min-height: 100%; max-width: none; object-fit: cover; object-position: left center; transform: translateY(-50%); transform-origin: left center; transition: transform 0.5s; }
-.gsw__card:hover .gsw__art img { transform: translateY(-50%) scale(1.06); }
+.gsw__art img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: left center; transform-origin: left center; transition: transform 0.5s; }
+.gsw__card:hover .gsw__art img { transform: scale(1.06); }
+.gsw__art .gc-art { position: absolute; inset: 0; }
 .gsw__card::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(2 6 23 / 0.95) 8%, rgb(2 6 23 / 0.55) 42%, transparent 70%); }
 .gsw__meta { position: absolute; inset-inline: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.75rem; }
 .gsw__name { font-size: 0.88rem; font-weight: 900; color: #fff; line-height: 1.45; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }

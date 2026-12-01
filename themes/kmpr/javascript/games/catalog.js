@@ -405,6 +405,33 @@ export const CATALOG = {
 			{ id: 's8k', title: 'کد تمیز', desc: '۸٬۰۰۰ امتیاز بگیر', icon: '✨' },
 		],
 	},
+	'dice-poker': {
+		title: 'پوکر تاس',
+		kind: 'match',
+		online: true,
+		category: 'casual',
+		achievements: [
+			{ id: 'win_ai', title: 'استاد تاس', desc: 'یک مسابقه را مقابل هوش مصنوعی ببر', icon: '🎲' },
+			{ id: 'straight', title: 'ردیف', desc: 'دستی با پنج عدد پشت‌سرهم بساز', icon: '📶' },
+			{ id: 'full', title: 'فول', desc: 'سه‌تایی و جفت در یک دست', icon: '🏠' },
+			{ id: 'five', title: 'پنج‌تایی', desc: 'هر پنج تاس یک عدد', icon: '🖐️' },
+			{ id: 'sweep', title: 'بی‌باخت', desc: 'مسابقه را بدون باختن حتی یک دست ببر', icon: '🧹' },
+			{ id: 'online_win', title: 'اولین برد آنلاین', desc: 'یک مسابقه آنلاین را ببر', icon: '🌐' },
+		],
+	},
+	'bug-breaker': {
+		title: 'باگ‌شکن',
+		kind: 'arcade',
+		category: 'arcade',
+		achievements: [
+			{ id: 'first', title: 'اولین فیکس', desc: 'اولین باگ را بشکن', icon: '🐛' },
+			{ id: 'combo10', title: 'رفع گروهی', desc: 'بدون برگشت به لپ‌تاپ ۱۰ ضربه پشت‌سرهم بزن', icon: '🔥' },
+			{ id: 'multi', title: 'مالتی‌ترد', desc: 'پاورآپ مالتی‌ترد را بگیر', icon: '🧵' },
+			{ id: 'flawless', title: 'بدون رگرسیون', desc: 'یک مرحله را بدون از دست دادن توپ تمام کن', icon: '✅' },
+			{ id: 'level5', title: 'نسخه ۵', desc: 'به مرحله ۵ برس', icon: '🚀' },
+			{ id: 's20k', title: 'کد تمیز', desc: '۲۰٬۰۰۰ امتیاز بگیر', icon: '🏆' },
+		],
+	},
 	naqqash: {
 		title: 'نقاش‌باشی',
 		kind: 'match',
@@ -455,4 +482,6 @@ export const ENGINE_LOADERS = {
 	'server-ping': () => import('./engines/server-ping.js'),
 	bits: () => import('./engines/bits.js'),
 	naqqash: () => import('./engines/naqqash.js'),
+	'bug-breaker': () => import('./engines/bug-breaker.js'),
+	'dice-poker': () => import('./engines/dice-poker.js'),
 };
