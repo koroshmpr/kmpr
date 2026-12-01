@@ -3,7 +3,7 @@
 Files: `inc/accounts.php` (accounts, sync, linking, REST, /account/ route, header button, assets),
 `inc/accounts-friends.php` (friends), `template-parts/account/page.php`, `javascript/account/{index,sync,ui,friends}.js`
 → `public/js/account.js`, `tailwind/custom/account.css` → `public/css/account.css` (`npm run production:account`).
-Hooks into shared code (small edits): `do_action('kmpr_account_button', 'site'|'games')` in the two headers,
+Hooks into shared code (small edits): `do_action('kmpr_account_button', 'site'|'games')` in the two headers (button rendered only for 'games' — owner's choice),
 `kmpr:profile-reload` listener in `games/lib/store.js`, «ورود / ثبت‌نام» line in the `pwa.js` nickname dialog.
 QC: `tools/accounts-qc/test.cjs`.
 

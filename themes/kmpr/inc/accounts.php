@@ -918,7 +918,8 @@ add_filter('wp_robots', function ($robots) {
 
 /** Header entry point: `do_action('kmpr_account_button', 'site'|'games')`. */
 add_action('kmpr_account_button', function ($where = 'site') {
-    if (!kmpr_acct_on()) {
+    // Owner's choice: the login button lives only in the Game Center header, not the main site header.
+    if (!kmpr_acct_on() || $where !== 'games') {
         return;
     }
     $user  = wp_get_current_user();
