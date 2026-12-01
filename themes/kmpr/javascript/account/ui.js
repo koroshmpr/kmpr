@@ -22,7 +22,7 @@ function forms(note = '') {
 			<button type="button" role="tab" class="ka-tab" data-tab="register" aria-selected="false">ساخت حساب</button>
 		</div>
 		<form class="ka-form" data-form="login" novalidate>
-			<label class="ka-f"><span class="ka-f__l">ایمیل، موبایل یا نام کاربری</span>
+			<label class="ka-f"><span class="ka-f__l">موبایل یا ایمیل</span>
 				<input class="ka-in" type="text" name="username" autocomplete="username" dir="ltr" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="100"></label>
 			${pwField('password', 'رمز عبور', 'current-password')}
 			<label class="ka-check"><input type="checkbox" name="remember" checked> <span>مرا روی این دستگاه به خاطر بسپار</span></label>
@@ -34,10 +34,10 @@ function forms(note = '') {
 		<form class="ka-form" data-form="register" hidden novalidate>
 			<label class="ka-f"><span class="ka-f__l">نام نمایشی (در جدول برترین‌ها دیده می‌شود)</span>
 				<input class="ka-in" type="text" name="name" autocomplete="nickname" required minlength="2" maxlength="24" placeholder="مثلاً: شاهین شب"></label>
-			<label class="ka-f"><span class="ka-f__l">ایمیل، شماره موبایل یا نام کاربری</span>
-				<input class="ka-in" type="text" name="username" autocomplete="username" dir="ltr" autocapitalize="off" spellcheck="false" required maxlength="100" data-ident></label>
-			<label class="ka-f" data-email-wrap hidden><span class="ka-f__l">ایمیل برای بازیابی رمز (اختیاری)</span>
-				<input class="ka-in" type="email" name="email" autocomplete="email" dir="ltr" maxlength="100"></label>
+			<label class="ka-f"><span class="ka-f__l">شماره موبایل (برای ورود)</span>
+				<input class="ka-in" type="tel" name="username" autocomplete="tel" inputmode="tel" dir="ltr" required maxlength="20" placeholder="09121234567"></label>
+			<label class="ka-f"><span class="ka-f__l">ایمیل (برای بازیابی رمز)</span>
+				<input class="ka-in" type="email" name="email" autocomplete="email" inputmode="email" dir="ltr" autocapitalize="off" spellcheck="false" required maxlength="100" placeholder="name@example.com"></label>
 			${pwField('password', 'رمز عبور (دست‌کم ۸ کاراکتر)', 'new-password', 'data-strength')}
 			<div class="ka-meter" aria-hidden="true"><span data-meter></span></div>
 			${HONEY}
@@ -93,10 +93,6 @@ function wireAuth(root) {
 			eye.setAttribute('aria-pressed', String(on));
 		}
 	});
-	const ident = root.querySelector('[data-ident]');
-	ident?.addEventListener('input', () => {
-		root.querySelector('[data-email-wrap]').hidden = ident.value.includes('@') || ident.value.trim() === '';
-	});
 	root.querySelector('[data-strength]')?.addEventListener('input', (e) => {
 		const m = root.querySelector('[data-meter]');
 		m.style.width = `${(score(e.target.value) / 4) * 100}%`;
@@ -111,7 +107,7 @@ function wireAuth(root) {
 			const err = form.querySelector('[data-err]');
 			err.textContent = '';
 			err.classList.remove('is-ok');
-			if (kind !== 'reset' && (!v('username').trim() || !v('password'))) {
+			if (kind !== 'reset' && (!v('username').trim() || !v('password') || (kind === 'register' && (!v('name').trim() || !v('email').trim())))) {
 				err.textContent = 'همه بخش‌ها را پر کن.';
 				return;
 			}
@@ -119,7 +115,7 @@ function wireAuth(root) {
 			const p = readProfile();
 			let r;
 			if (kind === 'login') r = await call('/login', { login: v('username'), password: v('password'), remember: form.elements.remember.checked, website: v('website'), pid: p.id, data: collect() });
-			else if (kind === 'register') r = await call('/register', { name: v('name'), login: v('username'), email: v('email'), password: v('password'), website: v('website'), remember: true, pid: p.id, data: collect() });
+			else if (kind === 'register') r = await call('/register', { name: v('name'), mobile: v('username'), email: v('email'), password: v('password'), website: v('website'), remember: true, pid: p.id, data: collect() });
 			else r = await call('/reset/request', { login: v('username'), website: v('website') });
 			busy(form, false);
 			if (!r.ok) {
@@ -240,7 +236,8 @@ export function renderPage(root) {
 			<section class="ka-card ka-me" aria-labelledby="ka-me-t">
 				<span class="ka-av" aria-hidden="true">${esc(u.initials)}</span>
 				<div class="ka-me__b"><h2 id="ka-me-t" class="ka-h2">${esc(u.name)}</h2>
-					<p class="ka-fine" dir="ltr">${u.handle ? '@' + esc(u.handle) : ''}</p></div>
+					<p class="ka-fine" dir="ltr">${u.handle ? '@' + esc(u.handle) : ''}</p>
+					${u.joined ? `<p class="ka-fine">عضو از ${esc(u.joined)}</p>` : ''}</div>
 				<button type="button" class="ka-btn ka-btn--ghost" data-logout>خروج</button>
 			</section>
 			<section class="ka-card" aria-labelledby="ka-sync-t">
@@ -258,10 +255,12 @@ export function renderPage(root) {
 				<h2 id="ka-prof-t" class="ka-h2">مشخصات</h2>
 				<form class="ka-form" data-profile novalidate>
 					<label class="ka-f"><span class="ka-f__l">نام نمایشی</span><input class="ka-in" name="name" autocomplete="nickname" value="${esc(u.name)}" required minlength="2" maxlength="24"></label>
+					${u.mobile ? `<label class="ka-f"><span class="ka-f__l">موبایل (شناسه ورود)</span><input class="ka-in" value="${esc(u.mobile)}" dir="ltr" readonly></label>` : ''}
+					<label class="ka-f"><span class="ka-f__l">ایمیل</span><input class="ka-in" value="${esc(u.email || 'ثبت نشده')}" dir="ltr" readonly></label>
 					<p class="ka-err" data-err role="alert"></p>
 					<button type="submit" class="ka-btn">ذخیره</button>
 				</form>
-				<details class="ka-more"><summary>${u.hasEmail ? 'تغییر ایمیل بازیابی' : 'افزودن ایمیل برای بازیابی رمز'}</summary>
+				<details class="ka-more"><summary>${u.hasEmail ? 'تغییر ایمیل' : 'افزودن ایمیل برای بازیابی رمز'}</summary>
 					<form class="ka-form" data-email novalidate>
 						<input type="text" name="username" autocomplete="username" value="${esc(u.login)}" hidden>
 						<label class="ka-f"><span class="ka-f__l">ایمیل</span><input class="ka-in" type="email" name="email" autocomplete="email" dir="ltr" maxlength="100"></label>

@@ -34,7 +34,7 @@ function kmpr_acct_opt($name, $default = '')
 
 function kmpr_acct_on()
 {
-    return (bool) kmpr_acct_opt('acct_on', 0);
+    return (bool) kmpr_acct_opt('acct_on', 1); // on unless the owner switched it off
 }
 
 function kmpr_acct_session_days()
@@ -58,7 +58,7 @@ add_action('acf/init', function () {
         'key'      => 'group_kmpr_accounts',
         'title'    => 'حساب کاربران و دوستان',
         'fields'   => array(
-            array('key' => 'field_kmpr_acct_on', 'name' => 'acct_on', 'label' => 'حساب کاربری فعال باشد', 'type' => 'true_false', 'ui' => 1, 'default_value' => 0,
+            array('key' => 'field_kmpr_acct_on', 'name' => 'acct_on', 'label' => 'حساب کاربری فعال باشد', 'type' => 'true_false', 'ui' => 1, 'default_value' => 1,
                 'instructions' => 'خاموش: هیچ دکمه یا صفحه‌ای نمایش داده نمی‌شود، /account/ و API حساب 404 می‌دهند و همه‌چیز مثل قبل ناشناس روی هر دستگاه کار می‌کند.'),
             array('key' => 'field_kmpr_acct_notify', 'name' => 'acct_notify_signup', 'label' => 'اعلان تلگرام برای ثبت‌نام جدید', 'type' => 'true_false', 'ui' => 1, 'default_value' => 1, 'wrapper' => array('width' => '33')),
             array('key' => 'field_kmpr_acct_days', 'name' => 'acct_session_days', 'label' => 'ماندگاری ورود با «مرا به خاطر بسپار» (روز)', 'type' => 'number', 'min' => 1, 'max' => 365, 'default_value' => 60, 'wrapper' => array('width' => '33')),
@@ -210,6 +210,9 @@ function kmpr_acct_user_public($user)
         'handle'   => (string) get_user_meta($user->ID, 'kmpr_handle', true),
         'findable' => get_user_meta($user->ID, 'kmpr_findable', true) !== '0',
         'hasEmail' => $user->user_email !== '',
+        'email'    => $user->user_email,
+        'mobile'   => (string) get_user_meta($user->ID, 'kmpr_mobile', true),
+        'joined'   => function_exists('shamsi_date') ? shamsi_date('j F Y', strtotime($user->user_registered)) : '',
         'login'    => $user->user_login,
     );
 }
@@ -631,28 +634,26 @@ function kmpr_acct_rest_register(WP_REST_Request $req)
     if (kmpr_acct_count('reg', $ip, HOUR_IN_SECONDS) > 5) {
         return kmpr_acct_err('ثبت‌نام‌های زیادی از این شبکه انجام شده؛ کمی بعد دوباره تلاش کن.', 429, 'rate');
     }
-    $name  = kmpr_acct_clean_name($req->get_param('name'));
-    $login = kmpr_acct_parse_login($req->get_param('login'));
-    $pw    = (string) $req->get_param('password');
-    $email = trim((string) $req->get_param('email'));
+    // Real profile: name + mobile (= login) + e-mail + password, all required.
+    $name   = kmpr_acct_clean_name($req->get_param('name'));
+    $mobile = kmpr_acct_parse_login($req->get_param('mobile') ?? $req->get_param('login'));
+    $pw     = (string) $req->get_param('password');
+    $email  = sanitize_email(trim((string) $req->get_param('email')));
     if (mb_strlen($name) < 2) {
         return kmpr_acct_err('نامت را بنویس (دست‌کم ۲ حرف).', 400, 'name');
     }
-    if (!$login) {
-        return kmpr_acct_err('ایمیل، شماره موبایل یا نام کاربری معتبر وارد کن (نام کاربری: حروف انگلیسی و عدد، ۳ تا ۳۰ کاراکتر).', 400, 'login');
+    if (!$mobile || $mobile[0] !== 'mobile') {
+        return kmpr_acct_err('شماره موبایل معتبر وارد کن (مثلاً ۰۹۱۲۱۲۳۴۵۶۷).', 400, 'mobile');
     }
-    if ($problem = kmpr_acct_password_problem($pw, $login[1])) {
+    if (!is_email($email)) {
+        return kmpr_acct_err('ایمیل معتبر وارد کن.', 400, 'email');
+    }
+    $email = strtolower($email);
+    if ($problem = kmpr_acct_password_problem($pw, $mobile[1])) {
         return kmpr_acct_err($problem, 400, 'password');
     }
-    if ($login[0] === 'email') {
-        $email = $login[1];
-    } elseif ($email !== '') {
-        $email = sanitize_email($email);
-        if (!is_email($email)) {
-            return kmpr_acct_err('ایمیل بازیابی معتبر نیست.', 400, 'email');
-        }
-    }
-    $user_login = $login[0] === 'email' ? 'u' . strtolower(wp_generate_password(10, false)) : $login[1];
+    $login      = $mobile;
+    $user_login = $mobile[1];
     // Generic message: do not confirm which accounts exist (registration is IP rate-limited too).
     if (username_exists($user_login) || ($email !== '' && email_exists($email))) {
         return kmpr_acct_err('ساخت حساب با این مشخصات ممکن نیست. اگر قبلاً حساب ساخته‌ای، وارد شو یا رمز را بازیابی کن.', 400, 'taken');
@@ -678,7 +679,7 @@ function kmpr_acct_rest_register(WP_REST_Request $req)
 
     if (kmpr_acct_opt('acct_notify_signup', 1) && function_exists('kmpr_tg_token') && kmpr_tg_token() && function_exists('kmpr_tg_send')) {
         $total = count_users()['avail_roles']['subscriber'] ?? 0;
-        kmpr_tg_send('👤 <b>ثبت‌نام جدید در سایت</b>' . "\n" . 'نام: ' . esc_html($name) . "\n" . 'روش: ' . array('email' => 'ایمیل', 'mobile' => 'موبایل', 'username' => 'نام کاربری')[$login[0]] . "\n" . 'تعداد حساب‌ها: ' . (int) $total);
+        kmpr_tg_send('👤 <b>ثبت‌نام جدید در سایت</b>' . "\n" . 'نام: ' . esc_html($name) . "\n" . 'موبایل: ' . esc_html($mobile[1]) . "\n" . 'تعداد حساب‌ها: ' . (int) $total);
     }
     return kmpr_acct_session_start(get_userdata($uid), $req, $req->get_param('remember') !== false);
 }
@@ -973,3 +974,32 @@ add_action('wp_enqueue_scripts', function () {
     }
     wp_add_inline_script('kmpr-account', 'window.kmprAccount=' . wp_json_encode($cfg) . ';', 'before');
 }, 5);
+
+/* =========================================================================
+ * wp-admin › Users: mobile + games columns for visitor accounts
+ * ====================================================================== */
+add_filter('manage_users_columns', function ($cols) {
+    if (!kmpr_acct_on()) {
+        return $cols;
+    }
+    $cols['kmpr_mobile'] = 'موبایل';
+    $cols['kmpr_games']  = 'بازی‌ها';
+    return $cols;
+});
+add_filter('manage_users_custom_column', function ($out, $col, $uid) {
+    if ($col === 'kmpr_mobile') {
+        return esc_html((string) get_user_meta($uid, 'kmpr_mobile', true));
+    }
+    if ($col === 'kmpr_games') {
+        if (!get_user_meta($uid, 'kmpr_acct', true)) {
+            return '—';
+        }
+        $games = (array) (kmpr_acct_get_data($uid)['games'] ?? array());
+        $plays = 0;
+        foreach ($games as $g) {
+            $plays += (int) ($g['plays'] ?? 0);
+        }
+        return esc_html(count($games) . ' بازی · ' . $plays . ' دست');
+    }
+    return $out;
+}, 10, 3);
