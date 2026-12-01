@@ -6578,6 +6578,25 @@ html.is-standalone .gh {
     height: 2.5rem;
   }
 }
+[data-gh-install].is-hint, [data-gh-install-menu].is-hint {
+  animation: pwa-hint 1.4s ease-in-out 3;
+}
+@keyframes pwa-hint {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgb(245 158 11 / 0);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(245 158 11 / 0.25);
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-gh-install].is-hint, [data-gh-install-menu].is-hint {
+    animation: none;
+    outline: 2px solid rgb(245 158 11 / 0.6);
+  }
+}
 .bh-line {
   transition: background-color .15s ease;
 }

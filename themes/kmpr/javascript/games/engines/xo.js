@@ -156,7 +156,9 @@ export function mount(stage, api) {
 			c.classList.toggle('is-win', !!line && line.includes(i));
 		});
 		if (line) {
-			const pos = (i) => [50 + (i % 3) * 100, 50 + Math.floor(i / 3) * 100];
+			// Grid cells follow the page direction (RTL: cell 0 is top-right); the SVG is always LTR.
+			const rtl = getComputedStyle(grid).direction === 'rtl';
+			const pos = (i) => [50 + (rtl ? 2 - (i % 3) : i % 3) * 100, 50 + Math.floor(i / 3) * 100];
 			const [a, b] = [pos(line[0]), pos(line[2])];
 			const dx = (b[0] - a[0]) * 0.18;
 			const dy = (b[1] - a[1]) * 0.18;
