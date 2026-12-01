@@ -712,6 +712,12 @@ body .gform_wrapper {
 [data-stagger] > [data-aos]:nth-child(n + 6) {
   --aos-delay: 350ms;
 }
+.vt-entry [data-aos]:not(.aos-replay), .vt-entry [data-split]:not(.aos-replay), .vt-entry [data-hero-rise] {
+  animation: none;
+}
+.anim-off [data-aos], .anim-off [data-split], .anim-off [data-hero-rise] {
+  animation-play-state: running !important;
+}
 .motion-ready [data-aos].aos-wait {
   animation: none;
   opacity: 0;

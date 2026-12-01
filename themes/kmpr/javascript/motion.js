@@ -92,16 +92,25 @@ function reveal(el) {
 	if (el.classList.contains('aos-wait')) {
 		// Replay the entrance now that it is on screen (CSS animation for [data-aos], word transition for [data-split]).
 		el.classList.remove('aos-wait');
+		el.classList.add('aos-replay');
 	}
 	el.classList.add('is-in');
 	if (el.dataset.count && el.dataset.countArmed) countUp(el);
 }
 
-// Below the viewport at bind time? (Elements on screen or already scrolled past keep their first-paint entrance.)
+// Entirely below the viewport at bind time? Measured without the running entrance transform (fade-up starts 36px
+// lower), so nothing that is already partly visible gets hidden again (that read as a flash/jump at the fold).
 const isBelowFold = (el) => {
 	const r = el.getBoundingClientRect();
-	return r.top > window.innerHeight * 0.96 && (r.width || r.height);
+	if (!r.width && !r.height) return false;
+	let dy = 0;
+	try { dy = new DOMMatrixReadOnly(getComputedStyle(el).transform).m42 || 0; } catch (e) { /* 'none' / old engine */ }
+	return r.top - dy >= window.innerHeight;
 };
+// Reload / back-forward: the browser restores the old scroll position after this script ran at scrollY 0,
+// so "below the fold" is unknown — park nothing on the first scan (everything keeps its first-paint state).
+const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+let restoring = !!nav && (nav.type === 'reload' || nav.type === 'back_forward') && history.scrollRestoration === 'auto';
 
 /**
  * Bind every not-yet-bound reveal target. Idempotent: call again after Alpine/AJAX renders new markup.
@@ -111,7 +120,8 @@ const isBelowFold = (el) => {
 export function scan(root = document) {
 	const targets = [...root.querySelectorAll('[data-aos], [data-split], [data-count]')].filter((el) => !el.dataset.motionBound);
 	if (!targets.length) return;
-	const canWait = !reduce && !!io;
+	const canWait = !reduce && !!io && !restoring;
+	restoring = false;
 	const parked = canWait ? targets.filter(isBelowFold) : [];
 	const parkedSet = new Set(parked);
 

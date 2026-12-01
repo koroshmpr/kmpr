@@ -20,6 +20,9 @@
         (function (d) {
             if (window.KMPR_NO_MOTION || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
             d.classList.add('motion-ready');
+            /* Arrived through a cross-document view transition: the page already slides in as one sheet, so the
+               on-screen elements must not play their own entrance on top of it (double motion = visible jump). */
+            window.addEventListener('pagereveal', function (e) { if (e.viewTransition) d.classList.add('vt-entry'); }, { once: true });
             setTimeout(function () { if (!window.__kmprMotion) d.classList.add('motion-fallback'); }, 3500);
         })(document.documentElement);
     </script>

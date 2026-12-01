@@ -32,6 +32,11 @@
 [data-stagger] > [data-aos]:nth-child(2) { --aos-delay: 70ms; } [data-stagger] > [data-aos]:nth-child(3) { --aos-delay: 140ms; }
 [data-stagger] > [data-aos]:nth-child(4) { --aos-delay: 210ms; } [data-stagger] > [data-aos]:nth-child(5) { --aos-delay: 280ms; }
 [data-stagger] > [data-aos]:nth-child(n + 6) { --aos-delay: 350ms; }
+/* Page arrived via a view transition (html.vt-entry, header.php): what is on screen comes in with the sheet,
+   only targets that scroll in later (.aos-replay) play their own entrance. */
+.vt-entry [data-aos]:not(.aos-replay), .vt-entry [data-split]:not(.aos-replay), .vt-entry [data-hero-rise] { animation: none; }
+/* An off-screen-paused decoration (.anim-off) must never freeze an entrance halfway (half-faded content). */
+.anim-off [data-aos], .anim-off [data-split], .anim-off [data-hero-rise] { animation-play-state: running !important; }
 /* Parked below the fold (set by motion.js): invisible until it scrolls in, then the entrance replays. */
 .motion-ready [data-aos].aos-wait { animation: none; opacity: 0; }
 @keyframes aos-fade-up { from { opacity: 0; transform: translate3d(0, 36px, 0); } }

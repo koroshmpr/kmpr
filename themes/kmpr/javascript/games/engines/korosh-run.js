@@ -719,7 +719,21 @@ export function mount(stage, api) {
 	};
 
 	/* ---- collisions ---- */
+	// Sub-stepped so a lag spike (f up to 3 → 27px/frame) can never tunnel through a 16px tile:
+	// without this the hero skipped the ground's top row and landed half-buried in flat ground.
+	const SUB = 7;
 	const moveX = (o) => {
+		const dx = o.vx, n = Math.max(1, Math.ceil(Math.abs(dx) / SUB));
+		for (let i = 0; i < n; i++) { o.vx = dx / n; if (stepX(o)) return true; }
+		o.vx = dx;
+		return false;
+	};
+	const moveY = (o, isPlayer) => {
+		const dy = o.vy, n = Math.max(1, Math.ceil(Math.abs(dy) / SUB));
+		for (let i = 0; i < n; i++) { o.vy = dy / n; if (stepY(o, isPlayer)) return; }
+		o.vy = dy;
+	};
+	const stepX = (o) => {
 		o.x += o.vx;
 		const ys = [];
 		for (let yy = o.y + 1; yy < o.y + o.h - 1; yy += 8) ys.push(yy);
@@ -728,13 +742,13 @@ export function mount(stage, api) {
 		else if (o.vx < 0) { for (const yy of ys) if (solid(tileAt(o.x, yy))) { o.x = (Math.floor(o.x / T) + 1) * T + 0.01; o.vx = 0; return true; } }
 		return false;
 	};
-	const moveY = (o, isPlayer) => {
+	const stepY = (o, isPlayer) => {
 		o.y += o.vy;
 		o.ground = false;
 		const l = o.x + 1, r = o.x + o.w - 1;
 		if (o.vy > 0) {
 			const by = o.y + o.h;
-			for (const xx of [l, r]) if (solid(tileAt(xx, by))) { o.y = Math.floor(by / T) * T - o.h; o.vy = 0; o.ground = true; return; }
+			for (const xx of [l, r]) if (solid(tileAt(xx, by))) { o.y = Math.floor(by / T) * T - o.h; o.vy = 0; o.ground = true; return true; }
 		} else if (o.vy < 0) {
 			for (const xx of [o.x + o.w / 2, l + 2, r - 2]) {
 				const c = tileAt(xx, o.y);
@@ -742,10 +756,11 @@ export function mount(stage, api) {
 					const tx = Math.floor(xx / T), ty = Math.floor(o.y / T);
 					o.y = (ty + 1) * T; o.vy = 0.5;
 					if (isPlayer) bump(tx, ty);
-					return;
+					return true;
 				}
 			}
 		}
+		return false;
 	};
 	const spawnItem = (t, tx, ty) => s.ents.push({ t, x: tx * T + 2, y: (ty - 1) * T, vx: t === 'shield' ? 1.6 : 0.8, vy: t === 'shield' ? -5 : -2, w: 12, h: 14, alive: true, item: true });
 	const bump = (tx, ty) => {
