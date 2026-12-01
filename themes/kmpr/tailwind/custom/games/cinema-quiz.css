@@ -1,0 +1,38 @@
+/* games: cinema-quiz «فیلم‌باز» — cinema screen, emoji clue, 4 answer buttons (engine: javascript/games/engines/cinema-quiz.js) */
+.cq { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0.75rem; overflow-y: auto;
+	background: radial-gradient(ellipse at 50% -10%, #4c0519 0%, #1c0a12 45%, #0b0710 100%); color: #f8fafc; }
+.cq__screen { width: min(100%, 36rem); }
+.cq__intro { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; text-align: center; }
+.cq__marquee { display: flex; gap: 0.75rem; font-size: 2.4rem; }
+.cq__title { margin: 0; font-size: clamp(1.8rem, 6vw, 2.6rem); font-weight: 900; color: #fde68a; text-shadow: 0 3px 0 #16120f; }
+.cq__lead { margin: 0; max-width: 28rem; font-size: 0.95rem; line-height: 1.9; color: #e2e8f0; }
+.cq__groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.cq__chip { min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 9999px; white-space: nowrap; font-weight: 800; font-size: 0.85rem;
+	color: #e2e8f0; background: rgb(255 255 255 / 0.06); border: 1.5px solid rgb(255 255 255 / 0.2); touch-action: manipulation; }
+.cq__chip[aria-pressed='true'] { background: #fb7185; color: #16120f; border-color: #16120f; }
+.cq__btn { min-height: 2.75rem; padding: 0.75rem 1.6rem; border-radius: 9999px; white-space: nowrap; font-weight: 900; border: 2px solid #16120f; touch-action: manipulation; }
+.cq__btn--go { background: #fbbf24; color: #16120f; font-size: 1rem; }
+.cq__btn--clue { align-self: center; background: #e2e8f0; color: #16120f; font-size: 0.85rem; }
+.cq__btn--clue small { font-weight: 700; opacity: 0.75; }
+.cq__btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.cq__q { display: flex; flex-direction: column; gap: 0.7rem; }
+.cq__top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 800; color: #fecdd3; }
+.cq__time { height: 6px; border-radius: 9999px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+.cq__time i { display: block; height: 100%; background: linear-gradient(90deg, #fb7185, #fbbf24); transform-origin: right center; transition: transform 0.25s linear; }
+.cq__screenbox { position: relative; padding: 1rem; border-radius: 1rem; background: #f8fafc; color: #16120f; border: 3px solid #16120f;
+	box-shadow: 0 0 0 6px #3f0d1c, 0 20px 40px rgb(0 0 0 / 0.5); min-height: 8.5rem; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }
+.cq__emoji { margin: 0; text-align: center; font-size: clamp(2rem, 9vw, 3.1rem); letter-spacing: 0.15em; direction: ltr; }
+.cq__clue { margin: 0; font-size: 0.88rem; line-height: 1.8; color: #1e293b; }
+.cq__verdict { margin: 0; text-align: center; font-weight: 900; font-size: 0.95rem; }
+.cq__verdict.is-ok { color: #047857; }
+.cq__verdict.is-bad { color: #be123c; }
+.cq__opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+@media (max-width: 380px) { .cq__opts { grid-template-columns: 1fr; } }
+.cq__opt { min-height: 3rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-radius: 0.9rem; text-align: start;
+	font-weight: 800; font-size: 0.9rem; line-height: 1.5; color: #f8fafc; background: rgb(255 255 255 / 0.07); border: 1.5px solid rgb(255 255 255 / 0.18);
+	touch-action: manipulation; transition: background-color 0.15s, border-color 0.15s; }
+.cq__opt:hover:not(:disabled) { border-color: #fb7185; background: rgb(251 113 133 / 0.12); }
+.cq__key { flex-shrink: 0; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 0.5rem; background: rgb(255 255 255 / 0.12); font-size: 0.8rem; }
+.cq__opt.is-right { background: #10b981; border-color: #16120f; color: #052e16; }
+.cq__opt.is-wrong { background: #f43f5e; border-color: #16120f; color: #fff; }
+.cq__opt.is-dim { opacity: 0.4; }

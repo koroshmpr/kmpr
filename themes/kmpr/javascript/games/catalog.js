@@ -405,6 +405,19 @@ export const CATALOG = {
 			{ id: 's8k', title: 'کد تمیز', desc: '۸٬۰۰۰ امتیاز بگیر', icon: '✨' },
 		],
 	},
+	'cinema-quiz': {
+		title: 'فیلم‌باز',
+		kind: 'arcade',
+		category: 'puzzle',
+		achievements: [
+			{ id: 'first', title: 'اولین بلیت', desc: 'اولین فیلم را درست حدس بزن', icon: '🎟️' },
+			{ id: 'emoji5', title: 'ایموجی‌خوان', desc: 'در یک دست ۵ فیلم را بدون سرنخ حدس بزن', icon: '🔤' },
+			{ id: 'iran5', title: 'سینمای ایران', desc: 'در یک دست ۵ فیلم ایرانی را درست بگو', icon: '🇮🇷' },
+			{ id: 'streak8', title: 'سینه‌فیل', desc: '۸ جواب درست پشت‌سرهم', icon: '🔥' },
+			{ id: 'perfect', title: 'اکران بی‌نقص', desc: 'هر ۱۲ فیلم را بدون از دست دادن جان حدس بزن', icon: '🏆' },
+			{ id: 's2k', title: 'منتقد حرفه‌ای', desc: '۲٬۰۰۰ امتیاز بگیر', icon: '🎬' },
+		],
+	},
 	'dice-poker': {
 		title: 'پوکر تاس',
 		kind: 'match',
@@ -484,4 +497,5 @@ export const ENGINE_LOADERS = {
 	naqqash: () => import('./engines/naqqash.js'),
 	'bug-breaker': () => import('./engines/bug-breaker.js'),
 	'dice-poker': () => import('./engines/dice-poker.js'),
+	'cinema-quiz': () => import('./engines/cinema-quiz.js'),
 };

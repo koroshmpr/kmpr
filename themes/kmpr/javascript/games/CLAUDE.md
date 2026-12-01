@@ -102,3 +102,6 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `dice-poker` (casual, `kind: 'match'`, online): 5 dice, 3 rolls, hold between rolls, best of 3/5/7 hands. Server handler `inc/games-dice.php` (rolls with `random_int`, client only sends holds) — rules mirrored in the engine for AI/local; keep RANKS/order identical.
 - Header switcher (`header-bar.php`) falls back to the generated art when a game has no featured image; covers are no longer zoomed into their left half (hub.css).
 - Headless engine harness used for the test: mount the engine with a stub `api` (incl. `begin()`) served next to the theme root.
+
+## 2026-12-02 — «فیلم‌باز» `cinema-quiz` (puzzle, seeder `$ver = 11`)
+- DOM quiz: guess the film from emoji; «سرنخ» reveals a one-line plot, then the director (100/60/30 + time bonus, streak ×). 12 questions easy→hard, 3 lives, 20 s, groups ir/w/a. Facts limited to title + director (no years) — add films only when both are certain.
