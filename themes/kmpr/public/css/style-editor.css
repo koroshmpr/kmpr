@@ -19180,6 +19180,9 @@ input::placeholder, textarea::placeholder {
 .\[scrollbar-width\:none\] {
   scrollbar-width: none;
 }
+.list-\[persian\] {
+  list-style-type: persian;
+}
 .list-none {
   list-style-type: none;
 }
@@ -23164,6 +23167,34 @@ input::placeholder, textarea::placeholder {
 .peer-focus-visible\:ring-emerald-300:is(:where(.peer):focus-visible ~ *) {
   --tw-ring-color: var(--color-emerald-300);
 }
+.marker\:font-black ::marker {
+  --tw-font-weight: var(--font-weight-black);
+  font-weight: var(--font-weight-black);
+}
+.marker\:font-black::marker {
+  --tw-font-weight: var(--font-weight-black);
+  font-weight: var(--font-weight-black);
+}
+.marker\:font-black ::-webkit-details-marker {
+  --tw-font-weight: var(--font-weight-black);
+  font-weight: var(--font-weight-black);
+}
+.marker\:font-black::-webkit-details-marker {
+  --tw-font-weight: var(--font-weight-black);
+  font-weight: var(--font-weight-black);
+}
+.marker\:text-amber-400 ::marker {
+  color: var(--color-amber-400);
+}
+.marker\:text-amber-400::marker {
+  color: var(--color-amber-400);
+}
+.marker\:text-amber-400 ::-webkit-details-marker {
+  color: var(--color-amber-400);
+}
+.marker\:text-amber-400::-webkit-details-marker {
+  color: var(--color-amber-400);
+}
 .selection\:bg-secondary\/30 ::selection {
   background-color: var(--color-secondary);
 }
@@ -24057,6 +24088,12 @@ input::placeholder, textarea::placeholder {
 .aria-selected\:text-white[aria-selected="true"] {
   color: var(--color-white);
 }
+.aria-\[current\=page\]\:border-amber-400[aria-current="page"] {
+  border-color: var(--color-amber-400);
+}
+.aria-\[current\=page\]\:text-amber-300[aria-current="page"] {
+  color: var(--color-amber-300);
+}
 @media (prefers-reduced-motion: reduce) {
   .motion-reduce\:animate-none {
     animation: none;
@@ -24760,9 +24797,17 @@ input::placeholder, textarea::placeholder {
     font-size: var(--text-6xl);
     line-height: var(--tw-leading, var(--text-6xl--line-height));
   }
+  .md\:text-base {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+  }
   .md\:text-lg {
     font-size: var(--text-lg);
     line-height: var(--tw-leading, var(--text-lg--line-height));
+  }
+  .md\:leading-8 {
+    --tw-leading: calc(var(--spacing) * 8);
+    line-height: calc(var(--spacing) * 8);
   }
   :where(.md\:divide-x-reverse > :not(:last-child)) {
     --tw-divide-x-reverse: 1;
@@ -25166,6 +25211,9 @@ input::placeholder, textarea::placeholder {
   }
   .lg\:grid-cols-\[minmax\(0\,1fr\)_20rem\] {
     grid-template-columns: minmax(0,1fr) 20rem;
+  }
+  .lg\:grid-cols-\[minmax\(0\,1fr\)_22rem\] {
+    grid-template-columns: minmax(0,1fr) 22rem;
   }
   .lg\:grid-cols-\[minmax\(0\,1fr\)_400px\] {
     grid-template-columns: minmax(0,1fr) 400px;

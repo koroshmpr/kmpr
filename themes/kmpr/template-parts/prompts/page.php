@@ -8,24 +8,26 @@
 
 $data    = kmpr_prompts_data();
 $cats    = $data['cats'];
-$items   = $data['items'];
+$arc     = kmpr_tool_archive();
+$term    = $arc ? $arc['term'] : null; // category page → only that category
+$items   = array_values(array_filter($data['items'], function ($p) use ($term) {
+    return !$term || $p['cat'] === $term->slug;
+}));
+$h1      = $term ? 'پرامپت‌های آماده ' . $term->name : kmpr_prompts_seo()['title'];
 $support = function_exists('kmpr_am_render_support_card') && function_exists('kmpr_am_support_on') && kmpr_am_support_on();
 $count   = array();
 foreach ($items as $p) {
     $count[$p['cat']] = ($count[$p['cat']] ?? 0) + 1;
 }
-// [placeholder] → highlighted <mark>, everything else escaped
-$fmt = function ($text) {
-    return preg_replace('/\[([^\]\n]{1,60})\]/u', '<mark class="rounded bg-amber-400/20 px-1 text-amber-200">[$1]</mark>', esc_html($text));
-};
 $chip = 'inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-bold transition-colors border-white/15 bg-white/[0.04] text-slate-200 hover:border-amber-400/60 aria-pressed:border-amber-400 aria-pressed:bg-amber-400 aria-pressed:text-slate-950';
 
 get_header();
 ?>
 <div class="mx-auto max-w-6xl px-4 pt-28 pb-16 md:pt-36">
     <header>
-        <p class="text-sm font-bold text-amber-400">رایگان · فارسی · کپی با یک کلیک</p>
-        <h1 class="mt-3 text-3xl font-black leading-tight text-slate-100 md:text-5xl"><?= esc_html(kmpr_prompts_seo()['title']); ?></h1>
+        <?php kmpr_vpage_breadcrumb('prompts', null, $term); ?>
+        <p class="mt-6 text-sm font-bold text-amber-400">رایگان · فارسی · کپی با یک کلیک</p>
+        <h1 class="mt-3 text-3xl font-black leading-tight text-slate-100 md:text-5xl"><?= esc_html($h1); ?></h1>
         <p class="mt-5 max-w-2xl text-base leading-8 text-slate-300 md:text-lg"><?= esc_html(kmpr_fa_num(count($items))); ?> پرامپت که خودم هر روز با ChatGPT، Claude و Gemini استفاده می‌کنم. جاهای <mark class="rounded bg-amber-400/20 px-1 text-amber-200">[داخل کروشه]</mark> را با اطلاعات خودت عوض کن؛ هرچه دقیق‌تر بنویسی، جواب بهتری می‌گیری.</p>
     </header>
 
@@ -48,11 +50,11 @@ get_header();
             <p class="mt-6 hidden rounded-2xl border border-white/10 p-6 text-center text-slate-300" data-pr-empty>پرامپتی با این عبارت پیدا نشد.</p>
             <div class="mt-6 grid gap-5">
                 <?php foreach ($items as $i => $p) : $cat = $cats[$p['cat']] ?? array('', ''); ?>
-                    <article id="p-<?= (int) $i + 1; ?>" class="scroll-mt-24 rounded-3xl border border-white/10 bg-slate-900/60 p-5 md:p-6" data-pr data-cat="<?= esc_attr($p['cat']); ?>">
+                    <article id="p-<?= esc_attr($p['slug']); ?>" class="scroll-mt-24 rounded-3xl border border-white/10 bg-slate-900/60 p-5 md:p-6" data-pr data-cat="<?= esc_attr($p['cat']); ?>">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <span class="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-300"><?= esc_html($cat[0]); ?></span>
-                                <h3 class="mt-3 text-lg font-black text-slate-100"><?= esc_html($p['title']); ?></h3>
+                                <a href="<?= esc_url(kmpr_tool_term_link('prompts', $p['cat'])); ?>" class="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-300 hover:text-amber-300"><?= esc_html($cat[0]); ?></a>
+                                <h3 class="mt-3 text-lg font-black text-slate-100"><a href="<?= esc_url(kmpr_prompts_item_url($p)); ?>" class="hover:text-amber-300"><?= esc_html($p['title']); ?></a></h3>
                                 <p class="mt-1 text-sm leading-7 text-slate-400"><?= esc_html($p['desc']); ?></p>
                             </div>
                             <button type="button" class="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-amber-400 px-5 py-2 text-sm font-black text-slate-950 hover:bg-amber-300" data-pr-copy hidden>
@@ -60,7 +62,7 @@ get_header();
                                 <span data-pr-label>کپی پرامپت</span>
                             </button>
                         </div>
-                        <div class="mt-4 whitespace-pre-wrap rounded-2xl bg-slate-950/70 p-4 text-sm leading-7 text-slate-200 ring-1 ring-white/5"<?= preg_match('/^[A-Za-z]/', $p['text']) ? ' dir="ltr"' : ''; ?> data-pr-text><?= $fmt($p['text']); // phpcs:ignore -- escaped in $fmt ?></div>
+                        <div class="mt-4 whitespace-pre-wrap rounded-2xl bg-slate-950/70 p-4 text-sm leading-7 text-slate-200 ring-1 ring-white/5"<?= preg_match('/^[A-Za-z]/', $p['text']) ? ' dir="ltr"' : ''; ?> data-pr-text><?= kmpr_prompts_fmt($p['text']); // phpcs:ignore -- escaped inside ?></div>
                     </article>
                     <?php if ($i === 5 && $support) : ?>
                         <div class="lg:hidden"><?php kmpr_am_render_support_card('prompts-inline', true); ?></div>
@@ -92,42 +94,6 @@ get_header();
         </aside>
     </div>
 </div>
-<script>
-(function () {
-    var cards = [].slice.call(document.querySelectorAll('[data-pr]')), q = document.querySelector('[data-pr-q]'), empty = document.querySelector('[data-pr-empty]');
-    var tools = document.querySelector('[data-pr-tools]'); if (tools) tools.hidden = false;
-    var cat = '';
-    var norm = function (s) { return (s || '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/‌/g, ' ').toLowerCase(); };
-    var apply = function () {
-        var term = norm(q.value.trim()), n = 0;
-        cards.forEach(function (c) {
-            var ok = (!cat || c.getAttribute('data-cat') === cat) && (!term || norm(c.textContent).indexOf(term) >= 0);
-            c.hidden = !ok; if (ok) n++;
-        });
-        empty.classList.toggle('hidden', n > 0);
-    };
-    q.addEventListener('input', apply);
-    document.querySelectorAll('[data-pr-cat]').forEach(function (b) {
-        b.addEventListener('click', function () {
-            cat = b.getAttribute('data-pr-cat');
-            document.querySelectorAll('[data-pr-cat]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-            apply();
-        });
-    });
-    cards.forEach(function (c) {
-        var btn = c.querySelector('[data-pr-copy]'), label = c.querySelector('[data-pr-label]'), box = c.querySelector('[data-pr-text]');
-        btn.hidden = false;
-        btn.addEventListener('click', function () {
-            var txt = box.textContent, done = function () { label.textContent = 'کپی شد ✓'; setTimeout(function () { label.textContent = 'کپی پرامپت'; }, 1800); };
-            var legacy = function () {
-                var a = document.createElement('textarea'); a.value = txt; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
-                var ok = false; try { ok = document.execCommand('copy'); } catch (x) {} a.remove();
-                if (ok) done(); else { var r = document.createRange(); r.selectNodeContents(box); var s = getSelection(); s.removeAllRanges(); s.addRange(r); label.textContent = 'Ctrl+C بزن'; }
-            };
-            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, legacy); else legacy();
-        });
-    });
-})();
-</script>
+<?php get_template_part('template-parts/prompts/script'); ?>
 <?php
 get_footer();

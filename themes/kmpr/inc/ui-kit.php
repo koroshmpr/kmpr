@@ -1,11 +1,14 @@
 <?php
 /**
- * /tailwind-components/ — free copyable Tailwind CSS components (Persian, RTL).
+ * «کامپوننت‌های Tailwind» — post type `ui_component` (archive /tailwind-components/, single /tailwind-components/{slug}/,
+ * categories /tailwind-components/category/{term}/). Managed in wp-admin: title, excerpt (= short description),
+ * «کد HTML» field (uk_code), category, order (page attributes). Yoast box per component.
  *
- * Components = ui-kit/*.html (first line: <!-- {"title","cat","desc","order"} --> then the snippet).
- * Each one is shown as a live preview (iframe srcdoc + public/css/ui-kit.css, built from tailwind/ui-kit.css
- * so these classes never bloat the site CSS) and as code with a copy button. The arcade «coffee» support card
- * sits on the page (inc/arcade-monetize.php). Switch: «تنظیمات سایت → کامپوننت‌های Tailwind» (`uikit_on`).
+ * Starter content: ui-kit/*.html in the theme (first line: <!-- {"title","cat","desc","order"} --> then the snippet),
+ * imported once by kmpr_tool_seed() — only missing slugs. Bump 'seed_ver' after adding new files to import them.
+ * Previews render in iframes with public/css/ui-kit.css, built from tailwind/ui-kit.css which scans ui-kit/*.html;
+ * a component added only in wp-admin can use any class that already appears in those files (or add a file).
+ * Switch: «تنظیمات سایت → کامپوننت‌ها و پرامپت‌ها» (`uikit_on`).
  *
  * @package KMPR
  */
@@ -21,7 +24,8 @@ function kmpr_uikit_on()
     return function_exists('kmpr_option_on') ? kmpr_option_on('uikit_on', true) : true;
 }
 
-function kmpr_uikit_cats()
+/** Starter categories (seed only; live names/descriptions come from the taxonomy). */
+function kmpr_uikit_seed_cats()
 {
     return array(
         'header' => array('هدر', 'نوار ناوبری ریسپانسیو با منوی موبایل بدون جاوااسکریپت.'),
@@ -37,15 +41,9 @@ function kmpr_uikit_cats()
     );
 }
 
-/**
- * All components grouped by category (cached per file set).
- */
-function kmpr_uikit_items()
+/** Starter components from ui-kit/*.html. */
+function kmpr_uikit_seed_items()
 {
-    static $items = null;
-    if ($items !== null) {
-        return $items;
-    }
     $items = array();
     foreach ((array) glob(get_template_directory() . '/ui-kit/*.html') as $file) {
         $raw = (string) file_get_contents($file);
@@ -61,63 +59,38 @@ function kmpr_uikit_items()
             'title' => (string) $meta['title'],
             'cat'   => (string) ($meta['cat'] ?? 'card'),
             'desc'  => (string) ($meta['desc'] ?? ''),
-            'order' => (float) ($meta['order'] ?? 99),
-            'html'  => trim(substr($raw, strlen($m[0]))),
+            'order' => (int) round(10 * (float) ($meta['order'] ?? 99)),
+            'meta'  => array('uk_code' => trim(substr($raw, strlen($m[0])))),
         );
     }
-    usort($items, function ($a, $b) {
-        return $a['order'] <=> $b['order'];
-    });
     return $items;
+}
+
+function kmpr_uikit_cats()
+{
+    return kmpr_tool_cats('uikit');
+}
+
+function kmpr_uikit_items()
+{
+    return kmpr_tool_items('uikit');
 }
 
 function kmpr_uikit_url()
 {
-    return home_url('/' . KMPR_UIKIT_SLUG . '/');
+    return kmpr_vpage_url('uikit');
 }
 
-/* ---------- routing ---------- */
-add_action('init', function () {
-    add_rewrite_rule('^' . KMPR_UIKIT_SLUG . '/?$', 'index.php?kmpr_uikit=1', 'top');
-    if (get_option('kmpr_uikit_rewrite') !== '1') {
-        flush_rewrite_rules(false);
-        update_option('kmpr_uikit_rewrite', '1', true);
-    }
-});
-add_filter('query_vars', function ($vars) {
-    $vars[] = 'kmpr_uikit';
-    return $vars;
-});
-
-function kmpr_is_uikit_page()
+function kmpr_uikit_item_url($c)
 {
-    return (bool) get_query_var('kmpr_uikit');
+    return $c['url'];
 }
 
-// A bare query var would otherwise be treated as the blog home (wrong title/canonical/templates).
-add_action('parse_query', function ($q) {
-    if ($q->is_main_query() && $q->get('kmpr_uikit')) {
-        $q->is_home = false;
-    }
-});
+function kmpr_uikit_related($c, $n = 6)
+{
+    return kmpr_tool_related('uikit', $c, $n);
+}
 
-add_action('template_redirect', function () {
-    if (kmpr_is_uikit_page() && !kmpr_uikit_on()) {
-        global $wp_query;
-        $wp_query->set_404();
-        status_header(404);
-        nocache_headers();
-    }
-});
-
-add_filter('template_include', function ($template) {
-    if (kmpr_is_uikit_page() && kmpr_uikit_on()) {
-        return get_template_directory() . '/template-parts/ui-kit/page.php';
-    }
-    return $template;
-});
-
-/* ---------- SEO (works with or without Yoast) ---------- */
 function kmpr_uikit_seo()
 {
     return array(
@@ -126,57 +99,63 @@ function kmpr_uikit_seo()
     );
 }
 
-add_filter('pre_get_document_title', function ($title) {
-    return (kmpr_is_uikit_page() && kmpr_uikit_on()) ? kmpr_uikit_seo()['title'] . ' — ' . get_bloginfo('name') : $title;
-}, 20);
-foreach (array('wpseo_title', 'wpseo_opengraph_title') as $kmpr_f) {
-    add_filter($kmpr_f, function ($t) {
-        return (kmpr_is_uikit_page() && kmpr_uikit_on()) ? kmpr_uikit_seo()['title'] . ' — ' . get_bloginfo('name') : $t;
-    }, 20);
-}
-foreach (array('wpseo_metadesc', 'wpseo_opengraph_desc') as $kmpr_f) {
-    add_filter($kmpr_f, function ($d) {
-        return (kmpr_is_uikit_page() && kmpr_uikit_on()) ? kmpr_uikit_seo()['desc'] : $d;
-    }, 20);
-}
-foreach (array('wpseo_canonical', 'wpseo_opengraph_url') as $kmpr_f) {
-    add_filter($kmpr_f, function ($u) {
-        return (kmpr_is_uikit_page() && kmpr_uikit_on()) ? kmpr_uikit_url() : $u;
-    }, 20);
-}
-unset($kmpr_f);
-
-add_action('wp_head', function () {
-    if (!kmpr_is_uikit_page() || !kmpr_uikit_on()) {
-        return;
-    }
-    if (!defined('WPSEO_VERSION')) {
-        echo '<meta name="description" content="' . esc_attr(kmpr_uikit_seo()['desc']) . '">' . "\n";
-        echo '<link rel="canonical" href="' . esc_url(kmpr_uikit_url()) . '">' . "\n";
-    }
-    $list = array();
-    foreach (kmpr_uikit_items() as $i => $c) {
-        $list[] = array('@type' => 'ListItem', 'position' => $i + 1, 'name' => $c['title'], 'url' => kmpr_uikit_url() . '#c-' . $c['slug']);
-    }
-    $ld = array(
-        '@context'    => 'https://schema.org',
-        '@type'       => 'CollectionPage',
-        'name'        => kmpr_uikit_seo()['title'],
-        'description' => kmpr_uikit_seo()['desc'],
-        'url'         => kmpr_uikit_url(),
-        'inLanguage'  => 'fa-IR',
-        'isAccessibleForFree' => true,
-        'mainEntity'  => array('@type' => 'ItemList', 'itemListElement' => $list),
+/** Item SEO fallback: «{title} با Tailwind CSS» + the component's own description. */
+function kmpr_uikit_item_seo($c)
+{
+    $cat = kmpr_uikit_cats()[$c['cat']][0] ?? 'کامپوننت';
+    return array(
+        $c['title'] . ' با Tailwind CSS',
+        kmpr_vpage_trim($c['desc'] . ' کد آماده ' . $cat . ' Tailwind CSS فارسی و راست‌چین با پیش‌نمایش موبایل و دسکتاپ؛ رایگان، کپی با یک کلیک.'),
     );
-    echo '<script type="application/ld+json">' . wp_json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
-}, 5);
+}
 
-/* Yoast sitemap: list the page in page-sitemap.xml. */
-add_filter('wpseo_sitemap_page_content', function ($content) {
-    if (!kmpr_uikit_on()) {
-        return $content;
-    }
-    $files = (array) glob(get_template_directory() . '/ui-kit/*.html');
-    $mod   = $files ? max(array_map('filemtime', $files)) : time();
-    return $content . '<url><loc>' . esc_url(kmpr_uikit_url()) . '</loc><lastmod>' . gmdate('c', $mod) . '</lastmod></url>' . "\n";
-});
+/** Full iframe document for a component preview (its CSS = public/css/ui-kit.css only). */
+function kmpr_uikit_doc($html)
+{
+    $f   = get_template_directory() . '/public/css/ui-kit.css';
+    $css = get_template_directory_uri() . '/public/css/ui-kit.css?ver=' . (file_exists($f) ? filemtime($f) : KMPR_VERSION);
+    return '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="' . esc_url($css) . '"><style>body{margin:0}</style></head><body class="font-sans antialiased">' . $html . '</body></html>';
+}
+
+kmpr_tool_register(array(
+    'key'         => 'uikit',
+    'type'        => 'ui_component',
+    'tax'         => 'ui_component_cat',
+    'slug'        => KMPR_UIKIT_SLUG,
+    'label'       => 'کامپوننت‌های Tailwind',
+    'singular'    => 'کامپوننت',
+    'menu_icon'   => 'dashicons-layout',
+    'on'          => 'kmpr_uikit_on',
+    'field'       => 'uk_code',
+    'field_label' => 'کد HTML کامپوننت',
+    'field_help'  => 'فقط HTML با کلاس‌های Tailwind (بدون <html> و <body>). پیش‌نمایش و دکمه کپی از همین کد ساخته می‌شوند. کلاس‌های جدید باید در یکی از فایل‌های پوشه ui-kit قالب هم باشند تا در پیش‌نمایش رنگ بگیرند.',
+    'map'         => function ($item, $p) {
+        $item['html'] = trim((string) get_post_meta($p->ID, 'uk_code', true));
+        return $item;
+    },
+    'list_seo'    => function () {
+        $s = kmpr_uikit_seo();
+        return array($s['title'], $s['desc']);
+    },
+    'item_seo'    => 'kmpr_uikit_item_seo',
+    'term_seo'    => function ($t) {
+        return array('کامپوننت ' . $t->name . ' با Tailwind CSS', kmpr_vpage_trim(($t->description ? $t->description . ' ' : '') . 'کامپوننت‌های آماده ' . $t->name . ' Tailwind CSS فارسی و راست‌چین با پیش‌نمایش زنده و کپی رایگان کد؛ مناسب سایت و لندینگ فارسی.'));
+    },
+    'item_ld'     => function ($c, $url) {
+        $seo = kmpr_uikit_item_seo($c);
+        return array(
+            '@type'               => 'SoftwareSourceCode',
+            'name'                => $seo[0],
+            'description'         => $seo[1],
+            'url'                 => $url,
+            'programmingLanguage' => array('HTML', 'Tailwind CSS'),
+            'codeSampleType'      => 'full',
+            'text'                => $c['html'],
+            'author'              => array('@type' => 'Person', 'name' => get_bloginfo('name'), 'url' => home_url('/')),
+        );
+    },
+    'seed'        => function () {
+        return array('cats' => kmpr_uikit_seed_cats(), 'items' => kmpr_uikit_seed_items());
+    },
+    'seed_ver'    => 1,
+));

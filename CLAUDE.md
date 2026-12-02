@@ -9,6 +9,7 @@
 - Settings are ACF options pages; helpers `kmpr_field()`, `kmpr_acf()`, `kmpr_acf_tab()`, `kmpr_lines()`, `kmpr_fa_num()`, `kmpr_latin_digits()`, `shamsi_date()`.
 - Owner Telegram notifications: `kmpr_tg_send($html)` (guard with `function_exists('kmpr_tg_token') && kmpr_tg_token()`).
 - Owner mobile panel: `inc/owner-panel*` + `javascript/owner-panel/`.
+- Tool sections = post types with their own archive/single/category pages: `ui_component` (/tailwind-components/, code in ACF `uk_code`, previews use `public/css/ui-kit.css` built only from `ui-kit/*.html`) and `ai_prompt` (/ai-prompts/, text in `pr_text`). Shared code `inc/tool-pages.php`; starter content (`ui-kit/*.html`, `inc/data/prompts.json`) is imported once per `seed_ver`, missing slugs only — wp-admin edits are never overwritten.
 
 ## Build / deploy
 - `cd themes/kmpr && npm run production` → `public/css/style.css`, `public/js/*` (games bundle: `public/js/games/`, hashed chunks are rebuilt — commit deletions too).

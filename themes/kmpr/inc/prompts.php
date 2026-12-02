@@ -1,12 +1,12 @@
 <?php
 /**
- * /ai-prompts/ — free ready-to-use AI prompts (Persian), with search, category filter, copy button and the
- * arcade «coffee» support card in the sidebar. Data: inc/data/prompts.json ({cats, items[cat,title,desc,text]}).
- * Placeholders are written as [توضیح] and highlighted on the page.
- * Switch: «تنظیمات سایت → کامپوننت‌های Tailwind» tab (`prompts_on`).
+ * «پرامپت‌های آماده» — post type `ai_prompt` (archive /ai-prompts/, single /ai-prompts/{slug}/,
+ * categories /ai-prompts/category/{term}/). Managed in wp-admin: title, excerpt (= short description),
+ * «متن پرامپت» field (pr_text — placeholders written as [توضیح] are highlighted), category, order.
+ * Starter content: inc/data/prompts.json, imported once (only missing slugs; bump 'seed_ver' after adding more).
+ * List page: search, category filter, copy; sidebar = arcade «coffee» support card. Switch: `prompts_on`.
  *
- * Also: one-time menu seed that adds both tool pages (/tailwind-components/, /ai-prompts/) to the footer
- * «دسترسی سریع» menu (footerLocationOne) — owner can remove/reorder them in wp-admin afterwards.
+ * Also: one-time menu seed that adds both tool pages to the footer «دسترسی سریع» menu (footerLocationOne).
  *
  * @package KMPR
  */
@@ -24,20 +24,28 @@ function kmpr_prompts_on()
 
 function kmpr_prompts_url()
 {
-    return home_url('/' . KMPR_PROMPTS_SLUG . '/');
+    return kmpr_vpage_url('prompts');
 }
 
+/** Live data in the old shape: ['cats' => [slug => [name, desc]], 'items' => [...]]. */
 function kmpr_prompts_data()
 {
-    static $data = null;
-    if ($data === null) {
-        $raw  = (string) @file_get_contents(get_template_directory() . '/inc/data/prompts.json');
-        $data = json_decode($raw, true);
-        if (!is_array($data) || empty($data['items'])) {
-            $data = array('cats' => array(), 'items' => array());
-        }
-    }
-    return $data;
+    return array('cats' => kmpr_tool_cats('prompts'), 'items' => kmpr_tool_items('prompts'));
+}
+
+function kmpr_prompts_items()
+{
+    return kmpr_tool_items('prompts');
+}
+
+function kmpr_prompts_item_url($p)
+{
+    return $p['url'];
+}
+
+function kmpr_prompts_related($p, $n = 6)
+{
+    return kmpr_tool_related('prompts', $p, $n);
 }
 
 function kmpr_prompts_seo()
@@ -48,102 +56,71 @@ function kmpr_prompts_seo()
     );
 }
 
-/* ---------- routing ---------- */
-add_action('init', function () {
-    add_rewrite_rule('^' . KMPR_PROMPTS_SLUG . '/?$', 'index.php?kmpr_prompts=1', 'top');
-    if (get_option('kmpr_prompts_rewrite') !== '1') {
-        flush_rewrite_rules(false);
-        update_option('kmpr_prompts_rewrite', '1', true);
-    }
-});
-add_filter('query_vars', function ($vars) {
-    $vars[] = 'kmpr_prompts';
-    return $vars;
-});
-
-function kmpr_is_prompts_page()
+/** Item SEO fallback: «پرامپت {title} | {category}» + the prompt's own summary. */
+function kmpr_prompts_item_seo($p)
 {
-    return (bool) get_query_var('kmpr_prompts');
-}
-
-add_action('parse_query', function ($q) {
-    if ($q->is_main_query() && $q->get('kmpr_prompts')) {
-        $q->is_home = false;
-    }
-});
-
-add_action('template_redirect', function () {
-    if (kmpr_is_prompts_page() && !kmpr_prompts_on()) {
-        global $wp_query;
-        $wp_query->set_404();
-        status_header(404);
-        nocache_headers();
-    }
-});
-
-add_filter('template_include', function ($template) {
-    if (kmpr_is_prompts_page() && kmpr_prompts_on()) {
-        return get_template_directory() . '/template-parts/prompts/page.php';
-    }
-    return $template;
-});
-
-/* ---------- SEO ---------- */
-$kmpr_prompts_live = function () {
-    return kmpr_is_prompts_page() && kmpr_prompts_on();
-};
-add_filter('pre_get_document_title', function ($t) use ($kmpr_prompts_live) {
-    return $kmpr_prompts_live() ? kmpr_prompts_seo()['title'] . ' — ' . get_bloginfo('name') : $t;
-}, 20);
-foreach (array('wpseo_title', 'wpseo_opengraph_title') as $kmpr_f) {
-    add_filter($kmpr_f, function ($t) use ($kmpr_prompts_live) {
-        return $kmpr_prompts_live() ? kmpr_prompts_seo()['title'] . ' — ' . get_bloginfo('name') : $t;
-    }, 20);
-}
-foreach (array('wpseo_metadesc', 'wpseo_opengraph_desc') as $kmpr_f) {
-    add_filter($kmpr_f, function ($d) use ($kmpr_prompts_live) {
-        return $kmpr_prompts_live() ? kmpr_prompts_seo()['desc'] : $d;
-    }, 20);
-}
-foreach (array('wpseo_canonical', 'wpseo_opengraph_url') as $kmpr_f) {
-    add_filter($kmpr_f, function ($u) use ($kmpr_prompts_live) {
-        return $kmpr_prompts_live() ? kmpr_prompts_url() : $u;
-    }, 20);
-}
-unset($kmpr_f);
-
-add_action('wp_head', function () use ($kmpr_prompts_live) {
-    if (!$kmpr_prompts_live()) {
-        return;
-    }
-    if (!defined('WPSEO_VERSION')) {
-        echo '<meta name="description" content="' . esc_attr(kmpr_prompts_seo()['desc']) . '">' . "\n";
-        echo '<link rel="canonical" href="' . esc_url(kmpr_prompts_url()) . '">' . "\n";
-    }
-    $list = array();
-    foreach (kmpr_prompts_data()['items'] as $i => $p) {
-        $list[] = array('@type' => 'ListItem', 'position' => $i + 1, 'name' => $p['title'], 'url' => kmpr_prompts_url() . '#p-' . ($i + 1));
-    }
-    $ld = array(
-        '@context'    => 'https://schema.org',
-        '@type'       => 'CollectionPage',
-        'name'        => kmpr_prompts_seo()['title'],
-        'description' => kmpr_prompts_seo()['desc'],
-        'url'         => kmpr_prompts_url(),
-        'inLanguage'  => 'fa-IR',
-        'isAccessibleForFree' => true,
-        'mainEntity'  => array('@type' => 'ItemList', 'itemListElement' => $list),
+    $cat = kmpr_tool_cats('prompts')[$p['cat']][0] ?? '';
+    return array(
+        'پرامپت ' . $p['title'] . ($cat ? ' | ' . $cat : ''),
+        kmpr_vpage_trim($p['desc'] . ' پرامپت آماده و رایگان' . ($cat ? ' ' . $cat : '') . ' به فارسی برای ChatGPT، Claude و Gemini؛ جاهای خالی را پر کن و با یک کلیک کپی کن.'),
     );
-    echo '<script type="application/ld+json">' . wp_json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
-}, 5);
+}
 
-add_filter('wpseo_sitemap_page_content', function ($content) {
-    if (!kmpr_prompts_on()) {
-        return $content;
-    }
-    $f = get_template_directory() . '/inc/data/prompts.json';
-    return $content . '<url><loc>' . esc_url(kmpr_prompts_url()) . '</loc><lastmod>' . gmdate('c', file_exists($f) ? filemtime($f) : time()) . '</lastmod></url>' . "\n";
-});
+/** [placeholder] → highlighted <mark>, everything else escaped. */
+function kmpr_prompts_fmt($text)
+{
+    return preg_replace('/\[([^\]\n]{1,60})\]/u', '<mark class="rounded bg-amber-400/20 px-1 text-amber-200">[$1]</mark>', esc_html($text));
+}
+
+kmpr_tool_register(array(
+    'key'         => 'prompts',
+    'type'        => 'ai_prompt',
+    'tax'         => 'ai_prompt_cat',
+    'slug'        => KMPR_PROMPTS_SLUG,
+    'label'       => 'پرامپت‌های آماده',
+    'singular'    => 'پرامپت',
+    'menu_icon'   => 'dashicons-format-chat',
+    'on'          => 'kmpr_prompts_on',
+    'field'       => 'pr_text',
+    'field_label' => 'متن پرامپت',
+    'field_help'  => 'جاهایی که کاربر باید پر کند را داخل کروشه بنویس، مثل [کلمه کلیدی]؛ در صفحه رنگی می‌شوند. «چکیده» = توضیح یک‌خطی زیر تیتر.',
+    'map'         => function ($item, $p) {
+        $item['text'] = trim((string) get_post_meta($p->ID, 'pr_text', true));
+        return $item;
+    },
+    'list_seo'    => function () {
+        $s = kmpr_prompts_seo();
+        return array($s['title'], $s['desc']);
+    },
+    'item_seo'    => 'kmpr_prompts_item_seo',
+    'term_seo'    => function ($t) {
+        return array('پرامپت‌های آماده ' . $t->name, kmpr_vpage_trim(($t->description ? $t->description . ' ' : '') . 'پرامپت‌های آماده و رایگان ' . $t->name . ' به فارسی برای ChatGPT، Claude و Gemini؛ جاهای خالی را پر کن و با یک کلیک کپی کن.'));
+    },
+    'item_ld'     => function ($p, $url) {
+        $seo = kmpr_prompts_item_seo($p);
+        return array(
+            '@type'       => 'CreativeWork',
+            'name'        => $seo[0],
+            'description' => $seo[1],
+            'url'         => $url,
+            'text'        => $p['text'],
+            'genre'       => 'AI prompt',
+            'author'      => array('@type' => 'Person', 'name' => get_bloginfo('name'), 'url' => home_url('/')),
+        );
+    },
+    'seed'        => function () {
+        $d = json_decode((string) @file_get_contents(get_template_directory() . '/inc/data/prompts.json'), true);
+        if (!is_array($d) || empty($d['items'])) {
+            return array('cats' => array(), 'items' => array());
+        }
+        $items = array();
+        foreach ($d['items'] as $i => $p) {
+            $items[] = array('slug' => $p['slug'], 'title' => $p['title'], 'desc' => $p['desc'], 'cat' => $p['cat'], 'order' => ($i + 1) * 10, 'meta' => array('pr_text' => $p['text']));
+        }
+        return array('cats' => $d['cats'], 'items' => $items);
+    },
+    'seed_ver'    => 1,
+));
 
 /* ---------- footer menu: add the two tool pages once ---------- */
 function kmpr_tools_links()
