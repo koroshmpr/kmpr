@@ -61,7 +61,7 @@ function kmpr_uikit_items()
             'title' => (string) $meta['title'],
             'cat'   => (string) ($meta['cat'] ?? 'card'),
             'desc'  => (string) ($meta['desc'] ?? ''),
-            'order' => (int) ($meta['order'] ?? 99),
+            'order' => (float) ($meta['order'] ?? 99),
             'html'  => trim(substr($raw, strlen($m[0]))),
         );
     }

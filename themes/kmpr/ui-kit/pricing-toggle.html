@@ -1,0 +1,14 @@
+<!-- {"title": "قیمت با سوییچ ماهانه/سالانه", "cat": "card", "desc": "سوییچ دوره پرداخت فقط با CSS؛ قیمت‌ها با has-[] عوض می‌شوند.", "order": 16.5} -->
+<section class="group bg-white px-4 py-12 text-center">
+  <input type="radio" name="bill" id="bill-m" class="sr-only" checked><input type="radio" name="bill" id="bill-y" class="sr-only">
+  <div class="mx-auto flex w-fit gap-1 rounded-full bg-slate-100 p-1 text-sm font-bold">
+    <label for="bill-m" class="cursor-pointer whitespace-nowrap rounded-full px-5 py-2.5 text-slate-600 group-has-[#bill-m:checked]:bg-white group-has-[#bill-m:checked]:text-slate-900 group-has-[#bill-m:checked]:shadow">ماهانه</label>
+    <label for="bill-y" class="cursor-pointer whitespace-nowrap rounded-full px-5 py-2.5 text-slate-600 group-has-[#bill-y:checked]:bg-white group-has-[#bill-y:checked]:text-slate-900 group-has-[#bill-y:checked]:shadow">سالانه <span class="text-emerald-600">۲ ماه رایگان</span></label>
+  </div>
+  <div class="mx-auto mt-8 max-w-sm rounded-3xl p-8 ring-1 ring-slate-200">
+    <h3 class="font-black text-slate-900">پلن حرفه‌ای</h3>
+    <p class="mt-4 group-has-[#bill-y:checked]:hidden"><span class="text-4xl font-black text-slate-900">۴۹۰</span> <span class="text-sm text-slate-500">هزار تومان / ماه</span></p>
+    <p class="mt-4 hidden group-has-[#bill-y:checked]:block"><span class="text-4xl font-black text-slate-900">۴,۹۰۰</span> <span class="text-sm text-slate-500">هزار تومان / سال</span></p>
+    <a href="#" class="mt-6 block whitespace-nowrap rounded-full bg-slate-900 px-6 py-3 font-bold text-white">انتخاب پلن</a>
+  </div>
+</section>

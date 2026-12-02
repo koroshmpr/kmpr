@@ -36,7 +36,7 @@ $kf_stats    = array_filter(array(
 /**
  * Top-level items of a footer menu location, or a fallback list. Each: url, title, current.
  */
-$kf_menu_items = function ($location, $fallback) {
+$kf_menu_items = function ($location, $fallback, $extra = array()) {
     $locations = get_nav_menu_locations();
     $out       = array();
     if (!empty($locations[$location]) && ($items = wp_get_nav_menu_items($locations[$location]))) {
@@ -47,7 +47,7 @@ $kf_menu_items = function ($location, $fallback) {
             }
         }
     }
-    return $out ?: $fallback;
+    return $out ?: array_merge($fallback, $extra); // tool pages join the code fallback; a real menu gets them via the seed in inc/prompts.php
 };
 $kf_posts_fallback = function ($type) {
     return array_map(fn($id) => array('url' => get_permalink($id), 'title' => get_the_title($id), 'current' => is_single($id), 'target' => ''), get_posts(array('post_type' => $type, 'post_status' => 'publish', 'posts_per_page' => 5, 'fields' => 'ids', 'no_found_rows' => true, 'orderby' => array('menu_order' => 'ASC', 'date' => 'DESC'))));
@@ -61,7 +61,7 @@ $kf_columns = array(
             array('url' => home_url('/games/'), 'title' => 'بازی‌ها', 'current' => false, 'target' => ''),
             array('url' => home_url('/about-us/'), 'title' => 'درباره من', 'current' => false, 'target' => ''),
             array('url' => home_url('/contact-us/'), 'title' => 'ارتباط با من', 'current' => false, 'target' => ''),
-        )),
+        ), function_exists('kmpr_tools_links') ? array_map(fn($l) => $l + array('current' => false, 'target' => ''), kmpr_tools_links()) : array()),
         'all'   => null,
     ),
     array(

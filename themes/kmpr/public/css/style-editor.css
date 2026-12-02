@@ -18,6 +18,7 @@ Text Domain: kmpr
   --color-orange-300: oklch(83.7% 0.128 66.29);
   --color-orange-400: oklch(75% 0.183 55.934);
   --color-orange-500: oklch(70.5% 0.213 47.604);
+  --color-orange-600: oklch(64.6% 0.222 41.116);
   --color-amber-50: oklch(98.7% 0.022 95.277);
   --color-amber-100: oklch(96.2% 0.059 95.617);
   --color-amber-200: oklch(92.4% 0.12 95.746);
@@ -31,6 +32,7 @@ Text Domain: kmpr
   --color-lime-300: oklch(89.7% 0.196 126.665);
   --color-green-300: oklch(87.1% 0.15 154.449);
   --color-green-400: oklch(79.2% 0.209 151.711);
+  --color-green-500: oklch(72.3% 0.219 149.579);
   --color-green-600: oklch(62.7% 0.194 149.214);
   --color-emerald-50: oklch(97.9% 0.021 166.113);
   --color-emerald-100: oklch(95% 0.052 163.051);
@@ -62,6 +64,7 @@ Text Domain: kmpr
   --color-sky-900: oklch(39.1% 0.09 240.876);
   --color-blue-300: oklch(80.9% 0.105 251.813);
   --color-blue-400: oklch(70.7% 0.165 254.624);
+  --color-blue-500: oklch(62.3% 0.214 259.815);
   --color-blue-600: oklch(54.6% 0.245 262.881);
   --color-indigo-50: oklch(96.2% 0.018 272.314);
   --color-indigo-200: oklch(87% 0.065 274.039);
@@ -17234,6 +17237,9 @@ input::placeholder, textarea::placeholder {
 .-start-40 {
   inset-inline-start: calc(var(--spacing) * -40);
 }
+.-start-\[9px\] {
+  inset-inline-start: calc(9px * -1);
+}
 .-start-\[9999px\] {
   inset-inline-start: calc(9999px * -1);
 }
@@ -17251,6 +17257,9 @@ input::placeholder, textarea::placeholder {
 }
 .start-3 {
   inset-inline-start: calc(var(--spacing) * 3);
+}
+.start-4 {
+  inset-inline-start: calc(var(--spacing) * 4);
 }
 .start-5 {
   inset-inline-start: calc(var(--spacing) * 5);
@@ -17462,6 +17471,9 @@ input::placeholder, textarea::placeholder {
 .bottom-20 {
   bottom: calc(var(--spacing) * 20);
 }
+.\[left\:var\(--pos\)\] {
+  left: var(--pos);
+}
 .left-0 {
   left: 0px;
 }
@@ -17547,6 +17559,9 @@ input::placeholder, textarea::placeholder {
 .m-0 {
   margin: 0px;
 }
+.m-auto {
+  margin: auto;
+}
 .container {
   margin-inline: auto;
   padding-inline: 1.5rem;
@@ -17604,6 +17619,9 @@ input::placeholder, textarea::placeholder {
 }
 .ms-4 {
   margin-inline-start: calc(var(--spacing) * 4);
+}
+.ms-6 {
+  margin-inline-start: calc(var(--spacing) * 6);
 }
 .ms-auto {
   margin-inline-start: auto;
@@ -18321,6 +18339,9 @@ input::placeholder, textarea::placeholder {
 .mt-auto {
   margin-top: auto;
 }
+.-mb-px {
+  margin-bottom: -1px;
+}
 .mb-1 {
   margin-bottom: var(--spacing);
 }
@@ -18537,6 +18558,9 @@ input::placeholder, textarea::placeholder {
   width: 100%;
   height: 100%;
 }
+.h-0\.5 {
+  height: calc(var(--spacing) * 0.5);
+}
 .h-1 {
   height: var(--spacing);
 }
@@ -18593,6 +18617,15 @@ input::placeholder, textarea::placeholder {
 }
 .h-16 {
   height: calc(var(--spacing) * 16);
+}
+.h-48 {
+  height: calc(var(--spacing) * 48);
+}
+.h-52 {
+  height: calc(var(--spacing) * 52);
+}
+.h-56 {
+  height: calc(var(--spacing) * 56);
 }
 .h-72 {
   height: calc(var(--spacing) * 72);
@@ -18690,6 +18723,12 @@ input::placeholder, textarea::placeholder {
 .min-h-36 {
   min-height: calc(var(--spacing) * 36);
 }
+.min-h-64 {
+  min-height: calc(var(--spacing) * 64);
+}
+.min-h-72 {
+  min-height: calc(var(--spacing) * 72);
+}
 .min-h-\[5\.5rem\] {
   min-height: 5.5rem;
 }
@@ -18777,6 +18816,9 @@ input::placeholder, textarea::placeholder {
 .w-32 {
   width: calc(var(--spacing) * 32);
 }
+.w-52 {
+  width: calc(var(--spacing) * 52);
+}
 .w-56 {
   width: calc(var(--spacing) * 56);
 }
@@ -18813,6 +18855,9 @@ input::placeholder, textarea::placeholder {
 .w-\[28rem\] {
   width: 28rem;
 }
+.w-\[30\%\] {
+  width: 30%;
+}
 .w-\[30rem\] {
   width: 30rem;
 }
@@ -18840,6 +18885,9 @@ input::placeholder, textarea::placeholder {
 .w-\[62\%\] {
   width: 62%;
 }
+.w-\[65\%\] {
+  width: 65%;
+}
 .w-\[78\%\] {
   width: 78%;
 }
@@ -18849,6 +18897,9 @@ input::placeholder, textarea::placeholder {
 .w-\[86\%\] {
   width: 86%;
 }
+.w-\[90\%\] {
+  width: 90%;
+}
 .w-\[94\%\] {
   width: 94%;
 }
@@ -18857,6 +18908,12 @@ input::placeholder, textarea::placeholder {
 }
 .w-\[98\%\] {
   width: 98%;
+}
+.w-\[min\(92\%\,22rem\)\] {
+  width: min(92%, 22rem);
+}
+.w-\[min\(92vw\,24rem\)\] {
+  width: min(92vw, 24rem);
 }
 .w-auto {
   width: auto;
@@ -18941,6 +18998,15 @@ input::placeholder, textarea::placeholder {
 }
 .min-w-11 {
   min-width: calc(var(--spacing) * 11);
+}
+.min-w-14 {
+  min-width: calc(var(--spacing) * 14);
+}
+.min-w-\[32rem\] {
+  min-width: 32rem;
+}
+.min-w-\[34rem\] {
+  min-width: 34rem;
 }
 .flex-1 {
   flex: 1;
@@ -19066,6 +19132,9 @@ input::placeholder, textarea::placeholder {
 .cursor-default {
   cursor: default;
 }
+.cursor-ew-resize {
+  cursor: ew-resize;
+}
 .cursor-not-allowed {
   cursor: not-allowed;
 }
@@ -19113,6 +19182,9 @@ input::placeholder, textarea::placeholder {
 }
 .list-none {
   list-style-type: none;
+}
+.auto-rows-\[9rem\] {
+  grid-auto-rows: 9rem;
 }
 .grid-cols-1 {
   grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -19162,6 +19234,9 @@ input::placeholder, textarea::placeholder {
 .place-items-center {
   place-items: center;
 }
+.place-items-start {
+  place-items: start;
+}
 .content-start {
   align-content: flex-start;
 }
@@ -19179,6 +19254,9 @@ input::placeholder, textarea::placeholder {
 }
 .items-stretch {
   align-items: stretch;
+}
+.justify-around {
+  justify-content: space-around;
 }
 .justify-between {
   justify-content: space-between;
@@ -19291,6 +19369,14 @@ input::placeholder, textarea::placeholder {
 .gap-x-8 {
   column-gap: calc(var(--spacing) * 8);
 }
+:where(.-space-x-3 > :not(:last-child)) {
+  --tw-space-x-reverse: 0;
+  margin-inline-start: calc(calc(var(--spacing) * -3) * var(--tw-space-x-reverse));
+  margin-inline-end: calc(calc(var(--spacing) * -3) * calc(1 - var(--tw-space-x-reverse)));
+}
+:where(.space-x-reverse > :not(:last-child)) {
+  --tw-space-x-reverse: 1;
+}
 .gap-y-0 {
   row-gap: 0px;
 }
@@ -19324,6 +19410,9 @@ input::placeholder, textarea::placeholder {
   border-top-style: var(--tw-border-style);
   border-top-width: calc(1px * var(--tw-divide-y-reverse));
   border-bottom-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
+}
+:where(.divide-slate-100 > :not(:last-child)) {
+  border-color: var(--color-slate-100);
 }
 :where(.divide-slate-200 > :not(:last-child)) {
   border-color: var(--color-slate-200);
@@ -19843,6 +19932,14 @@ input::placeholder, textarea::placeholder {
     border-color: color-mix(in oklab, var(--color-white) 20%, transparent);
   }
 }
+.border-white\/25 {
+  border-color: color-mix(in srgb, #fff 25%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .border-white\/25 {
+    border-color: color-mix(in oklab, var(--color-white) 25%, transparent);
+  }
+}
 .border-white\/\[\.06\] {
   border-color: color-mix(in srgb, #fff 6%, transparent);
 }
@@ -19901,6 +19998,14 @@ input::placeholder, textarea::placeholder {
 .bg-amber-50 {
   background-color: var(--color-amber-50);
 }
+.bg-amber-50\/50 {
+  background-color: color-mix(in srgb, oklch(98.7% 0.022 95.277) 50%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .bg-amber-50\/50 {
+    background-color: color-mix(in oklab, var(--color-amber-50) 50%, transparent);
+  }
+}
 .bg-amber-100 {
   background-color: var(--color-amber-100);
 }
@@ -19913,6 +20018,14 @@ input::placeholder, textarea::placeholder {
 @supports (color: color-mix(in lab, red, red)) {
   .bg-amber-400\/10 {
     background-color: color-mix(in oklab, var(--color-amber-400) 10%, transparent);
+  }
+}
+.bg-amber-400\/20 {
+  background-color: color-mix(in srgb, oklch(82.8% 0.189 84.429) 20%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .bg-amber-400\/20 {
+    background-color: color-mix(in oklab, var(--color-amber-400) 20%, transparent);
   }
 }
 .bg-amber-400\/70 {
@@ -20841,6 +20954,10 @@ input::placeholder, textarea::placeholder {
   --tw-gradient-from: var(--color-rose-200);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
+.from-rose-300 {
+  --tw-gradient-from: var(--color-rose-300);
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+}
 .from-rose-500\/25 {
   --tw-gradient-from: color-mix(in srgb, oklch(64.5% 0.246 16.439) 25%, transparent);
 }
@@ -20927,6 +21044,10 @@ input::placeholder, textarea::placeholder {
 .from-sky-500\/25 {
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
+.from-slate-300 {
+  --tw-gradient-from: var(--color-slate-300);
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+}
 .from-slate-700 {
   --tw-gradient-from: var(--color-slate-700);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -20986,6 +21107,17 @@ input::placeholder, textarea::placeholder {
   }
 }
 .from-violet-500\/25 {
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+}
+.from-violet-600\/30 {
+  --tw-gradient-from: color-mix(in srgb, oklch(54.1% 0.281 293.009) 30%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .from-violet-600\/30 {
+    --tw-gradient-from: color-mix(in oklab, var(--color-violet-600) 30%, transparent);
+  }
+}
+.from-violet-600\/30 {
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
 .from-white {
@@ -21147,6 +21279,10 @@ input::placeholder, textarea::placeholder {
   --tw-gradient-to: var(--color-blue-400);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
+.to-blue-500 {
+  --tw-gradient-to: var(--color-blue-500);
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+}
 .to-blue-600 {
   --tw-gradient-to: var(--color-blue-600);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -21165,6 +21301,10 @@ input::placeholder, textarea::placeholder {
 }
 .to-green-400 {
   --tw-gradient-to: var(--color-green-400);
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+}
+.to-green-500 {
+  --tw-gradient-to: var(--color-green-500);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
 .to-green-600 {
@@ -21217,6 +21357,10 @@ input::placeholder, textarea::placeholder {
   --tw-gradient-to: var(--color-orange-500);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
+.to-orange-600 {
+  --tw-gradient-to: var(--color-orange-600);
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+}
 .to-pink-300 {
   --tw-gradient-to: var(--color-pink-300);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -21243,6 +21387,21 @@ input::placeholder, textarea::placeholder {
 }
 .to-sky-500 {
   --tw-gradient-to: var(--color-sky-500);
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+}
+.to-sky-600\/20 {
+  --tw-gradient-to: color-mix(in srgb, oklch(58.8% 0.158 241.966) 20%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .to-sky-600\/20 {
+    --tw-gradient-to: color-mix(in oklab, var(--color-sky-600) 20%, transparent);
+  }
+}
+.to-sky-600\/20 {
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+}
+.to-slate-500 {
+  --tw-gradient-to: var(--color-slate-500);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
 .to-slate-800 {
@@ -21641,6 +21800,10 @@ input::placeholder, textarea::placeholder {
   font-size: var(--text-6xl);
   line-height: var(--tw-leading, var(--text-6xl--line-height));
 }
+.text-7xl {
+  font-size: var(--text-7xl);
+  line-height: var(--tw-leading, var(--text-7xl--line-height));
+}
 .text-base {
   font-size: var(--text-base);
   line-height: var(--tw-leading, var(--text-base--line-height));
@@ -21825,6 +21988,9 @@ input::placeholder, textarea::placeholder {
 .whitespace-pre {
   white-space: pre;
 }
+.whitespace-pre-wrap {
+  white-space: pre-wrap;
+}
 .\!text-secondary {
   color: var(--color-secondary) !important;
 }
@@ -21876,6 +22042,9 @@ input::placeholder, textarea::placeholder {
 }
 .text-emerald-500 {
   color: var(--color-emerald-500);
+}
+.text-emerald-600 {
+  color: var(--color-emerald-600);
 }
 .text-emerald-700 {
   color: var(--color-emerald-700);
@@ -22417,6 +22586,17 @@ input::placeholder, textarea::placeholder {
     --tw-ring-color: color-mix(in oklab, var(--color-violet-400) 40%, transparent);
   }
 }
+.ring-white {
+  --tw-ring-color: var(--color-white);
+}
+.ring-white\/5 {
+  --tw-ring-color: color-mix(in srgb, #fff 5%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .ring-white\/5 {
+    --tw-ring-color: color-mix(in oklab, var(--color-white) 5%, transparent);
+  }
+}
 .ring-white\/10 {
   --tw-ring-color: color-mix(in srgb, #fff 10%, transparent);
 }
@@ -22703,6 +22883,9 @@ input::placeholder, textarea::placeholder {
   -webkit-user-select: none;
   user-select: none;
 }
+.\[--pos\:50\%\] {
+  --pos: 50%;
+}
 .\[-webkit-text-stroke\:1\.5px_rgb\(251_191_36\/0\.7\)\] {
   -webkit-text-stroke: 1.5px rgb(251 191 36/0.7);
 }
@@ -22717,6 +22900,9 @@ input::placeholder, textarea::placeholder {
 }
 .\[animation-delay\:300ms\] {
   animation-delay: 300ms;
+}
+.\[clip-path\:inset\(0_0_0_var\(--pos\)\)\] {
+  clip-path: inset(0 0 0 var(--pos));
 }
 .\[text-shadow\:0_0_30px_rgb\(245_158_11\/0\.25\)\] {
   text-shadow: 0 0 30px rgb(245 158 11/0.25);
@@ -22825,6 +23011,9 @@ input::placeholder, textarea::placeholder {
   .group-hover\:text-secondary:is(:where(.group):hover *) {
     color: var(--color-secondary);
   }
+  .group-hover\:text-sky-300:is(:where(.group):hover *) {
+    color: var(--color-sky-300);
+  }
   .group-hover\:text-sky-400:is(:where(.group):hover *) {
     color: var(--color-sky-400);
   }
@@ -22858,6 +23047,32 @@ input::placeholder, textarea::placeholder {
 }
 .group-focus-visible\:opacity-100:is(:where(.group):focus-visible *) {
   opacity: 100%;
+}
+.group-has-\[\#bill-m\:checked\]\:bg-white:is(:where(.group):has(:is(#bill-m:checked)) *) {
+  background-color: var(--color-white);
+}
+.group-has-\[\#bill-m\:checked\]\:text-slate-900:is(:where(.group):has(:is(#bill-m:checked)) *) {
+  color: var(--color-slate-900);
+}
+.group-has-\[\#bill-m\:checked\]\:shadow:is(:where(.group):has(:is(#bill-m:checked)) *) {
+  --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+.group-has-\[\#bill-y\:checked\]\:block:is(:where(.group):has(:is(#bill-y:checked)) *) {
+  display: block;
+}
+.group-has-\[\#bill-y\:checked\]\:hidden:is(:where(.group):has(:is(#bill-y:checked)) *) {
+  display: none;
+}
+.group-has-\[\#bill-y\:checked\]\:bg-white:is(:where(.group):has(:is(#bill-y:checked)) *) {
+  background-color: var(--color-white);
+}
+.group-has-\[\#bill-y\:checked\]\:text-slate-900:is(:where(.group):has(:is(#bill-y:checked)) *) {
+  color: var(--color-slate-900);
+}
+.group-has-\[\#bill-y\:checked\]\:shadow:is(:where(.group):has(:is(#bill-y:checked)) *) {
+  --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 .group-has-\[\#hs-1\:checked\]\:w-8:is(:where(.group):has(:is(#hs-1:checked)) *) {
   width: calc(var(--spacing) * 8);
@@ -22912,6 +23127,43 @@ input::placeholder, textarea::placeholder {
 .group-has-\[\#ts-3\:checked\]\:text-white:is(:where(.group):has(:is(#ts-3:checked)) *) {
   color: var(--color-white);
 }
+.group-has-\[\#tu-1\:checked\]\:block:is(:where(.group):has(:is(#tu-1:checked)) *) {
+  display: block;
+}
+.group-has-\[\#tu-1\:checked\]\:border-slate-900:is(:where(.group):has(:is(#tu-1:checked)) *) {
+  border-color: var(--color-slate-900);
+}
+.group-has-\[\#tu-1\:checked\]\:text-slate-900:is(:where(.group):has(:is(#tu-1:checked)) *) {
+  color: var(--color-slate-900);
+}
+.group-has-\[\#tu-2\:checked\]\:block:is(:where(.group):has(:is(#tu-2:checked)) *) {
+  display: block;
+}
+.group-has-\[\#tu-2\:checked\]\:border-slate-900:is(:where(.group):has(:is(#tu-2:checked)) *) {
+  border-color: var(--color-slate-900);
+}
+.group-has-\[\#tu-2\:checked\]\:text-slate-900:is(:where(.group):has(:is(#tu-2:checked)) *) {
+  color: var(--color-slate-900);
+}
+.group-has-\[\#tu-3\:checked\]\:block:is(:where(.group):has(:is(#tu-3:checked)) *) {
+  display: block;
+}
+.group-has-\[\#tu-3\:checked\]\:border-slate-900:is(:where(.group):has(:is(#tu-3:checked)) *) {
+  border-color: var(--color-slate-900);
+}
+.group-has-\[\#tu-3\:checked\]\:text-slate-900:is(:where(.group):has(:is(#tu-3:checked)) *) {
+  color: var(--color-slate-900);
+}
+.peer-checked\:bg-emerald-500:is(:where(.peer):checked ~ *) {
+  background-color: var(--color-emerald-500);
+}
+.peer-focus-visible\:ring-2:is(:where(.peer):focus-visible ~ *) {
+  --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+.peer-focus-visible\:ring-emerald-300:is(:where(.peer):focus-visible ~ *) {
+  --tw-ring-color: var(--color-emerald-300);
+}
 .selection\:bg-secondary\/30 ::selection {
   background-color: var(--color-secondary);
 }
@@ -22944,6 +23196,19 @@ input::placeholder, textarea::placeholder {
 .placeholder\:text-slate-500::placeholder {
   color: var(--color-slate-500);
 }
+.backdrop\:bg-slate-950\/50::backdrop {
+  background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 50%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .backdrop\:bg-slate-950\/50::backdrop {
+    background-color: color-mix(in oklab, var(--color-slate-950) 50%, transparent);
+  }
+}
+.backdrop\:backdrop-blur-sm::backdrop {
+  --tw-backdrop-blur: blur(var(--blur-sm));
+  -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+  backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+}
 .after\:absolute::after {
   content: var(--tw-content);
   position: absolute;
@@ -22952,13 +23217,49 @@ input::placeholder, textarea::placeholder {
   content: var(--tw-content);
   inset: 0px;
 }
+.after\:start-1::after {
+  content: var(--tw-content);
+  inset-inline-start: calc(var(--spacing) * 1);
+}
+.after\:top-1::after {
+  content: var(--tw-content);
+  top: var(--spacing);
+}
 .after\:z-10::after {
   content: var(--tw-content);
   z-index: 10;
 }
+.after\:size-5::after {
+  content: var(--tw-content);
+  width: calc(var(--spacing) * 5);
+  height: calc(var(--spacing) * 5);
+}
+.after\:rounded-full::after {
+  content: var(--tw-content);
+  border-radius: calc(infinity * 1px);
+}
+.after\:bg-white::after {
+  content: var(--tw-content);
+  background-color: var(--color-white);
+}
+.after\:shadow::after {
+  content: var(--tw-content);
+  --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+.after\:transition-all::after {
+  content: var(--tw-content);
+  transition-property: all;
+  transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
 .after\:content-\[\'\'\]::after {
   --tw-content: '';
   content: var(--tw-content);
+}
+.peer-checked\:after\:start-6:is(:where(.peer):checked ~ *)::after {
+  content: var(--tw-content);
+  inset-inline-start: calc(var(--spacing) * 6);
 }
 .last\:pb-0:last-child {
   padding-bottom: 0px;
@@ -22988,6 +23289,14 @@ input::placeholder, textarea::placeholder {
 @supports (color: color-mix(in lab, red, red)) {
   .open\:bg-white\/\[0\.04\]:is([open], :popover-open, :open) {
     background-color: color-mix(in oklab, var(--color-white) 4%, transparent);
+  }
+}
+.focus-within\:border-amber-400\/60:focus-within {
+  border-color: color-mix(in srgb, oklch(82.8% 0.189 84.429) 60%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .focus-within\:border-amber-400\/60:focus-within {
+    border-color: color-mix(in oklab, var(--color-amber-400) 60%, transparent);
   }
 }
 .focus-within\:border-secondary\/60:focus-within {
@@ -23471,6 +23780,9 @@ input::placeholder, textarea::placeholder {
   .hover\:text-slate-300:hover {
     color: var(--color-slate-300);
   }
+  .hover\:text-slate-800:hover {
+    color: var(--color-slate-800);
+  }
   .hover\:text-slate-900:hover {
     color: var(--color-slate-900);
   }
@@ -23714,6 +24026,12 @@ input::placeholder, textarea::placeholder {
     --tw-ring-color: color-mix(in oklab, var(--color-secondary) 50%, transparent);
   }
 }
+.aria-pressed\:border-amber-400[aria-pressed="true"] {
+  border-color: var(--color-amber-400);
+}
+.aria-pressed\:bg-amber-400[aria-pressed="true"] {
+  background-color: var(--color-amber-400);
+}
 .aria-pressed\:bg-white\/15[aria-pressed="true"] {
   background-color: color-mix(in srgb, #fff 15%, transparent);
 }
@@ -23721,6 +24039,9 @@ input::placeholder, textarea::placeholder {
   .aria-pressed\:bg-white\/15[aria-pressed="true"] {
     background-color: color-mix(in oklab, var(--color-white) 15%, transparent);
   }
+}
+.aria-pressed\:text-slate-950[aria-pressed="true"] {
+  color: var(--color-slate-950);
 }
 .aria-pressed\:text-white[aria-pressed="true"] {
   color: var(--color-white);
@@ -23761,6 +24082,17 @@ input::placeholder, textarea::placeholder {
   }
 }
 @media (width < 40rem) {
+  .max-sm\:sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
   .max-sm\:hidden {
     display: none;
   }
@@ -24020,6 +24352,9 @@ input::placeholder, textarea::placeholder {
   .sm\:justify-start {
     justify-content: flex-start;
   }
+  .sm\:gap-1 {
+    gap: var(--spacing);
+  }
   .sm\:gap-2 {
     gap: calc(var(--spacing) * 2);
   }
@@ -24254,6 +24589,9 @@ input::placeholder, textarea::placeholder {
   .md\:col-span-3 {
     grid-column: span 3 / span 3;
   }
+  .md\:row-span-2 {
+    grid-row: span 2 / span 2;
+  }
   .md\:ms-auto {
     margin-inline-start: auto;
   }
@@ -24445,6 +24783,9 @@ input::placeholder, textarea::placeholder {
   }
   .lg\:end-\[3\%\] {
     inset-inline-end: 3%;
+  }
+  .lg\:top-24 {
+    top: calc(var(--spacing) * 24);
   }
   .lg\:top-28 {
     top: calc(var(--spacing) * 28);
@@ -24822,6 +25163,9 @@ input::placeholder, textarea::placeholder {
   }
   .lg\:grid-cols-12 {
     grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .lg\:grid-cols-\[minmax\(0\,1fr\)_20rem\] {
+    grid-template-columns: minmax(0,1fr) 20rem;
   }
   .lg\:grid-cols-\[minmax\(0\,1fr\)_400px\] {
     grid-template-columns: minmax(0,1fr) 400px;
@@ -25709,6 +26053,11 @@ input::placeholder, textarea::placeholder {
   inherits: false;
   initial-value: 0;
 }
+@property --tw-space-x-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
 @property --tw-divide-y-reverse {
   syntax: "*";
   inherits: false;
@@ -25939,6 +26288,7 @@ input::placeholder, textarea::placeholder {
       --tw-translate-z: 0;
       --tw-scroll-snap-strictness: proximity;
       --tw-space-y-reverse: 0;
+      --tw-space-x-reverse: 0;
       --tw-divide-y-reverse: 0;
       --tw-gradient-position: initial;
       --tw-gradient-from: #0000;

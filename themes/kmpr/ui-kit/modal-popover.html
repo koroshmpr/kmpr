@@ -1,0 +1,12 @@
+<!-- {"title": "مودال با Popover (بدون جاوااسکریپت)", "cat": "ui", "desc": "پنجره بازشو با ویژگی بومی popover مرورگر؛ با Esc و کلیک بیرون بسته می‌شود.", "order": 87} -->
+<div class="grid min-h-72 place-items-center bg-slate-100 p-6">
+  <button popovertarget="dlg" class="whitespace-nowrap rounded-full bg-slate-900 px-6 py-3 font-bold text-white">باز کردن پنجره</button>
+  <div id="dlg" popover class="m-auto w-[min(92vw,24rem)] rounded-3xl bg-white p-6 shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm">
+    <h2 class="text-lg font-black text-slate-900">حذف پروژه؟</h2>
+    <p class="mt-2 text-sm leading-7 text-slate-600">این کار برگشت‌پذیر نیست و همه فایل‌ها پاک می‌شوند.</p>
+    <div class="mt-6 flex gap-2">
+      <button popovertarget="dlg" popovertargetaction="hide" class="flex-1 whitespace-nowrap rounded-full bg-rose-600 px-5 py-3 text-sm font-bold text-white">حذف کن</button>
+      <button popovertarget="dlg" popovertargetaction="hide" class="flex-1 whitespace-nowrap rounded-full border border-slate-300 px-5 py-3 text-sm font-bold text-slate-800">انصراف</button>
+    </div>
+  </div>
+</div>
