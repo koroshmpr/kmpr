@@ -6,11 +6,11 @@
 if (!post_type_exists('game') || kmpr_field('home_games_hide', false)) {
     return;
 }
-$ids = array_filter(array_map('intval', (array) kmpr_field('home_games_items', array())));
+$ids = array_slice(array_filter(array_map('intval', (array) kmpr_field('home_games_items', array()))), 0, 6);
 if (!$ids) {
     $all      = get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 20, 'orderby' => array('menu_order' => 'ASC', 'date' => 'DESC'), 'fields' => 'ids', 'no_found_rows' => true));
     $featured = array_values(array_filter($all, fn($id) => kmpr_game_meta($id, 'game_is_featured', false)));
-    $ids      = array_slice(array_values(array_unique(array_merge($featured, $all))), 0, 4);
+    $ids      = array_slice(array_values(array_unique(array_merge($featured, $all))), 0, 6);
 }
 if (!$ids) {
     return;
@@ -38,7 +38,8 @@ $count     = (int) wp_count_posts('game')->publish;
             </div>
             <ul class="hg-rail" aria-label="بازی‌های منتخب">
                 <?php foreach ($ids as $id) {
-                    get_template_part('template-parts/games/tile', null, array('id' => $id, 'class' => 'hg-rail__item', 'best' => false, 'context' => 'home'));
+                    // Same card as the Game Center (glossy app icon, accent glow, «بازی کن») so both places feel like one product.
+                    get_template_part('template-parts/games/tile', null, array('id' => $id, 'class' => 'hg-rail__item', 'best' => false));
                 } ?>
             </ul>
         </div>

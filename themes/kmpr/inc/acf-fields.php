@@ -266,7 +266,13 @@ function kmpr_register_acf_schema()
             kmpr_acf('field_kmpr_home_games_title', 'home_games_title', 'تیتر', 'text', array('default_value' => 'یک استراحت کوتاه؟ بازی‌هایی که خودم کد زده‌ام')),
             kmpr_acf('field_kmpr_home_games_text', 'home_games_text', 'توضیح', 'textarea', array('rows' => 2, 'default_value' => 'از شوتر فضایی و رانر پیکسلی تا شطرنج و ایکس‌او آنلاین با دوستان؛ همه با جاوااسکریپت خالص، روان روی موبایل و با جدول برترین‌ها.')),
             kmpr_acf('field_kmpr_home_games_btn', 'home_games_btn', 'متن دکمه', 'text', array('default_value' => 'ورود به گیم‌سنتر')),
-            kmpr_acf('field_kmpr_home_games_items', 'home_games_items', 'بازی‌های نمایش‌داده‌شده (حداکثر ۴)', 'relationship', array('post_type' => array('game'), 'return_format' => 'id', 'max' => 4, 'instructions' => 'خالی = بازی ویژه + جدیدترین‌ها')),
+            kmpr_acf('field_kmpr_home_games_items', 'home_games_items', 'بازی‌های نمایش‌داده‌شده (حداکثر ۶)', 'relationship', array('post_type' => array('game'), 'return_format' => 'id', 'max' => 6, 'instructions' => 'خالی = بازی ویژه + جدیدترین‌ها')),
+
+            kmpr_acf_tab('field_kmpr_tab_home_tools', 'ابزارها'),
+            kmpr_acf('field_kmpr_home_tools_hide', 'home_tools_hide', 'مخفی کردن بخش ابزارها (کامپوننت‌ها و پرامپت‌ها)', 'true_false', array('ui' => 1, 'instructions' => 'هر کارت فقط وقتی دیده می‌شود که آن بخش (کامپوننت‌ها / پرامپت‌ها) روشن باشد.')),
+            kmpr_acf('field_kmpr_home_tools_kicker', 'home_tools_kicker', 'برچسب', 'text', array('default_value' => 'ابزارهای رایگان')),
+            kmpr_acf('field_kmpr_home_tools_title', 'home_tools_title', 'تیتر', 'text', array('default_value' => 'کامپوننت و پرامپت آماده؛ کپی کن و ببر')),
+            kmpr_acf('field_kmpr_home_tools_text', 'home_tools_text', 'توضیح', 'textarea', array('rows' => 2, 'default_value' => 'چیزهایی که در پروژه‌های خودم هر روز استفاده می‌کنم، رایگان و فارسی: بخش‌های آماده Tailwind برای سایت و پرامپت‌های امتحان‌شده برای هوش مصنوعی.')),
 
             kmpr_acf_tab('field_66b90407e2665', 'دعوت به همکاری (CTA)'),
             kmpr_acf('field_kmpr_cta_badge', 'cta_badge', 'نشان', 'text', array('default_value' => 'ظرفیت محدود برای پروژه‌های جدید')),

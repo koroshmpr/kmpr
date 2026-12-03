@@ -20,6 +20,7 @@ get_template_part('template-parts/home/process');
 get_template_part('template-parts/home/about');
 get_template_part('template-parts/home/articles');
 get_template_part('template-parts/home/games');
+get_template_part('template-parts/home/tools');
 get_template_part('template-parts/home/cta');
 
 get_footer();

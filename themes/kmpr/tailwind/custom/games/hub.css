@@ -1396,8 +1396,8 @@ html.is-standalone .gh {
 	display: none;
 }
 .hg-rail__item {
-	flex: 0 0 76%;
-	max-width: 20rem;
+	flex: 0 0 44%;
+	max-width: 13rem;
 	min-width: 0;
 	scroll-snap-align: start;
 }
@@ -1408,13 +1408,13 @@ html.is-standalone .gh {
 		margin-inline: -2.5rem;
 	}
 	.hg-rail__item {
-		flex-basis: 46%;
+		flex-basis: 30%;
 	}
 }
 @media (min-width: 768px) {
 	.hg-rail {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 1rem;
 		overflow: visible;
 		padding: 0;
@@ -1426,7 +1426,7 @@ html.is-standalone .gh {
 }
 @media (min-width: 1024px) {
 	.hg-rail {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(6, minmax(0, 1fr));
 	}
 }
 .gc-tile--home {

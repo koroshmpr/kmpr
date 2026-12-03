@@ -6182,8 +6182,8 @@ html.is-standalone .gh {
   display: none;
 }
 .hg-rail__item {
-  flex: 0 0 76%;
-  max-width: 20rem;
+  flex: 0 0 44%;
+  max-width: 13rem;
   min-width: 0;
   scroll-snap-align: start;
 }
@@ -6194,13 +6194,13 @@ html.is-standalone .gh {
     margin-inline: -2.5rem;
   }
   .hg-rail__item {
-    flex-basis: 46%;
+    flex-basis: 30%;
   }
 }
 @media (min-width: 768px) {
   .hg-rail {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
     overflow: visible;
     padding: 0;
@@ -6212,7 +6212,7 @@ html.is-standalone .gh {
 }
 @media (min-width: 1024px) {
   .hg-rail {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 .gc-tile--home {
@@ -17234,6 +17234,9 @@ input::placeholder, textarea::placeholder {
 .-start-20 {
   inset-inline-start: calc(var(--spacing) * -20);
 }
+.-start-24 {
+  inset-inline-start: calc(var(--spacing) * -24);
+}
 .-start-40 {
   inset-inline-start: calc(var(--spacing) * -40);
 }
@@ -18420,6 +18423,9 @@ input::placeholder, textarea::placeholder {
 .inline-flex {
   display: inline-flex;
 }
+.inline-grid {
+  display: inline-grid;
+}
 .table {
   display: table;
 }
@@ -18533,6 +18539,10 @@ input::placeholder, textarea::placeholder {
 .size-64 {
   width: calc(var(--spacing) * 64);
   height: calc(var(--spacing) * 64);
+}
+.size-72 {
+  width: calc(var(--spacing) * 72);
+  height: calc(var(--spacing) * 72);
 }
 .size-\[4\.5rem\] {
   width: 4.5rem;
@@ -19420,6 +19430,14 @@ input::placeholder, textarea::placeholder {
 :where(.divide-slate-200 > :not(:last-child)) {
   border-color: var(--color-slate-200);
 }
+:where(.divide-white\/10 > :not(:last-child)) {
+  border-color: color-mix(in srgb, #fff 10%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  :where(.divide-white\/10 > :not(:last-child)) {
+    border-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+  }
+}
 :where(.divide-white\/\[0\.06\] > :not(:last-child)) {
   border-color: color-mix(in srgb, #fff 6%, transparent);
 }
@@ -19845,6 +19863,14 @@ input::placeholder, textarea::placeholder {
 .border-sky-200 {
   border-color: var(--color-sky-200);
 }
+.border-sky-400\/20 {
+  border-color: color-mix(in srgb, oklch(74.6% 0.16 232.661) 20%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .border-sky-400\/20 {
+    border-color: color-mix(in oklab, var(--color-sky-400) 20%, transparent);
+  }
+}
 .border-sky-400\/25 {
   border-color: color-mix(in srgb, oklch(74.6% 0.16 232.661) 25%, transparent);
 }
@@ -19891,6 +19917,14 @@ input::placeholder, textarea::placeholder {
 }
 .border-transparent {
   border-color: transparent;
+}
+.border-violet-400\/25 {
+  border-color: color-mix(in srgb, oklch(70.2% 0.183 293.541) 25%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .border-violet-400\/25 {
+    border-color: color-mix(in oklab, var(--color-violet-400) 25%, transparent);
+  }
 }
 .border-violet-400\/30 {
   border-color: color-mix(in srgb, oklch(70.2% 0.183 293.541) 30%, transparent);
@@ -20350,6 +20384,14 @@ input::placeholder, textarea::placeholder {
     background-color: color-mix(in oklab, var(--color-sky-400) 10%, transparent);
   }
 }
+.bg-sky-400\/15 {
+  background-color: color-mix(in srgb, oklch(74.6% 0.16 232.661) 15%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .bg-sky-400\/15 {
+    background-color: color-mix(in oklab, var(--color-sky-400) 15%, transparent);
+  }
+}
 .bg-sky-400\/60 {
   background-color: color-mix(in srgb, oklch(74.6% 0.16 232.661) 60%, transparent);
 }
@@ -20570,6 +20612,14 @@ input::placeholder, textarea::placeholder {
 @supports (color: color-mix(in lab, red, red)) {
   .bg-violet-400\/10 {
     background-color: color-mix(in oklab, var(--color-violet-400) 10%, transparent);
+  }
+}
+.bg-violet-400\/20 {
+  background-color: color-mix(in srgb, oklch(70.2% 0.183 293.541) 20%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .bg-violet-400\/20 {
+    background-color: color-mix(in oklab, var(--color-violet-400) 20%, transparent);
   }
 }
 .bg-violet-500 {
@@ -22183,6 +22233,9 @@ input::placeholder, textarea::placeholder {
 .text-transparent {
   color: transparent;
 }
+.text-violet-200 {
+  color: var(--color-violet-200);
+}
 .text-violet-300 {
   color: var(--color-violet-300);
 }
@@ -23652,6 +23705,9 @@ input::placeholder, textarea::placeholder {
   .hover\:bg-sky-200:hover {
     background-color: var(--color-sky-200);
   }
+  .hover\:bg-sky-300:hover {
+    background-color: var(--color-sky-300);
+  }
   .hover\:bg-sky-400:hover {
     background-color: var(--color-sky-400);
   }
@@ -23702,6 +23758,9 @@ input::placeholder, textarea::placeholder {
     .hover\:bg-violet-50\/50:hover {
       background-color: color-mix(in oklab, var(--color-violet-50) 50%, transparent);
     }
+  }
+  .hover\:bg-violet-300:hover {
+    background-color: var(--color-violet-300);
   }
   .hover\:bg-violet-400:hover {
     background-color: var(--color-violet-400);
