@@ -36,6 +36,9 @@ function kmpr_games_rest_presence(WP_REST_Request $req)
     $me = '';
     if (preg_match('/^[0-9a-f-]{36}$/', $pid)) {
         $me    = substr(hash('sha256', $pid), 0, 10); // same public id as leaderboards / lobby
+        if (function_exists('kmpr_env_touch')) {
+            kmpr_env_touch($pid, $req);
+        }
         $nick  = mb_substr(sanitize_text_field((string) $req->get_param('nickname')), 0, 24);
         $where = sanitize_key((string) $req->get_param('where'));
         $where = ($where === 'hub' || isset(kmpr_game_engines()[$where])) ? $where : 'hub';

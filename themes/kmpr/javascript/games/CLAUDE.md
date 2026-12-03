@@ -105,3 +105,8 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## 2026-12-02 — «فیلم‌باز» `cinema-quiz` (puzzle, seeder `$ver = 11`)
 - DOM quiz: guess the film from emoji; «سرنخ» reveals a one-line plot, then the director (100/60/30 + time bonus, streak ×). 12 questions easy→hard, 3 lives, 20 s, groups ir/w/a. Facts limited to title + director (no years) — add films only when both are certain.
+
+## 2026-12-03 — player city + device (`inc/games-player-env.php`)
+- Recorded on the presence heartbeat (`kmpr_env_touch`), table `kmpr_player_env` (one row per player; written on change or hourly). Location = local IP lookup in `inc/data/geo/{ip4.bin,ip6.bin,labels.json}` (+ `cities-fa.json`), built from DB-IP Lite (CC BY, attribution under the players table) by `tools/geo/build.py` — refresh every few months. IP is never stored. Iran → province (fa) + city; elsewhere country only.
+- Device from the UA (+ `env:{tz, app, touch}` sent by `pwa.js envInfo()`); VPN hint = Asia/Tehran time zone + foreign IP → last real place kept. Merges/deletes follow via actions `kmpr_player_moved` / `kmpr_players_deleted`.
+- Switch `geo_on` (حساب کاربران, default on). Shown in بازی‌ها › بازیکنان (columns + detail) and the dashboard widget (30-day split).

@@ -287,7 +287,7 @@ async function devicePlayer() {
 			if (document.hidden) return;
 			const p = store.player;
 			try {
-				const res = await online.presence({ player_id: p.id, nickname: p.nickname, avatar: p.avatar || {}, where });
+				const res = await online.presence({ player_id: p.id, nickname: p.nickname, avatar: p.avatar || {}, where, env: envInfo() });
 				if (res && res.ok) {
 					window.kmprPresence = res;
 					window.dispatchEvent(new CustomEvent('kmpr:presence', { detail: res }));
@@ -351,6 +351,17 @@ async function devicePlayer() {
 	});
 	d.showModal();
 	setTimeout(() => d.querySelector('input').focus(), 50);
+}
+
+/** Device hints for the owner's player stats (no questions asked): time zone, installed app, iPad-as-Mac. */
+function envInfo() {
+	let tz = '';
+	try {
+		tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+	} catch (e) {
+		/* old browser */
+	}
+	return { tz, app: isStandalone() ? 1 : 0, touch: navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) ? 1 : 0 };
 }
 
 export function initPwa() {

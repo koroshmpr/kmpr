@@ -506,6 +506,7 @@ function kmpr_acct_move_player($old, $new, $uid)
             }
         }
     }
+    do_action('kmpr_player_moved', $old, $new);
     // Subscription: pending/paid requests follow the account; the members option is re-keyed by the filter below.
     $wpdb->query($wpdb->prepare("UPDATE {$wpdb->postmeta} SET meta_value = %s WHERE meta_key = '_s_player' AND meta_value = %s", $new, $old)); // phpcs:ignore
     $members = get_option('kmpr_sub_members', null);

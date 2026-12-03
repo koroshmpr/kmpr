@@ -117,6 +117,7 @@ require_once KMPR_INC . 'ui-kit.php';
 require_once KMPR_INC . 'prompts.php'; // /ai-prompts/ ready-made AI prompts + footer menu seed for both tool pages (switch: prompts_on) // /tailwind-components/ copyable Tailwind components (switch: uikit_on)
 require_once KMPR_INC . 'games-draw.php'; // «نقاش‌باشی» online draw-and-guess rooms (own events table, dashboard switch)
 require_once KMPR_INC . 'games-lobby.php'; // lobby presence + generated 2D cover art
+require_once KMPR_INC . 'games-player-env.php'; // player city (IP, local lookup) + device
 require_once KMPR_INC . 'games-promo.php'; // «یک دست بازی» strip: 404, end of articles, [kmpr_games] (dashboard switches)
 require_once KMPR_INC . 'arcade-subscription.php'; // «پاس آرکید» real subscription: plans, manual/Zarinpal payment, approvals, perks (one master switch)
 require_once KMPR_INC . 'arcade-monetize.php'; // Game Center demand test: «پاس آرکید», support, sponsors, advergame funnel

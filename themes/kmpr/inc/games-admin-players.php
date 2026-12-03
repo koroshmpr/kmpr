@@ -48,17 +48,23 @@ if (class_exists('WP_List_Table')) {
 
         public function get_columns()
         {
-            return array(
+            $cols = array(
                 'cb'         => '<input type="checkbox">',
                 'nickname'   => 'بازیکن',
                 'level'      => 'سطح / XP',
                 'record'     => 'برد / باخت / مساوی',
                 'plays'      => 'دفعات بازی',
                 'favourite'  => 'بازی محبوب',
+                'place'      => 'شهر (تقریبی)',
+                'device'     => 'دستگاه',
                 'last_seen'  => 'آخرین فعالیت',
                 'first_seen' => 'اولین بازدید',
                 'wp_user'    => 'کاربر وردپرس',
             );
+            if (!function_exists('kmpr_env_on') || !kmpr_env_on()) {
+                unset($cols['place'], $cols['device']);
+            }
+            return $cols;
         }
 
         protected function get_sortable_columns()
@@ -120,6 +126,11 @@ if (class_exists('WP_List_Table')) {
                     return esc_html(number_format_i18n($item['plays_total']));
                 case 'favourite':
                     return $item['fav_game'] ? esc_html(get_the_title($item['fav_game']) . ' (' . number_format_i18n($item['fav_plays']) . ')') : '—';
+                case 'place':
+                    return esc_html(kmpr_env_place_label($item['env']));
+                case 'device':
+                    $more = kmpr_env_devices_label($item['env']);
+                    return esc_html(kmpr_env_device_label($item['env'])) . ($more !== '' ? '<br><small style="color:#646970">همه: ' . esc_html($more) . '</small>' : '');
                 case 'last_seen':
                     return kmpr_game_admin_when($item['last_seen_at']);
                 case 'first_seen':
@@ -173,7 +184,9 @@ if (class_exists('WP_List_Table')) {
                     }
                 }
             }
+            $env = function_exists('kmpr_env_rows') && $items ? kmpr_env_rows(wp_list_pluck($items, 'player_id')) : array();
             foreach ($items as &$it) {
+                $it['env']       = isset($env[$it['player_id']]) ? (array) $env[$it['player_id']] : null;
                 $it['fav_game']  = isset($fav[$it['player_id']]) ? (int) $fav[$it['player_id']]['game_id'] : 0;
                 $it['fav_plays'] = isset($fav[$it['player_id']]) ? (int) $fav[$it['player_id']]['plays'] : 0;
             }
@@ -203,6 +216,7 @@ function kmpr_game_delete_players($ids)
     $in = implode(',', array_fill(0, count($ids), '%s'));
     $wpdb->query($wpdb->prepare('DELETE FROM ' . kmpr_games_table() . " WHERE player_id IN ({$in})", $ids)); // phpcs:ignore
     $n = (int) $wpdb->query($wpdb->prepare('DELETE FROM ' . kmpr_games_players_table() . " WHERE player_id IN ({$in})", $ids)); // phpcs:ignore
+    do_action('kmpr_players_deleted', $ids);
     delete_transient('kmpr_games_stats');
     delete_transient('kmpr_games_top_players');
     $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient%kmpr_glb_%'"); // phpcs:ignore
@@ -265,6 +279,18 @@ function kmpr_game_players_screen()
             'کل دفعات بازی'       => esc_html(number_format_i18n($p['plays_total'])),
             'دستاوردها'           => esc_html(number_format_i18n($p['ach_count'])),
             'آخرین فعالیت'        => kmpr_game_admin_when($p['last_seen_at']),
+        );
+        if (function_exists('kmpr_env_rows')) {
+            $e = kmpr_env_rows(array($pid));
+            $e = isset($e[$pid]) ? (array) $e[$pid] : null;
+            $info['شهر (تقریبی، از IP)'] = esc_html(kmpr_env_place_label($e));
+            $info['دستگاه آخر']          = esc_html(kmpr_env_device_label($e));
+            $more                         = kmpr_env_devices_label($e);
+            if ($more !== '') {
+                $info['همه دستگاه‌ها'] = esc_html($more);
+            }
+        }
+        $info += array(
             'اولین بازدید'        => kmpr_game_admin_when($p['first_seen']),
         );
         foreach ($info as $k => $v) {
@@ -300,7 +326,11 @@ function kmpr_game_players_screen()
     $table->search_box('جستجوی نام مستعار', 'kmpr-player');
     echo '</form><form method="post">';
     $table->display();
-    echo '</form></div>';
+    echo '</form>';
+    if (function_exists('kmpr_env_on') && kmpr_env_on()) {
+        echo '<p style="color:#646970;font-size:12px">شهر از روی IP و روی همین سرور تخمین زده می‌شود (خود IP ذخیره نمی‌شود)؛ استان معمولاً درست است و شهر تقریبی. «فیلترشکن» = ساعت دستگاه به وقت ایران ولی IP خارجی؛ آن‌وقت آخرین شهر واقعی نگه داشته می‌شود. <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a></p>';
+    }
+    echo '</div>';
 }
 
 /* ---------- dashboard widget ---------- */
@@ -327,6 +357,20 @@ add_action('wp_dashboard_setup', function () {
         foreach ((array) $top as $t) {
             echo '<li>' . esc_html(get_the_title($t['game_id'])) . ' — ' . esc_html(number_format_i18n($t['n'])) . ' بازیکن فعال</li>';
         }
-        echo '</ol><p><a href="' . esc_url(admin_url('edit.php?post_type=game&page=kmpr-game-players')) . '">همه بازیکنان</a></p>';
+        echo '</ol>';
+        $sum = function_exists('kmpr_env_summary') && kmpr_env_on() ? kmpr_env_summary(30) : null;
+        if ($sum && $sum['total']) {
+            $pc  = fn($n) => number_format_i18n(round(100 * $n / $sum['total'])) . '٪';
+            $lab = array('mobile' => 'موبایل', 'tablet' => 'تبلت', 'desktop' => 'دسکتاپ', 'android' => 'اندروید', 'ios' => 'iOS', 'windows' => 'ویندوز', 'mac' => 'مک', 'linux' => 'لینوکس', 'chromeos' => 'ChromeOS', 'other' => 'دیگر');
+            $row = function ($list) use ($pc, $lab) {
+                return implode(' · ', array_map(fn($r) => esc_html(($lab[$r['k']] ?? $r['k']) . ' ' . $pc($r['n'])), $list));
+            };
+            echo '<h4 style="margin:12px 0 6px">بازیکنان ۳۰ روز اخیر (' . esc_html(number_format_i18n($sum['total'])) . ' نفر)</h4>';
+            echo '<p style="margin:4px 0">دستگاه: ' . $row($sum['device']) . '</p>'; // phpcs:ignore -- escaped in $row
+            echo '<p style="margin:4px 0">سیستم‌عامل: ' . $row($sum['os']) . ' · اپ نصب‌شده ' . esc_html($pc($sum['app'])) . '</p>'; // phpcs:ignore
+            echo '<p style="margin:4px 0">استان‌ها: ' . (implode('، ', array_map(fn($r) => esc_html($r['k'] . ' ' . number_format_i18n($r['n'])), $sum['regions'])) ?: '—') . '</p>';
+            echo '<p style="margin:4px 0;color:#646970">با فیلترشکن: ' . esc_html($pc($sum['vpn'])) . ' · خارج از ایران: ' . esc_html(number_format_i18n($sum['abroad'])) . ' نفر</p>';
+        }
+        echo '<p><a href="' . esc_url(admin_url('edit.php?post_type=game&page=kmpr-game-players')) . '">همه بازیکنان</a></p>';
     });
 });
