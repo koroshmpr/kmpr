@@ -147,20 +147,51 @@ function kmpr_acct_find_user($parsed)
     return $u ?: null;
 }
 
-/** Password policy: 8–128 chars, not trivially weak, not the identifier itself. */
+/**
+ * Passwords are compared after turning Persian/Arabic digits into Latin ones: a phone keyboard that types «۱۲۳»
+ * on one device and «123» on another must still be the same password.
+ */
+function kmpr_acct_pw_norm($pw)
+{
+    return strtr((string) $pw, array(
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+    ));
+}
+
+/** Check a typed password (normalised first, then as typed for passwords saved before normalisation). */
+function kmpr_acct_pw_check($pw, $user)
+{
+    $pw = (string) $pw;
+    if ($pw === '' || strlen($pw) > 200) {
+        return false;
+    }
+    $norm = kmpr_acct_pw_norm($pw);
+    if (wp_check_password($norm, $user->user_pass, $user->ID)) {
+        return $norm;
+    }
+    if ($norm !== $pw && wp_check_password($pw, $user->user_pass, $user->ID)) {
+        wp_set_password($norm, $user->ID); // upgrade to the normalised form (also ends other sessions — rare, once)
+        return $norm;
+    }
+    return false;
+}
+
+/** Password policy: kept simple on purpose — 6–128 chars, not one of the most common passwords. */
 function kmpr_acct_password_problem($pw, $ident = '')
 {
+    $pw  = kmpr_acct_pw_norm($pw);
     $len = mb_strlen($pw);
-    if ($len < 8) {
-        return 'رمز عبور باید دست‌کم ۸ کاراکتر باشد.';
+    if ($len < 6) {
+        return 'رمز عبور باید دست‌کم ۶ کاراکتر باشد.';
     }
     if ($len > 128) {
         return 'رمز عبور خیلی طولانی است.';
     }
     $low = strtolower($pw);
-    if (count(array_unique(preg_split('//u', $pw, -1, PREG_SPLIT_NO_EMPTY))) < 4 || ($ident !== '' && strpos($low, strtolower($ident)) !== false)
-        || in_array($low, array('12345678', '123456789', '1234567890', 'password', 'password1', 'qwertyui', 'qwerty123', '11111111', '00000000', 'iloveyou', 'abcd1234', 'a1234567', '87654321', 'asdfghjk'), true)) {
-        return 'این رمز عبور خیلی ساده است؛ ترکیب حرف و عدد طولانی‌تری انتخاب کن.';
+    if (count(array_unique(preg_split('//u', $pw, -1, PREG_SPLIT_NO_EMPTY))) < 2
+        || in_array($low, array('123456', '1234567', '12345678', '123456789', '1234567890', '654321', 'password', 'password1', 'qwerty', 'qwerty123', 'iloveyou', 'abc123', 'abcd1234', 'a123456', '87654321', '123123', '111111'), true)) {
+        return 'این رمز خیلی رایج است؛ یک رمز دیگر انتخاب کن.';
     }
     return '';
 }
@@ -422,10 +453,17 @@ function kmpr_acct_link($uid, $device_pid)
 function kmpr_acct_move_player($old, $new, $uid)
 {
     global $wpdb;
-    $alias       = get_option(KMPR_ACCT_ALIAS, array());
-    $alias       = is_array($alias) ? $alias : array();
-    $alias[$old] = (int) $uid;
-    update_option(KMPR_ACCT_ALIAS, $alias, false);
+    if ($uid) {
+        $alias       = get_option(KMPR_ACCT_ALIAS, array());
+        $alias       = is_array($alias) ? $alias : array();
+        $alias[$old] = (int) $uid;
+        update_option(KMPR_ACCT_ALIAS, $alias, false);
+    } else {
+        $map       = get_option('kmpr_player_merged', array());
+        $map       = is_array($map) ? $map : array();
+        $map[$old] = $new;
+        update_option('kmpr_player_merged', $map, false);
+    }
 
     if (function_exists('kmpr_games_table')) {
         $t = kmpr_games_table();
@@ -440,8 +478,8 @@ function kmpr_acct_move_player($old, $new, $uid)
                     score = GREATEST(score, VALUES(score)),
                     plays = plays + VALUES(plays),
                     last_played_at = GREATEST(last_played_at, VALUES(last_played_at)),
-                    user_id = VALUES(user_id)", // phpcs:ignore
-                $r['game_id'], $new, $r['nickname'], $r['score'], $r['duration_ms'], $r['plays'], $uid, $r['created_at'], $r['last_played_at']
+                    user_id = COALESCE(VALUES(user_id), user_id)", // phpcs:ignore
+                $r['game_id'], $new, $r['nickname'], $r['score'], $r['duration_ms'], $r['plays'], $uid ?: $r['user_id'], $r['created_at'], $r['last_played_at']
             ));
             $ok = $ok && $done !== false;
         }
@@ -458,8 +496,9 @@ function kmpr_acct_move_player($old, $new, $uid)
             $has = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$pt} WHERE player_id = %s", $new)); // phpcs:ignore
             if ($has) {
                 $wpdb->query($wpdb->prepare(
-                    "UPDATE {$pt} SET xp = xp + %d, wins = wins + %d, losses = losses + %d, draws = draws + %d, plays_total = plays_total + %d, ach_count = GREATEST(ach_count, %d) WHERE player_id = %s", // phpcs:ignore
-                    $row['xp'], $row['wins'], $row['losses'], $row['draws'], $row['plays_total'], $row['ach_count'], $new
+                    "UPDATE {$pt} SET xp = xp + %d, wins = wins + %d, losses = losses + %d, draws = draws + %d, plays_total = plays_total + %d, ach_count = GREATEST(ach_count, %d),
+                        first_seen = IF(first_seen < '2000-01-02' OR %s < first_seen, %s, first_seen), last_seen_at = GREATEST(last_seen_at, %s) WHERE player_id = %s", // phpcs:ignore
+                    $row['xp'], $row['wins'], $row['losses'], $row['draws'], $row['plays_total'], $row['ach_count'], $row['first_seen'], $row['first_seen'], $row['last_seen_at'], $new
                 ));
                 $wpdb->delete($pt, array('player_id' => $old));
             } else {
@@ -474,6 +513,118 @@ function kmpr_acct_move_player($old, $new, $uid)
         update_option('kmpr_sub_members', $members, false);
     }
 }
+
+/** Where an anonymous player id was merged to by the owner (follows chains, max 5 hops). '' = not merged. */
+function kmpr_player_merged_to($pid)
+{
+    // Device id folded into a site user's player (a browser that played before signing in, still signed out).
+    $alias = get_option(KMPR_ACCT_ALIAS, array());
+    if (is_array($alias) && !empty($alias[$pid])) {
+        return kmpr_acct_pid((int) $alias[$pid]);
+    }
+    $map = get_option('kmpr_player_merged', array());
+    if (!is_array($map) || !isset($map[$pid])) {
+        return '';
+    }
+    for ($i = 0; $i < 5 && isset($map[$pid]); $i++) {
+        $pid = $map[$pid];
+    }
+    return $pid;
+}
+
+/**
+ * Fold several player ids into one (owner's «ادغام» in the players screen, and the one-time clean-up below).
+ * Target = the id already linked to a site user (one only), else the one with the most plays.
+ * Returns the target id, or a WP_Error when the ids belong to different site users.
+ */
+function kmpr_players_merge($ids)
+{
+    global $wpdb;
+    $ids = array_values(array_unique(array_filter(array_map('strtolower', (array) $ids), 'kmpr_acct_uuid_ok')));
+    if (count($ids) < 2 || !function_exists('kmpr_games_players_table')) {
+        return new WP_Error('few', 'دست‌کم دو بازیکن انتخاب کن.');
+    }
+    $pt   = kmpr_games_players_table();
+    $st   = kmpr_games_table();
+    $in   = implode(',', array_fill(0, count($ids), '%s'));
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT player_id, user_id, plays_total FROM {$pt} WHERE player_id IN ({$in})", $ids), OBJECT_K); // phpcs:ignore
+    $uids = array();
+    foreach ($ids as $id) {
+        $u = (int) ($rows[$id]->user_id ?? 0) ?: kmpr_acct_pid_owner($id);
+        if (!$u) {
+            $u = (int) $wpdb->get_var($wpdb->prepare("SELECT MAX(user_id) FROM {$st} WHERE player_id = %s", $id)); // phpcs:ignore
+        }
+        if ($u) {
+            $uids[$u] = true;
+        }
+    }
+    if (count($uids) > 1) {
+        return new WP_Error('users', 'این بازیکن‌ها به حساب‌های مختلفی وصل‌اند و ادغام نمی‌شوند.');
+    }
+    $uid = $uids ? (int) key($uids) : 0;
+    $to  = $uid ? kmpr_acct_pid($uid) : '';
+    if (!$to) {
+        usort($ids, fn($a, $b) => (int) ($rows[$b]->plays_total ?? 0) <=> (int) ($rows[$a]->plays_total ?? 0));
+        $to = $ids[0];
+    }
+    if ($uid && !kmpr_acct_pid($uid)) {
+        update_user_meta($uid, 'kmpr_pid', $to);
+    }
+    foreach ($ids as $id) {
+        if ($id !== $to) {
+            kmpr_acct_move_player($id, $to, $uid);
+        }
+    }
+    if ($uid) {
+        kmpr_acct_link($uid, $to); // name + user id on every row
+    }
+    delete_transient('kmpr_games_stats');
+    delete_transient('kmpr_games_top_players');
+    return $to;
+}
+
+/**
+ * One-time clean-up (and re-runnable from the players screen): every site user that ended up with several player
+ * ids (each browser made its own before the owner could sign in to the Game Center) becomes one player.
+ */
+function kmpr_players_unify_users()
+{
+    global $wpdb;
+    if (!function_exists('kmpr_games_players_table')) {
+        return 0;
+    }
+    $pt  = kmpr_games_players_table();
+    $st  = kmpr_games_table();
+    $map = array();
+    foreach ((array) $wpdb->get_results("SELECT user_id, player_id FROM {$pt} WHERE user_id > 0 UNION SELECT DISTINCT user_id, player_id FROM {$st} WHERE user_id > 0") as $r) { // phpcs:ignore
+        $map[(int) $r->user_id][strtolower($r->player_id)] = true;
+    }
+    $n = 0;
+    foreach ($map as $uid => $pids) {
+        if (!get_userdata($uid)) {
+            continue;
+        }
+        $pids = array_keys($pids);
+        if ($own = kmpr_acct_pid($uid)) {
+            $pids[] = $own;
+        }
+        $pids = array_values(array_unique(array_filter($pids, fn($p) => in_array(kmpr_acct_pid_owner($p), array(0, $uid), true))));
+        if (count($pids) > 1 && !is_wp_error(kmpr_players_merge($pids))) {
+            $n++;
+        } elseif (count($pids) === 1 && !kmpr_acct_pid($uid)) {
+            kmpr_acct_link($uid, $pids[0]);
+        }
+    }
+    return $n;
+}
+
+add_action('admin_init', function () {
+    if (get_option('kmpr_players_unified') === '1' || !current_user_can('manage_options') || wp_doing_ajax()) {
+        return;
+    }
+    update_option('kmpr_players_unified', '1', false);
+    kmpr_players_unify_users();
+});
 
 /**
  * Never lose a paid subscription: any write to the members list re-keys aliased device uuids to the account's
@@ -512,11 +663,23 @@ add_filter('pre_update_option_kmpr_sub_members', function ($value) {
  * Logged-in game requests always act as the account's player
  * ====================================================================== */
 add_filter('rest_request_before_callbacks', function ($response, $handler, $request) {
-    if (!kmpr_acct_on() || !is_user_logged_in() || !preg_match('#^/kmpr/v1/(games|arcade)/#', $request->get_route())) {
+    if (!preg_match('#^/kmpr/v1/(games|arcade)/#', $request->get_route())) {
+        return $response;
+    }
+    $sent = strtolower((string) $request->get_param('player_id'));
+    if (!kmpr_acct_on() || !is_user_logged_in()) {
+        // A device whose player the owner merged into another one keeps playing as the merged player.
+        $to = kmpr_acct_uuid_ok($sent) ? kmpr_player_merged_to($sent) : '';
+        if ($to) {
+            $request->set_param('player_id', $to);
+        }
         return $response;
     }
     $uid = get_current_user_id();
     $pid = kmpr_acct_pid($uid);
+    if (!$pid && kmpr_acct_uuid_ok($sent)) {
+        $pid = kmpr_acct_link($uid, $sent); // first game request of this user: this device's id becomes theirs
+    }
     if (!$pid) {
         return $response;
     }
@@ -581,8 +744,7 @@ function kmpr_acct_perm_user(WP_REST_Request $req)
     if (!is_user_logged_in()) {
         return new WP_Error('login', 'ابتدا وارد حساب شو.', array('status' => 401));
     }
-    // Owner / editors keep using wp-admin; visitor endpoints are for visitor accounts only.
-    return kmpr_acct_is_visitor(wp_get_current_user()) ? true : new WP_Error('forbidden', 'این بخش برای حساب‌های بازدیدکننده است.', array('status' => 403));
+    return true; // owner / editors too: one site user = one player everywhere
 }
 
 add_action('rest_api_init', function () {
@@ -634,29 +796,26 @@ function kmpr_acct_rest_register(WP_REST_Request $req)
     if (kmpr_acct_count('reg', $ip, HOUR_IN_SECONDS) > 5) {
         return kmpr_acct_err('ثبت‌نام‌های زیادی از این شبکه انجام شده؛ کمی بعد دوباره تلاش کن.', 429, 'rate');
     }
-    // Real profile: name + mobile (= login) + e-mail + password, all required.
-    $name   = kmpr_acct_clean_name($req->get_param('name'));
-    $mobile = kmpr_acct_parse_login($req->get_param('mobile') ?? $req->get_param('login'));
-    $pw     = (string) $req->get_param('password');
-    $email  = sanitize_email(trim((string) $req->get_param('email')));
+    // Only three things: name + e-mail (= login, never changes) + password. Mobile is no longer asked.
+    $name  = kmpr_acct_clean_name($req->get_param('name'));
+    $pw    = kmpr_acct_pw_norm((string) $req->get_param('password'));
+    $email = strtolower(sanitize_email(trim(function_exists('kmpr_latin_digits') ? kmpr_latin_digits((string) $req->get_param('email')) : (string) $req->get_param('email'))));
     if (mb_strlen($name) < 2) {
         return kmpr_acct_err('نامت را بنویس (دست‌کم ۲ حرف).', 400, 'name');
     }
-    if (!$mobile || $mobile[0] !== 'mobile') {
-        return kmpr_acct_err('شماره موبایل معتبر وارد کن (مثلاً ۰۹۱۲۱۲۳۴۵۶۷).', 400, 'mobile');
-    }
     if (!is_email($email)) {
-        return kmpr_acct_err('ایمیل معتبر وارد کن.', 400, 'email');
+        return kmpr_acct_err('ایمیل درست نیست؛ مثل name@gmail.com بنویس.', 400, 'email');
     }
-    $email = strtolower($email);
-    if ($problem = kmpr_acct_password_problem($pw, $mobile[1])) {
+    if ($problem = kmpr_acct_password_problem($pw)) {
         return kmpr_acct_err($problem, 400, 'password');
     }
-    $login      = $mobile;
-    $user_login = $mobile[1];
-    // Generic message: do not confirm which accounts exist (registration is IP rate-limited too).
-    if (username_exists($user_login) || ($email !== '' && email_exists($email))) {
-        return kmpr_acct_err('ساخت حساب با این مشخصات ممکن نیست. اگر قبلاً حساب ساخته‌ای، وارد شو یا رمز را بازیابی کن.', 400, 'taken');
+    // Clear message (registration is IP rate-limited, so this is not a cheap way to probe e-mails).
+    if (email_exists($email)) {
+        return kmpr_acct_err('با این ایمیل قبلاً حساب ساخته شده؛ از «ورود» وارد شو یا رمز را بازیابی کن.', 409, 'taken');
+    }
+    $user_login = 'p' . strtolower(wp_generate_password(9, false, false)); // internal only; people log in with the e-mail
+    while (username_exists($user_login)) {
+        $user_login = 'p' . strtolower(wp_generate_password(9, false, false));
     }
     $uid = wp_insert_user(array(
         'user_login'   => $user_login,
@@ -672,14 +831,11 @@ function kmpr_acct_rest_register(WP_REST_Request $req)
     }
     update_user_meta($uid, 'kmpr_acct', time());
     update_user_meta($uid, 'show_admin_bar_front', 'false');
-    if ($login[0] === 'mobile') {
-        update_user_meta($uid, 'kmpr_mobile', $login[1]);
-    }
     do_action('kmpr_acct_registered', $uid);
 
     if (kmpr_acct_opt('acct_notify_signup', 1) && function_exists('kmpr_tg_token') && kmpr_tg_token() && function_exists('kmpr_tg_send')) {
         $total = count_users()['avail_roles']['subscriber'] ?? 0;
-        kmpr_tg_send('👤 <b>ثبت‌نام جدید در سایت</b>' . "\n" . 'نام: ' . esc_html($name) . "\n" . 'موبایل: ' . esc_html($mobile[1]) . "\n" . 'تعداد حساب‌ها: ' . (int) $total);
+        kmpr_tg_send('👤 <b>ثبت‌نام جدید در سایت</b>' . "\n" . 'نام: ' . esc_html($name) . "\n" . 'ایمیل: ' . esc_html($email) . "\n" . 'تعداد حساب‌ها: ' . (int) $total);
     }
     return kmpr_acct_session_start(get_userdata($uid), $req, $req->get_param('remember') !== false);
 }
@@ -700,8 +856,10 @@ function kmpr_acct_rest_login(WP_REST_Request $req)
     $pw   = (string) $req->get_param('password');
     $user = kmpr_acct_find_user($parsed);
     $ok   = false;
-    if ($user && kmpr_acct_is_visitor($user) && $pw !== '' && strlen($pw) <= 200) {
-        $ok = wp_check_password($pw, $user->user_pass, $user->ID);
+    // Any site user may sign in here (the owner too, so their games are one player as well); visitor-only
+    // policies (session length, wp-admin lock-out) still apply to visitor accounts only.
+    if ($user) {
+        $ok = kmpr_acct_pw_check($pw, $user) !== false;
     } else {
         wp_hash_password(wp_generate_password(12, false)); // same hashing cost on the miss path (no user enumeration)
     }
@@ -711,8 +869,9 @@ function kmpr_acct_rest_login(WP_REST_Request $req)
         return kmpr_acct_err($generic, 401, 'invalid');
     }
     kmpr_acct_reset_count('lac', $acctkey);
+    $user = get_userdata($user->ID); // fresh hash after a possible upgrade
     if (function_exists('wp_password_needs_rehash') && wp_password_needs_rehash($user->user_pass, $user->ID)) {
-        wp_set_password($pw, $user->ID);
+        wp_set_password(kmpr_acct_pw_norm($pw), $user->ID);
     }
     do_action('wp_login', $user->user_login, $user);
     return kmpr_acct_session_start($user, $req, (bool) $req->get_param('remember'));
@@ -765,24 +924,27 @@ function kmpr_acct_rest_profile(WP_REST_Request $req)
             return kmpr_acct_err('نام باید دست‌کم ۲ حرف باشد.', 400, 'name');
         }
         wp_update_user(array('ID' => $u->ID, 'display_name' => $name, 'nickname' => $name));
-        $pid = kmpr_acct_pid($u->ID);
-        if ($pid && function_exists('kmpr_games_table')) {
-            $wpdb->update(kmpr_games_table(), array('nickname' => $name), array('player_id' => $pid));
+        if (function_exists('kmpr_games_table')) {
+            $wpdb->update(kmpr_games_table(), array('nickname' => $name), array('user_id' => $u->ID));
         }
-        if ($pid && function_exists('kmpr_games_players_table')) {
-            $wpdb->update(kmpr_games_players_table(), array('nickname' => $name), array('player_id' => $pid));
+        if (function_exists('kmpr_games_players_table')) {
+            $wpdb->update(kmpr_games_players_table(), array('nickname' => $name), array('user_id' => $u->ID));
         }
+        delete_transient('kmpr_games_top_players');
     }
     if ($req->get_param('email') !== null) {
         $email = sanitize_email((string) $req->get_param('email'));
         if ($email !== '' && !is_email($email)) {
             return kmpr_acct_err('ایمیل معتبر نیست.', 400, 'email');
         }
+        if ($u->user_email !== '') {
+            return kmpr_acct_err('ایمیل حساب قابل تغییر نیست.', 400, 'email_locked');
+        }
         $other = $email !== '' ? email_exists($email) : false;
-        if ($other && (int) $other !== $u->ID) {
+        if ($email === '' || ($other && (int) $other !== $u->ID)) {
             return kmpr_acct_err('این ایمیل قابل استفاده نیست.', 400, 'email');
         }
-        if (!wp_check_password((string) $req->get_param('password'), $u->user_pass, $u->ID)) {
+        if (kmpr_acct_pw_check((string) $req->get_param('password'), $u) === false) {
             return kmpr_acct_err('برای تغییر ایمیل، رمز فعلی را درست وارد کن.', 403, 'password');
         }
         wp_update_user(array('ID' => $u->ID, 'user_email' => $email));
@@ -797,11 +959,11 @@ function kmpr_acct_rest_password(WP_REST_Request $req)
     if (kmpr_acct_count('pwc', (string) $u->ID, 15 * MINUTE_IN_SECONDS) > 6) {
         return kmpr_acct_err('تلاش‌های زیاد؛ کمی بعد دوباره امتحان کن.', 429, 'rate');
     }
-    if (!wp_check_password((string) $req->get_param('current'), $u->user_pass, $u->ID)) {
+    if (kmpr_acct_pw_check((string) $req->get_param('current'), $u) === false) {
         return kmpr_acct_err('رمز فعلی درست نیست.', 403, 'password');
     }
-    $new = (string) $req->get_param('password');
-    if ($problem = kmpr_acct_password_problem($new, $u->user_login)) {
+    $new = kmpr_acct_pw_norm((string) $req->get_param('password'));
+    if ($problem = kmpr_acct_password_problem($new)) {
         return kmpr_acct_err($problem, 400, 'weak');
     }
     wp_set_password($new, $u->ID);                       // also logs out every other device
@@ -853,13 +1015,14 @@ function kmpr_acct_rest_reset_confirm(WP_REST_Request $req)
     if (is_wp_error($check)) {
         return $bad;
     }
-    $new = (string) $req->get_param('password');
-    if ($problem = kmpr_acct_password_problem($new, $user->user_login)) {
+    $new = kmpr_acct_pw_norm((string) $req->get_param('password'));
+    if ($problem = kmpr_acct_password_problem($new)) {
         return kmpr_acct_err($problem, 400, 'weak');
     }
     reset_password($user, $new);
     WP_Session_Tokens::get_instance($user->ID)->destroy_all();
     kmpr_acct_reset_count('lac', $user->user_login);
+    kmpr_acct_reset_count('lac', strtolower($user->user_email));
     return kmpr_acct_no_store(array('ok' => true));
 }
 
@@ -971,7 +1134,8 @@ add_action('wp_enqueue_scripts', function () {
         $cfg['nonce'] = wp_create_nonce('wp_rest');
         $cfg['pid']   = kmpr_acct_pid($user->ID);
         $cfg['data']  = kmpr_acct_get_data($user->ID);
-        $cfg['visitor'] = kmpr_acct_is_visitor($user);
+        $cfg['visitor'] = true; // every signed-in user (owner included) has one synced player
+        $cfg['owner']   = !kmpr_acct_is_visitor($user);
     }
     wp_add_inline_script('kmpr-account', 'window.kmprAccount=' . wp_json_encode($cfg) . ';', 'before');
 }, 5);

@@ -66,9 +66,29 @@ if (class_exists('WP_List_Table')) {
             return array('level' => array('xp', true), 'plays' => array('plays_total', true), 'last_seen' => array('last_seen_at', true));
         }
 
+        protected function get_views()
+        {
+            global $wpdb;
+            $pt   = kmpr_games_players_table();
+            $cur  = sanitize_key($_GET['view'] ?? ''); // phpcs:ignore
+            $c    = $wpdb->get_row("SELECT SUM(plays_total > 0) played, SUM(user_id > 0) members, SUM((user_id IS NULL OR user_id = 0) AND plays_total > 0) guests, SUM(plays_total = 0) idle, COUNT(*) total FROM {$pt}"); // phpcs:ignore
+            $base = admin_url('edit.php?post_type=game&page=kmpr-game-players');
+            $mk   = function ($key, $label, $n) use ($cur, $base) {
+                $url = $key === '' ? $base : add_query_arg('view', $key, $base);
+                return '<a href="' . esc_url($url) . '"' . ($cur === $key ? ' class="current" aria-current="page"' : '') . '>' . esc_html($label) . ' <span class="count">(' . esc_html(number_format_i18n((int) $n)) . ')</span></a>';
+            };
+            return array(
+                'played'  => $mk('', 'بازی کرده‌اند', $c->played ?? 0),
+                'members' => $mk('members', 'با حساب کاربری', $c->members ?? 0),
+                'guests'  => $mk('guests', 'مهمان (بدون حساب)', $c->guests ?? 0),
+                'idle'    => $mk('idle', 'فقط سر زده‌اند', $c->idle ?? 0),
+                'all'     => $mk('all', 'همه', $c->total ?? 0),
+            );
+        }
+
         protected function get_bulk_actions()
         {
-            return array('delete' => 'حذف بازیکن و رکوردهایش');
+            return array('merge' => 'ادغام در یک بازیکن (یک نفرند)', 'delete' => 'حذف بازیکن و رکوردهایش');
         }
 
         protected function column_cb($item)
@@ -109,7 +129,7 @@ if (class_exists('WP_List_Table')) {
                         return '—';
                     }
                     $u = get_userdata($item['user_id']);
-                    return $u ? '<a href="' . esc_url(get_edit_user_link($u->ID)) . '">' . esc_html($u->display_name) . '</a>' : '—';
+                    return $u ? '<a href="' . esc_url(get_edit_user_link($u->ID)) . '">' . esc_html($u->display_name) . '</a><br><small style="color:#646970" dir="ltr">' . esc_html($u->user_email) . '</small>' : '—';
             }
             return '';
         }
@@ -124,7 +144,21 @@ if (class_exists('WP_List_Table')) {
             $orderby  = in_array($_GET['orderby'] ?? '', array('xp', 'plays_total', 'last_seen_at'), true) ? $_GET['orderby'] : 'last_seen_at'; // phpcs:ignore
             $order    = strtolower($_GET['order'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC'; // phpcs:ignore
             $search   = isset($_REQUEST['s']) ? sanitize_text_field(wp_unslash($_REQUEST['s'])) : ''; // phpcs:ignore
-            $where    = $search !== '' ? $wpdb->prepare('WHERE nickname LIKE %s', '%' . $wpdb->esc_like($search) . '%') : '';
+            $conds    = array();
+            if ($search !== '') {
+                $conds[] = $wpdb->prepare('nickname LIKE %s', '%' . $wpdb->esc_like($search) . '%');
+            }
+            $view = sanitize_key($_GET['view'] ?? ''); // phpcs:ignore
+            if ($view === 'members') {
+                $conds[] = 'user_id > 0';
+            } elseif ($view === 'guests') {
+                $conds[] = '(user_id IS NULL OR user_id = 0) AND plays_total > 0';
+            } elseif ($view === 'idle') {
+                $conds[] = 'plays_total = 0';
+            } elseif ($view !== 'all') {
+                $conds[] = 'plays_total > 0'; // default: people who actually played
+            }
+            $where = $conds ? 'WHERE ' . implode(' AND ', $conds) : '';
             $total    = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$pt} {$where}"); // phpcs:ignore
             $items    = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$pt} {$where} ORDER BY {$orderby} {$order} LIMIT %d OFFSET %d", $per_page, ($paged - 1) * $per_page), ARRAY_A); // phpcs:ignore
             // Favourite game per player on this page (one query).
@@ -200,6 +234,19 @@ function kmpr_game_players_screen()
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html(number_format_i18n($n)) . ' بازیکن حذف شد.</p></div>';
     }
 
+    // Bulk merge: several ids of one person → one player (scores = best, plays/XP summed).
+    if (isset($_POST['player'], $_POST['_wpnonce']) && (($_POST['action'] ?? '') === 'merge' || ($_POST['action2'] ?? '') === 'merge') && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), 'bulk-players') && function_exists('kmpr_players_merge')) { // phpcs:ignore
+        $to = kmpr_players_merge(array_map('sanitize_text_field', wp_unslash((array) $_POST['player'])));
+        echo is_wp_error($to)
+            ? '<div class="notice notice-error is-dismissible"><p>' . esc_html($to->get_error_message()) . '</p></div>'
+            : '<div class="notice notice-success is-dismissible"><p>بازیکن‌ها در یک بازیکن ادغام شدند (<code>' . esc_html(substr($to, 0, 8)) . '</code>). دستگاه‌های قبلی هم از این به بعد همین بازیکن حساب می‌شوند.</p></div>';
+    }
+    // Re-run the per-account clean-up.
+    if (isset($_POST['kmpr_unify'], $_POST['_unify']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_unify'])), 'kmpr_unify') && function_exists('kmpr_players_unify_users')) { // phpcs:ignore
+        $n = kmpr_players_unify_users();
+        echo '<div class="notice notice-success is-dismissible"><p>' . esc_html(number_format_i18n($n)) . ' حساب که چند بازیکن داشتند یکی شدند.</p></div>';
+    }
+
     $pid = isset($_GET['player']) ? strtolower(sanitize_text_field(wp_unslash($_GET['player']))) : ''; // phpcs:ignore
     if ($pid && kmpr_game_valid_player($pid)) {
         $p = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . kmpr_games_players_table() . ' WHERE player_id = %s', $pid), ARRAY_A); // phpcs:ignore
@@ -241,7 +288,15 @@ function kmpr_game_players_screen()
         echo '<div class="notice notice-success is-dismissible"><p>بازیکن حذف شد.</p></div>';
     }
     kmpr_games_storage_box();
+    echo '<p style="color:#646970;max-width:760px">هر حساب کاربری = یک بازیکن روی همه دستگاه‌ها. اگر یک نفر قبل از ورود با چند مرورگر بازی کرده، ردیف‌هایش را تیک بزن و «ادغام» را بزن؛ امتیازها (بهترین)، دفعات بازی و XP جمع می‌شوند.</p>';
+    if (function_exists('kmpr_players_unify_users')) {
+        echo '<form method="post" style="margin:0 0 8px">' . wp_nonce_field('kmpr_unify', '_unify', false, false) . '<button class="button" name="kmpr_unify" value="1">یکی کردن بازیکن‌های هر حساب</button></form>';
+    }
+    $table->views();
     echo '<form method="get"><input type="hidden" name="post_type" value="game"><input type="hidden" name="page" value="kmpr-game-players">';
+    if (!empty($_GET['view'])) { // phpcs:ignore
+        echo '<input type="hidden" name="view" value="' . esc_attr(sanitize_key($_GET['view'])) . '">'; // phpcs:ignore
+    }
     $table->search_box('جستجوی نام مستعار', 'kmpr-player');
     echo '</form><form method="post">';
     $table->display();

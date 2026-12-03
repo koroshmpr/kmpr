@@ -13,7 +13,18 @@ QC: `tools/accounts-qc/test.cjs`.
 
 ## Data model
 - WP user, role `subscriber`, meta `kmpr_acct` (marks a visitor account; only these get the visitor policies).
-  Login = mobile (09…) or username as `user_login`; e-mail sign-ups get a random `user_login` and log in by e-mail.
+  Sign-up (2026-12-03) = name + e-mail + password only; random internal `user_login` (`p…`), login by e-mail
+  (old accounts: mobile/username still work). E-mail never changes (can only be ADDED to an old account without one);
+  name and password are editable. Passwords: 6–128 chars, not in a short common list; Persian/Arabic digits are
+  normalised to Latin before hashing/checking (`kmpr_acct_pw_norm`, old hashes upgraded on first login).
+- One site user = one player, **owner/editors included**: any WP user may sign in through the account form, all
+  account endpoints accept any logged-in user (visitor-only policies — session length, wp-admin lock-out — unchanged),
+  and the first logged-in game request links the device uuid as `kmpr_pid` (`rest_request_before_callbacks`).
+- Duplicates: `kmpr_players_unify_users()` folds every user's player ids into one (runs once on admin_init, option
+  `kmpr_players_unified`; button «یکی کردن بازیکن‌های هر حساب» re-runs it). Players screen bulk «ادغام» =
+  `kmpr_players_merge()` (refuses ids of different users). Anonymous merges go to option `kmpr_player_merged`
+  {old→new}; anonymous requests with an old/aliased id are rewritten to the merged player. Players screen views:
+  played (default) · members · guests · idle (0 plays) · all.
 - `kmpr_pid` = the account's canonical arcade player uuid (the first device's uuid → its leaderboard rows stay).
 - `kmpr_acct_data` = ONE JSON per user (≤ 64 KB): `{v, games:{engine:{best,plays,time,ach[],last,at}}, kv:{localStorage key: string}, avatar}`.
   User meta (not a table): read once per page for the logged-in user only, written at most every few seconds,

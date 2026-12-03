@@ -11,7 +11,7 @@ const EYE = '<svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fi
 const HONEY = '<div class="ka-hp" aria-hidden="true"><label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>';
 
 const pwField = (name, label, ac, extra = '') => `<label class="ka-f"><span class="ka-f__l">${label}</span>
-	<span class="ka-pw"><input class="ka-in" type="password" name="${name}" autocomplete="${ac}" dir="ltr" required minlength="${ac === 'current-password' ? 1 : 8}" maxlength="128" ${extra}>
+	<span class="ka-pw"><input class="ka-in" type="password" name="${name}" autocomplete="${ac}" dir="ltr" required minlength="${ac === 'current-password' ? 1 : 6}" maxlength="128" ${extra}>
 	<button type="button" class="ka-pw__eye" data-eye aria-label="نمایش رمز" aria-pressed="false">${EYE}</button></span></label>`;
 
 function forms(note = '') {
@@ -22,8 +22,8 @@ function forms(note = '') {
 			<button type="button" role="tab" class="ka-tab" data-tab="register" aria-selected="false">ساخت حساب</button>
 		</div>
 		<form class="ka-form" data-form="login" novalidate>
-			<label class="ka-f"><span class="ka-f__l">موبایل یا ایمیل</span>
-				<input class="ka-in" type="text" name="username" autocomplete="username" dir="ltr" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="100"></label>
+			<label class="ka-f"><span class="ka-f__l">ایمیل</span>
+				<input class="ka-in" type="text" name="username" autocomplete="username" dir="ltr" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" required maxlength="100" placeholder="name@gmail.com"></label>
 			${pwField('password', 'رمز عبور', 'current-password')}
 			<label class="ka-check"><input type="checkbox" name="remember" checked> <span>مرا روی این دستگاه به خاطر بسپار</span></label>
 			${HONEY}
@@ -32,13 +32,11 @@ function forms(note = '') {
 			<button type="button" class="ka-link" data-show="reset">رمز را فراموش کرده‌ام</button>
 		</form>
 		<form class="ka-form" data-form="register" hidden novalidate>
-			<label class="ka-f"><span class="ka-f__l">نام نمایشی (در جدول برترین‌ها دیده می‌شود)</span>
+			<label class="ka-f"><span class="ka-f__l">اسمت (در بازی‌ها دیده می‌شود)</span>
 				<input class="ka-in" type="text" name="name" autocomplete="nickname" required minlength="2" maxlength="24" placeholder="مثلاً: شاهین شب"></label>
-			<label class="ka-f"><span class="ka-f__l">شماره موبایل (برای ورود)</span>
-				<input class="ka-in" type="tel" name="username" autocomplete="tel" inputmode="tel" dir="ltr" required maxlength="20" placeholder="09121234567"></label>
-			<label class="ka-f"><span class="ka-f__l">ایمیل (برای بازیابی رمز)</span>
-				<input class="ka-in" type="email" name="email" autocomplete="email" inputmode="email" dir="ltr" autocapitalize="off" spellcheck="false" required maxlength="100" placeholder="name@example.com"></label>
-			${pwField('password', 'رمز عبور (دست‌کم ۸ کاراکتر)', 'new-password', 'data-strength')}
+			<label class="ka-f"><span class="ka-f__l">ایمیل (برای ورود؛ بعداً عوض نمی‌شود)</span>
+				<input class="ka-in" type="email" name="username" autocomplete="username" inputmode="email" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" required maxlength="100" placeholder="name@gmail.com"></label>
+			${pwField('password', 'رمز دلخواه (دست‌کم ۶ کاراکتر)', 'new-password', 'data-strength')}
 			<div class="ka-meter" aria-hidden="true"><span data-meter></span></div>
 			${HONEY}
 			<p class="ka-err" data-err role="alert"></p>
@@ -46,8 +44,8 @@ function forms(note = '') {
 			<p class="ka-fine">امتیازها و پیشرفت فعلی همین دستگاه به حسابت منتقل می‌شود.</p>
 		</form>
 		<form class="ka-form" data-form="reset" hidden novalidate>
-			<p class="ka-fine">ایمیل، موبایل یا نام کاربری‌ات را بنویس؛ اگر برای حسابت ایمیل ثبت شده باشد، لینک تغییر رمز برایت فرستاده می‌شود.</p>
-			<label class="ka-f"><span class="ka-f__l">ایمیل، موبایل یا نام کاربری</span>
+			<p class="ka-fine">ایمیل حسابت را بنویس تا لینک انتخاب رمز تازه برایت فرستاده شود.</p>
+			<label class="ka-f"><span class="ka-f__l">ایمیل</span>
 				<input class="ka-in" type="text" name="username" autocomplete="username" dir="ltr" autocapitalize="off" required maxlength="100"></label>
 			${HONEY}
 			<p class="ka-err" data-err role="alert"></p>
@@ -59,8 +57,8 @@ function forms(note = '') {
 
 function score(pw) {
 	let s = 0;
-	if (pw.length >= 8) s++;
-	if (pw.length >= 12) s++;
+	if (pw.length >= 6) s++;
+	if (pw.length >= 10) s++;
 	if (/[a-z]/i.test(pw) && /\d/.test(pw)) s++;
 	if (/[^a-z0-9]/i.test(pw)) s++;
 	return s;
@@ -107,19 +105,29 @@ function wireAuth(root) {
 			const err = form.querySelector('[data-err]');
 			err.textContent = '';
 			err.classList.remove('is-ok');
-			if (kind !== 'reset' && (!v('username').trim() || !v('password') || (kind === 'register' && (!v('name').trim() || !v('email').trim())))) {
+			if (kind !== 'reset' && (!v('username').trim() || !v('password') || (kind === 'register' && !v('name').trim()))) {
 				err.textContent = 'همه بخش‌ها را پر کن.';
+				return;
+			}
+			if (kind === 'register' && v('password').length < 6) {
+				err.textContent = 'رمز باید دست‌کم ۶ کاراکتر باشد.';
 				return;
 			}
 			busy(form, true);
 			const p = readProfile();
 			let r;
 			if (kind === 'login') r = await call('/login', { login: v('username'), password: v('password'), remember: form.elements.remember.checked, website: v('website'), pid: p.id, data: collect() });
-			else if (kind === 'register') r = await call('/register', { name: v('name'), mobile: v('username'), email: v('email'), password: v('password'), website: v('website'), remember: true, pid: p.id, data: collect() });
+			else if (kind === 'register') r = await call('/register', { name: v('name'), email: v('username').trim(), password: v('password'), website: v('website'), remember: true, pid: p.id, data: collect() });
 			else r = await call('/reset/request', { login: v('username'), website: v('website') });
 			busy(form, false);
 			if (!r.ok) {
 				err.textContent = r.message || 'خطایی رخ داد؛ دوباره تلاش کن.';
+				if (kind === 'register' && r.code === 'taken') {
+					// Already has an account → same e-mail straight into the login form.
+					const lf = root.querySelector('[data-form="login"]');
+					if (lf) lf.elements.username.value = v('username').trim();
+					setTimeout(() => show('login'), 1600);
+				}
 				return;
 			}
 			if (kind === 'reset') {
@@ -173,7 +181,7 @@ function resetConfirm(root, key, uid) {
 	root.innerHTML = `<form class="ka-card ka-form" data-reset novalidate>
 		<h2 class="ka-h2">انتخاب رمز تازه</h2>
 		<input type="text" name="username" autocomplete="username" hidden>
-		${pwField('password', 'رمز تازه (دست‌کم ۸ کاراکتر)', 'new-password')}
+		${pwField('password', 'رمز تازه (دست‌کم ۶ کاراکتر)', 'new-password')}
 		<p class="ka-err" data-err role="alert"></p>
 		<button type="submit" class="ka-btn">ذخیره رمز</button>
 	</form>`;
@@ -224,10 +232,6 @@ export function renderPage(root) {
 		wireAuth(root).show(q.get('tab') === 'register' || add ? 'register' : 'login');
 		return;
 	}
-	if (!C.visitor) {
-		root.innerHTML = '<div class="ka-card"><p class="ka-note">با حساب مدیریت وارد شده‌ای. حساب‌های بازدیدکننده جدا هستند و مدیر از پیشخوان وردپرس استفاده می‌کند.</p></div>';
-		return;
-	}
 	const u = C.user;
 	const s = gamesSummary();
 	root.innerHTML = `
@@ -255,25 +259,25 @@ export function renderPage(root) {
 				<h2 id="ka-prof-t" class="ka-h2">مشخصات</h2>
 				<form class="ka-form" data-profile novalidate>
 					<label class="ka-f"><span class="ka-f__l">نام نمایشی</span><input class="ka-in" name="name" autocomplete="nickname" value="${esc(u.name)}" required minlength="2" maxlength="24"></label>
-					${u.mobile ? `<label class="ka-f"><span class="ka-f__l">موبایل (شناسه ورود)</span><input class="ka-in" value="${esc(u.mobile)}" dir="ltr" readonly></label>` : ''}
-					<label class="ka-f"><span class="ka-f__l">ایمیل</span><input class="ka-in" value="${esc(u.email || 'ثبت نشده')}" dir="ltr" readonly></label>
+					${u.hasEmail ? `<label class="ka-f"><span class="ka-f__l">ایمیل (شناسه ورود — قابل تغییر نیست)</span><input class="ka-in" value="${esc(u.email)}" dir="ltr" readonly></label>` : ''}
+					${u.mobile ? `<label class="ka-f"><span class="ka-f__l">موبایل</span><input class="ka-in" value="${esc(u.mobile)}" dir="ltr" readonly></label>` : ''}
 					<p class="ka-err" data-err role="alert"></p>
 					<button type="submit" class="ka-btn">ذخیره</button>
 				</form>
-				<details class="ka-more"><summary>${u.hasEmail ? 'تغییر ایمیل' : 'افزودن ایمیل برای بازیابی رمز'}</summary>
+				${u.hasEmail ? '' : `<details class="ka-more" open><summary>افزودن ایمیل (برای ورود و بازیابی رمز)</summary>
 					<form class="ka-form" data-email novalidate>
-						<input type="text" name="username" autocomplete="username" value="${esc(u.login)}" hidden>
+						<input type="text" name="username" autocomplete="username" value="${esc(u.email || u.login)}" hidden>
 						<label class="ka-f"><span class="ka-f__l">ایمیل</span><input class="ka-in" type="email" name="email" autocomplete="email" dir="ltr" maxlength="100"></label>
 						${pwField('password', 'رمز فعلی', 'current-password')}
 						<p class="ka-err" data-err role="alert"></p>
 						<button type="submit" class="ka-btn">ذخیره ایمیل</button>
 					</form>
-				</details>
+				</details>`}
 			</section>
 			<section class="ka-card" aria-labelledby="ka-sec-t">
 				<h2 id="ka-sec-t" class="ka-h2">امنیت</h2>
 				<form class="ka-form" data-password novalidate>
-					<input type="text" name="username" autocomplete="username" value="${esc(u.login)}" hidden>
+					<input type="text" name="username" autocomplete="username" value="${esc(u.email || u.login)}" hidden>
 					${pwField('current', 'رمز فعلی', 'current-password')}
 					${pwField('password', 'رمز تازه', 'new-password')}
 					<p class="ka-err" data-err role="alert"></p>
@@ -321,6 +325,6 @@ export function renderPage(root) {
 		});
 	};
 	submit('[data-profile]', async (f) => ({ ...(await call('/profile', { name: f.elements.name.value })), reload: true }));
-	submit('[data-email]', (f) => call('/profile', { email: f.elements.email.value, password: f.elements.password.value }));
+	if (root.querySelector('[data-email]')) submit('[data-email]', async (f) => ({ ...(await call('/profile', { email: f.elements.email.value, password: f.elements.password.value })), reload: true }));
 	submit('[data-password]', async (f) => ({ ...(await call('/password', { current: f.elements.current.value, password: f.elements.password.value })), reload: true }));
 }

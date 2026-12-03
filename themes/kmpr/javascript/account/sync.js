@@ -298,10 +298,12 @@ function flushOnLeave() {
 }
 
 export function bootSync() {
-	if (C.user && C.visitor && C.pid) {
+	if (C.user && C.visitor) {
 		const before = canon({ v: 1, games: {}, kv: {}, ...(C.data || {}) });
 		const device = adopt(C.user, C.pid, C.data);
-		if (device !== C.pid) push(device); // fold this device's previous id into the account
+		// No player id yet (e.g. the owner's first visit) → this device's id becomes the account's;
+		// a different id → fold this device's previous id into the account.
+		if (!C.pid || device !== C.pid) push(device);
 		else if (canon(collect()) !== before) schedule(1500);
 		else lastSent = before;
 
