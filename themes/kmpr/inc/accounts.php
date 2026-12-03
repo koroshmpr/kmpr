@@ -627,6 +627,66 @@ add_action('admin_init', function () {
 });
 
 /**
+ * One-time (owner's request, 2026-12-03): everything the owner played as «oRoD» or «کوروش محمدپور» — on any
+ * browser, signed in or not — becomes the owner's single account player. Rows linked to another user are untouched.
+ */
+function kmpr_players_merge_owner()
+{
+    global $wpdb;
+    if (!function_exists('kmpr_games_players_table')) {
+        return 0;
+    }
+    $names = array('orod', 'کوروش محمدپور');
+    $owner = 0;
+    foreach (get_users(array('role' => 'administrator', 'fields' => array('ID', 'display_name'))) as $u) {
+        if (in_array(mb_strtolower(trim($u->display_name)), $names, true)) {
+            $owner = (int) $u->ID;
+            break;
+        }
+    }
+    if (!$owner) {
+        $admins = get_users(array('role' => 'administrator', 'number' => 1, 'orderby' => 'ID', 'fields' => 'ID'));
+        $owner  = $admins ? (int) $admins[0] : 0;
+    }
+    if (!$owner) {
+        return 0;
+    }
+    $pt  = kmpr_games_players_table();
+    $in  = implode(',', array_fill(0, count($names), '%s'));
+    $ids = $wpdb->get_col($wpdb->prepare("SELECT player_id FROM {$pt} WHERE LOWER(TRIM(nickname)) IN ({$in}) AND (user_id IS NULL OR user_id = 0 OR user_id = %d)", array_merge($names, array($owner)))); // phpcs:ignore
+    $ids = array_merge($ids, $wpdb->get_col($wpdb->prepare("SELECT player_id FROM {$pt} WHERE user_id = %d", $owner))); // phpcs:ignore
+    $ids = array_values(array_unique(array_filter(array_map('strtolower', $ids), fn($p) => kmpr_acct_uuid_ok($p) && in_array(kmpr_acct_pid_owner($p), array(0, $owner), true))));
+    if (!$ids) {
+        return 0;
+    }
+    $to = kmpr_acct_pid($owner);
+    if (!$to) {
+        usort($ids, fn($a, $b) => (int) $wpdb->get_var($wpdb->prepare("SELECT plays_total FROM {$pt} WHERE player_id = %s", $b)) <=> (int) $wpdb->get_var($wpdb->prepare("SELECT plays_total FROM {$pt} WHERE player_id = %s", $a))); // phpcs:ignore
+        $to = $ids[0];
+        update_user_meta($owner, 'kmpr_pid', $to);
+    }
+    $n = 0;
+    foreach ($ids as $id) {
+        if ($id !== $to) {
+            kmpr_acct_move_player($id, $to, $owner);
+            $n++;
+        }
+    }
+    kmpr_acct_link($owner, $to);
+    delete_transient('kmpr_games_stats');
+    delete_transient('kmpr_games_top_players');
+    return $n;
+}
+
+add_action('admin_init', function () {
+    if (get_option('kmpr_owner_players_merged') === '1' || !current_user_can('manage_options') || wp_doing_ajax()) {
+        return;
+    }
+    update_option('kmpr_owner_players_merged', '1', false);
+    kmpr_players_merge_owner();
+}, 20);
+
+/**
  * Never lose a paid subscription: any write to the members list re-keys aliased device uuids to the account's
  * player id, adding the remaining time of both (also covers a Zarinpal payment that completes after linking).
  */
