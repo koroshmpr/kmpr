@@ -266,6 +266,7 @@ class KMPR_LLMs_Admin
                     'courses'   => array('دوره‌ها / درس‌ها', 'courses', 'courses'),
                     'portfolio' => array('نمونه‌کارها', 'portfolio', 'portfolio'),
                     'games'     => array('مرکز بازی', 'games', 'games'),
+                    'shop'      => array('فروشگاه (محصولات آماده)', 'shop', 'shop'),
                     'faq'       => array('پرسش‌های متداول', '', 'faq'),
                     'optional'  => array('Optional', 'optional', ''),
                 );
@@ -296,8 +297,8 @@ class KMPR_LLMs_Admin
     {
         $s    = KMPR_LLMs_Manager::settings();
         $b    = KMPR_LLMs_Manager::builder();
-        $txt  = array('about' => 'درباره من و شروع همکاری', 'services' => 'خدمات', 'courses' => 'دوره‌ها و درس‌ها', 'portfolio' => 'نمونه‌کارها', 'games' => 'مرکز بازی', 'optional' => 'Optional (پیوندهای کم‌اهمیت)');
-        $full = array('about' => 'درباره من و رزومه', 'services' => 'خدمات (خروجی‌ها، مراحل، سؤالات)', 'courses' => 'متن کامل درس‌ها', 'portfolio' => 'کیس‌استادی نمونه‌کارها', 'games' => 'بازی‌ها', 'faq' => 'پرسش‌های متداول');
+        $txt  = array('about' => 'درباره من و شروع همکاری', 'services' => 'خدمات', 'courses' => 'دوره‌ها و درس‌ها', 'portfolio' => 'نمونه‌کارها', 'games' => 'مرکز بازی', 'shop' => 'فروشگاه (فقط وقتی روشن است)', 'optional' => 'Optional (پیوندهای کم‌اهمیت)');
+        $full = array('about' => 'درباره من و رزومه', 'services' => 'خدمات (خروجی‌ها، مراحل، سؤالات)', 'courses' => 'متن کامل درس‌ها', 'portfolio' => 'کیس‌استادی نمونه‌کارها', 'games' => 'بازی‌ها', 'shop' => 'محصولات فروشگاه (پلن‌ها، امکانات، مشخصات)', 'faq' => 'پرسش‌های متداول');
         ?>
         <form method="post" action="<?= esc_url(admin_url('admin-post.php')); ?>">
             <?php wp_nonce_field('kmpr_llms_save'); ?>

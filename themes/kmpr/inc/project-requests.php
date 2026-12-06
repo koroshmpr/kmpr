@@ -31,6 +31,7 @@ function kmpr_request_options()
             'redesign'  => 'بازطراحی و افزایش سرعت',
             'seo'       => 'سئو تکنیکال و بهینه‌سازی',
             'consult'   => 'مشاوره و بررسی فنی',
+            'shop'      => 'سفارش محصول (فروشگاه)', // only via kmpr/v1/shop-request (inc/shop.php), never the general form
         ),
         'features' => array(
             'design'   => 'طراحی UI/UX اختصاصی',
@@ -67,6 +68,7 @@ function kmpr_request_options()
             'new'       => array('label' => 'جدید', 'color' => '#f59e0b'),
             'contacted' => array('label' => 'تماس گرفته شد', 'color' => '#38bdf8'),
             'proposal'  => array('label' => 'پیشنهاد ارسال شد', 'color' => '#a78bfa'),
+            'invoiced'  => array('label' => 'پیش‌فاکتور ارسال شد', 'color' => '#a78bfa'), // shop purchase requests
             'won'       => array('label' => 'قرارداد بسته شد', 'color' => '#10b981'),
             'lost'      => array('label' => 'منتفی', 'color' => '#64748b'),
         ),
@@ -135,104 +137,7 @@ function kmpr_tg_chat_id()
     return defined('KMPR_TG_CHAT_ID') ? KMPR_TG_CHAT_ID : (string) get_option('kmpr_tg_chat_id', '');
 }
 
-function kmpr_requests_settings_init()
-{
-    register_setting('kmpr_requests', 'kmpr_tg_bot_token', array('sanitize_callback' => 'sanitize_text_field'));
-    register_setting('kmpr_requests', 'kmpr_tg_chat_id', array('sanitize_callback' => 'sanitize_text_field'));
-    register_setting('kmpr_requests', 'kmpr_request_email', array('sanitize_callback' => 'sanitize_email'));
-}
-add_action('admin_init', 'kmpr_requests_settings_init');
-
-function kmpr_requests_settings_menu()
-{
-    add_submenu_page(
-        'edit.php?post_type=project_request',
-        'تنظیمات اعلان تلگرام',
-        'تنظیمات تلگرام',
-        'manage_options',
-        'kmpr-requests-settings',
-        'kmpr_requests_settings_page'
-    );
-}
-add_action('admin_menu', 'kmpr_requests_settings_menu');
-
-function kmpr_requests_settings_page()
-{
-    $token_locked = defined('KMPR_TG_BOT_TOKEN');
-    $chat_locked  = defined('KMPR_TG_CHAT_ID');
-    $test         = isset($_GET['kmpr_test']) ? sanitize_key($_GET['kmpr_test']) : '';
-    ?>
-    <div class="wrap">
-        <h1>اعلان درخواست‌های پروژه در تلگرام</h1>
-        <?php if ($test === 'ok') : ?>
-            <div class="notice notice-success"><p>پیام آزمایشی با موفقیت به تلگرام ارسال شد.</p></div>
-        <?php elseif ($test) : ?>
-            <div class="notice notice-error"><p>ارسال ناموفق بود. توکن، Chat ID و اینکه ربات را Start کرده‌اید (یا در گروه/کانال ادمین است) را بررسی کنید.</p><?php $tg_err = get_transient('kmpr_tg_last_error'); if ($tg_err) : ?><p><strong>پاسخ تلگرام:</strong> <code dir="ltr"><?= esc_html($tg_err); ?></code></p><?php endif; ?></div>
-        <?php endif; ?>
-
-        <ol style="line-height:2">
-            <li>در تلگرام به <code>@BotFather</code> پیام دهید، <code>/newbot</code> را بزنید و توکن را کپی کنید.</li>
-            <li>ربات را Start کنید (یا به گروه/کانال خود به‌عنوان ادمین اضافه کنید).</li>
-            <li>Chat ID خود را از <code>@userinfobot</code> بگیرید (برای گروه/کانال با <code>-100</code> شروع می‌شود).</li>
-            <li>برای امنیت بیشتر می‌توانید در <code>wp-config.php</code> مقادیر <code>KMPR_TG_BOT_TOKEN</code> و <code>KMPR_TG_CHAT_ID</code> را تعریف کنید.</li>
-        </ol>
-
-        <form method="post" action="options.php">
-            <?php settings_fields('kmpr_requests'); ?>
-            <table class="form-table" role="presentation">
-                <tr>
-                    <th scope="row"><label for="kmpr_tg_bot_token">توکن ربات</label></th>
-                    <td>
-                        <?php if ($token_locked) : ?>
-                            <code>در wp-config.php تعریف شده است</code>
-                        <?php else : ?>
-                            <input type="password" autocomplete="off" class="regular-text ltr" id="kmpr_tg_bot_token" name="kmpr_tg_bot_token" value="<?= esc_attr(get_option('kmpr_tg_bot_token')); ?>">
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row"><label for="kmpr_tg_chat_id">Chat ID</label></th>
-                    <td>
-                        <?php if ($chat_locked) : ?>
-                            <code>در wp-config.php تعریف شده است</code>
-                        <?php else : ?>
-                            <input type="text" class="regular-text ltr" id="kmpr_tg_chat_id" name="kmpr_tg_chat_id" value="<?= esc_attr(get_option('kmpr_tg_chat_id')); ?>">
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row"><label for="kmpr_request_email">ایمیل پشتیبان</label></th>
-                    <td>
-                        <input type="email" class="regular-text ltr" id="kmpr_request_email" name="kmpr_request_email" value="<?= esc_attr(get_option('kmpr_request_email', get_option('admin_email'))); ?>">
-                        <p class="description">اگر تلگرام در دسترس نبود، درخواست به این ایمیل هم ارسال می‌شود.</p>
-                    </td>
-                </tr>
-            </table>
-            <?php submit_button('ذخیره تنظیمات'); ?>
-        </form>
-
-        <form method="post" action="<?= esc_url(admin_url('admin-post.php')); ?>">
-            <input type="hidden" name="action" value="kmpr_tg_test">
-            <?php wp_nonce_field('kmpr_tg_test'); ?>
-            <?php submit_button('ارسال پیام آزمایشی', 'secondary', 'submit', false); ?>
-        </form>
-    </div>
-    <?php
-}
-
-function kmpr_handle_tg_test()
-{
-    if (!current_user_can('manage_options') || !check_admin_referer('kmpr_tg_test')) {
-        wp_die('دسترسی غیرمجاز');
-    }
-    $ok = kmpr_tg_send("✅ <b>اتصال برقرار است</b>\nاعلان درخواست‌های پروژه " . esc_html(wp_parse_url(home_url(), PHP_URL_HOST)) . ' فعال شد.');
-    wp_safe_redirect(add_query_arg(
-        array('post_type' => 'project_request', 'page' => 'kmpr-requests-settings', 'kmpr_test' => $ok ? 'ok' : 'fail'),
-        admin_url('edit.php')
-    ));
-    exit;
-}
-add_action('admin_post_kmpr_tg_test', 'kmpr_handle_tg_test');
+// Settings page, test message, chat finder, relay + delivery log: inc/requests-settings.php
 
 /* -------------------------------------------------------------------------
  * 4. Telegram transport
@@ -256,23 +161,28 @@ function kmpr_tg_send($html, $buttons = array())
         $body['reply_markup'] = wp_json_encode(array('inline_keyboard' => $buttons));
     }
 
-    $response = wp_remote_post('https://api.telegram.org/bot' . $token . '/sendMessage', array(
+    $ctx      = mb_substr(trim(wp_strip_all_tags(strtok($html, "\n"))), 0, 60); // first line, for the delivery log
+    $response = wp_remote_post(kmpr_tg_api_url('sendMessage', $token), kmpr_tg_http_args(array(
         'timeout' => 8,
         'body'    => $body,
-    ));
+    )));
 
     if (is_wp_error($response)) {
-        error_log('[kmpr] Telegram error: ' . $response->get_error_message());
-        set_transient('kmpr_tg_last_error', $response->get_error_message(), HOUR_IN_SECONDS);
+        error_log('[kmpr] Telegram error: ' . kmpr_tg_redact($response->get_error_message()));
+        set_transient('kmpr_tg_last_error', kmpr_tg_redact($response->get_error_message()), HOUR_IN_SECONDS);
+        kmpr_tg_log(false, $response->get_error_message(), $ctx);
         return false;
     }
     $code = wp_remote_retrieve_response_code($response);
     if ($code !== 200) {
         error_log('[kmpr] Telegram HTTP ' . $code . ': ' . wp_remote_retrieve_body($response));
         $err = json_decode(wp_remote_retrieve_body($response), true);
-        set_transient('kmpr_tg_last_error', 'HTTP ' . $code . ' — ' . (is_array($err) && !empty($err['description']) ? $err['description'] : ''), HOUR_IN_SECONDS);
+        $msg = 'HTTP ' . $code . ' — ' . (is_array($err) && !empty($err['description']) ? $err['description'] : '');
+        set_transient('kmpr_tg_last_error', kmpr_tg_redact($msg), HOUR_IN_SECONDS);
+        kmpr_tg_log(false, $msg, $ctx);
         return false;
     }
+    kmpr_tg_log(true, '', $ctx);
     return true;
 }
 
@@ -339,7 +249,7 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     $source    = esc_url_raw(mb_substr($p['source'] ?? '', 0, 300));
     $service   = sanitize_text_field(mb_substr($p['service'] ?? '', 0, 120));
 
-    if (!isset($opts['types'][$type])) {
+    if (!isset($opts['types'][$type]) || $type === 'shop') { // shop orders have their own endpoint
         return kmpr_request_error('نوع پروژه را انتخاب کنید.', 422, 'type');
     }
     if (mb_strlen($name) < 2) {
@@ -453,7 +363,7 @@ function kmpr_notify_request($post_id, $m)
 
     // Email fallback / archive copy.
     $to = get_option('kmpr_request_email', get_option('admin_email'));
-    if ($to) {
+    if ($to && kmpr_request_email_needed($sent)) {
         wp_mail(
             $to,
             ($sent ? '' : '[تلگرام ناموفق] ') . 'درخواست پروژه جدید ' . $m['code'] . ' — ' . $m['name'],
@@ -474,7 +384,7 @@ add_filter('manage_project_request_posts_columns', function () {
         'title'       => 'مشتری / پروژه',
         'kmpr_code'   => 'کد پیگیری',
         'kmpr_phone'  => 'موبایل',
-        'kmpr_budget' => 'بودجه',
+        'kmpr_budget' => 'بودجه / محصول',
         'kmpr_status' => 'وضعیت',
         'date'        => 'تاریخ',
     );
@@ -494,12 +404,24 @@ add_action('manage_project_request_posts_custom_column', function ($column, $pos
             echo '<a class="ltr" href="tel:' . esc_attr($phone) . '">' . esc_html($phone) . '</a>';
             break;
         case 'kmpr_budget':
+            if (get_post_meta($post_id, '_kmpr_type', true) === 'shop') { // shop order: product + plan instead of a budget
+                $pid  = (int) get_post_meta($post_id, '_kmpr_product_id', true);
+                $plan = (string) get_post_meta($post_id, '_kmpr_plan_name', true);
+                echo '🛒 ' . ($pid && get_post($pid) ? '<a href="' . esc_url(get_edit_post_link($pid)) . '">' . esc_html(get_the_title($pid)) . '</a>' : esc_html(get_post_meta($post_id, '_kmpr_service', true)));
+                echo $plan ? '<br><small>' . esc_html($plan) . '</small>' : '';
+                $addons = array_filter((array) get_post_meta($post_id, '_kmpr_addons', true));
+                echo $addons ? '<br><small>🧩 ' . esc_html(implode('، ', $addons)) . '</small>' : '';
+                break;
+            }
             $b = get_post_meta($post_id, '_kmpr_budget', true);
             echo esc_html($o['budgets'][$b] ?? '—');
             break;
         case 'kmpr_status':
             $s  = get_post_meta($post_id, '_kmpr_status', true) ?: 'new';
             $st = $o['statuses'][$s] ?? $o['statuses']['new'];
+            if (get_post_meta($post_id, '_kmpr_type', true) === 'shop' && function_exists('kmpr_shop_status_labels')) {
+                $st['label'] = kmpr_shop_status_labels()[$s] ?? $st['label'];
+            }
             printf('<span style="display:inline-block;padding:2px 10px;border-radius:999px;background:%1$s22;color:%1$s;font-weight:700">%2$s</span>', esc_attr($st['color']), esc_html($st['label']));
             break;
     }
@@ -536,6 +458,24 @@ function kmpr_request_details_box($post)
         'توضیحات'          => nl2br(esc_html($get('message') ?: '—')),
         'ثبت از صفحه'      => $get('source') ? '<a target="_blank" href="' . esc_url($get('source')) . '">' . esc_html(urldecode($get('source'))) . '</a>' : '—',
     );
+    if ($get('type') === 'shop') { // shop order: product / plan / price instead of the project brief
+        $pid      = (int) $get('product_id');
+        $uid      = (int) $get('user_id');
+        $user     = $uid ? get_userdata($uid) : null;
+        $channels = function_exists('kmpr_shop_channels') ? kmpr_shop_channels() : $o['channels'];
+        $product  = $pid && get_post($pid)
+            ? '<a href="' . esc_url(get_edit_post_link($pid)) . '"><b>' . esc_html(get_the_title($pid)) . '</b></a> · <a target="_blank" href="' . esc_url(get_permalink($pid)) . '">مشاهده</a>'
+            : esc_html($get('service') ?: '—');
+        unset($rows['کسب‌وکار'], $rows['صفحه خدمت'], $rows['امکانات'], $rows['بودجه'], $rows['زمان‌بندی'], $rows['سایت مرجع / فعلی']);
+        $rows['ترجیح ارتباط'] = esc_html($channels[$get('channel')] ?? '—');
+        $rows = array_slice($rows, 0, 2, true) + array(
+            'محصول'      => $product,
+            'پلن'        => esc_html($get('plan_name') ?: '—'),
+            'افزودنی‌ها'  => esc_html(array_filter((array) $get('addons')) ? implode('، ', array_filter((array) $get('addons'))) : '—'),
+            'قیمت'       => esc_html($get('price_label') ?: '—'),
+            'حساب کاربری' => $user ? '<a href="' . esc_url(get_edit_user_link($uid)) . '">' . esc_html($user->display_name) . '</a>' : 'مهمان',
+        ) + array_slice($rows, 2, null, true);
+    }
     echo '<table class="widefat striped"><tbody>';
     foreach ($rows as $label => $value) {
         echo '<tr><th style="width:160px">' . esc_html($label) . '</th><td>' . $value . '</td></tr>'; // values escaped above
@@ -549,8 +489,8 @@ function kmpr_request_status_box($post)
     $current = get_post_meta($post->ID, '_kmpr_status', true) ?: 'new';
     wp_nonce_field('kmpr_request_status', 'kmpr_request_status_nonce');
     echo '<select name="kmpr_status" style="width:100%">';
-    foreach ($o['statuses'] as $key => $st) {
-        printf('<option value="%s"%s>%s</option>', esc_attr($key), selected($current, $key, false), esc_html($st['label']));
+    foreach (kmpr_request_statuses_for($post->ID) as $key => $label) {
+        printf('<option value="%s"%s>%s</option>', esc_attr($key), selected($current, $key, false), esc_html($label));
     }
     echo '</select>';
     echo '<p><label for="kmpr_note">یادداشت داخلی</label><textarea id="kmpr_note" name="kmpr_note" rows="5" style="width:100%">' . esc_textarea(get_post_meta($post->ID, '_kmpr_note', true)) . '</textarea></p>';
@@ -564,10 +504,58 @@ add_action('save_post_project_request', function ($post_id) {
         return;
     }
     $status = sanitize_key($_POST['kmpr_status'] ?? 'new');
-    if (isset(kmpr_request_options()['statuses'][$status])) {
+    if (isset(kmpr_request_statuses_for($post_id)[$status])) {
         update_post_meta($post_id, '_kmpr_status', $status);
     }
     update_post_meta($post_id, '_kmpr_note', sanitize_textarea_field($_POST['kmpr_note'] ?? ''));
+});
+
+/** Status choices [key => label] for one request: shop orders use the shop workflow, others skip «invoiced». */
+function kmpr_request_statuses_for($post_id)
+{
+    $out = array();
+    if (get_post_meta($post_id, '_kmpr_type', true) === 'shop' && function_exists('kmpr_shop_status_labels')) {
+        return kmpr_shop_status_labels();
+    }
+    foreach (kmpr_request_options()['statuses'] as $key => $st) {
+        if ($key !== 'invoiced') {
+            $out[$key] = $st['label'];
+        }
+    }
+    return $out;
+}
+
+// List filters: ?kmpr_type=shop (e.g. «فروشگاه › درخواست‌های خرید») and ?kmpr_product=<id>.
+add_action('restrict_manage_posts', function ($post_type) {
+    if ($post_type !== 'project_request') {
+        return;
+    }
+    $cur = sanitize_key($_GET['kmpr_type'] ?? '');
+    echo '<label class="screen-reader-text" for="kmpr_type_filter">نوع درخواست</label><select name="kmpr_type" id="kmpr_type_filter"><option value="">همه انواع</option>';
+    foreach (kmpr_request_options()['types'] as $key => $label) {
+        printf('<option value="%s"%s>%s</option>', esc_attr($key), selected($cur, $key, false), esc_html($label));
+    }
+    echo '</select>';
+    if (!empty($_GET['kmpr_product'])) {
+        echo '<input type="hidden" name="kmpr_product" value="' . (int) $_GET['kmpr_product'] . '">';
+    }
+});
+
+add_action('pre_get_posts', function ($q) {
+    if (!is_admin() || !$q->is_main_query() || $q->get('post_type') !== 'project_request') {
+        return;
+    }
+    $mq   = (array) $q->get('meta_query');
+    $type = sanitize_key($_GET['kmpr_type'] ?? '');
+    if ($type !== '' && isset(kmpr_request_options()['types'][$type])) {
+        $mq[] = array('key' => '_kmpr_type', 'value' => $type);
+    }
+    if (!empty($_GET['kmpr_product'])) {
+        $mq[] = array('key' => '_kmpr_product_id', 'value' => (int) $_GET['kmpr_product'], 'type' => 'NUMERIC');
+    }
+    if (count($mq) > count((array) $q->get('meta_query'))) {
+        $q->set('meta_query', $mq);
+    }
 });
 
 // Badge with the number of new requests in the admin menu.

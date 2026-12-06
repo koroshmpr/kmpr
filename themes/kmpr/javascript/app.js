@@ -159,6 +159,11 @@ document.addEventListener('DOMContentLoaded', function () {
         import('./sliders').then(m => m.default());
     }
 
+    // Shop: product page / request dialog components live in [data-shop x-ignore] roots, activated once this chunk loads.
+    if (document.querySelector('[data-shop]')) {
+        import('./shop').then(m => m.default(Alpine));
+    }
+
     // Back to top button handler
     const backToTop = document.getElementById("backToTop");
     if (backToTop) {

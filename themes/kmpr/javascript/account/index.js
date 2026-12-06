@@ -5,6 +5,7 @@
 import { C, bootSync } from './sync.js';
 import { openAuth, renderPage } from './ui.js';
 import { initFriends } from './friends.js';
+import { initShopRequests } from './shop.js';
 
 if (C.rest) {
 	bootSync();
@@ -16,7 +17,10 @@ if (C.rest) {
 	});
 	const ready = () => {
 		const page = document.querySelector('[data-acct-page]');
-		if (page) renderPage(page);
+		if (page) {
+			renderPage(page);
+			initShopRequests(page); // «درخواست‌های خرید من» (signed-in + shop on only)
+		}
 		initFriends();
 		window.kmprAccounts = { open: openAuth, get user() { return C.user; } };
 	};

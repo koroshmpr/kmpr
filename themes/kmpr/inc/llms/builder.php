@@ -244,6 +244,15 @@ class KMPR_LLMs_Builder
         return $this->memo['games'] ?? ($this->memo['games'] = $this->posts('game', array('orderby' => array('menu_order' => 'ASC', 'date' => 'ASC'))));
     }
 
+    /** Shop products (only while the shop is switched on). */
+    public function shop()
+    {
+        if (!isset($this->memo['shop'])) {
+            $this->memo['shop'] = KMPR_LLMs_Manager::shop_on() ? $this->posts('shop_product') : array();
+        }
+        return $this->memo['shop'];
+    }
+
     /** Courses with lessons ordered: pillar first, then lesson order. */
     public function courses()
     {
@@ -474,6 +483,17 @@ class KMPR_LLMs_Builder
             $counts['games'] = count($games);
         }
 
+        // Shop (ready-made products; buying = purchase request).
+        if ($on('shop') && ($products = $this->shop())) {
+            $out .= "## فروشگاه (محصولات آماده)\n\n";
+            $out .= $this->item('همه محصولات', get_post_type_archive_link('shop_product'), 'سایت‌ها و پلاگین‌های آماده با دمو؛ خرید با ثبت درخواست و تماس (بدون پرداخت آنلاین).');
+            foreach ($products as $p) {
+                $out .= $this->item(get_the_title($p), get_permalink($p), $this->shop_note($p));
+            }
+            $out .= "\n";
+            $counts['shop'] = count($products);
+        }
+
         // Optional (spec: links that can be skipped when context is short).
         if ($on('optional')) {
             $rows = array();
@@ -676,6 +696,78 @@ class KMPR_LLMs_Builder
             $out .= $this->h($h + 1, 'شرح پروژه') . $body . "\n\n";
         }
         return $this->cap(rtrim($out), self::CAP_PF, $url) . "\n\n";
+    }
+
+    private function shop_note($p)
+    {
+        $d = function_exists('kmpr_shop_product') ? kmpr_shop_product($p) : null;
+        if (!$d) {
+            return self::short($p->post_excerpt ?: $p->post_content, 140);
+        }
+        $line = trim((string) $d['tagline']) ?: self::short($d['excerpt'] ?: $p->post_content, 120);
+        $bits = array_filter(array($d['price_label'] ?? '', ($d['status'] ?? '') !== 'available' ? ($d['status_label'] ?? '') : ''));
+        return trim($line . ($bits ? ' (' . implode('، ', $bits) . ')' : ''));
+    }
+
+    /** One shop product: facts, plans, feature groups, specs, includes, FAQ. Buying = purchase request (no online payment). */
+    public function shop_md($p, $h)
+    {
+        $d   = function_exists('kmpr_shop_product') ? kmpr_shop_product($p) : null;
+        $url = get_permalink($p);
+        $out = $this->h($h, get_the_title($p));
+        if (!$d) {
+            return $out . '- آدرس: ' . $url . "\n\n";
+        }
+        $cats = implode('، ', wp_list_pluck((array) $d['cats'], 'name'));
+        foreach (array('آدرس' => $url, 'شعار' => $d['tagline'], 'دسته' => $cats, 'قیمت' => $d['price_label'], 'وضعیت' => $d['status_label'], 'نسخه' => $d['version'], 'آخرین به‌روزرسانی' => $d['updated'], 'زمان تحویل' => $d['delivery'], 'پشتیبانی' => $d['support'], 'دمو' => $d['demo']['url'] ?? '') as $k => $v) {
+            if (trim((string) $v) !== '') {
+                $out .= '- ' . $k . ': ' . trim(wp_strip_all_tags((string) $v)) . "\n";
+            }
+        }
+        $out .= "- خرید: پرداخت آنلاین ندارد؛ درخواست خرید در همین صفحه ثبت می‌شود و برای مشاوره و پیش‌فاکتور تماس گرفته می‌شود.\n\n";
+        if (!empty($d['highlights'])) {
+            $out .= '- ' . implode("\n- ", $d['highlights']) . "\n\n";
+        }
+        $body = $this->md($this->content_html($p), $h - 1, false, $h + 1);
+        if ($body !== '') {
+            $out .= $body . "\n\n";
+        }
+        if (!empty($d['plans'])) {
+            $out .= $this->h($h + 1, 'پلن‌ها');
+            foreach ($d['plans'] as $pl) {
+                $out .= '- **' . $pl['name'] . '**' . ($pl['price_label'] ? ' — ' . $pl['price_label'] : '') . ($pl['desc'] ? ': ' . $pl['desc'] : '') . "\n";
+                foreach ((array) $pl['features'] as $f) {
+                    $out .= '  - ' . ($f['included'] ? '' : '(ندارد) ') . $f['text'] . "\n";
+                }
+            }
+            $out .= "\n";
+        }
+        foreach ((array) $d['groups'] as $g) {
+            $out .= $this->h($h + 1, $g['title']) . ($g['intro'] ? $g['intro'] . "\n\n" : '');
+            foreach ((array) $g['items'] as $it) {
+                $out .= '- ' . $it['title'] . ($it['desc'] !== '' ? ': ' . $it['desc'] : '') . "\n";
+            }
+            $out .= "\n";
+        }
+        if (!empty($d['specs'])) {
+            $out .= $this->h($h + 1, 'مشخصات فنی');
+            foreach ($d['specs'] as $sp) {
+                $out .= '- ' . $sp['label'] . ': ' . $sp['value'] . "\n";
+            }
+            $out .= "\n";
+        }
+        foreach (array('includes' => 'شامل', 'excludes' => 'شامل نمی‌شود') as $k => $label) {
+            if (!empty($d[$k])) {
+                $out .= $this->h($h + 1, $label) . '- ' . implode("\n- ", $d[$k]) . "\n\n";
+            }
+        }
+        if (!empty($d['faq'])) {
+            $out .= $this->h($h + 1, 'پرسش‌های متداول');
+            foreach ($d['faq'] as $q) {
+                $out .= '**' . trim($q['q']) . "**\n" . trim(wp_strip_all_tags($q['a'])) . "\n\n";
+            }
+        }
+        return $this->cap(rtrim($out), self::CAP_SERVICE, $url) . "\n\n";
     }
 
     public function game_md($p, $h)
@@ -993,9 +1085,14 @@ class KMPR_LLMs_Builder
                 return $this->game_md($p, 3);
             });
         }
+        if (!empty($f['shop'])) {
+            $add('shop', 'فروشگاه (محصولات آماده)', $this->shop(), function ($p) {
+                return $this->shop_md($p, 3);
+            });
+        }
 
         $out = $head;
-        foreach (array('about', 'services', 'courses', 'portfolio', 'games', 'faq') as $k) {
+        foreach (array('about', 'services', 'courses', 'portfolio', 'games', 'shop', 'faq') as $k) {
             if (isset($parts[$k])) {
                 $out .= $parts[$k];
             }
@@ -1025,14 +1122,14 @@ class KMPR_LLMs_Builder
         if (is_paged()) {
             return null;
         }
-        if (is_post_type_archive(array('services', 'portfolio', 'game'))) {
+        if (is_post_type_archive(KMPR_LLMs_Manager::archive_types())) {
             $pt   = get_query_var('post_type');
             $pt   = is_array($pt) ? reset($pt) : $pt;
-            $map  = array('services' => array('خدمات', 'services'), 'portfolio' => array('نمونه‌کارها', 'portfolio'), 'game' => array('مرکز بازی', 'games'));
-            $list = $pt === 'services' ? $this->services() : ($pt === 'portfolio' ? $this->portfolio() : $this->games());
+            $map  = array('services' => array('خدمات', 'services'), 'portfolio' => array('نمونه‌کارها', 'portfolio'), 'game' => array('مرکز بازی', 'games'), 'shop_product' => array('فروشگاه (محصولات آماده)', 'shop'));
+            $list = $pt === 'services' ? $this->services() : ($pt === 'portfolio' ? $this->portfolio() : ($pt === 'shop_product' ? $this->shop() : $this->games()));
             $body = '# ' . $map[$pt][0] . "\n\n> " . $this->summary() . "\n\n";
             foreach ($list as $p) {
-                $note  = $pt === 'portfolio' ? $this->pf_note($p) : ($pt === 'game' ? $this->game_note($p) : self::short($this->field('services_description', $p->ID) ?: $p->post_content, 160) . (($d = $this->field('duration', $p->ID)) ? ' — زمان تحویل: ' . $d : ''));
+                $note  = $pt === 'shop_product' ? $this->shop_note($p) : ($pt === 'portfolio' ? $this->pf_note($p) : ($pt === 'game' ? $this->game_note($p) : self::short($this->field('services_description', $p->ID) ?: $p->post_content, 160) . (($d = $this->field('duration', $p->ID)) ? ' — زمان تحویل: ' . $d : '')));
                 $body .= '- [' . get_the_title($p) . '](' . get_permalink($p) . '): ' . $note . "\n";
             }
             return array('body' => $body, 'canonical' => get_post_type_archive_link($pt), 'modified' => 0);
@@ -1078,6 +1175,9 @@ class KMPR_LLMs_Builder
                 break;
             case 'game':
                 $body = $this->game_md($p, 1);
+                break;
+            case 'shop_product':
+                $body = $this->shop_md($p, 1);
                 break;
             case 'post':
                 $course = null;

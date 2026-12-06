@@ -110,6 +110,8 @@ function kmpr_panel_badges()
         'requests' => kmpr_panel_count_new_requests(),
         'comments' => (int) ($c->moderated ?? 0),
         'live'     => kmpr_panel_live_rooms_count(),
+        'roadmap'  => function_exists('kmpr_roadmap_inbox_count') ? kmpr_roadmap_inbox_count() : 0,
+        'channels' => function_exists('kmpr_ch_failed_24h') ? kmpr_ch_failed_24h() : 0,
     );
 }
 
@@ -180,6 +182,7 @@ add_action('rest_api_init', function () {
 
     $r('requests', 'GET', 'kmpr_panel_rest_requests', array(
         'status' => array('type' => 'string', 'default' => 'all'),
+        'kind'   => array('type' => 'string', 'enum' => array('all', 'shop', 'project'), 'default' => 'all'),
         'offset' => $int + array('default' => 0),
     ));
     $r('requests/(?P<id>\d+)', 'POST', 'kmpr_panel_rest_request_update');
@@ -899,6 +902,52 @@ function kmpr_panel_rest_presignup_delete(WP_REST_Request $req)
  * Project requests
  * ====================================================================== */
 
+/** Request statuses: project statuses + purchase-request ones the shop adds (e.g. «پیش‌فاکتور ارسال شد»). */
+function kmpr_panel_request_statuses()
+{
+    $st = kmpr_request_options()['statuses'];
+    if (function_exists('kmpr_shop_status_labels')) {
+        foreach (kmpr_shop_status_labels() as $k => $label) {
+            if (!isset($st[$k])) {
+                $st[$k] = array('label' => $label, 'color' => '#a78bfa');
+            }
+        }
+    }
+    return $st;
+}
+
+/** Purchase request (shop) details: product {title,url} + plan name; null for project requests. */
+function kmpr_panel_request_shop($id)
+{
+    if (get_post_meta($id, '_kmpr_type', true) !== 'shop') {
+        return null;
+    }
+    $pid  = (int) get_post_meta($id, '_kmpr_product_id', true);
+    $live = $pid && get_post_status($pid) === 'publish';
+    $plan = (string) get_post_meta($id, '_kmpr_plan_name', true);
+    if ($plan === '' && ($key = (string) get_post_meta($id, '_kmpr_plan', true)) !== '') {
+        $plan = $key;
+        if ($live && function_exists('kmpr_shop_product') && ($sp = kmpr_shop_product($pid))) {
+            foreach ($sp['plans'] as $pl) {
+                if ($pl['key'] === $key) {
+                    $plan = $pl['name'];
+                    break;
+                }
+            }
+        }
+    }
+    return array(
+        'product' => array(
+            'title' => $pid ? html_entity_decode(get_the_title($pid), ENT_QUOTES, 'UTF-8') : (string) get_post_meta($id, '_kmpr_service', true),
+            'url'   => $live ? (string) get_permalink($pid) : '',
+            'edit'  => $pid ? (string) get_edit_post_link($pid, 'raw') : '',
+        ),
+        'plan'    => $plan,
+        'price'   => (string) get_post_meta($id, '_kmpr_price_label', true),
+        'addons'  => array_values(array_filter(array_map('strval', (array) get_post_meta($id, '_kmpr_addons', true)))),
+    );
+}
+
 function kmpr_panel_request_item($id)
 {
     $o   = kmpr_request_options();
@@ -908,16 +957,22 @@ function kmpr_panel_request_item($id)
     $phone    = (string) $get('phone');
     $telegram = ltrim((string) $get('telegram'), '@');
     $status   = $get('status') ?: 'new';
+    $shop     = kmpr_panel_request_shop($id);
     return array(
         'id'        => $id,
+        'kind'      => $shop ? 'shop' : 'project',
+        'product'   => $shop ? $shop['product'] : null,
+        'plan'      => $shop ? $shop['plan'] : '',
+        'price'     => $shop ? $shop['price'] : '',
+        'addons'    => $shop ? $shop['addons'] : array(),
         'code'      => (string) $get('code'),
         'name'      => (string) $get('name'),
         'business'  => (string) $get('business'),
         'phone'     => $phone,
         'email'     => (string) $get('email'),
         'telegram'  => $telegram,
-        'channel'   => $o['channels'][$get('channel')] ?? '',
-        'type'      => $o['types'][$get('type')] ?? '',
+        'channel'   => ($shop && function_exists('kmpr_shop_channels') ? (kmpr_shop_channels()[$get('channel')] ?? null) : null) ?? ($o['channels'][$get('channel')] ?? ''),
+        'type'      => $shop ? 'خرید از فروشگاه' : ($o['types'][$get('type')] ?? ''),
         'features'  => array_values(array_map(function ($f) use ($o) {
             return $o['features'][$f] ?? $f;
         }, (array) $get('features'))),
@@ -949,9 +1004,20 @@ function kmpr_panel_rest_requests(WP_REST_Request $req)
     $per    = 20;
     $offset = (int) $req['offset'];
     $status = sanitize_key((string) $req['status']);
+    $kind   = sanitize_key((string) $req['kind']);
+    $all_st = kmpr_panel_request_statuses();
     $args   = array('post_type' => 'project_request', 'post_status' => 'publish', 'posts_per_page' => $per + 1, 'offset' => $offset, 'orderby' => 'date', 'order' => 'DESC', 'fields' => 'ids', 'no_found_rows' => true);
-    if (isset($o['statuses'][$status])) {
-        $args['meta_query'] = array(array('key' => '_kmpr_status', 'value' => $status));
+    $mq     = array();
+    if (isset($all_st[$status])) {
+        $mq[] = array('key' => '_kmpr_status', 'value' => $status);
+    }
+    if ($kind === 'shop') {
+        $mq[] = array('key' => '_kmpr_type', 'value' => 'shop');
+    } elseif ($kind === 'project') {
+        $mq[] = array('relation' => 'OR', array('key' => '_kmpr_type', 'compare' => 'NOT EXISTS'), array('key' => '_kmpr_type', 'value' => 'shop', 'compare' => '!='));
+    }
+    if ($mq) {
+        $args['meta_query'] = $mq;
     }
     $ids    = get_posts($args);
     $counts = array('all' => 0);
@@ -959,15 +1025,21 @@ function kmpr_panel_rest_requests(WP_REST_Request $req)
         $counts[$r['s']]  = (int) $r['n'];
         $counts['all']   += (int) $r['n'];
     }
+    $shop_on  = function_exists('kmpr_shop_on') && kmpr_shop_on();
     $statuses = array();
-    foreach ($o['statuses'] as $k => $s) {
-        $statuses[] = array('key' => $k, 'label' => $s['label'], 'color' => $s['color'], 'count' => $counts[$k] ?? 0);
+    foreach ($all_st as $k => $s) {
+        $only = !isset($o['statuses'][$k]) || $k === 'invoiced'; // purchase-request-only status (see kmpr_request_statuses_for())
+        if (!$only || $shop_on || !empty($counts[$k])) {
+            $statuses[] = array('key' => $k, 'label' => $s['label'], 'color' => $s['color'], 'count' => $counts[$k] ?? 0, 'shopOnly' => $only);
+        }
     }
+    $shop_n = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_kmpr_type' WHERE p.post_type = %s AND p.post_status = 'publish' AND m.meta_value = 'shop'", 'project_request'));
     return array(
         'items'    => array_map('kmpr_panel_request_item', array_slice($ids, 0, $per)),
         'next'     => count($ids) > $per ? $offset + $per : null,
         'statuses' => $statuses,
         'total'    => $counts['all'],
+        'shop'     => array('on' => $shop_on, 'count' => $shop_n, 'statuses' => function_exists('kmpr_shop_status_labels') ? array_keys(kmpr_shop_status_labels()) : array()),
         'tg'       => (bool) (kmpr_tg_token() && kmpr_tg_chat_id()),
     );
 }
@@ -981,7 +1053,7 @@ function kmpr_panel_rest_request_update(WP_REST_Request $req)
     $p = $req->get_json_params() ?: array();
     if (isset($p['status'])) {
         $status = sanitize_key((string) $p['status']);
-        if (!isset(kmpr_request_options()['statuses'][$status])) {
+        if (!isset(kmpr_panel_request_statuses()[$status])) {
             return kmpr_panel_err('وضعیت نامعتبر است.');
         }
         update_post_meta($id, '_kmpr_status', $status);

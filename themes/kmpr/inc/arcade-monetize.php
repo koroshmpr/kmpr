@@ -145,6 +145,7 @@ add_action('acf/include_fields', function () {
         return array('key' => 'field_kmpr_am_on_' . $surface, 'name' => 'am_on_' . $surface, 'label' => $label, 'type' => 'true_false', 'ui' => 1, 'default_value' => 1, 'wrapper' => array('width' => 25));
     };
     $types = function_exists('kmpr_request_options') ? kmpr_request_options()['types'] : array('web_app' => 'وب‌اپلیکیشن');
+    unset($types['shop']); // shop orders come only from the shop (inc/shop.php), never the brief form
 
     acf_add_local_field_group(array(
         'key'      => 'group_kmpr_arcade_monetize',

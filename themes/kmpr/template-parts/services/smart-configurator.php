@@ -105,7 +105,7 @@ $kmpr_type_desc = array(
                         <legend class="rq-title text-lg sm:text-xl font-black text-white mb-1" tabindex="-1">چه چیزی می‌خواهید بسازیم؟</legend>
                         <p class="rq-sub text-sm text-slate-400 mb-3">نزدیک‌ترین گزینه را انتخاب کنید؛ جزئیات را بعداً با هم دقیق می‌کنیم.</p>
                         <div class="grid grid-cols-2 gap-2 sm:gap-3">
-                            <?php foreach ($kmpr_opts['types'] as $id => $title) : ?>
+                            <?php foreach ($kmpr_opts['types'] as $id => $title) : if ($id === 'shop') { continue; } // shop orders go through /shop/ ?>
                                 <button type="button" @click="pickType('<?= esc_js($id); ?>')"
                                         :aria-pressed="form.type === '<?= esc_js($id); ?>'"
                                         :class="form.type === '<?= esc_js($id); ?>' ? 'border-secondary bg-secondary/10 ring-2 ring-secondary/30' : 'border-white/10 bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04]'"

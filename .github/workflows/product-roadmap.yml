@@ -1,0 +1,79 @@
+# Reusable: reports a product repo's pushes to the kmpr.ir product roadmap (shop → «نقشه راه»).
+# Each product repo calls it with its product key; see the caller template in wp-admin → فروشگاه → نقشه راه و اتصال.
+# Lives in the kmpr repo but never triggers a deploy (only workflow_call).
+name: Product roadmap (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      product_key:
+        description: Product source key (field «کلید منبع» on the shop product)
+        type: string
+        required: true
+      endpoint:
+        type: string
+        required: false
+        default: https://kmpr.ir/wp-json/kmpr/v1/roadmap/hook
+      use_ai:
+        description: Summarise commits into Persian release items with Claude (needs ANTHROPIC_API_KEY)
+        type: boolean
+        required: false
+        default: true
+    secrets:
+      KMPR_ROADMAP_SECRET:
+        required: true
+      ANTHROPIC_API_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    concurrency:
+      group: product-roadmap-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout product repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 200
+
+      - name: Checkout reporter
+        uses: actions/checkout@v4
+        with:
+          repository: koroshmpr/kmpr
+          ref: main
+          path: _kmpr_roadmap
+          sparse-checkout: tools/product-roadmap
+          sparse-checkout-cone-mode: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install SDK (only when AI is on)
+        if: ${{ inputs.use_ai }}
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        working-directory: _kmpr_roadmap/tools/product-roadmap
+        run: |
+          if [ "$HAS_KEY" = "true" ]; then npm install --omit=dev --no-audit --no-fund --silent; fi
+
+      - name: Report
+        env:
+          PRODUCT_KEY: ${{ inputs.product_key }}
+          ENDPOINT: ${{ inputs.endpoint }}
+          USE_AI: ${{ inputs.use_ai }}
+          KMPR_ROADMAP_SECRET: ${{ secrets.KMPR_ROADMAP_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: node "$GITHUB_WORKSPACE/_kmpr_roadmap/tools/product-roadmap/report.mjs"

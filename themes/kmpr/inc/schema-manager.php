@@ -41,6 +41,11 @@ class KMPR_Schema_Manager {
                 }
             }
         }
+        if (function_exists('kmpr_ch_public_channels')) { // public Telegram / Bale channels (inc/channels)
+            foreach (kmpr_ch_public_channels() as $ch) {
+                $urls[] = esc_url_raw($ch['url']);
+            }
+        }
         return array_values(array_unique($urls));
     }
 

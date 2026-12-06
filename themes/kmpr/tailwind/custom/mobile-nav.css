@@ -55,6 +55,9 @@
 	body:not(.single-game) { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 	body:not(.single-game) .kmpr-totop { bottom: calc(6rem + env(safe-area-inset-bottom)); }
 	body.single-game .kmpr-totop { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+	/* Product pages stack the sticky buy bar above the tab bar: lift the button above both */
+	body.single-shop_product { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+	body.single-shop_product .kmpr-totop { bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 1024px) {
 	.kmpr-totop { bottom: 2rem; }

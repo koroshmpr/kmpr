@@ -245,6 +245,11 @@ while (have_posts()) :
         <?php endif; ?>
 
         <?php
+        // Ready-made products linked to this service (sp_services) — nothing when the shop is off / none linked.
+        if (function_exists('kmpr_shop_on') && kmpr_shop_on() && function_exists('kmpr_shop_products_for_service') && ($shop_items = kmpr_shop_products_for_service($post_id))) {
+            get_template_part('template-parts/shop/cta-strip', null, array('products' => $shop_items, 'title' => 'نسخه آماده این خدمت', 'id' => 'srv-shop-title'));
+        }
+
         get_template_part('template-parts/services/proof', null, array(
             'ids'    => $proof_ids,
             'kicker' => 'نمونه‌کارها',

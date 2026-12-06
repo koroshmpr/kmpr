@@ -1,7 +1,7 @@
 <?php
 /**
  * Live search REST route: GET /wp-json/search/v1/search?term=…
- * Searches articles, services, portfolio, games and key pages; returns one normalised item shape:
+ * Searches articles, services, portfolio, games, shop products (when the shop is on) and key pages; returns one normalised item shape:
  * { id, type, typeName, title, url, img, excerpt, meta }
  */
 
@@ -19,8 +19,12 @@ function kmpr_search_types()
         'services'  => 'خدمت',
         'portfolio' => 'نمونه‌کار',
         'game'      => 'بازی',
+        'shop_product' => 'محصول',
         'page'      => 'صفحه',
     );
+    if (!function_exists('kmpr_shop_on') || !kmpr_shop_on()) {
+        unset($types['shop_product']); // shop switched off → products never show up in search
+    }
     return array_filter($types, function ($t) {
         return post_type_exists($t);
     }, ARRAY_FILTER_USE_KEY);
@@ -79,6 +83,12 @@ function GoldSearchResults($data)
         } elseif ($type === 'portfolio') {
             $term_obj = function_exists('kmpr_primary_term') ? kmpr_primary_term($id, 'portfolio_categories') : null;
             $meta     = $term_obj ? $term_obj->name : '';
+        } elseif ($type === 'shop_product') {
+            $sp   = function_exists('kmpr_shop_product') ? kmpr_shop_product($p) : null;
+            $meta = $sp ? ($sp['price_label'] ?: ($sp['cats'][0]['name'] ?? '')) : '';
+            if ($sp && $sp['tagline'] && !has_excerpt($id)) {
+                $raw = $sp['tagline'];
+            }
         } elseif ($type === 'game') {
             $terms = get_the_terms($id, 'game_category');
             $meta  = ($terms && !is_wp_error($terms)) ? $terms[0]->name : '';

@@ -240,6 +240,13 @@ while (have_posts()) :
         </section>
     <?php endif; ?>
 
+    <?php
+    // Ready-made products built from this project (sp_portfolio) — nothing when the shop is off / none linked.
+    if (function_exists('kmpr_shop_on') && kmpr_shop_on() && function_exists('kmpr_shop_products_for_portfolio') && ($shop_items = kmpr_shop_products_for_portfolio($post_id))) {
+        get_template_part('template-parts/shop/cta-strip', null, array('products' => $shop_items, 'title' => 'این پروژه را به‌صورت آماده بخرید', 'id' => 'pf-shop-title'));
+    }
+    ?>
+
     <?php if ($services) : ?>
         <!-- Related services -->
         <section class="relative py-16 lg:py-24 border-t border-white/10" aria-labelledby="pf-services-title">

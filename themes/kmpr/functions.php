@@ -92,6 +92,7 @@ require_once KMPR_INC . 'resume-manager.php';
  * Project Requests: lead capture CPT, secured REST endpoint, Telegram Bot notifications & admin workflow
  */
 require_once KMPR_INC . 'project-requests.php';
+require_once KMPR_INC . 'requests-settings.php'; // Telegram settings page, relay, delivery log, e-mail copy mode
 
 /**
  * Presentation helpers: experience years, portfolio covers, request URL
@@ -115,6 +116,7 @@ require_once KMPR_INC . 'games.php';
 require_once KMPR_INC . 'tool-pages.php'; // shared routing + SEO for the virtual tool sections below
 require_once KMPR_INC . 'ui-kit.php';
 require_once KMPR_INC . 'prompts.php'; // /ai-prompts/ ready-made AI prompts + footer menu seed for both tool pages (switch: prompts_on) // /tailwind-components/ copyable Tailwind components (switch: uikit_on)
+require_once KMPR_INC . 'shop.php'; // /shop/ ready-made sites & plugins: no payment, purchase requests → Telegram + wp-admin (switch: shop_on; + shop-admin.php, shop-schema.php)
 require_once KMPR_INC . 'games-draw.php'; // «نقاش‌باشی» online draw-and-guess rooms (own events table, dashboard switch)
 require_once KMPR_INC . 'games-lobby.php'; // lobby presence + generated 2D cover art
 require_once KMPR_INC . 'games-player-env.php'; // player city (IP, local lookup) + device
@@ -146,3 +148,8 @@ require_once KMPR_INC . 'seo.php';
  * Owner panel: mobile-first app-like control panel at /panel/ (REST kmpr/v1/panel/*, own PWA)
  */
 require_once KMPR_INC . 'owner-panel.php';
+
+/**
+ * «کانال‌ها»: new content → Telegram / Bale channels (window, gap, retries, drip), wp-admin page + owner panel REST
+ */
+require_once KMPR_INC . 'channels/channels.php';

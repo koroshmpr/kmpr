@@ -320,6 +320,8 @@ while (have_posts()) :
                     </ul>
                 <?php endif; ?>
 
+                <?php if (function_exists('kmpr_ch_follow_strip')) { kmpr_ch_follow_strip('article'); } // follow our Telegram / Bale channels ?>
+
                 <!-- CTA -->
                 <section class="mt-10 relative overflow-hidden rounded-3xl border border-white/10 bg-slate-900/80 p-6 sm:p-8" aria-labelledby="lesson-cta-title" data-aos="fade-up">
                     <div class="pointer-events-none absolute -bottom-20 -start-20 size-64 rounded-full bg-indigo-500/15 blur-3xl" aria-hidden="true"></div>

@@ -5,12 +5,13 @@
  * Empty state (before typing): recent searches (per browser), suggested topics and quick links — all from live content.
  */
 $kmpr_types = function_exists('kmpr_search_types') ? kmpr_search_types() : array('post' => 'مقاله', 'services' => 'خدمت', 'portfolio' => 'نمونه‌کار');
-$kmpr_tab_labels = array('post' => 'مقالات', 'services' => 'خدمات', 'portfolio' => 'نمونه‌کارها', 'game' => 'بازی‌ها', 'page' => 'صفحات');
+$kmpr_tab_labels = array('post' => 'مقالات', 'services' => 'خدمات', 'portfolio' => 'نمونه‌کارها', 'game' => 'بازی‌ها', 'shop_product' => 'محصولات', 'page' => 'صفحات');
 $kmpr_type_icons = array(
     'post'      => '<path d="M4 19.5V5a2 2 0 0 1 2-2h12v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H18"/><path d="M8 7h6M8 11h4"/>',
     'services'  => '<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
     'portfolio' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     'game'      => '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r=".9" fill="currentColor"/><circle cx="17.5" cy="13" r=".9" fill="currentColor"/>',
+    'shop_product' => '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     'page'      => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
 );
 
@@ -27,6 +28,7 @@ $kmpr_links  = array_filter(array(
     array('خدمات', get_post_type_archive_link('services'), 'services'),
     array('نمونه‌کارها', get_post_type_archive_link('portfolio'), 'portfolio'),
     post_type_exists('game') ? array('بازی‌ها', get_post_type_archive_link('game'), 'game') : null,
+    isset($kmpr_types['shop_product']) && function_exists('kmpr_shop_url') ? array('فروشگاه', kmpr_shop_url(), 'shop_product') : null,
     array('رزومه', home_url('/resume/'), 'page'),
 ));
 $kmpr_svg = function ($type, $size = 18) use ($kmpr_type_icons) {
@@ -115,9 +117,10 @@ $kmpr_svg = function ($type, $size = 18) use ($kmpr_type_icons) {
 
                 <section>
                     <h3 class="text-xs font-black text-slate-400 mb-2.5">دسترسی سریع</h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <?php foreach ($kmpr_links as $kmpr_l) : ?>
-                            <a href="<?= esc_url($kmpr_l[1]); ?>" class="flex items-center gap-2.5 h-12 px-3.5 rounded-2xl bg-white/[0.03] border border-white/10 text-sm font-bold text-slate-200 hover:border-secondary/40 hover:text-white transition-colors">
+                    <?php $kmpr_links = array_values($kmpr_links); $kmpr_odd = count($kmpr_links) === 5; // 5 links: 3 + 2 columns, last one spans two (no orphan) ?>
+                    <div class="grid grid-cols-2 <?= $kmpr_odd ? 'sm:grid-cols-3' : 'sm:grid-cols-4'; ?> gap-2">
+                        <?php foreach ($kmpr_links as $kmpr_li => $kmpr_l) : ?>
+                            <a href="<?= esc_url($kmpr_l[1]); ?>" class="<?= $kmpr_odd && $kmpr_li === 4 ? 'col-span-2 ' : ''; ?>flex items-center gap-2.5 h-12 px-3.5 rounded-2xl bg-white/[0.03] border border-white/10 text-sm font-bold text-slate-200 hover:border-secondary/40 hover:text-white transition-colors">
                                 <span class="text-secondary"><?= $kmpr_svg($kmpr_l[2]); // static markup ?></span><?= esc_html($kmpr_l[0]); ?>
                             </a>
                         <?php endforeach; ?>

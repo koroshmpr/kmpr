@@ -1,0 +1,9 @@
+{
+  "name": "kmpr-product-roadmap",
+  "private": true,
+  "type": "module",
+  "description": "Reports product repo pushes to the kmpr.ir product roadmap hook (used by .github/workflows/product-roadmap.yml).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

@@ -9,9 +9,11 @@ import players from './screens/players.js';
 import online from './screens/online.js';
 import revenue from './screens/revenue.js';
 import requests from './screens/requests.js';
+import roadmap from './screens/roadmap.js';
+import channels from './screens/channels.js';
 import settings from './screens/settings.js';
 
-const SCREENS = { home, games, players, online, revenue, requests, settings };
+const SCREENS = { home, games, players, online, revenue, requests, roadmap, channels, settings };
 const NAV = [
 	{ key: 'home', path: '', label: 'خانه', icon: 'home' },
 	{ key: 'games', path: 'games/', label: 'بازی‌ها', icon: 'games' },
@@ -19,10 +21,12 @@ const NAV = [
 	{ key: 'online', path: 'online/', label: 'آنلاین', icon: 'online', badge: 'live' },
 	{ key: 'revenue', path: 'revenue/', label: 'درآمد', icon: 'revenue' },
 	{ key: 'requests', path: 'requests/', label: 'درخواست‌ها', icon: 'requests', badge: 'requests' },
+	{ key: 'roadmap', path: 'roadmap/', label: 'نقشه راه', icon: 'roadmap', badge: 'roadmap' },
+	{ key: 'channels', path: 'channels/', label: 'کانال‌ها', icon: 'megaphone', badge: 'channels' },
 	{ key: 'settings', path: 'settings/', label: 'تنظیمات', icon: 'settings' },
 ];
 const TABS = ['home', 'games', 'players', 'online'];
-const MORE = ['revenue', 'requests', 'settings'];
+const MORE = ['revenue', 'requests', 'roadmap', 'channels', 'settings'];
 
 const state = { badges: boot.badges || {}, current: null, instance: null, key: null, pushedDetail: false, installEvt: null };
 const app = document.getElementById('op-app');
@@ -60,7 +64,7 @@ const side = h(
 );
 
 const moreItem = { key: 'more', label: 'بیشتر', icon: 'more' };
-const moreBtn = h('button', { type: 'button', class: 'op-tab', 'data-key': 'more', 'aria-haspopup': 'dialog', onClick: openMore }, icon('more', 22), h('span', { class: 'op-tab__label' }, moreItem.label), badge('requests'));
+const moreBtn = h('button', { type: 'button', class: 'op-tab', 'data-key': 'more', 'aria-haspopup': 'dialog', onClick: openMore }, icon('more', 22), h('span', { class: 'op-tab__label' }, moreItem.label), badge('more'));
 const tabs = h('nav', { class: 'op-tabs', 'aria-label': 'منوی اصلی' }, NAV.filter((n) => TABS.includes(n.key)).map((n) => navLink(n, 'op-tab')), moreBtn);
 
 const top = h(
@@ -115,8 +119,10 @@ function openMore() {
 export function setBadges(b) {
 	if (!b) return;
 	state.badges = { ...state.badges, ...b };
+	// «بیشتر» tab = everything waiting behind it (new requests + roadmap inbox + channel failures in 24h).
+	const all = { ...state.badges, more: Number(state.badges.requests || 0) + Number(state.badges.roadmap || 0) + Number(state.badges.channels || 0) };
 	for (const [k, els] of Object.entries(badgeEls)) {
-		const n = Number(state.badges[k] || 0);
+		const n = Number(all[k] || 0);
 		for (const el of els) {
 			el.hidden = !n;
 			el.textContent = n > 99 ? '+۹۹' : num(n);

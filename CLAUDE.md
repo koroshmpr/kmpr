@@ -11,6 +11,10 @@
 - Owner mobile panel: `inc/owner-panel*` + `javascript/owner-panel/`.
 - Tool sections = post types with their own archive/single/category pages: `ui_component` (/tailwind-components/, code in ACF `uk_code`, previews use `public/css/ui-kit.css` built only from `ui-kit/*.html`) and `ai_prompt` (/ai-prompts/, text in `pr_text`). Shared code `inc/tool-pages.php`; starter content (`ui-kit/*.html`, `inc/data/prompts.json`) is imported once per `seed_ver`, missing slugs only — wp-admin edits are never overwritten.
 
+- Shop (no WooCommerce, no gateway — buying = purchase request): CPT `shop_product` (/shop/, /shop/<slug>/), tax `shop_cat` (/shop-category/), fields `sp_*`, settings «تنظیمات سایت › فروشگاه» (`shop_on` switch). Code `inc/shop.php` (+`shop-admin.php`, `shop-schema.php`), templates `*-shop_product.php` + `template-parts/shop/`, JS `javascript/shop/`. Requests = `project_request` with `_kmpr_type=shop` (REST `kmpr/v1/shop-request`, Telegram, owner panel, account «درخواست‌های خرید من»). Starter products: `inc/data/shop-products.json` (missing slugs only), images in `public/images/shop/`.
+- Product roadmap (`inc/shop-roadmap.php`): each product has `sp_rm_key`; product repos call the reusable `.github/workflows/product-roadmap.yml` (script `tools/product-roadmap/report.mjs`, HMAC secret `KMPR_ROADMAP_SECRET`, optional Claude summaries) → `kmpr/v1/roadmap/hook` → `shop_change` inbox → decided in owner panel «نقشه راه» (publish to `sp_changelog` + version bump, paid add-on in `sp_addons`, backlog). Weekly Telegram digest cron `kmpr_rm_digest`. Setup page: فروشگاه › نقشه راه و اتصال.
+- Telegram settings/transport helpers (relay, delivery log, e-mail copy mode): `inc/requests-settings.php`; `kmpr_tg_send()` stays in `inc/project-requests.php`.
+
 ## Build / deploy
 - `cd themes/kmpr && npm run production` → `public/css/style.css`, `public/js/*` (games bundle: `public/js/games/`, hashed chunks are rebuilt — commit deletions too).
 - Separate IIFE bundles: `arcade-monetize.js`, `arcade-sub.js`, `owner-panel.js` (scripts `*:monetize`, `*:panel` in package.json).

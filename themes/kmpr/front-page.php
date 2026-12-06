@@ -15,6 +15,7 @@ if (have_posts()) {
 get_template_part('template-parts/home/hero');
 get_template_part('template-parts/home/stack-marquee');
 get_template_part('template-parts/home/services');
+get_template_part('template-parts/home/shop');
 get_template_part('template-parts/home/selected-work');
 get_template_part('template-parts/home/process');
 get_template_part('template-parts/home/about');

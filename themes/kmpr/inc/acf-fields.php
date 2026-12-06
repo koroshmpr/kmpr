@@ -239,6 +239,14 @@ function kmpr_register_acf_schema()
             kmpr_acf('field_kmpr_srv_card_title', 'request_card_title', 'کارت درخواست: تیتر', 'text', array('default_value' => 'بریف پروژه را بفرستید؛ من مسیر را پیشنهاد می‌دهم.')),
             kmpr_acf('field_kmpr_srv_card_btn', 'request_card_btn', 'کارت درخواست: متن دکمه', 'text', array('default_value' => 'ثبت درخواست رایگان')),
 
+            kmpr_acf_tab('field_kmpr_tab_home_shop', 'فروشگاه'),
+            kmpr_acf('field_kmpr_home_shop_hide', 'home_shop_hide', 'مخفی کردن بخش فروشگاه', 'true_false', array('ui' => 1, 'instructions' => 'بخش فقط وقتی دیده می‌شود که فروشگاه روشن باشد و دست‌کم یک محصول منتشرشده داشته باشد.')),
+            kmpr_acf('field_kmpr_home_shop_kicker', 'home_shop_kicker', 'برچسب', 'text', array('default_value' => 'فروشگاه')),
+            kmpr_acf('field_kmpr_home_shop_title', 'home_shop_title', 'تیتر', 'text', array('default_value' => 'محصولات آماده؛ سریع‌تر راه بیفتید')),
+            kmpr_acf('field_kmpr_home_shop_text', 'home_shop_text', 'توضیح', 'textarea', array('rows' => 2, 'default_value' => 'سایت‌ها و پلاگین‌هایی که بارها ساخته و امتحان شده‌اند؛ با دمو، پشتیبانی و نصب روی دامنه شما. درخواست خرید را ثبت کنید، برای مشاوره و پیش‌فاکتور تماس می‌گیرم.')),
+            kmpr_acf('field_kmpr_home_shop_btn', 'home_shop_btn', 'متن دکمه', 'text', array('default_value' => 'همه محصولات')),
+            kmpr_acf('field_kmpr_home_shop_items', 'home_shop_items', 'محصولات نمایش‌داده‌شده (حداکثر ۳)', 'relationship', array('post_type' => array('shop_product'), 'return_format' => 'id', 'max' => 3, 'instructions' => 'خالی = سه محصول اول فروشگاه (به ترتیب)')),
+
             kmpr_acf_tab('field_kmpr_tab_work', 'نمونه‌کارهای منتخب'),
             kmpr_acf('field_kmpr_work_kicker', 'work_kicker', 'برچسب', 'text', array('default_value' => 'نمونه‌کارهای منتخب')),
             kmpr_acf('field_kmpr_work_title', 'work_title', 'تیتر', 'text', array('default_value' => 'پروژه‌هایی که با افتخار ساخته‌ام')),

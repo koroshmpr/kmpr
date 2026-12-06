@@ -85,8 +85,8 @@ class KMPR_LLMs_Manager
         return array(
             'summary'  => '',
             'intro'    => '',
-            'txt'      => array('about' => 1, 'services' => 1, 'courses' => 1, 'portfolio' => 1, 'games' => 1, 'optional' => 1),
-            'full'     => array('about' => 1, 'services' => 1, 'courses' => 1, 'portfolio' => 1, 'games' => 1, 'faq' => 1),
+            'txt'      => array('about' => 1, 'services' => 1, 'courses' => 1, 'portfolio' => 1, 'games' => 1, 'shop' => 1, 'optional' => 1),
+            'full'     => array('about' => 1, 'services' => 1, 'courses' => 1, 'portfolio' => 1, 'games' => 1, 'shop' => 1, 'faq' => 1),
             'archived' => 1,
             'md'       => 1,
             'link_md'  => 0,
@@ -128,7 +128,19 @@ class KMPR_LLMs_Manager
     /** Post types that have a Markdown twin and appear in the files. */
     public static function md_types()
     {
-        return array('post', 'page', 'services', 'portfolio', 'game');
+        return array_merge(array('post', 'page', 'services', 'portfolio', 'game'), self::shop_on() ? array('shop_product') : array());
+    }
+
+    /** Shop products are listed only while the shop is switched on (inc/shop.php). */
+    public static function shop_on()
+    {
+        return function_exists('kmpr_shop_on') && kmpr_shop_on() && post_type_exists('shop_product');
+    }
+
+    /** Post types whose archive has a Markdown twin. */
+    public static function archive_types()
+    {
+        return array_merge(array('services', 'portfolio', 'game'), self::shop_on() ? array('shop_product') : array());
     }
 
     /** Published, not password-protected, not noindex (Yoast per-post / per-type), not the untranslated privacy page. */
@@ -178,7 +190,7 @@ class KMPR_LLMs_Manager
                 $urls[untrailingslashit(self::md_url($u . '/'))] = 1;
             }
         }
-        foreach (array('services', 'portfolio', 'game') as $pt) {
+        foreach (self::archive_types() as $pt) {
             if (post_type_exists($pt) && ($l = get_post_type_archive_link($pt))) {
                 $urls[untrailingslashit($l)] = 1;
                 $urls[untrailingslashit(self::md_url($l))] = 1;
@@ -366,7 +378,7 @@ class KMPR_LLMs_Manager
         } elseif (is_singular(self::md_types())) {
             $p   = get_queried_object();
             $url = self::is_public($p) ? get_permalink($p) : '';
-        } elseif (is_post_type_archive(array('services', 'portfolio', 'game'))) {
+        } elseif (is_post_type_archive(self::archive_types())) {
             $pt  = get_query_var('post_type');
             $url = get_post_type_archive_link(is_array($pt) ? reset($pt) : $pt);
         } elseif (is_category()) {
@@ -434,7 +446,7 @@ class KMPR_LLMs_Manager
 
     public function on_term($term_id, $tt_id, $taxonomy)
     {
-        if (in_array($taxonomy, array('category', 'portfolio_categories', 'game_category'), true)) {
+        if (in_array($taxonomy, array('category', 'portfolio_categories', 'game_category', 'shop_cat'), true)) {
             $this->schedule();
         }
     }

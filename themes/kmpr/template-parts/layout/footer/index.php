@@ -61,7 +61,10 @@ $kf_columns = array(
             array('url' => home_url('/games/'), 'title' => 'بازی‌ها', 'current' => false, 'target' => ''),
             array('url' => home_url('/about-us/'), 'title' => 'درباره من', 'current' => false, 'target' => ''),
             array('url' => home_url('/contact-us/'), 'title' => 'ارتباط با من', 'current' => false, 'target' => ''),
-        ), function_exists('kmpr_tools_links') ? array_map(fn($l) => $l + array('current' => false, 'target' => ''), kmpr_tools_links()) : array()),
+        ), array_map(fn($l) => $l + array('current' => false, 'target' => ''), array_merge(
+            function_exists('kmpr_shop_nav_link') && ($kf_shop = kmpr_shop_nav_link()) ? array($kf_shop) : array(), // real menus get it via the seed in inc/navigation.php
+            function_exists('kmpr_tools_links') ? kmpr_tools_links() : array()
+        ))),
         'all'   => null,
     ),
     array(
@@ -305,6 +308,7 @@ $kf_wa_svg = '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" f
                         </a>
                     </li>
                 <?php endif; ?>
+                <?php if (function_exists('kmpr_ch_footer_items')) { kmpr_ch_footer_items(); } // «کانال‌های ما»: public Telegram / Bale channels (inc/channels) ?>
                 <?php if ($kf_address) : ?>
                     <li class="col-span-2 md:ms-auto">
                         <?php $kf_loc_tag = $kf_map ? 'a' : 'span'; ?>

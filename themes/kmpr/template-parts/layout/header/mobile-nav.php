@@ -9,7 +9,11 @@
 
 $kmpr_path = '/' . trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/') . '/';
 $kmpr_path = $kmpr_path === '//' ? '/' : $kmpr_path;
-$kmpr_is   = function ($url) use ($kmpr_path) {
+$kmpr_shop_ctx = is_post_type_archive('shop_product') || is_singular('shop_product') || is_tax('shop_cat');
+$kmpr_is   = function ($url) use ($kmpr_path, $kmpr_shop_ctx) {
+    if ($kmpr_shop_ctx && function_exists('kmpr_is_shop_url') && kmpr_is_shop_url($url)) {
+        return true; // «فروشگاه» tile stays active on products and product categories
+    }
     $p = '/' . trim((string) wp_parse_url($url, PHP_URL_PATH), '/') . '/';
     $p = $p === '//' ? '/' : $p;
     return $p === '/' ? $kmpr_path === '/' : strpos($kmpr_path, $p) === 0;
