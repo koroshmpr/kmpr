@@ -736,6 +736,65 @@ function kmpr_shop_user_phone($uid)
  *   }
  * }
  */
+/**
+ * One-time (2026-12): the first product dropped the client brand from its name — «سایت فروشگاهی آماده گیلدا»
+ * (/shop/gilda-store-website/) → «سایت فروشگاهی آماده» (/shop/ready-store-website/). Updates the existing post in
+ * place (same id, requests keep their link; WP stores _wp_old_slug so the old URL 301s), moves the seeded images to
+ * their new file names and re-applies the JSON copy. Roadmap-managed fields (version, changelog, add-ons) are kept.
+ * Runs before the seeder, which would otherwise insert a second product under the new slug.
+ */
+add_action('init', function () {
+    if (get_option('kmpr_shop_mig_ready_store') || get_transient('kmpr_shop_seed_lock')) {
+        return;
+    }
+    update_option('kmpr_shop_mig_ready_store', 1, false);
+    $old = get_page_by_path('gilda-store-website', OBJECT, 'shop_product');
+    if (!$old || get_page_by_path('ready-store-website', OBJECT, 'shop_product')) {
+        return;
+    }
+    $items = json_decode((string) @file_get_contents(KMPR_INC . 'data/shop-products.json'), true);
+    $it    = null;
+    foreach ((array) $items as $row) {
+        if (($row['slug'] ?? '') === 'ready-store-website') {
+            $it = $row;
+        }
+    }
+    if (!$it) {
+        return;
+    }
+    foreach (array('cover', 'products', 'magazine', 'footer', 'mobile-home', 'mobile-story') as $n) {
+        $found = get_posts(array('post_type' => 'attachment', 'post_status' => 'inherit', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => '_kmpr_seed_src', 'meta_value' => 'public/images/shop/gilda-store-' . $n . '.webp'));
+        foreach ($found as $aid) {
+            update_post_meta($aid, '_kmpr_seed_src', 'public/images/shop/ready-store-' . $n . '.webp');
+            wp_update_post(array('ID' => $aid, 'post_title' => wp_strip_all_tags($it['title'])));
+        }
+    }
+    $imgs = array($it['thumb'] ?? null);
+    foreach ((array) ($it['fields']['sp_gallery'] ?? array()) as $g) {
+        $imgs[] = $g;
+    }
+    foreach ((array) ($it['fields']['sp_tour'] ?? array()) as $t) {
+        $imgs[] = $t['image'] ?? null;
+    }
+    foreach ($imgs as $img) {
+        if (is_array($img) && !empty($img['alt']) && ($aid = kmpr_shop_seed_image($img['src'] ?? '', $old->ID))) {
+            update_post_meta($aid, '_wp_attachment_image_alt', sanitize_text_field($img['alt']));
+        }
+    }
+    wp_update_post(array(
+        'ID'           => $old->ID,
+        'post_title'   => wp_strip_all_tags($it['title']),
+        'post_name'    => 'ready-store-website',
+        'post_excerpt' => (string) ($it['excerpt'] ?? ''),
+        'post_content' => (string) ($it['content'] ?? ''),
+    ));
+    $it['fields'] = array_diff_key((array) ($it['fields'] ?? array()), array_flip(array('sp_version', 'sp_changelog', 'sp_addons', 'sp_rm_key', 'sp_rm_repo')));
+    $later        = array();
+    kmpr_shop_seed_apply($old->ID, $it, $later);
+    kmpr_shop_seed_resolve($later);
+    clean_post_cache($old->ID);
+}, 98);
+
 add_action('init', function () {
     $file = KMPR_INC . 'data/shop-products.json';
     if (!is_readable($file)) {
@@ -756,9 +815,7 @@ add_action('init', function () {
 
 function kmpr_shop_seed($items)
 {
-    $rel_fields = array('sp_portfolio' => 'portfolio', 'sp_services' => 'services', 'sp_related' => 'shop_product');
-    $img_fields = array('sp_gallery', 'sp_video_poster');
-    $later      = array();
+    $later = array();
     foreach ($items as $it) {
         $slug = sanitize_title($it['slug'] ?? '');
         if ($slug === '' || empty($it['title']) || get_page_by_path($slug, OBJECT, 'shop_product')) {
@@ -777,39 +834,15 @@ function kmpr_shop_seed($items)
         if (is_wp_error($id)) {
             continue;
         }
-        foreach ((array) ($it['cats'] ?? array()) as $cs) {
-            $cs = sanitize_title($cs);
-            if ($cs !== '' && !term_exists($cs, 'shop_cat')) {
-                wp_insert_term($cs, 'shop_cat', array('slug' => $cs));
-            }
-        }
-        if (!empty($it['cats'])) {
-            wp_set_object_terms($id, array_map('sanitize_title', (array) $it['cats']), 'shop_cat');
-        }
-        if (!empty($it['thumb']) && ($aid = kmpr_shop_seed_image($it['thumb'], $id))) {
-            set_post_thumbnail($id, $aid);
-        }
-        foreach ((array) ($it['fields'] ?? array()) as $name => $value) {
-            if (isset($rel_fields[$name])) {
-                $later[] = array($id, $name, $value); // after every product exists (slugs → ids)
-                continue;
-            }
-            if (in_array($name, $img_fields, true)) {
-                $ids   = array_filter(array_map(function ($v) use ($id) {
-                    return kmpr_shop_seed_image($v, $id);
-                }, (array) $value));
-                $value = $name === 'sp_gallery' ? array_values($ids) : (int) reset($ids);
-            }
-            if ($name === 'sp_tour' && is_array($value)) {
-                foreach ($value as $i => $row) {
-                    if (!empty($row['image'])) {
-                        $value[$i]['image'] = kmpr_shop_seed_image($row['image'], $id);
-                    }
-                }
-            }
-            kmpr_shop_seed_field($id, $name, $value);
-        }
+        kmpr_shop_seed_apply($id, $it, $later);
     }
+    kmpr_shop_seed_resolve($later);
+}
+
+/** Saves the collected relationship fields (slugs → ids). */
+function kmpr_shop_seed_resolve($later)
+{
+    $rel_fields = kmpr_shop_seed_rel_fields();
     foreach ($later as $l) {
         $ids = array();
         foreach ((array) $l[2] as $v) {
@@ -820,6 +853,51 @@ function kmpr_shop_seed($items)
             }
         }
         kmpr_shop_seed_field($l[0], $l[1], array_map('strval', $ids));
+    }
+}
+
+/** Relationship fields of the seed JSON (slugs → post ids of these post types). */
+function kmpr_shop_seed_rel_fields()
+{
+    return array('sp_portfolio' => 'portfolio', 'sp_services' => 'services', 'sp_related' => 'shop_product');
+}
+
+/** Categories, thumbnail and fields of one seed item; relationship fields are collected in $later (slugs → ids after all products exist). */
+function kmpr_shop_seed_apply($id, $it, &$later)
+{
+    $rel_fields = kmpr_shop_seed_rel_fields();
+    $img_fields = array('sp_gallery', 'sp_video_poster');
+    foreach ((array) ($it['cats'] ?? array()) as $cs) {
+        $cs = sanitize_title($cs);
+        if ($cs !== '' && !term_exists($cs, 'shop_cat')) {
+            wp_insert_term($cs, 'shop_cat', array('slug' => $cs));
+        }
+    }
+    if (!empty($it['cats'])) {
+        wp_set_object_terms($id, array_map('sanitize_title', (array) $it['cats']), 'shop_cat');
+    }
+    if (!empty($it['thumb']) && ($aid = kmpr_shop_seed_image($it['thumb'], $id))) {
+        set_post_thumbnail($id, $aid);
+    }
+    foreach ((array) ($it['fields'] ?? array()) as $name => $value) {
+        if (isset($rel_fields[$name])) {
+            $later[] = array($id, $name, $value); // after every product exists (slugs → ids)
+            continue;
+        }
+        if (in_array($name, $img_fields, true)) {
+            $ids   = array_filter(array_map(function ($v) use ($id) {
+                return kmpr_shop_seed_image($v, $id);
+            }, (array) $value));
+            $value = $name === 'sp_gallery' ? array_values($ids) : (int) reset($ids);
+        }
+        if ($name === 'sp_tour' && is_array($value)) {
+            foreach ($value as $i => $row) {
+                if (!empty($row['image'])) {
+                    $value[$i]['image'] = kmpr_shop_seed_image($row['image'], $id);
+                }
+            }
+        }
+        kmpr_shop_seed_field($id, $name, $value);
     }
 }
 
