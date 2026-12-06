@@ -736,6 +736,33 @@ function kmpr_shop_user_phone($uid)
  *   }
  * }
  */
+/** One-time (2026-12): support periods of the ready store product — pro 6 → 3 months, custom 12 → 6 months. */
+add_action('init', function () {
+    if (get_option('kmpr_shop_mig_support_v2') || !function_exists('get_field')) {
+        return;
+    }
+    update_option('kmpr_shop_mig_support_v2', 1, false);
+    $p = get_page_by_path('ready-store-website', OBJECT, 'shop_product');
+    if (!$p) {
+        return;
+    }
+    $map   = array('pro' => array('۶ ماه پشتیبانی', '۳ ماه پشتیبانی'), 'custom' => array('۱۲ ماه پشتیبانی', '۶ ماه پشتیبانی'));
+    $plans = get_field('sp_plans', $p->ID);
+    if (is_array($plans)) {
+        foreach ($plans as $i => $row) {
+            $k = $row['key'] ?? '';
+            if (isset($map[$k]) && isset($row['features'])) {
+                $plans[$i]['features'] = str_replace($map[$k][0], $map[$k][1], (string) $row['features']);
+            }
+        }
+        kmpr_shop_seed_field($p->ID, 'sp_plans', $plans);
+    }
+    $sup = (string) get_field('sp_support', $p->ID);
+    if ($sup !== '') {
+        kmpr_shop_seed_field($p->ID, 'sp_support', str_replace('۱ تا ۱۲ ماه', '۱ تا ۶ ماه', $sup));
+    }
+}, 98);
+
 /**
  * One-time (2026-12): the first product dropped the client brand from its name — «سایت فروشگاهی آماده گیلدا»
  * (/shop/gilda-store-website/) → «سایت فروشگاهی آماده» (/shop/ready-store-website/). Updates the existing post in
@@ -793,6 +820,62 @@ add_action('init', function () {
     kmpr_shop_seed_apply($old->ID, $it, $later);
     kmpr_shop_seed_resolve($later);
     clean_post_cache($old->ID);
+}, 98);
+
+/**
+ * One-time (2026-12): the ready store screenshots were retaken on a neutral brand (no client logo, name or hero
+ * photo). The seeded media items keep their ids; their files are replaced with the new theme images and alts reset.
+ */
+add_action('init', function () {
+    if (get_option('kmpr_shop_mig_images_v2') || get_transient('kmpr_shop_seed_lock')) {
+        return;
+    }
+    update_option('kmpr_shop_mig_images_v2', 1, false);
+    $file  = KMPR_INC . 'data/shop-products.json';
+    $items = json_decode((string) @file_get_contents($file), true);
+    $alts  = array();
+    foreach ((array) $items as $it) {
+        $imgs = array_merge(array($it['thumb'] ?? null), (array) ($it['fields']['sp_gallery'] ?? array()), array_column((array) ($it['fields']['sp_tour'] ?? array()), 'image'));
+        foreach ($imgs as $img) {
+            if (is_array($img) && !empty($img['src'])) {
+                $alts[$img['src']] = (string) ($img['alt'] ?? '');
+            }
+        }
+    }
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+    foreach (array('cover', 'products', 'magazine', 'footer', 'mobile-home', 'mobile-story') as $n) {
+        $rel  = 'public/images/shop/ready-store-' . $n . '.webp';
+        $path = get_template_directory() . '/' . $rel;
+        $ids  = get_posts(array('post_type' => 'attachment', 'post_status' => 'inherit', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => '_kmpr_seed_src', 'meta_value' => $rel));
+        if (!$ids || !is_readable($path)) {
+            continue;
+        }
+        $up = wp_upload_bits(basename($path), null, (string) file_get_contents($path));
+        if (!empty($up['error'])) {
+            continue;
+        }
+        foreach ($ids as $i => $aid) {
+            $old_file = get_attached_file($aid);
+            $old_meta = wp_get_attachment_metadata($aid);
+            $new_file = $up['file'];
+            if ($i > 0) { // a duplicate import of the same image gets its own copy
+                $dup = wp_upload_bits(basename($path), null, (string) file_get_contents($path));
+                if (!empty($dup['error'])) {
+                    continue;
+                }
+                $new_file = $dup['file'];
+            }
+            update_attached_file($aid, $new_file);
+            wp_update_attachment_metadata($aid, wp_generate_attachment_metadata($aid, $new_file));
+            if ($old_file && $old_file !== $new_file && function_exists('wp_delete_attachment_files')) {
+                wp_delete_attachment_files($aid, is_array($old_meta) ? $old_meta : array(), array(), $old_file);
+            }
+            if (!empty($alts[$rel])) {
+                update_post_meta($aid, '_wp_attachment_image_alt', sanitize_text_field($alts[$rel]));
+            }
+            clean_post_cache($aid);
+        }
+    }
 }, 98);
 
 add_action('init', function () {
