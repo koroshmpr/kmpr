@@ -824,13 +824,13 @@ add_action('init', function () {
 
 /**
  * One-time (2026-12): the ready store screenshots were retaken on a neutral brand (no client logo, name or hero
- * photo). The seeded media items keep their ids; their files are replaced with the new theme images and alts reset.
+ * photo; v3: product and article photos illustrated too). The seeded media items keep their ids; their files are replaced with the new theme images and alts reset.
  */
 add_action('init', function () {
-    if (get_option('kmpr_shop_mig_images_v2') || get_transient('kmpr_shop_seed_lock')) {
+    if (get_option('kmpr_shop_mig_images_v3') || get_transient('kmpr_shop_seed_lock')) {
         return;
     }
-    update_option('kmpr_shop_mig_images_v2', 1, false);
+    update_option('kmpr_shop_mig_images_v3', 1, false);
     $file  = KMPR_INC . 'data/shop-products.json';
     $items = json_decode((string) @file_get_contents($file), true);
     $alts  = array();
