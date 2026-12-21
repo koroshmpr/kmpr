@@ -38,6 +38,7 @@ function kmpr_webtools_widgets()
         'date-converter' => 'تبدیل تاریخ (شمسی، میلادی، قمری)',
         'age-calculator' => 'محاسبه سن',
         'persian-text'   => 'درست کردن متن فارسی',
+        'number-words'   => 'عدد به حروف',
     );
 }
 
@@ -47,6 +48,7 @@ function kmpr_webtools_icon($key, $size = 22)
     $paths = array(
         'calendar' => '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/>',
         'person'   => '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0"/>',
+        'hash'     => '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
         'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         'text'     => '<path d="M4 6h16M4 12h10M4 18h13"/>',
         'code'     => '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
@@ -141,7 +143,7 @@ kmpr_tool_register(array(
         }
         return array('cats' => $d['cats'], 'items' => $items);
     },
-    'seed_ver'    => 2,
+    'seed_ver'    => 3,
 ));
 
 /* ---------- extra fields: widget, icon, short name, SEO title fallback, FAQ ---------- */
@@ -154,7 +156,7 @@ add_action('acf/init', function () {
         'title'    => 'تنظیمات ابزار',
         'fields'   => array(
             array('key' => 'field_kmpr_wt_widget', 'name' => 'wt_widget', 'label' => 'ابزار تعاملی', 'type' => 'select', 'choices' => kmpr_webtools_widgets(), 'allow_null' => 0, 'instructions' => 'کد هر ابزار داخل قالب است؛ اینجا فقط انتخاب می‌کنی کدام در این صفحه نمایش داده شود.'),
-            array('key' => 'field_kmpr_wt_icon', 'name' => 'wt_icon', 'label' => 'آیکن کارت', 'type' => 'select', 'choices' => array('calendar' => 'تقویم', 'person' => 'آدم', 'clock' => 'ساعت', 'text' => 'متن', 'code' => 'کد', 'grid' => 'عمومی'), 'default_value' => 'grid'),
+            array('key' => 'field_kmpr_wt_icon', 'name' => 'wt_icon', 'label' => 'آیکن کارت', 'type' => 'select', 'choices' => array('calendar' => 'تقویم', 'person' => 'آدم', 'hash' => 'عدد', 'clock' => 'ساعت', 'text' => 'متن', 'code' => 'کد', 'grid' => 'عمومی'), 'default_value' => 'grid'),
             array('key' => 'field_kmpr_wt_short', 'name' => 'wt_short', 'label' => 'نام کوتاه', 'type' => 'text', 'instructions' => 'برای منو، کارت‌های کوچک و مسیر صفحه؛ مثل «تبدیل تاریخ».'),
             array('key' => 'field_kmpr_wt_seo_title', 'name' => 'wt_seo_title', 'label' => 'عنوان سئو (اگر باکس Yoast خالی بود)', 'type' => 'text', 'instructions' => 'حداکثر ۶۰ کاراکتر. باکس Yoast همیشه اولویت دارد.'),
             array('key' => 'field_kmpr_wt_faq', 'name' => 'wt_faq', 'label' => 'سؤال‌های متداول', 'type' => 'textarea', 'rows' => 12, 'new_lines' => '', 'instructions' => 'خط اول سؤال، خط بعد جواب؛ بین هر جفت یک خط خالی. در صفحه به‌صورت آکاردئون و اسکیمای FAQ نمایش داده می‌شود.'),
