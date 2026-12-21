@@ -199,24 +199,38 @@ export function mount(stage, api) {
 	syn.setVol(P.vol);
 	const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+	// Karcade: SVG icons only (no emoji / symbol fonts in the UI).
+	const svg = (d, w = 18) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+	const IC = {
+		piano: svg('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v9M12 4v9M16 4v9M8 13v7M12 13v7M16 13v7"/>', 16),
+		learn: svg('<path d="M3 9l9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>', 16),
+		prev: svg('<path d="M15 6l-6 6 6 6"/>'),
+		next: svg('<path d="M9 6l6 6-6 6"/>'),
+		keys: svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>', 16),
+		mute: svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>', 20),
+		vol: (n) => svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/>' + (n > 0 ? '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>' : '') + (n > 1 ? '<path d="M18.5 6.5a8 8 0 0 1 0 11"/>' : '')),
+		back: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-2"/>', 14),
+	};
+	const STAR = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9Z"/></svg>';
+
 	const root = document.createElement('div');
 	root.className = 'pn';
 	root.innerHTML = `
 		<div class="pn__bar">
 			<div class="pn__tabs" role="tablist" aria-label="حالت پیانو">
-				<button type="button" role="tab" class="pn__tab" data-tab="free">🎹 نواختن آزاد</button>
-				<button type="button" role="tab" class="pn__tab" data-tab="learn">🎓 یادگیری</button>
+				<button type="button" role="tab" class="pn__tab" data-tab="free">${IC.piano}نواختن آزاد</button>
+				<button type="button" role="tab" class="pn__tab" data-tab="learn">${IC.learn}یادگیری</button>
 			</div>
 			<div class="pn__tools">
 				<div class="pn__oct" data-octwrap dir="ltr">
-					<button type="button" class="pn__ib" data-oct="-1" aria-label="اکتاو پایین‌تر">◀</button>
+					<button type="button" class="pn__ib" data-oct="-1" aria-label="اکتاو پایین‌تر">${IC.prev}</button>
 					<span class="pn__octl" data-octl></span>
-					<button type="button" class="pn__ib" data-oct="1" aria-label="اکتاو بالاتر">▶</button>
+					<button type="button" class="pn__ib" data-oct="1" aria-label="اکتاو بالاتر">${IC.next}</button>
 				</div>
 				<button type="button" class="pn__ib pn__ib--txt" data-pedal aria-pressed="false" title="پدال (نگه‌داشتن Space)">پدال</button>
 				<button type="button" class="pn__ib pn__ib--txt" data-names title="نام نت‌ها"></button>
 				<button type="button" class="pn__ib" data-vol title="بلندی صدا"></button>
-				${fine ? '<button type="button" class="pn__ib pn__ib--txt" data-keys aria-pressed="false" title="تنظیم کلیدهای کیبورد">⌨️ کلیدها</button>' : ''}
+				${fine ? `<button type="button" class="pn__ib pn__ib--txt" data-keys aria-pressed="false" title="تنظیم کلیدهای کیبورد">${IC.keys}کلیدها</button>` : ''}
 			</div>
 		</div>
 		<div class="pn__mid" data-mid>
@@ -224,8 +238,9 @@ export function mount(stage, api) {
 			<div class="pn__hint" data-hint></div>
 			<div class="pn__panel" data-panel hidden></div>
 			<div class="pn__mute" data-mute hidden>
-				<p>🔇 صدای گیم‌سنتر خاموش است</p>
-				<button type="button" class="pn__btn pn__btn--go" data-soundon>🔊 روشن کردن صدا</button>
+				<span class="pn__mute-ic">${IC.mute}</span>
+				<p>صدای Karcade خاموش است</p>
+				<button type="button" class="pn__btn pn__btn--go" data-soundon>${IC.vol(2)}روشن کردن صدا</button>
 			</div>
 		</div>
 		<div class="pn__kb" data-kb dir="ltr" role="group" aria-label="صفحه‌کلید پیانو"></div>`;
@@ -329,7 +344,7 @@ export function mount(stage, api) {
 		pb.setAttribute('aria-pressed', String(pedal || spaceHeld));
 		$('[data-names]').textContent = P.names === 'fa' ? 'دو ر می' : P.names === 'en' ? 'C D E' : 'بی‌نام';
 		const vi = VOLS.indexOf(P.vol);
-		$('[data-vol]').textContent = vi <= 0 ? '🔈' : vi < 3 ? '🔉' : '🔊';
+		$('[data-vol]').innerHTML = IC.vol(vi <= 0 ? 0 : vi < 3 ? 1 : 2);
 		$('[data-vol]').setAttribute('aria-label', `بلندی صدا ${fa(Math.round(P.vol * 100))}٪`);
 		const kbtn = $('[data-keys]');
 		if (kbtn) kbtn.setAttribute('aria-pressed', String(bind.open));
@@ -458,7 +473,7 @@ export function mount(stage, api) {
 		window.dispatchEvent(new CustomEvent('kmpr:sound-changed'));
 		syn.ensure();
 		paintTools();
-		api.toast('<span>🔊 صدا روشن شد؛ بزن ببینیم!</span>');
+		api.toast('<span>صدا روشن شد؛ بزن ببینیم!</span>');
 	};
 	const onSound = () => { if (!soundOn()) releaseAll(); else if (started) syn.ensure(); paintTools(); };
 	L.on(window, 'kmpr:sound-changed', onSound);
@@ -473,7 +488,7 @@ export function mount(stage, api) {
 			const codes = sel === null ? [] : Object.entries(getMap()).filter(([, o]) => mapBase() + o === sel).map(([c]) => c);
 			panel.hidden = false;
 			panel.innerHTML = `<div class="pn-set">
-				<p class="pn-set__t">⌨️ تنظیم کلیدهای کیبورد</p>
+				<p class="pn-set__t">${IC.keys}تنظیم کلیدهای کیبورد</p>
 				<p class="pn-set__d">${sel === null ? 'روی یک کلید پیانو کلیک کن، بعد دکمه دلخواهت را روی کیبورد بزن. (زبان کیبورد فارسی یا انگلیسی فرقی ندارد.)' : `نت انتخاب‌شده: <b>${esc(name(sel, true) || EN_N[sel % 12] + octOf(sel))}</b> · کلیدها: <b dir="ltr">${codes.length ? codes.map((c) => esc(keyLabel(c))).join('  ') : '—'}</b><br>حالا یک دکمه روی کیبورد بزن.`}</p>
 				${bind.msg ? `<p class="pn-set__msg" role="status">${bind.msg}</p>` : ''}
 				<div class="pn-set__row">
@@ -498,7 +513,7 @@ export function mount(stage, api) {
 	/* ---------- learn ---------- */
 	const TEMPOS = [0.6, 0.8, 1];
 	const MODES = { wait: 'قدم‌به‌قدم', rhythm: 'با ریتم (امتیازی)', demo: 'گوش بده' };
-	const stars = (n) => `<span class="pn-stars" aria-label="${fa(n)} ستاره">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
+	const stars = (n) => `<span class="pn-stars" aria-label="${fa(n)} ستاره">${STAR.repeat(n)}<i>${STAR.repeat(3 - n)}</i></span>`;
 	const learnMenu = () => {
 		const done = SONGS.filter((s) => P.songs[s.id] && P.songs[s.id].done).length;
 		return `<div class="pn-learn">
@@ -510,7 +525,7 @@ export function mount(stage, api) {
 			<ul class="pn-songs">${SONGS.map((s) => {
 				const pr = P.songs[s.id] || {};
 				return `<li><button type="button" class="pn-song${pr.done ? ' is-done' : ''}" data-song="${s.id}">
-					<span class="pn-song__lv" aria-label="سطح ${fa(s.lv)}">${'●'.repeat(s.lv)}<i>${'●'.repeat(3 - s.lv)}</i></span>
+					<span class="pn-song__lv" aria-label="سطح ${fa(s.lv)}">${'<b></b>'.repeat(s.lv)}${'<b class="is-off"></b>'.repeat(3 - s.lv)}</span>
 					<span class="pn-song__t">${esc(s.t)}</span><span class="pn-song__s">${esc(s.s)}</span>
 					${stars(pr.stars || 0)}</button></li>`;
 			}).join('')}</ul></div>`;
@@ -537,11 +552,11 @@ export function mount(stage, api) {
 	};
 	const paintNext = () => {
 		keyEls.forEach((el) => el.classList.remove('is-next'));
-		if (!L2 || L2.mode === 'demo') { hint.innerHTML = L2 ? `<span>${esc(L2.song.t)}</span> <button type="button" class="pn__btn pn__btn--sm" data-lexit>آهنگ‌ها ↩</button>` : ''; return; }
+		if (!L2 || L2.mode === 'demo') { hint.innerHTML = L2 ? `<span>${esc(L2.song.t)}</span> <button type="button" class="pn__btn pn__btn--sm" data-lexit>${IC.back}آهنگ‌ها</button>` : ''; return; }
 		const n = L2.notes[L2.idx];
 		if (n) { const el = keyEls.get(n.m); if (el) el.classList.add('is-next'); }
 		const pct = Math.round((L2.idx / L2.notes.length) * 100);
-		hint.innerHTML = `<span class="pn-prog"><i style="width:${pct}%"></i></span><span>${esc(L2.song.t)}</span>${n && L2.mode === 'wait' && P.names !== 'off' ? `<b class="pn-next">بعدی: ${esc(name(n.m))}</b>` : ''}${L2.mode === 'rhythm' && L2.combo > 2 ? `<b class="pn-next">کمبو ${fa(L2.combo)}</b>` : ''} <button type="button" class="pn__btn pn__btn--sm" data-lexit>آهنگ‌ها ↩</button>`;
+		hint.innerHTML = `<span class="pn-prog"><i style="width:${pct}%"></i></span><span>${esc(L2.song.t)}</span>${n && L2.mode === 'wait' && P.names !== 'off' ? `<b class="pn-next">بعدی: ${esc(name(n.m))}</b>` : ''}${L2.mode === 'rhythm' && L2.combo > 2 ? `<b class="pn-next">کمبو ${fa(L2.combo)}</b>` : ''} <button type="button" class="pn__btn pn__btn--sm" data-lexit>${IC.back}آهنگ‌ها</button>`;
 	};
 	const tf = () => (P.tempo >= 1 ? 1 : P.tempo >= 0.8 ? 0.85 : 0.7);
 	const fx = (txt, c, m) => { const g = geo.get(m); L2.fx.push({ txt, c, x: g ? g.x + g.w / 2 : cw / 2, life: 0.6 }); };
@@ -557,7 +572,7 @@ export function mount(stage, api) {
 				R.wrongSince = 0;
 				R.idx++;
 				if (R.s < n.t) R.s = n.t;
-				fx('✓', '#86efac', m);
+				fx('درست', '#86efac', m);
 			} else {
 				R.wrong++; R.wrongSince++;
 				const el = keyEls.get(m);
@@ -624,7 +639,7 @@ export function mount(stage, api) {
 		releaseAll();
 		if (R.mode === 'demo') {
 			kb.dataset.sig = ''; layout(); paintPanel(); paintNext();
-			api.toast('<span>حالا نوبت توست! «قدم‌به‌قدم» را امتحان کن 🎹</span>');
+			api.toast('<span>حالا نوبت توست! «قدم‌به‌قدم» را امتحان کن.</span>');
 			return;
 		}
 		const total = R.notes.length;
@@ -648,8 +663,8 @@ export function mount(stage, api) {
 		if (SONGS.every((s) => P.songs[s.id] && P.songs[s.id].done)) api.unlock('all_songs');
 		kb.dataset.sig = ''; layout(); paintPanel(); paintNext();
 		const sum = R.mode === 'wait'
-			? `«${R.song.t}» · قدم‌به‌قدم · ${'★'.repeat(st) || 'بدون ستاره'} · ${fa(R.wrong)} کلید اشتباه`
-			: `«${R.song.t}» · با ریتم ${fa(P.tempo * 100)}٪ · ${'★'.repeat(st) || 'بدون ستاره'} · دقت ${fa(Math.round(acc * 100))}٪ · بیشترین کمبو ${fa(R.maxCombo)}`;
+			? `«${R.song.t}» · قدم‌به‌قدم · ${st ? fa(st) + ' ستاره' : 'بدون ستاره'} · ${fa(R.wrong)} کلید اشتباه`
+			: `«${R.song.t}» · با ریتم ${fa(P.tempo * 100)}٪ · ${st ? fa(st) + ' ستاره' : 'بدون ستاره'} · دقت ${fa(Math.round(acc * 100))}٪ · بیشترین کمبو ${fa(R.maxCombo)}`;
 		api.over({ score, meta: { summary: sum, result: st > 0 ? 'win' : 'lose', song: R.song.id, mode: R.mode } });
 	};
 
