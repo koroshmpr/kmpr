@@ -7,6 +7,7 @@
 import { store } from './lib/store.js';
 import { api as rest, online } from './lib/api.js';
 import { avatarSvg } from './lib/avatar.js';
+import { achIcon, ACH_LOCK } from './lib/ach-icons.js';
 import { createSound } from './lib/sound.js';
 import { fa, esc, h, reducedMotion, isTouch } from './lib/util.js';
 import { CATALOG, ENGINE_LOADERS } from './catalog.js';
@@ -145,7 +146,7 @@ function renderStats(engine, achievements) {
 					.map((a) => {
 						const on = g.ach.includes(a.id);
 						return `<li class="game-ach__item${on ? ' is-on' : ''}" title="${esc(a.desc)}">
-							<span class="game-ach__icon" aria-hidden="true">${on ? a.icon || '★' : '🔒'}</span>
+							<span class="game-ach__icon" aria-hidden="true">${on ? achIcon(a.icon) : ACH_LOCK}</span>
 							<span class="min-w-0"><b>${esc(a.title)}</b><small>${esc(a.desc)}</small></span>
 							<span class="sr-only">${on ? 'باز شده' : 'قفل'}</span>
 						</li>`;
@@ -288,7 +289,7 @@ export async function createShell(root) {
 			runAch.push(id);
 			syncAch(`${engine}:${id}`);
 			sound.play('ach');
-			toast(`<span class="game-toast__icon" aria-hidden="true">${a.icon || '★'}</span><span><b>دستاورد جدید</b> ${esc(a.title)}</span>`);
+			toast(`<span class="game-toast__icon" aria-hidden="true">${achIcon(a.icon, 18)}</span><span><b>دستاورد جدید</b> ${esc(a.title)}</span>`);
 			renderStats(engine, achievements);
 		},
 		over(result) {
@@ -658,7 +659,7 @@ export async function createShell(root) {
 			? `<ul class="game-screen__ach">${runAch
 					.map((id) => achievements.find((a) => a.id === id))
 					.filter(Boolean)
-					.map((a) => `<li>${a.icon || '★'} ${esc(a.title)}</li>`)
+					.map((a) => `<li>${achIcon(a.icon, 14)} ${esc(a.title)}</li>`)
 					.join('')}</ul>`
 			: '';
 		const gap = !isBest && best > final ? `<p class="game-screen__text game-screen__gap">${fa(best - final)} امتیاز تا رکوردت فاصله داشتی؛ یک دست دیگر؟</p>` : '';
