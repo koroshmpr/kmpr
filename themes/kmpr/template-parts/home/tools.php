@@ -1,6 +1,6 @@
 <?php
 /**
- * Home — free tools teaser: Tailwind components (/tailwind-components/) + AI prompts (/ai-prompts/).
+ * Home — free tools teaser: online tools strip (/tools/, inc/web-tools.php) + Tailwind components (/tailwind-components/) + AI prompts (/ai-prompts/).
  * Copy in «صفحه اصلی › ابزارها». Each card shows only when its tool is switched on; nothing → no section.
  * Pure HTML (no JS); links go to the archive, category pages and a few items.
  */
@@ -18,7 +18,8 @@ foreach (array('uikit', 'prompts') as $key) {
     }
     $cards[$key] = $items;
 }
-if (!$cards) {
+$online = (function_exists('kmpr_webtools_on') && kmpr_webtools_on()) ? array_slice(kmpr_tool_items('webtools'), 0, 3) : array();
+if (!$cards && !$online) {
     return;
 }
 $arrow = '<svg width="16" height="16" class="shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.61l4.16 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.61 9.25h10.64A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>';
@@ -47,14 +48,36 @@ $tone = array(
 ?>
 <section class="relative py-20 lg:py-28 border-t border-white/10 overflow-x-clip" aria-labelledby="home-tools-title">
     <div class="container mx-auto px-4 sm:px-6">
-        <header class="max-w-2xl mb-10 lg:mb-12">
+        <header class="mb-10 lg:mb-12 flex flex-wrap items-end justify-between gap-6">
+            <div class="max-w-2xl">
             <span class="inline-flex items-center gap-2 text-xs font-black text-secondary mb-4" data-aos="fade-up"><span class="w-6 h-px bg-secondary"></span><?= esc_html(kmpr_field('home_tools_kicker')); ?></span>
             <h2 id="home-tools-title" class="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-tight" data-aos="fade-up"><?= esc_html(kmpr_field('home_tools_title')); ?></h2>
             <?php if (kmpr_field('home_tools_text')) : ?>
                 <p class="mt-4 text-sm sm:text-base text-slate-300 leading-8" data-aos="fade-up"><?= esc_html(kmpr_field('home_tools_text')); ?></p>
             <?php endif; ?>
+            </div>
+            <?php if ($online) : ?>
+                <a href="<?= esc_url(kmpr_webtools_url()); ?>" class="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 px-5 text-sm font-bold text-slate-100 hover:bg-white/5">همه ابزارها</a>
+            <?php endif; ?>
         </header>
 
+        <?php if ($online) : ?>
+            <ul class="mb-6 grid gap-3 <?= array(1 => '', 2 => 'md:grid-cols-2', 3 => 'md:grid-cols-3')[count($online)]; ?>" aria-label="ابزارهای آنلاین">
+                <?php foreach ($online as $o) : ?>
+                    <li>
+                        <a href="<?= esc_url($o['url']); ?>" class="group flex items-center gap-4 rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-5 hover:border-amber-400/50" data-aos="fade-up">
+                            <span class="inline-grid size-12 shrink-0 place-items-center rounded-xl bg-amber-400/10 text-amber-300"><?= kmpr_webtools_icon($o['icon']); // phpcs:ignore ?></span>
+                            <span class="min-w-0 flex-1">
+                                <b class="block text-base sm:text-lg text-white group-hover:text-amber-300"><?= esc_html($o['title']); ?></b>
+                                <span class="mt-1 block text-sm leading-7 text-slate-400 line-clamp-2"><?= esc_html($o['desc']); ?></span>
+                            </span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <?php if ($cards) : ?>
         <div class="grid gap-6 <?= count($cards) > 1 ? 'lg:grid-cols-2' : 'max-w-3xl'; ?>">
             <?php foreach ($cards as $key => $items) :
                 $m    = $meta[$key];
@@ -118,5 +141,6 @@ $tone = array(
                 </article>
             <?php endforeach; ?>
         </div>
+        <?php endif; ?>
     </div>
 </section>

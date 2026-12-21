@@ -116,6 +116,7 @@ require_once KMPR_INC . 'games.php';
 require_once KMPR_INC . 'tool-pages.php'; // shared routing + SEO for the virtual tool sections below
 require_once KMPR_INC . 'ui-kit.php';
 require_once KMPR_INC . 'prompts.php'; // /ai-prompts/ ready-made AI prompts + footer menu seed for both tool pages (switch: prompts_on) // /tailwind-components/ copyable Tailwind components (switch: uikit_on)
+require_once KMPR_INC . 'web-tools.php'; // /tools/ free online tools hub (date converter, …) linking the two collections above (switch: webtools_on)
 require_once KMPR_INC . 'shop.php'; // /shop/ ready-made sites & plugins: no payment, purchase requests → Telegram + wp-admin (switch: shop_on; + shop-admin.php, shop-schema.php)
 require_once KMPR_INC . 'games-draw.php'; // «نقاش‌باشی» online draw-and-guess rooms (own events table, dashboard switch)
 require_once KMPR_INC . 'games-lobby.php'; // lobby presence + generated 2D cover art

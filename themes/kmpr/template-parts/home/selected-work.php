@@ -97,8 +97,9 @@ $accents = array('from-amber-500/25', 'from-sky-500/25', 'from-emerald-500/25', 
                                 <div class="flex items-center gap-1.5 px-4 h-8 bg-slate-800/80 border-b border-white/5" dir="ltr">
                                     <span class="size-2.5 rounded-full bg-rose-400/70"></span><span class="size-2.5 rounded-full bg-amber-400/70"></span><span class="size-2.5 rounded-full bg-emerald-400/70"></span>
                                 </div>
-                                <img src="<?= esc_url($item['cover']['url']); ?>" alt="<?= esc_attr('نمای سایت ' . $item['title']); ?>"
-                                     width="<?= (int) $item['cover']['width']; ?>" height="<?= (int) $item['cover']['height']; ?>" loading="lazy" decoding="async"
+                                <?php $shot = kmpr_work_shot($item['cover']); ?>
+                                <img src="<?= esc_url($shot['src']); ?>"<?php if ($shot['srcset']) : ?> srcset="<?= esc_attr($shot['srcset']); ?>" sizes="(min-width: 1024px) 44vw, 92vw"<?php endif; ?> alt="<?= esc_attr('نمای سایت ' . $item['title']); ?>"
+                                     width="<?= (int) $shot['width']; ?>" height="<?= (int) $shot['height']; ?>" loading="lazy" decoding="async"
                                      class="w-full h-auto object-cover object-top transition-transform duration-[4000ms] ease-in-out group-hover:-translate-y-[35%]">
                             </div>
                         </div>

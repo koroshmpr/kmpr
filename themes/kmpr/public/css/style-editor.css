@@ -17590,6 +17590,9 @@ input::placeholder, textarea::placeholder {
 .m-0 {
   margin: 0px;
 }
+.m-1 {
+  margin: var(--spacing);
+}
 .m-auto {
   margin: auto;
 }
@@ -19106,6 +19109,9 @@ input::placeholder, textarea::placeholder {
 .min-w-14 {
   min-width: calc(var(--spacing) * 14);
 }
+.min-w-24 {
+  min-width: calc(var(--spacing) * 24);
+}
 .min-w-\[32rem\] {
   min-width: 32rem;
 }
@@ -19324,8 +19330,17 @@ input::placeholder, textarea::placeholder {
 .grid-cols-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
+.grid-cols-7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
 .grid-cols-\[1fr_auto_1fr\] {
   grid-template-columns: 1fr auto 1fr;
+}
+.grid-cols-\[4\.5rem_minmax\(0\,1fr\)_5\.5rem\] {
+  grid-template-columns: 4.5rem minmax(0,1fr) 5.5rem;
+}
+.grid-cols-\[4\.75rem_minmax\(0\,1fr\)_6rem\] {
+  grid-template-columns: 4.75rem minmax(0,1fr) 6rem;
 }
 .grid-cols-\[auto_1fr\] {
   grid-template-columns: auto 1fr;
@@ -20661,6 +20676,14 @@ input::placeholder, textarea::placeholder {
 .bg-slate-900 {
   background-color: var(--color-slate-900);
 }
+.bg-slate-900\/50 {
+  background-color: color-mix(in srgb, oklch(20.8% 0.042 265.755) 50%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .bg-slate-900\/50 {
+    background-color: color-mix(in oklab, var(--color-slate-900) 50%, transparent);
+  }
+}
 .bg-slate-900\/60 {
   background-color: color-mix(in srgb, oklch(20.8% 0.042 265.755) 60%, transparent);
 }
@@ -20726,6 +20749,14 @@ input::placeholder, textarea::placeholder {
 @supports (color: color-mix(in lab, red, red)) {
   .bg-slate-950\/40 {
     background-color: color-mix(in oklab, var(--color-slate-950) 40%, transparent);
+  }
+}
+.bg-slate-950\/50 {
+  background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 50%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .bg-slate-950\/50 {
+    background-color: color-mix(in oklab, var(--color-slate-950) 50%, transparent);
   }
 }
 .bg-slate-950\/60 {
@@ -22289,6 +22320,14 @@ input::placeholder, textarea::placeholder {
 .text-amber-300 {
   color: var(--color-amber-300);
 }
+.text-amber-300\/90 {
+  color: color-mix(in srgb, oklch(87.9% 0.169 91.605) 90%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .text-amber-300\/90 {
+    color: color-mix(in oklab, var(--color-amber-300) 90%, transparent);
+  }
+}
 .text-amber-400 {
   color: var(--color-amber-400);
 }
@@ -22582,6 +22621,9 @@ input::placeholder, textarea::placeholder {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+.accent-amber-400 {
+  accent-color: var(--color-amber-400);
+}
 .accent-amber-500 {
   accent-color: var(--color-amber-500);
 }
@@ -22870,6 +22912,14 @@ input::placeholder, textarea::placeholder {
 @supports (color: color-mix(in lab, red, red)) {
   .ring-amber-400\/40 {
     --tw-ring-color: color-mix(in oklab, var(--color-amber-400) 40%, transparent);
+  }
+}
+.ring-amber-400\/70 {
+  --tw-ring-color: color-mix(in srgb, oklch(82.8% 0.189 84.429) 70%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .ring-amber-400\/70 {
+    --tw-ring-color: color-mix(in oklab, var(--color-amber-400) 70%, transparent);
   }
 }
 .ring-emerald-400\/40 {
@@ -23361,6 +23411,9 @@ input::placeholder, textarea::placeholder {
       background-color: color-mix(in oklab, var(--color-white) 20%, transparent);
     }
   }
+  .group-hover\:text-amber-300:is(:where(.group):hover *) {
+    color: var(--color-amber-300);
+  }
   .group-hover\:text-emerald-400:is(:where(.group):hover *) {
     color: var(--color-emerald-400);
   }
@@ -23387,6 +23440,9 @@ input::placeholder, textarea::placeholder {
   }
   .group-hover\:underline:is(:where(.group):hover *) {
     text-decoration-line: underline;
+  }
+  .group-hover\:underline-offset-4:is(:where(.group):hover *) {
+    text-underline-offset: 4px;
   }
   .group-hover\:opacity-0:is(:where(.group):hover *) {
     opacity: 0%;
@@ -23787,6 +23843,14 @@ input::placeholder, textarea::placeholder {
   }
   .hover\:border-amber-300:hover {
     border-color: var(--color-amber-300);
+  }
+  .hover\:border-amber-400\/40:hover {
+    border-color: color-mix(in srgb, oklch(82.8% 0.189 84.429) 40%, transparent);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .hover\:border-amber-400\/40:hover {
+      border-color: color-mix(in oklab, var(--color-amber-400) 40%, transparent);
+    }
   }
   .hover\:border-amber-400\/50:hover {
     border-color: color-mix(in srgb, oklch(82.8% 0.189 84.429) 50%, transparent);
@@ -24217,6 +24281,9 @@ input::placeholder, textarea::placeholder {
     --tw-gradient-to: #8134af;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
+  .hover\:text-amber-200:hover {
+    color: var(--color-amber-200);
+  }
   .hover\:text-amber-300:hover {
     color: var(--color-amber-300);
   }
@@ -24310,6 +24377,14 @@ input::placeholder, textarea::placeholder {
 }
 .focus\:rounded-full:focus {
   border-radius: calc(infinity * 1px);
+}
+.focus\:border-amber-400\/70:focus {
+  border-color: color-mix(in srgb, oklch(82.8% 0.189 84.429) 70%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .focus\:border-amber-400\/70:focus {
+    border-color: color-mix(in oklab, var(--color-amber-400) 70%, transparent);
+  }
 }
 .focus\:border-emerald-500:focus {
   border-color: var(--color-emerald-500);
@@ -24690,6 +24765,9 @@ input::placeholder, textarea::placeholder {
   .sm\:me-32 {
     margin-inline-end: calc(var(--spacing) * 32);
   }
+  .sm\:mt-0 {
+    margin-top: 0px;
+  }
   .sm\:mb-7 {
     margin-bottom: calc(var(--spacing) * 7);
   }
@@ -24877,6 +24955,9 @@ input::placeholder, textarea::placeholder {
   }
   .sm\:items-start {
     align-items: flex-start;
+  }
+  .sm\:justify-between {
+    justify-content: space-between;
   }
   .sm\:justify-center {
     justify-content: center;
@@ -25321,6 +25402,10 @@ input::placeholder, textarea::placeholder {
     font-size: var(--text-lg);
     line-height: var(--tw-leading, var(--text-lg--line-height));
   }
+  .md\:text-xl {
+    font-size: var(--text-xl);
+    line-height: var(--tw-leading, var(--text-xl--line-height));
+  }
   .md\:leading-8 {
     --tw-leading: calc(var(--spacing) * 8);
     line-height: calc(var(--spacing) * 8);
@@ -25743,6 +25828,12 @@ input::placeholder, textarea::placeholder {
   .lg\:grid-cols-12 {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
+  .lg\:grid-cols-\[22rem_minmax\(0\,1fr\)\] {
+    grid-template-columns: 22rem minmax(0,1fr);
+  }
+  .lg\:grid-cols-\[minmax\(0\,1fr\)_18rem\] {
+    grid-template-columns: minmax(0,1fr) 18rem;
+  }
   .lg\:grid-cols-\[minmax\(0\,1fr\)_20rem\] {
     grid-template-columns: minmax(0,1fr) 20rem;
   }
@@ -25751,6 +25842,9 @@ input::placeholder, textarea::placeholder {
   }
   .lg\:grid-cols-\[minmax\(0\,1fr\)_400px\] {
     grid-template-columns: minmax(0,1fr) 400px;
+  }
+  .lg\:grid-rows-\[auto_1fr\] {
+    grid-template-rows: auto 1fr;
   }
   .lg\:flex-col {
     flex-direction: column;
@@ -25808,6 +25902,9 @@ input::placeholder, textarea::placeholder {
   }
   .lg\:gap-16 {
     gap: calc(var(--spacing) * 16);
+  }
+  .lg\:gap-x-8 {
+    column-gap: calc(var(--spacing) * 8);
   }
   .lg\:self-auto {
     align-self: auto;
@@ -26246,11 +26343,20 @@ input::placeholder, textarea::placeholder {
 .\[\&_a\]\:whitespace-nowrap a {
   white-space: nowrap;
 }
+.\[\&_a\]\:text-amber-300 a {
+  color: var(--color-amber-300);
+}
 .\[\&_a\]\:text-secondary a {
   color: var(--color-secondary);
 }
 .\[\&_a\]\:text-slate-300 a {
   color: var(--color-slate-300);
+}
+.\[\&_a\]\:underline a {
+  text-decoration-line: underline;
+}
+.\[\&_a\]\:underline-offset-4 a {
+  text-underline-offset: 4px;
 }
 .\[\&_a\]\:transition-all a {
   transition-property: all;
@@ -26344,8 +26450,35 @@ input::placeholder, textarea::placeholder {
 .\[\&_blockquote\]\:text-slate-200 blockquote {
   color: var(--color-slate-200);
 }
+.\[\&_code\]\:rounded-md code {
+  border-radius: var(--radius-md);
+}
+.\[\&_code\]\:bg-white\/\[0\.06\] code {
+  background-color: color-mix(in srgb, #fff 6%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .\[\&_code\]\:bg-white\/\[0\.06\] code {
+    background-color: color-mix(in oklab, var(--color-white) 6%, transparent);
+  }
+}
+.\[\&_code\]\:px-1\.5 code {
+  padding-inline: calc(var(--spacing) * 1.5);
+}
+.\[\&_code\]\:py-0\.5 code {
+  padding-block: calc(var(--spacing) * 0.5);
+}
+.\[\&_code\]\:text-sm code {
+  font-size: var(--text-sm);
+  line-height: var(--tw-leading, var(--text-sm--line-height));
+}
+.\[\&_code\]\:text-slate-100 code {
+  color: var(--color-slate-100);
+}
 .\[\&_h2\]\:mt-10 h2 {
   margin-top: calc(var(--spacing) * 10);
+}
+.\[\&_h2\]\:mt-12 h2 {
+  margin-top: calc(var(--spacing) * 12);
 }
 .\[\&_h2\]\:mb-4 h2 {
   margin-bottom: calc(var(--spacing) * 4);
@@ -26358,14 +26491,24 @@ input::placeholder, textarea::placeholder {
   --tw-font-weight: var(--font-weight-black);
   font-weight: var(--font-weight-black);
 }
+.\[\&_h2\]\:text-slate-100 h2 {
+  color: var(--color-slate-100);
+}
 .\[\&_h2\]\:text-white h2 {
   color: var(--color-white);
+}
+.\[\&_h2\:first-child\]\:mt-0 h2:first-child {
+  margin-top: 0px;
 }
 .\[\&_h3\]\:mt-8 h3 {
   margin-top: calc(var(--spacing) * 8);
 }
 .\[\&_h3\]\:mb-3 h3 {
   margin-bottom: calc(var(--spacing) * 3);
+}
+.\[\&_h3\]\:text-lg h3 {
+  font-size: var(--text-lg);
+  line-height: var(--tw-leading, var(--text-lg--line-height));
 }
 .\[\&_h3\]\:text-xl h3 {
   font-size: var(--text-xl);
@@ -26374,6 +26517,9 @@ input::placeholder, textarea::placeholder {
 .\[\&_h3\]\:font-black h3 {
   --tw-font-weight: var(--font-weight-black);
   font-weight: var(--font-weight-black);
+}
+.\[\&_h3\]\:text-slate-100 h3 {
+  color: var(--color-slate-100);
 }
 .\[\&_h3\]\:text-white h3 {
   color: var(--color-white);
@@ -26408,17 +26554,26 @@ input::placeholder, textarea::placeholder {
 .\[\&_img\]\:object-contain img {
   object-fit: contain;
 }
+.\[\&_li\]\:mt-2 li {
+  margin-top: calc(var(--spacing) * 2);
+}
 .\[\&_li\]\:mb-2 li {
   margin-bottom: calc(var(--spacing) * 2);
 }
 .\[\&_ol\]\:mb-5 ol {
   margin-bottom: calc(var(--spacing) * 5);
 }
+.\[\&_ol\]\:list-\[persian\] ol {
+  list-style-type: persian;
+}
 .\[\&_ol\]\:list-decimal ol {
   list-style-type: decimal;
 }
 .\[\&_ol\]\:ps-6 ol {
   padding-inline-start: calc(var(--spacing) * 6);
+}
+.\[\&_p\]\:mt-4 p {
+  margin-top: calc(var(--spacing) * 4);
 }
 .\[\&_p\]\:mb-5 p {
   margin-bottom: calc(var(--spacing) * 5);
@@ -26476,6 +26631,9 @@ input::placeholder, textarea::placeholder {
 .\[\&_span\.dots\]\:text-slate-400 span.dots {
   color: var(--color-slate-400);
 }
+.\[\&_strong\]\:text-slate-100 strong {
+  color: var(--color-slate-100);
+}
 .\[\&_strong\]\:text-white strong {
   color: var(--color-white);
 }
@@ -26498,6 +26656,40 @@ input::placeholder, textarea::placeholder {
 .\[\&_svg\]\:shrink-0 svg {
   flex-shrink: 0;
 }
+.\[\&_table\]\:mt-5 table {
+  margin-top: calc(var(--spacing) * 5);
+}
+.\[\&_table\]\:w-full table {
+  width: 100%;
+}
+.\[\&_table\]\:text-sm table {
+  font-size: var(--text-sm);
+  line-height: var(--tw-leading, var(--text-sm--line-height));
+}
+.\[\&_td\]\:border-t td {
+  border-top-style: var(--tw-border-style);
+  border-top-width: 1px;
+}
+.\[\&_td\]\:border-white\/10 td {
+  border-color: color-mix(in srgb, #fff 10%, transparent);
+}
+@supports (color: color-mix(in lab, red, red)) {
+  .\[\&_td\]\:border-white\/10 td {
+    border-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+  }
+}
+.\[\&_td\]\:p-2\.5 td {
+  padding: calc(var(--spacing) * 2.5);
+}
+.\[\&_th\]\:p-2\.5 th {
+  padding: calc(var(--spacing) * 2.5);
+}
+.\[\&_th\]\:text-start th {
+  text-align: start;
+}
+.\[\&_th\]\:text-slate-400 th {
+  color: var(--color-slate-400);
+}
 .\[\&_ul\]\:mb-5 ul {
   margin-bottom: calc(var(--spacing) * 5);
 }
@@ -26506,6 +26698,18 @@ input::placeholder, textarea::placeholder {
 }
 .\[\&_ul\]\:ps-6 ul {
   padding-inline-start: calc(var(--spacing) * 6);
+}
+.\[\&_ul\]\:marker\:text-amber-400 ul ::marker {
+  color: var(--color-amber-400);
+}
+.\[\&_ul\]\:marker\:text-amber-400 ul::marker {
+  color: var(--color-amber-400);
+}
+.\[\&_ul\]\:marker\:text-amber-400 ul ::-webkit-details-marker {
+  color: var(--color-amber-400);
+}
+.\[\&_ul\]\:marker\:text-amber-400 ul::-webkit-details-marker {
+  color: var(--color-amber-400);
 }
 .\[\&\:\:-webkit-details-marker\]\:hidden::-webkit-details-marker {
   display: none;

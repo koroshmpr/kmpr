@@ -126,6 +126,9 @@ kmpr_tool_register(array(
 function kmpr_tools_links()
 {
     $out = array();
+    if (function_exists('kmpr_webtools_on') && kmpr_webtools_on()) {
+        $out[] = array('url' => kmpr_webtools_url(), 'title' => 'ابزارهای آنلاین');
+    }
     if (function_exists('kmpr_uikit_on') && kmpr_uikit_on()) {
         $out[] = array('url' => kmpr_uikit_url(), 'title' => 'کامپوننت‌های Tailwind');
     }

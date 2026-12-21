@@ -77,6 +77,7 @@ function kmpr_portfolio_cover($post_id = null, $size = 'large', $device = 'lapto
         $src = wp_get_attachment_image_src($id, $size);
         if ($src) {
             return array(
+                'id'     => $id,
                 'url'    => $src[0],
                 'width'  => $src[1],
                 'height' => $src[2],
@@ -86,6 +87,65 @@ function kmpr_portfolio_cover($post_id = null, $size = 'large', $device = 'lapto
     }
     $url = is_array($pick) ? ($pick['url'] ?? '') : (string) $pick;
     return $url ? array('url' => $url, 'width' => 1440, 'height' => 900, 'alt' => get_the_title($post_id)) : null;
+}
+
+/**
+ * Sharp project screenshot for the home «selected work» cards.
+ * Portfolio screenshots are full-page captures (e.g. 2160×10000), so WordPress' «large» size (longest side 1024)
+ * comes out ~220–480px wide and looks blurry when shown ~700px wide. This makes two crops of the TOP of the image
+ * with the same ratio — 720w and 1440w, at most 1:2.22 tall — once per image (stored in the attachment metadata as
+ * kmpr-shot-720 / kmpr-shot-1440), and returns [src, srcset, width, height] for a responsive <img>.
+ * Falls back to the given cover when the image can't be processed.
+ */
+function kmpr_work_shot($cover)
+{
+    $id = (int) ($cover['id'] ?? 0);
+    $fallback = array('src' => $cover['url'], 'srcset' => '', 'width' => (int) $cover['width'], 'height' => (int) $cover['height']);
+    $meta     = $id ? wp_get_attachment_metadata($id) : null;
+    if (!$meta || empty($meta['width']) || empty($meta['height'])) {
+        return $fallback;
+    }
+    $fw    = (int) $meta['width'];
+    $fh    = (int) $meta['height'];
+    $ratio = min($fh / $fw, 3200 / 1440);
+    $base  = trailingslashit(dirname(wp_get_attachment_url($id)));
+    $out   = array();
+    foreach (array(720, 1440) as $w) {
+        $key = 'kmpr-shot-' . $w;
+        $tw  = min($w, $fw);
+        $th  = (int) round($tw * $ratio);
+        if (empty($meta['sizes'][$key]) && !get_transient('kmpr_shot_lock_' . $id)) {
+            set_transient('kmpr_shot_lock_' . $id, 1, 300); // one try per 5 minutes if the server can't do it
+            $ed = wp_get_image_editor(get_attached_file($id));
+            $ok = false;
+            if (!is_wp_error($ed) && !is_wp_error($ed->crop(0, 0, $fw, (int) round($fw * $ratio), $tw, $th))) {
+                $ed->set_quality(82);
+                $saved = $ed->save($ed->generate_filename('shot' . $tw));
+                if (!is_wp_error($saved)) {
+                    $meta['sizes'][$key] = array('file' => $saved['file'], 'width' => $saved['width'], 'height' => $saved['height'], 'mime-type' => $saved['mime-type']);
+                    wp_update_attachment_metadata($id, $meta);
+                    delete_transient('kmpr_shot_lock_' . $id);
+                    $ok = true;
+                }
+            }
+            if (!$ok) {
+                set_transient('kmpr_shot_lock_' . $id, 1, DAY_IN_SECONDS); // server can't process it: keep the fallback, retry tomorrow
+            }
+        }
+        if (!empty($meta['sizes'][$key])) {
+            $out[$tw] = $meta['sizes'][$key];
+        }
+    }
+    if (!$out) {
+        return $fallback;
+    }
+    ksort($out);
+    $big    = end($out);
+    $srcset = array();
+    foreach ($out as $w => $sz) {
+        $srcset[] = $base . $sz['file'] . ' ' . (int) $sz['width'] . 'w';
+    }
+    return array('src' => $base . $big['file'], 'srcset' => implode(', ', $srcset), 'width' => (int) $big['width'], 'height' => (int) $big['height']);
 }
 
 /**

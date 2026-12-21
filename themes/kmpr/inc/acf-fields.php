@@ -168,7 +168,8 @@ function kmpr_register_acf_schema()
             )),
             kmpr_acf('field_kmpr_motion_on', 'motion_entrances', 'انیمیشن ورود بخش‌ها', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'خاموش: همه بخش‌ها بدون انیمیشن و فوراً نمایش داده می‌شوند.')),
             kmpr_acf('field_kmpr_vt_on', 'page_transitions', 'انیمیشن جابه‌جایی بین صفحات', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'محو و بالا آمدن نرم صفحه جدید هنگام کلیک روی لینک‌ها (مرورگرهای جدید).')),
-            kmpr_acf_tab('field_kmpr_tab_uikit', 'کامپوننت‌ها و پرامپت‌ها'),
+            kmpr_acf_tab('field_kmpr_tab_uikit', 'کامپوننت‌ها، پرامپت‌ها و ابزارها'),
+            kmpr_acf('field_kmpr_webtools_on', 'webtools_on', 'صفحه ابزارهای آنلاین (/tools/)', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'هاب ابزارها و صفحه هر ابزار (مثل تبدیل تاریخ). محتوای هر ابزار: پیشخوان › ابزارها. خاموش = صفحه‌ها ۴۰۴ می‌شوند و از منوها حذف می‌شوند.')),
             kmpr_acf('field_kmpr_uikit_on', 'uikit_on', 'صفحه کامپوننت‌های آماده Tailwind', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'صفحه /tailwind-components/ با پیش‌نمایش و کپی کد کامپوننت‌ها (فایل‌ها در پوشه ui-kit قالب). خاموش = صفحه ۴۰۴ می‌شود.')),
             kmpr_acf('field_kmpr_prompts_on', 'prompts_on', 'صفحه پرامپت‌های آماده هوش مصنوعی', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'صفحه /ai-prompts/ (متن پرامپت‌ها: inc/data/prompts.json قالب). خاموش = صفحه ۴۰۴ می‌شود.')),
         ),
@@ -277,9 +278,9 @@ function kmpr_register_acf_schema()
             kmpr_acf('field_kmpr_home_games_items', 'home_games_items', 'بازی‌های نمایش‌داده‌شده (حداکثر ۶)', 'relationship', array('post_type' => array('game'), 'return_format' => 'id', 'max' => 6, 'instructions' => 'خالی = بازی ویژه + جدیدترین‌ها')),
 
             kmpr_acf_tab('field_kmpr_tab_home_tools', 'ابزارها'),
-            kmpr_acf('field_kmpr_home_tools_hide', 'home_tools_hide', 'مخفی کردن بخش ابزارها (کامپوننت‌ها و پرامپت‌ها)', 'true_false', array('ui' => 1, 'instructions' => 'هر کارت فقط وقتی دیده می‌شود که آن بخش (کامپوننت‌ها / پرامپت‌ها) روشن باشد.')),
+            kmpr_acf('field_kmpr_home_tools_hide', 'home_tools_hide', 'مخفی کردن بخش ابزارها (ابزارهای آنلاین، کامپوننت‌ها و پرامپت‌ها)', 'true_false', array('ui' => 1, 'instructions' => 'هر کارت فقط وقتی دیده می‌شود که آن بخش (کامپوننت‌ها / پرامپت‌ها) روشن باشد.')),
             kmpr_acf('field_kmpr_home_tools_kicker', 'home_tools_kicker', 'برچسب', 'text', array('default_value' => 'ابزارهای رایگان')),
-            kmpr_acf('field_kmpr_home_tools_title', 'home_tools_title', 'تیتر', 'text', array('default_value' => 'کامپوننت و پرامپت آماده؛ کپی کن و ببر')),
+            kmpr_acf('field_kmpr_home_tools_title', 'home_tools_title', 'تیتر', 'text', array('default_value' => 'ابزار، کامپوننت و پرامپت رایگان')),
             kmpr_acf('field_kmpr_home_tools_text', 'home_tools_text', 'توضیح', 'textarea', array('rows' => 2, 'default_value' => 'چیزهایی که در پروژه‌های خودم هر روز استفاده می‌کنم، رایگان و فارسی: بخش‌های آماده Tailwind برای سایت و پرامپت‌های امتحان‌شده برای هوش مصنوعی.')),
 
             kmpr_acf_tab('field_66b90407e2665', 'دعوت به همکاری (CTA)'),

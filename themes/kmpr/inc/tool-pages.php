@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 $GLOBALS['kmpr_tools'] = array();
-const KMPR_TOOLS_RW = '4'; // bump when post type / taxonomy slugs change → one rewrite flush
+const KMPR_TOOLS_RW = '5'; // bump when post type / taxonomy slugs change → one rewrite flush
 
 /**
  * $cfg: key, type, tax, slug (url base), label, singular, menu_icon, on (callable), field (meta key), field_label,
@@ -170,9 +170,12 @@ function kmpr_vpage_breadcrumb($key, $item = null, $term = null)
     $sep = '<li aria-hidden="true" class="text-slate-600">/</li>';
     echo '<nav aria-label="مسیر صفحه" class="text-xs font-bold text-slate-400"><ol class="flex flex-wrap items-center gap-2">';
     echo '<li><a href="' . esc_url(home_url('/')) . '" class="hover:text-amber-300">خانه</a></li>' . $sep;
+    if ($key !== 'webtools' && function_exists('kmpr_webtools_on') && kmpr_webtools_on()) {
+        echo '<li><a href="' . esc_url(kmpr_webtools_url()) . '" class="hover:text-amber-300">ابزارها</a></li>' . $sep;
+    }
     if ($item || $term) {
         echo '<li><a href="' . esc_url(kmpr_vpage_url($key)) . '" class="hover:text-amber-300">' . esc_html($cfg['label']) . '</a></li>' . $sep;
-        echo '<li aria-current="page" class="text-slate-300">' . esc_html($item ? $item['title'] : $term->name) . '</li>';
+        echo '<li aria-current="page" class="text-slate-300">' . esc_html($item ? ($item['short'] ?? $item['title']) : $term->name) . '</li>';
     } else {
         echo '<li aria-current="page" class="text-slate-300">' . esc_html($cfg['label']) . '</li>';
     }

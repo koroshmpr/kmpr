@@ -21,6 +21,7 @@ function kmpr_nav_icon_paths()
         'resume'    => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',
         'games'     => '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r=".9" fill="currentColor"/><circle cx="17.5" cy="13" r=".9" fill="currentColor"/>',
         'shop'      => '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+        'tools'     => '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.5-.6-.6-2.5z"/>',
         'faq'       => '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
         'contact'   => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
         'search'    => '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
@@ -39,6 +40,9 @@ function kmpr_nav_icon_for($url)
     }
     if (function_exists('kmpr_is_shop_url') && kmpr_is_shop_url($url)) {
         return 'shop';
+    }
+    if (function_exists('kmpr_is_tools_url') && kmpr_is_tools_url($url)) {
+        return 'tools';
     }
     foreach (array('blog' => 'blog', 'service' => 'services', 'portfolio' => 'portfolio', 'about' => 'about', 'resume' => 'resume', 'game' => 'games', 'faq' => 'faq', 'contact' => 'contact') as $needle => $icon) {
         if (strpos($p, $needle) !== false) {
