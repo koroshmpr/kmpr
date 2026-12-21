@@ -108,6 +108,8 @@ html.game-focus .game-shell.is-focus .game-shell__frame.pn-full .game-shell__bar
 .pn-k.is-bad { animation: pn-bad 0.3s ease; }
 @keyframes pn-bad { 30% { background: #f87171; } }
 
+.pn-credit { margin: 0.25rem 0 0; font-size: 0.68rem; color: #64748b; text-align: center; }
+.pn-credit a { color: #94a3b8; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 480px) {
 	.pn__tab { padding: 0 0.65rem; font-size: 0.76rem; }
 	.pn__octl { min-width: 3rem; font-size: 0.7rem; }

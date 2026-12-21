@@ -68,11 +68,47 @@ const parseSong = (song) => {
 	return { notes: out, beats: beat };
 };
 
+/* ---------- sampled grand ---------- */
+// Salamander Grand Piano (Yamaha C5) by Alexander Holm, CC-BY 3.0 — one recording every 3 semitones (A0…C8),
+// trimmed + faded in public/audio/piano/. Loaded lazily around the notes on screen; the synth below plays a note
+// whose recording has not arrived yet.
+const SMP_URL = new URL('../../../audio/piano/', import.meta.url).href;
+const SMP_PC = { 0: 'c', 3: 'ds', 6: 'fs', 9: 'a' };
+const anchorOf = (m) => Math.max(21, Math.min(108, 21 + Math.round((m - 21) / 3) * 3));
+const smpFile = (a) => `${SMP_URL}${SMP_PC[a % 12]}${Math.floor(a / 12) - 1}.mp3`;
+
 /* ---------- synth ---------- */
 function createSynth() {
 	let ac = null, master = null, bus = null, waves = null, noise = null, vol = 0.8;
 	const voices = [];
 	const tCount = { n: 0 };
+	const raw = new Map(); // anchor -> Promise<ArrayBuffer>
+	const smp = new Map(); // anchor -> { b: AudioBuffer, off: seconds } | 'pending'
+	const fetchRaw = (a) => {
+		if (!raw.has(a)) raw.set(a, fetch(smpFile(a)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).catch(() => null));
+		return raw.get(a);
+	};
+	const decode = (a) => {
+		if (smp.has(a) || !ac) return;
+		smp.set(a, 'pending');
+		fetchRaw(a).then((ab) => {
+			if (!ab || !ac) { smp.delete(a); raw.delete(a); return; }
+			const done = (b) => {
+				// skip the mp3 encoder padding: start where the hammer hits
+				const d = b.getChannelData(0);
+				let i = 0;
+				while (i < d.length && Math.abs(d[i]) < 0.004) i++;
+				smp.set(a, { b, off: Math.max(0, i / b.sampleRate - 0.002) });
+			};
+			try {
+				const pr = ac.decodeAudioData(ab.slice(0), done, () => smp.delete(a));
+				if (pr && pr.catch) pr.catch(() => smp.delete(a));
+			} catch (e) { smp.delete(a); }
+		});
+	};
+	const prefetch = (lo, hi) => {
+		for (let a = anchorOf(lo); a <= anchorOf(hi); a += 3) { fetchRaw(a); decode(a); }
+	};
 	const ensure = () => {
 		if (!ac) {
 			const AC = window.AudioContext || window.webkitAudioContext;
@@ -90,7 +126,7 @@ function createSynth() {
 				for (let i = 0; i < len; i++) { lp = lp * 0.55 + (Math.random() * 2 - 1) * 0.45; d[i] = lp * Math.pow(1 - i / len, 3.2); }
 			}
 			const conv = ac.createConvolver(); conv.buffer = ir;
-			const wet = ac.createGain(); wet.gain.value = 0.22;
+			const wet = ac.createGain(); wet.gain.value = 0.14;
 			bus.connect(master); bus.connect(conv); conv.connect(wet); wet.connect(master);
 			master.connect(comp); comp.connect(ac.destination);
 			const mk = (amps) => { const re = new Float32Array(amps.length + 1), im = new Float32Array(amps.length + 1); amps.forEach((a, i) => (im[i + 1] = a)); return ac.createPeriodicWave(re, im); };
@@ -104,7 +140,26 @@ function createSynth() {
 			for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
 		}
 		if (ac.state === 'suspended') ac.resume().catch(() => {});
+		raw.forEach((_, a) => decode(a));
 		return ac;
+	};
+	const playSample = (m, vel, s, a) => {
+		const t = ac.currentTime + 0.002;
+		const src = ac.createBufferSource();
+		src.buffer = s.b;
+		src.playbackRate.value = Math.pow(2, (m - a) / 12);
+		// one recorded dynamic: softer touch = quieter and darker
+		const lp = ac.createBiquadFilter();
+		lp.type = 'lowpass'; lp.Q.value = 0.5;
+		lp.frequency.value = Math.min(18000, 1800 + 16000 * vel * vel);
+		const g = ac.createGain();
+		g.gain.value = 1.5 * (0.35 + 0.65 * Math.pow(vel, 1.5)) * (m > 96 ? 1.25 : 1);
+		src.connect(lp); lp.connect(g); g.connect(bus);
+		src.start(t, s.off);
+		const v = { m, g, oscs: [src], dead: false };
+		src.onended = () => { v.dead = true; const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); try { g.disconnect(); } catch (e) { /* ignore */ } };
+		voices.push(v);
+		return v;
 	};
 	const hold = (p, t) => {
 		if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
@@ -125,12 +180,17 @@ function createSynth() {
 		get count() { return tCount.n; },
 		get active() { return voices.length; },
 		ensure,
+		prefetch,
+		get samples() { let n = 0; smp.forEach((x) => x !== 'pending' && n++); return n; },
 		setVol(v) { vol = v; if (master) master.gain.setTargetAtTime(v, ac.currentTime, 0.03); },
 		on(m, vel = 0.8) {
 			if (!ensure()) return null;
 			tCount.n++;
 			voices.filter((v) => v.m === m).forEach((v) => kill(v, 0.03));
 			while (voices.length > 30) kill(voices[0], 0.03);
+			const a = anchorOf(m), s = smp.get(a);
+			if (s && s !== 'pending') return playSample(m, vel, s, a);
+			decode(a);
 			const t = ac.currentTime + 0.002;
 			const f = 440 * Math.pow(2, (m - 69) / 12);
 			const reg = m < 52 ? 0 : m < 74 ? 1 : 2;
@@ -167,7 +227,7 @@ function createSynth() {
 			voices.push(v);
 			return v;
 		},
-		off(v) { if (v && ac) kill(v, 0.08); },
+		off(v) { if (v && ac) kill(v, v.oscs[0] instanceof AudioBufferSourceNode ? 0.11 : 0.08); },
 		allOff() { if (ac) voices.slice().forEach((v) => kill(v, 0.05)); },
 		tick(acc) {
 			if (!ensure()) return;
@@ -182,6 +242,9 @@ function createSynth() {
 }
 
 /* ---------- prefs / progress ---------- */
+// key width: «باریک» shows more keys, «خیلی پهن» fewer and wider (bigger fingers)
+const KSIZES = [['s', 'باریک', 0.78], ['m', 'معمولی', 1], ['l', 'پهن', 1.3], ['xl', 'خیلی پهن', 1.65]];
+const ksOf = (id) => KSIZES.find((k) => k[0] === id) || KSIZES[1];
 const loadPrefs = () => {
 	let p = null;
 	try { p = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { p = null; }
@@ -209,6 +272,7 @@ export function mount(stage, api) {
 		keys: svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>', 16),
 		mute: svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>', 20),
 		vol: (n) => svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/>' + (n > 0 ? '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>' : '') + (n > 1 ? '<path d="M18.5 6.5a8 8 0 0 1 0 11"/>' : '')),
+		ksize: svg('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>', 16),
 		full: svg('<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><path d="M8 12h8"/>', 16),
 		tools: svg('<path d="M6 15l6-6 6 6"/>', 16),
 		back: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-2"/>', 14),
@@ -232,6 +296,7 @@ export function mount(stage, api) {
 				<button type="button" class="pn__ib pn__ib--txt" data-pedal aria-pressed="false" title="پدال (نگه‌داشتن Space)">پدال</button>
 				<button type="button" class="pn__ib pn__ib--txt" data-names title="نام نت‌ها"></button>
 				<button type="button" class="pn__ib" data-vol title="بلندی صدا"></button>
+				<button type="button" class="pn__ib pn__ib--txt" data-ksize title="پهنای کلیدها"></button>
 				<button type="button" class="pn__ib pn__ib--txt" data-full title="فقط پیانو، تمام صفحه">${IC.full}تمام‌صفحه</button>
 				${fine ? `<button type="button" class="pn__ib pn__ib--txt" data-keys aria-pressed="false" title="تنظیم کلیدهای کیبورد">${IC.keys}کلیدها</button>` : ''}
 			</div>
@@ -288,7 +353,7 @@ export function mount(stage, api) {
 		const ns = L2.notes;
 		let lo = Math.min(...ns.map((n) => n.m)), hi = Math.max(...ns.map((n) => n.m));
 		let a = wIdx(lo), b = wIdx(hi) + (BLACK[hi % 12] ? 1 : 0);
-		const avail = Math.max(8, Math.min(22, Math.floor(kb.clientWidth / 56)));
+		const avail = Math.max(8, Math.min(22, Math.floor(kb.clientWidth / (56 * ksOf(P.ksize)[2]))));
 		let need = b - a + 1;
 		if (need < avail) { const pad = avail - need; a -= Math.floor(pad / 2); b += Math.ceil(pad / 2); }
 		return [a, b];
@@ -299,13 +364,14 @@ export function mount(stage, api) {
 		if (tab === 'learn' && L2) ranges = [learnRange()];
 		else {
 			rowsWant = w < 560 && hgt > w * 1.15;
-			if (rowsWant) ranges = [[wIdx(base + 12), wIdx(base + 12) + 6], [wIdx(base), wIdx(base) + 6]];
+			const ks = ksOf(P.ksize)[2];
+			if (rowsWant) { const per = Math.max(4, Math.min(10, Math.round(7 / ks))); ranges = [[wIdx(base) + per, wIdx(base) + 2 * per - 1], [wIdx(base), wIdx(base) + per - 1]]; }
 			else {
-				const n = Math.max(8, Math.min(36, Math.floor(w / (w < 900 ? 50 : 54))));
+				const n = Math.max(5, Math.min(40, Math.floor(w / ((w < 900 ? 50 : 54) * ks))));
 				ranges = [[wIdx(base), wIdx(base) + n - 1]];
 			}
 		}
-		const sig = JSON.stringify([ranges, P.names, P.labels || bind.open, getMap(), mapBase()]);
+		const sig = JSON.stringify([ranges, P.ksize, P.names, P.labels || bind.open, getMap(), mapBase()]);
 		if (sig === kb.dataset.sig) return measure();
 		kb.dataset.sig = sig;
 		rows = rowsWant;
@@ -346,6 +412,7 @@ export function mount(stage, api) {
 		geo = new Map();
 		const rot = rotated();
 		keyEls.forEach((el, m) => { const k = el.getBoundingClientRect(); geo.set(m, rot ? { x: k.top - r.top, w: k.height } : { x: k.left - r.left, w: k.width }); });
+		if (started && keyEls.size) { const ks = [...keyEls.keys()]; syn.prefetch(Math.min(...ks), Math.max(...ks)); }
 		draw();
 	};
 	const ro = new ResizeObserver(() => layout());
@@ -361,6 +428,8 @@ export function mount(stage, api) {
 		const pb = $('[data-pedal]');
 		pb.setAttribute('aria-pressed', String(pedal || spaceHeld));
 		$('[data-names]').textContent = P.names === 'fa' ? 'دو ر می' : P.names === 'en' ? 'C D E' : 'بی‌نام';
+		$('[data-ksize]').innerHTML = `${IC.ksize}${ksOf(P.ksize)[1]}`;
+		$('[data-ksize]').setAttribute('aria-label', `پهنای کلیدها: ${ksOf(P.ksize)[1]}`);
 		const vi = VOLS.indexOf(P.vol);
 		$('[data-vol]').innerHTML = IC.vol(vi <= 0 ? 0 : vi < 3 ? 1 : 2);
 		$('[data-vol]').setAttribute('aria-label', `بلندی صدا ${fa(Math.round(P.vol * 100))}٪`);
@@ -547,7 +616,8 @@ export function mount(stage, api) {
 					<span class="pn-song__lv" aria-label="سطح ${fa(s.lv)}">${'<b></b>'.repeat(s.lv)}${'<b class="is-off"></b>'.repeat(3 - s.lv)}</span>
 					<span class="pn-song__t">${esc(s.t)}</span><span class="pn-song__s">${esc(s.s)}</span>
 					${stars(pr.stars || 0)}</button></li>`;
-			}).join('')}</ul></div>`;
+			}).join('')}</ul>
+			<p class="pn-credit">صدای پیانو: <a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank" rel="noopener">Salamander Grand Piano</a>، الکساندر هولم (CC-BY 3.0)</p></div>`;
 	};
 	const startSong = (id) => {
 		const song = SONGS.find((s) => s.id === id);
@@ -765,6 +835,7 @@ export function mount(stage, api) {
 			L2 = null; releaseAll(); if (bind.open && tab === 'learn') bind = { open: false, sel: null, msg: '' };
 			kb.dataset.sig = ''; layout(); paintPanel(); paintNext(); paintTools(); kick();
 		} else if (b.dataset.oct) shiftOct(+b.dataset.oct);
+		else if (b.hasAttribute('data-ksize')) { const i = KSIZES.indexOf(ksOf(P.ksize)); P.ksize = KSIZES[(i + 1) % KSIZES.length][0]; save(); kb.dataset.sig = ''; layout(); paintTools(); }
 		else if (b.hasAttribute('data-full')) { P.full = !root.classList.contains('is-full'); save(); setFull(P.full); }
 		else if (b.hasAttribute('data-pedal')) { pedal = !pedal; setPedal(); }
 		else if (b.hasAttribute('data-names')) { P.names = P.names === 'fa' ? 'en' : P.names === 'en' ? 'off' : 'fa'; save(); layout(); paintTools(); paintNext(); }
