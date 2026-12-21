@@ -53,7 +53,7 @@ get_header();
                 <span class="mt-4 block text-3xl font-black text-slate-100"><?= esc_html(kmpr_fa_num($jd) . ' ' . kmpr_wt_jmonths()[$jm]); ?></span>
                 <span class="mt-1 block text-sm text-slate-400"><?= esc_html(kmpr_fa_num($jy)); ?> خورشیدی</span>
                 <span class="mt-5 grid gap-2 border-t border-white/10 pt-4 text-sm">
-                    <span class="flex justify-between gap-3"><span class="text-slate-400">میلادی</span><span class="text-slate-200" dir="ltr"><?= esc_html($now->format('j F Y')); ?></span></span>
+                    <span class="flex justify-between gap-3"><span class="text-slate-400">میلادی</span><span class="text-slate-200"><?= esc_html(kmpr_fa_num((int) $now->format('j')) . ' ' . kmpr_wt_gmonths()[(int) $now->format('n')] . ' ' . kmpr_fa_num($now->format('Y'))); ?></span></span>
                     <?php if ($hijri) : ?><span class="flex justify-between gap-3"><span class="text-slate-400">قمری</span><span class="text-slate-200"><?= esc_html($hijri); ?></span></span><?php endif; ?>
                 </span>
                 <span class="mt-5 block text-sm font-bold text-amber-300 group-hover:underline group-hover:underline-offset-4">تبدیل یک تاریخ دیگر</span>
