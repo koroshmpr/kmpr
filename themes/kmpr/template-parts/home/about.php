@@ -5,7 +5,7 @@
 $about_page = get_page_by_path('about-us');
 $resume     = get_page_by_path('resume');
 ?>
-<section class="relative py-20 lg:py-32 border-t border-white/10" aria-labelledby="about-title">
+<section class="relative py-24 lg:py-40" aria-labelledby="about-title">
     <div class="container mx-auto px-4 sm:px-6 max-w-5xl">
         <span class="inline-flex items-center gap-2 text-xs font-black text-secondary mb-6" data-aos="fade-up">
             <span class="w-6 h-px bg-secondary"></span>درباره من

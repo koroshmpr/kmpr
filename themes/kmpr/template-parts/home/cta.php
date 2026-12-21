@@ -3,7 +3,7 @@
  * Home — Final call to action (big type + magnetic button + marquee)
  */
 ?>
-<section class="relative py-24 lg:py-36 border-t border-white/10 overflow-hidden isolate" aria-labelledby="cta-title">
+<section class="relative py-24 lg:py-36 overflow-hidden isolate" aria-labelledby="cta-title">
     <div class="absolute inset-0 hero-grid -z-10" aria-hidden="true"></div>
     <div class="aurora w-[40rem] h-[40rem] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-secondary/20 -z-10" aria-hidden="true"></div>
 

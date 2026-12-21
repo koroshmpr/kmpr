@@ -69,22 +69,25 @@ function init(el) {
   });
   function fill(p, keepJdn) {
     const prev = keepJdn ?? null;
-    p.m.innerHTML = monthNames(cal).map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+    // No silent defaults: an unpicked day/month shows «روز» / «ماه», so an age is never computed from a guessed 1 Farvardin.
     const x = prev !== null ? fromD(cal, prev) : null;
-    if (x) { p.m.value = String(x.m); p.y.value = fa(x.y); }
-    days(p, x ? x.y : 1400, x ? x.m : 1, x ? x.d : 1);
+    const keepM = x ? x.m : parseInt(p.m.value, 10) || 0;
+    p.m.innerHTML = (keepM ? '' : '<option value="" selected disabled>ماه</option>') + monthNames(cal).map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+    if (keepM) p.m.value = String(keepM);
+    if (x) p.y.value = fa(x.y);
+    days(p, x ? x.y : 1400, keepM || 1, x ? x.d : 0);
   }
   function days(p, y, m, keep) {
-    const n = monthLen(cal, y || (cal === 'j' ? 1400 : 2020), m);
-    const cur = keep || parseInt(p.d.value, 10) || 1;
-    p.d.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${fa(i + 1)}</option>`).join('');
-    p.d.value = String(Math.min(cur, n));
+    const n = monthLen(cal, y || (cal === 'j' ? 1400 : 2020), m || 1);
+    const cur = keep || parseInt(p.d.value, 10) || 0;
+    p.d.innerHTML = (cur ? '' : '<option value="" selected disabled>روز</option>') + Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${fa(i + 1)}</option>`).join('');
+    if (cur) p.d.value = String(Math.min(cur, n));
   }
   /** Picker → JDN, or null (+ reason) when incomplete/invalid. */
   function read(p) {
     const y = parseInt(normDigits(p.y.value), 10);
     const m = parseInt(p.m.value, 10);
-    if (!y || String(y).length < 4) return { jdn: null, why: 'empty' };
+    if (!y || String(y).length < 4 || !m || !parseInt(p.d.value, 10)) return { jdn: null, why: 'empty' };
     days(p, y, m);
     const d = parseInt(p.d.value, 10);
     if (y < YEAR_RANGE[cal][0] || y > YEAR_RANGE[cal][1] || !valid(cal, y, m, d)) return { jdn: null, why: 'bad' };
@@ -122,6 +125,21 @@ function init(el) {
   const more = $('[data-ag-more]');
   const out = (k) => $(`[data-ag-out="${k}"]`);
 
+  // «Which number goes on the cake?» — the most asked question: next birthday = completed years + 1.
+  function candle(c, b, age) {
+    const bdayToday = nthBirthday(c, b, age[0]) === today && age[0] > 0;
+    const n = bdayToday ? age[0] : age[0] + 1;
+    const days = bdayToday ? 0 : nthBirthday(c, b, age[0] + 1) - today;
+    const head = bdayToday ? `امروز شمع <b class="text-amber-300">${fa(n)}</b> را فوت کن!` : `تولد بعدی، شمع <b class="text-amber-300">${fa(n)}</b> را فوت می‌کنی`;
+    const sub = bdayToday
+      ? `امروز ${fa(n)} سالت تمام شد و وارد سال ${fa(n + 1)}ام زندگی‌ات شدی. تولدت مبارک!`
+      : `الان ${fa(age[0])} سال تمام داری و در سال ${fa(n)}ام زندگی‌ات هستی؛ ${fa(days)} روز دیگر ${fa(n)} ساله می‌شوی.`;
+    return `<div class="mt-6 flex items-center gap-4 rounded-2xl border border-white/10 bg-slate-900 p-4" data-ag-candle>
+      <span class="relative inline-grid size-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-2xl font-black text-slate-950" aria-hidden="true">${fa(n)}<svg width="14" height="22" viewBox="0 0 14 22" class="absolute -top-4 left-1/2 -translate-x-1/2"><path d="M7 1c2.6 3 2.6 5.6 0 7.2C4.4 6.6 4.4 4 7 1Z" fill="#f59e0b"/><rect x="5.5" y="9" width="3" height="12" rx="1.2" fill="#fde68a"/></svg></span>
+      <span class="min-w-0"><span class="block text-lg font-black leading-8 text-white">${head}</span><span class="mt-1 block text-sm leading-7 text-slate-300">${sub}</span></span>
+    </div>`;
+  }
+
   function update() {
     const r = read(pickers.birth);
     birth = r.jdn;
@@ -131,7 +149,7 @@ function init(el) {
     facts.classList.toggle('hidden', !ok);
     more.classList.toggle('hidden', !ok);
     if (!ok) {
-      answer.innerHTML = `<p class="text-lg font-bold text-slate-200">تاریخ تولدت را وارد کن تا سن دقیقت را ببینی.</p><p class="mt-2 text-sm leading-7 text-slate-400">سال را چهار رقمی بنویس؛ مثلاً ${cal === 'j' ? '۱۳۷۰' : '۱۹۹۱'}.</p>`;
+      answer.innerHTML = `<p class="text-lg font-bold text-slate-200">روز، ماه و سال تولدت را انتخاب کن تا سن دقیقت را ببینی.</p><p class="mt-2 text-sm leading-7 text-slate-400">سال را چهار رقمی بنویس؛ مثلاً ${cal === 'j' ? '۱۳۷۰' : '۱۹۹۱'}.</p>`;
       return;
     }
     const age = ymdIn(cal, birth, today);
@@ -140,7 +158,8 @@ function init(el) {
       <span class="text-sm font-bold text-amber-300">سن دقیق تو:</span>
       <p class="mt-2 text-3xl font-black leading-tight text-white md:text-4xl">${ageTxt}</p>
       <p class="mt-3 text-base leading-7 text-slate-300">متولد ${WD[weekday(birth)]} ${both(cal, birth)}</p>
-      <button type="button" class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-amber-400 px-6 text-base font-black text-slate-950 hover:bg-amber-300 sm:w-auto" data-copy="${ageTxt}">${ICON_COPY}کپی سن</button>`;
+      <button type="button" class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-amber-400 px-6 text-base font-black text-slate-950 hover:bg-amber-300 sm:w-auto" data-copy="${ageTxt}">${ICON_COPY}کپی سن</button>
+      ${candle(cal, birth, age)}`;
 
     // next birthday
     let next = nthBirthday(cal, birth, age[0] + 1);

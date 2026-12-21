@@ -25,7 +25,7 @@ $arrow = '<svg width="16" height="16" class="shrink-0" viewBox="0 0 20 20" fill=
 $check = '<svg width="12" height="12" class="shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.58l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>';
 $multi = count($courses) > 1;
 ?>
-<section class="hc relative py-20 lg:py-28 border-t border-white/10" aria-labelledby="articles-title" x-data="kmprCourses(<?= (int) count($courses); ?>)">
+<section class="hc relative py-20 lg:py-32" aria-labelledby="articles-title" x-data="kmprCourses(<?= (int) count($courses); ?>)">
     <div class="container mx-auto px-4 sm:px-6">
         <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 lg:mb-10">
             <div class="max-w-2xl">
@@ -49,14 +49,13 @@ $multi = count($courses) > 1;
         <?php if ($multi) : ?>
             <div class="hc-tabs" role="tablist" aria-label="انتخاب دوره" x-cloak @keydown="onKey($event)">
                 <?php foreach ($courses as $i => $c) :
-                    $p = kmpr_course_palette($c['color']); ?>
-                    <button type="button" role="tab" id="hc-tab-<?= (int) $c['id']; ?>" aria-controls="hc-panel-<?= (int) $c['id']; ?>"
+                    // Tab label = short name: «دوره معماری نرم‌افزار: از …» → «معماری نرم‌افزار»; full title in the panel below.
+                    $short = trim(preg_replace('/^\s*دوره\s+/u', '', preg_split('/[:：]/u', $c['title'])[0])) ?: $c['title']; ?>
+                    <button type="button" role="tab" title="<?= esc_attr($c['title']); ?>" id="hc-tab-<?= (int) $c['id']; ?>" aria-controls="hc-panel-<?= (int) $c['id']; ?>"
                             aria-selected="<?= $i === 0 ? 'true' : 'false'; ?>" tabindex="<?= $i === 0 ? '0' : '-1'; ?>"
                             :aria-selected="active === <?= (int) $i; ?> ? 'true' : 'false'" :tabindex="active === <?= (int) $i; ?> ? 0 : -1"
                             @click="select(<?= (int) $i; ?>)" class="hc-tab">
-                        <span class="size-2 rounded-full shrink-0 <?= esc_attr($p['bg']); ?>" aria-hidden="true"></span>
-                        <span class="truncate"><?= esc_html($c['title']); ?></span>
-                        <span class="hc-tab__count"><?= esc_html(kmpr_fa_num($c['count'])); ?> درس</span>
+                        <?= esc_html($short); ?>
                     </button>
                 <?php endforeach; ?>
             </div>

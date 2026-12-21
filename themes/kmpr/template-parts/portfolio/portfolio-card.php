@@ -14,7 +14,7 @@ $ratio      = ($cover && $cover['width']) ? $cover['height'] / $cover['width'] :
 $duration   = (int) max(1200, min(9000, ($ratio - 0.625) * 2200));
 $chips      = array_slice($pf['stack'] ?: array_filter(array($pf['theme'], $pf['builder'])), 0, 4);
 ?>
-<article class="pf-card spotlight group relative flex flex-col h-full rounded-3xl bg-slate-900/70 border border-white/10 hover:border-secondary/40 overflow-hidden transition-[border-color,transform,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_30px_80px_-30px_rgba(217,119,6,0.35)] <?= esc_attr($card_class); ?>">
+<article data-vt-card class="pf-card spotlight group relative flex flex-col h-full rounded-3xl bg-slate-900/70 border border-white/10 hover:border-secondary/40 overflow-hidden transition-[border-color,transform,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_30px_80px_-30px_rgba(217,119,6,0.35)] <?= esc_attr($card_class); ?>">
 
     <!-- Browser frame -->
     <div class="relative px-3 pt-3 sm:px-4 sm:pt-4 bg-gradient-to-b from-white/[0.05] to-transparent">

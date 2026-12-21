@@ -20,7 +20,10 @@ get_header();
     <article aria-labelledby="wt-h1">
         <header class="max-w-3xl">
             <?php kmpr_vpage_breadcrumb('webtools', $t); ?>
-            <h1 id="wt-h1" class="mt-5 text-2xl font-black leading-tight text-slate-100 md:text-4xl"><?= esc_html($t['title']); ?></h1>
+            <div class="mt-5 flex items-center gap-4">
+                <?= kmpr_webtools_tile($t['icon'], 'md'); // phpcs:ignore -- static SVG ?>
+                <h1 id="wt-h1" data-vt-title class="min-w-0 text-2xl font-black leading-tight text-slate-100 md:text-4xl"><?= esc_html($t['title']); ?></h1>
+            </div>
             <?php if ($t['desc']) : ?><p class="mt-3 text-base leading-8 text-slate-300"><?= esc_html($t['desc']); ?></p><?php endif; ?>
         </header>
 
@@ -61,15 +64,16 @@ get_header();
             <aside class="grid gap-3 lg:sticky lg:top-24" aria-labelledby="wt-more-h">
                 <h2 id="wt-more-h" class="text-sm font-black text-slate-400">ابزارهای دیگر</h2>
                 <?php foreach ($others as $l) : ?>
-                    <a href="<?= esc_url($l['url']); ?>" class="group flex items-start gap-3 rounded-2xl border border-white/10 bg-slate-900/60 p-4 hover:border-amber-400/40">
-                        <span class="mt-0.5 text-slate-400 group-hover:text-amber-300"><?= kmpr_webtools_icon($l['icon'], 20); // phpcs:ignore ?></span>
+                    <a href="<?= esc_url($l['url']); ?>" data-vt-card class="group flex items-start gap-3 rounded-2xl border border-white/10 bg-slate-900 p-4 transition-colors hover:border-amber-400/40">
+                        <?= kmpr_webtools_tile($l['icon'], 'sm'); // phpcs:ignore -- static SVG ?>
                         <span class="min-w-0">
-                            <b class="block text-sm text-slate-100"><?= esc_html($l['title']); ?></b>
+                            <b data-vt-title class="block text-sm text-slate-100 group-hover:text-amber-300"><?= esc_html($l['title']); ?></b>
                             <span class="mt-1 block text-xs leading-6 text-slate-400"><?= esc_html($l['desc']); ?></span>
                         </span>
                     </a>
                 <?php endforeach; ?>
                 <a href="<?= esc_url(kmpr_webtools_url()); ?>" class="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-amber-300 hover:text-amber-200">همه ابزارها</a>
+                <div class="mt-3"><?php get_template_part('template-parts/webtools/support', null, array('compact' => true)); ?></div>
             </aside>
         </div>
     </article>

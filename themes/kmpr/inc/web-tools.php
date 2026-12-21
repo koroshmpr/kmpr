@@ -46,11 +46,12 @@ function kmpr_webtools_widgets()
 function kmpr_webtools_icon($key, $size = 22)
 {
     $paths = array(
-        'calendar' => '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/>',
-        'person'   => '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0"/>',
-        'hash'     => '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
+        // Each icon says what the tool does: two calendars swapping, a birthday cake, a pen fixing lines, Persian ۱۲۳ above a line.
+        'calendar' => '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8 13.5h8l-2-2M16 17.5H8l2 2"/>',
+        'person'   => '<path d="M4 21h16M5 21v-6.5A1.5 1.5 0 0 1 6.5 13h11a1.5 1.5 0 0 1 1.5 1.5V21"/><path d="M5 17c1.2.9 2.3.9 3.5 0s2.3-.9 3.5 0 2.3.9 3.5 0 2.3-.9 3.5 0"/><path d="M12 13V9.5"/><path d="M12 4.2c1 .9 1 2.3 0 3-1-.7-1-2.1 0-3Z"/>',
+        'hash'     => '<text x="12" y="14.6" text-anchor="middle" font-size="10.5" font-weight="900" fill="currentColor" stroke="none">۱۲۳</text><path d="M4.5 19h15"/>',
         'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-        'text'     => '<path d="M4 6h16M4 12h10M4 18h13"/>',
+        'text'     => '<path d="M4 6h11M4 11h8M4 16h5"/><path d="m13 20 .9-3.4 6-6a1.7 1.7 0 0 1 2.4 2.4l-6 6Z"/>',
         'code'     => '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
         'grid'     => '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',
         'chat'     => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4"/>',
@@ -59,11 +60,31 @@ function kmpr_webtools_icon($key, $size = 22)
     return '<svg width="' . (int) $size . '" height="' . (int) $size . '" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';
 }
 
+/** The one icon tile used for tools everywhere (hub, home strip, sidebar): amber tile, ink glyph. */
+function kmpr_webtools_tile($key, $size = 'md')
+{
+    $box = array('sm' => array('size-10 rounded-xl', 20), 'md' => array('size-14 rounded-2xl', 28), 'lg' => array('size-16 rounded-2xl', 32))[$size] ?? array('size-14 rounded-2xl', 28);
+    return '<span class="wt-tile inline-grid shrink-0 place-items-center ' . $box[0] . ' bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_10px_24px_-12px_rgb(245_158_11/0.7)]" aria-hidden="true">'
+        . kmpr_webtools_icon($key, $box[1]) . '</span>';
+}
+
+/** A one-line "what you get" example per widget, shown on tool cards ([input, output]). */
+function kmpr_webtools_sample($widget)
+{
+    $map = array(
+        'date-converter' => array('۱۲ مرداد ۱۴۰۳', '۲ اوت ۲۰۲۴'),
+        'age-calculator' => array('۱۴ فروردین ۱۳۷۰', '۳۵ سال و ۸ ماه'),
+        'persian-text'   => array('يك كتاب', 'یک کتاب'),
+        'number-words'   => array('۲۵٬۰۰۰', 'بیست و پنج هزار'),
+    );
+    return $map[$widget] ?? null;
+}
+
 function kmpr_webtools_seo()
 {
     return array(
         'title' => 'ابزارهای آنلاین رایگان',
-        'desc'  => 'ابزارهای آنلاین رایگان و فارسی، بدون تبلیغ و بدون ثبت‌نام: تبدیل تاریخ شمسی، میلادی و قمری، به‌همراه کامپوننت‌های آماده Tailwind و پرامپت‌های هوش مصنوعی.',
+        'desc'  => 'ابزارهای آنلاین رایگان و فارسی، بدون تبلیغ و ثبت‌نام: تبدیل تاریخ شمسی و میلادی، محاسبه سن دقیق، عدد به حروف برای چک و درست کردن متن فارسی.',
     );
 }
 
@@ -145,6 +166,44 @@ kmpr_tool_register(array(
     },
     'seed_ver'    => 3,
 ));
+
+/* ---------- content refresh: when web-tools.json "rev" goes up, existing tool pages get the new text ----------
+   Only fields the owner has not edited since the last refresh are replaced (a hash of what was last written is kept
+   in wt_seed_hash), so hand edits in the dashboard always win. */
+add_action('init', function () {
+    $file = get_template_directory() . '/inc/data/web-tools.json';
+    $d    = json_decode((string) @file_get_contents($file), true);
+    $rev  = (int) ($d['rev'] ?? 0);
+    if ($rev < 1 || (int) get_option('kmpr_webtools_content_rev', 0) >= $rev || get_transient('kmpr_webtools_rev_lock')) {
+        return;
+    }
+    set_transient('kmpr_webtools_rev_lock', 1, 120);
+    foreach ((array) ($d['items'] ?? array()) as $t) {
+        $p = get_page_by_path($t['slug'], OBJECT, 'web_tool');
+        if (!$p) {
+            continue; // the seed creates it with the new text
+        }
+        $want = array('wt_body' => $t['body'], 'wt_faq' => $t['faq'], 'wt_seo_title' => $t['seo_title'], 'excerpt' => $t['desc']);
+        $old  = (array) get_post_meta($p->ID, 'wt_seed_hash', true);
+        $hash = array();
+        foreach ($want as $k => $v) {
+            $cur      = $k === 'excerpt' ? (string) $p->post_excerpt : (string) get_post_meta($p->ID, $k, true);
+            $untouched = !isset($old[$k]) || $old[$k] === md5($cur);
+            if ($untouched && $cur !== $v) {
+                if ($k === 'excerpt') {
+                    wp_update_post(array('ID' => $p->ID, 'post_excerpt' => $v));
+                } else {
+                    update_post_meta($p->ID, $k, wp_slash($v));
+                }
+                $cur = $v;
+            }
+            $hash[$k] = md5($cur);
+        }
+        update_post_meta($p->ID, 'wt_seed_hash', $hash);
+    }
+    update_option('kmpr_webtools_content_rev', $rev, true);
+    delete_transient('kmpr_webtools_rev_lock');
+}, 100);
 
 /* ---------- extra fields: widget, icon, short name, SEO title fallback, FAQ ---------- */
 add_action('acf/init', function () {

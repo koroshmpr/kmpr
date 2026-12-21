@@ -330,15 +330,15 @@ add_action('init', function () {
         'start_url'        => '/',
         'scope'            => '/',
         'display'          => 'browser',
-        'background_color' => '#020617',
-        'theme_color'      => '#020617',
+        'background_color' => '#0a1120',
+        'theme_color'      => '#0a1120',
         'icons'            => $icons,
     ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }, 0);
 
 add_action('wp_head', function () {
-    echo '<meta name="theme-color" content="#020617">' . "\n";
+    echo '<meta name="theme-color" content="#0a1120">' . "\n";
     echo '<link rel="manifest" href="' . esc_url(home_url('/site.webmanifest')) . '">' . "\n";
 }, 3);
 

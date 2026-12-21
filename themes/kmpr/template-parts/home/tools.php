@@ -42,11 +42,12 @@ $meta  = array(
     ),
 );
 $tone = array(
-    'sky'    => array('ring' => 'text-sky-300 bg-sky-400/10 border-sky-400/25', 'glow' => 'bg-sky-500/15', 'btn' => 'bg-sky-400 hover:bg-sky-300'),
-    'violet' => array('ring' => 'text-violet-300 bg-violet-400/10 border-violet-400/25', 'glow' => 'bg-violet-500/15', 'btn' => 'bg-violet-400 hover:bg-violet-300'),
+    // One accent for the whole site (v2): both collections use the brand amber.
+    'sky'    => array('ring' => 'text-amber-300 bg-amber-400/10 border-amber-400/25', 'btn' => 'bg-secondary hover:bg-amber-400'),
+    'violet' => array('ring' => 'text-amber-300 bg-amber-400/10 border-amber-400/25', 'btn' => 'bg-secondary hover:bg-amber-400'),
 );
 ?>
-<section class="relative py-20 lg:py-28 border-t border-white/10 overflow-x-clip" aria-labelledby="home-tools-title">
+<section class="band-sheet py-20 lg:py-28 overflow-x-clip" aria-labelledby="home-tools-title">
     <div class="container mx-auto px-4 sm:px-6">
         <header class="mb-10 lg:mb-12 flex flex-wrap items-end justify-between gap-6">
             <div class="max-w-2xl">
@@ -64,11 +65,11 @@ $tone = array(
         <?php if ($online) : ?>
             <ul class="mb-6 grid gap-3 <?= array(1 => '', 2 => 'md:grid-cols-2', 3 => 'md:grid-cols-3')[count($online)]; ?>" aria-label="ابزارهای آنلاین">
                 <?php foreach ($online as $o) : ?>
-                    <li>
-                        <a href="<?= esc_url($o['url']); ?>" class="group flex items-center gap-4 rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-5 hover:border-amber-400/50" data-aos="fade-up">
-                            <span class="inline-grid size-12 shrink-0 place-items-center rounded-xl bg-amber-400/10 text-amber-300"><?= kmpr_webtools_icon($o['icon']); // phpcs:ignore ?></span>
+                    <li data-vt-card>
+                        <a href="<?= esc_url($o['url']); ?>" class="group flex items-center gap-4 rounded-2xl sheet-card p-4 sm:p-5 hover:border-amber-400/50" data-aos="fade-up">
+                            <?= kmpr_webtools_tile($o['icon']); // phpcs:ignore -- static SVG ?>
                             <span class="min-w-0 flex-1">
-                                <b class="block text-base sm:text-lg text-white group-hover:text-amber-300"><?= esc_html($o['title']); ?></b>
+                                <b data-vt-title class="block text-base sm:text-lg text-white group-hover:text-amber-300"><?= esc_html($o['title']); ?></b>
                                 <span class="mt-1 block text-sm leading-7 text-slate-400 line-clamp-2"><?= esc_html($o['desc']); ?></span>
                             </span>
                         </a>
@@ -86,9 +87,7 @@ $tone = array(
                 $cats = array_slice(kmpr_tool_cats($key), 0, 5, true);
                 $pick = array_slice($items, 0, 4);
                 ?>
-                <article class="relative flex flex-col rounded-3xl border border-white/10 bg-slate-900/60 p-6 sm:p-8 overflow-hidden isolate" data-aos="fade-up" aria-labelledby="home-tool-<?= esc_attr($key); ?>">
-                    <div class="absolute -top-24 -start-24 size-72 rounded-full blur-3xl <?= esc_attr($t['glow']); ?> -z-10" aria-hidden="true"></div>
-
+                <article class="relative flex flex-col rounded-3xl sheet-card p-6 sm:p-8 overflow-hidden isolate" data-aos="fade-up" aria-labelledby="home-tool-<?= esc_attr($key); ?>">
                     <div class="flex items-start justify-between gap-4">
                         <span class="inline-grid place-items-center size-12 rounded-2xl border <?= esc_attr($t['ring']); ?>"><?= $m['icon']; // phpcs:ignore -- static SVG ?></span>
                         <span class="inline-flex items-center px-3 py-1 rounded-full border text-xs font-bold whitespace-nowrap <?= esc_attr($t['ring']); ?>"><?= esc_html(kmpr_fa_num(count($items)) . ' ' . $m['unit'] . ' رایگان'); ?></span>
@@ -100,7 +99,7 @@ $tone = array(
                     <?php if ($key === 'prompts' && !empty($pick[0]['text'])) :
                         // A real prompt as the visual: [placeholders] highlighted like on the prompts page.
                         $snippet = mb_substr(preg_replace('/\s+/u', ' ', $pick[0]['text']), 0, 170);
-                        $snippet = preg_replace('/\[([^\]]{1,40})\]/u', '<mark class="px-1 rounded bg-violet-400/20 text-violet-200">[$1]</mark>', esc_html($snippet));
+                        $snippet = preg_replace('/\[([^\]]{1,40})\]/u', '<mark class="px-1 rounded bg-amber-400/15 text-amber-200">[$1]</mark>', esc_html($snippet));
                         ?>
                         <div class="mt-6 rounded-2xl border border-white/10 bg-slate-950/70 p-4" aria-hidden="true">
                             <div class="flex items-center justify-between gap-3 mb-2 text-xs text-slate-400"><span><?= esc_html($pick[0]['title']); ?></span><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-200 whitespace-nowrap">کپی</span></div>
@@ -110,7 +109,7 @@ $tone = array(
                         <div class="mt-6 rounded-2xl border border-white/10 bg-slate-950/70 p-4" aria-hidden="true">
                             <div class="flex items-center gap-1.5 mb-3"><span class="size-2.5 rounded-full bg-rose-400/80"></span><span class="size-2.5 rounded-full bg-amber-400/80"></span><span class="size-2.5 rounded-full bg-emerald-400/80"></span><span class="ms-auto text-xs text-slate-400" dir="ltr">&lt;section class="…"&gt;</span></div>
                             <div class="grid grid-cols-3 gap-2">
-                                <span class="col-span-2 h-14 rounded-xl bg-sky-400/15 border border-sky-400/20"></span>
+                                <span class="col-span-2 h-14 rounded-xl bg-amber-400/15 border border-amber-400/25"></span>
                                 <span class="h-14 rounded-xl bg-white/5 border border-white/10"></span>
                                 <span class="h-8 rounded-lg bg-white/5 border border-white/10"></span>
                                 <span class="h-8 rounded-lg bg-white/5 border border-white/10"></span>
@@ -131,7 +130,7 @@ $tone = array(
 
                     <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
                         <?php foreach ($pick as $it) : ?>
-                            <li><a href="<?= esc_url($it['url']); ?>" class="group flex items-center justify-between gap-4 min-h-12 py-2 text-sm sm:text-base text-slate-200 hover:text-white"><span class="truncate"><?= esc_html($it['title']); ?></span><span class="text-slate-500 group-hover:text-secondary transition-colors"><?= $arrow; // phpcs:ignore ?></span></a></li>
+                            <li><a href="<?= esc_url($it['url']); ?>" class="group flex items-center justify-between gap-4 min-h-12 py-2 text-sm sm:text-base text-slate-200 hover:text-white"><span class="min-w-0 truncate"><?= esc_html($it['title']); ?></span><span class="text-slate-500 group-hover:text-secondary transition-colors"><?= $arrow; // phpcs:ignore ?></span></a></li>
                         <?php endforeach; ?>
                     </ul>
 

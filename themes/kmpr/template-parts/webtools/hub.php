@@ -35,7 +35,7 @@ get_header();
 ?>
 <div class="mx-auto max-w-6xl px-4 pt-28 pb-16 md:pt-36">
 
-    <section class="grid items-stretch gap-6 rounded-3xl border border-white/10 bg-slate-900/50 p-6 md:p-10 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-labelledby="wt-h1">
+    <section class="grid items-stretch gap-6 rounded-3xl border border-white/10 bg-[#16223a] p-6 md:p-10 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-labelledby="wt-h1">
         <div class="min-w-0 flex flex-col">
             <?php kmpr_vpage_breadcrumb('webtools', null, $term); ?>
             <h1 id="wt-h1" class="mt-6 text-3xl font-black leading-tight text-slate-100 md:text-5xl"><?= esc_html($h1); ?></h1>
@@ -62,33 +62,53 @@ get_header();
     </section>
 
     <section class="mt-14" aria-labelledby="wt-online-h">
-        <h2 id="wt-online-h" class="text-2xl font-black text-slate-100 md:text-3xl"><?= $term ? esc_html($term->name) : 'ابزارهای آنلاین'; ?></h2>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <h2 id="wt-online-h" class="text-2xl font-black text-slate-100 md:text-3xl"><?= $term ? esc_html($term->name) : 'ابزارهای آنلاین'; ?></h2>
+            <?php if (count($used) > 1) : ?>
+                <nav aria-label="دسته‌های ابزار" class="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+                    <ul class="flex gap-2">
+                        <li><a href="<?= esc_url(kmpr_webtools_url()); ?>" class="inline-flex min-h-10 items-center whitespace-nowrap rounded-full border px-4 text-sm font-bold <?= $term ? 'border-white/10 text-slate-300 hover:border-white/25 hover:text-white' : 'border-amber-400/50 bg-amber-400/10 text-amber-200'; ?>"<?= $term ? '' : ' aria-current="page"'; ?>>همه</a></li>
+                        <?php foreach ($cats as $slug => $c) :
+                            if (empty($used[$slug])) { continue; }
+                            $on = $term && $term->slug === $slug; ?>
+                            <li><a href="<?= esc_url(kmpr_tool_term_link('webtools', $slug)); ?>" class="inline-flex min-h-10 items-center whitespace-nowrap rounded-full border px-4 text-sm font-bold <?= $on ? 'border-amber-400/50 bg-amber-400/10 text-amber-200' : 'border-white/10 text-slate-300 hover:border-white/25 hover:text-white'; ?>"<?= $on ? ' aria-current="page"' : ''; ?>><?= esc_html($c[0]); ?></a></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </nav>
+            <?php endif; ?>
+        </div>
         <?php if (!$tools) : ?>
             <p class="mt-6 text-slate-300">در این دسته هنوز ابزاری نیست. <a href="<?= esc_url(kmpr_webtools_url()); ?>" class="text-amber-300 underline underline-offset-4">همه ابزارها را ببین</a>.</p>
-        <?php endif; ?>
-        <?php foreach ($cats as $slug => $c) :
-            $group = array_values(array_filter($tools, function ($t) use ($slug) { return $t['cat'] === $slug; }));
-            if (!$group) { continue; } ?>
-            <div class="mt-8">
-                <?php if (!$term && count($used) > 1) : ?>
-                    <h3 class="text-sm font-bold text-slate-400"><a href="<?= esc_url(kmpr_tool_term_link('webtools', $slug)); ?>" class="hover:text-amber-300"><?= esc_html($c[0]); ?></a></h3>
-                <?php endif; ?>
-                <ul class="mt-3 divide-y divide-white/10 border-y border-white/10">
-                    <?php foreach ($group as $t) : ?>
-                        <li>
-                            <a href="<?= esc_url($t['url']); ?>" class="group flex items-start gap-4 py-5 sm:items-center">
-                                <span class="mt-1 text-amber-300 sm:mt-0"><?= kmpr_webtools_icon($t['icon'], 26); // phpcs:ignore ?></span>
-                                <span class="min-w-0">
-                                    <b class="block text-lg text-slate-100 group-hover:text-amber-300 md:text-xl"><?= esc_html($t['title']); ?></b>
-                                    <span class="mt-1 block max-w-2xl text-sm leading-7 text-slate-400"><?= esc_html($t['desc']); ?></span>
+        <?php else : ?>
+            <ul class="mt-8 grid gap-4 md:grid-cols-2">
+                <?php foreach ($tools as $t) :
+                    $ex = kmpr_webtools_sample($t['widget']); ?>
+                    <li data-vt-card>
+                        <a href="<?= esc_url($t['url']); ?>" class="group relative flex h-full flex-col rounded-3xl border border-white/10 bg-slate-900 p-6 transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-amber-400/40 hover:shadow-[0_24px_60px_-30px_rgb(245_158_11/0.45)] md:p-7">
+                            <span class="flex items-start justify-between gap-4">
+                                <?= kmpr_webtools_tile($t['icon']); // phpcs:ignore -- static SVG ?>
+                                <span class="rounded-full border border-white/10 px-3 py-1 text-xs font-bold text-slate-400"><?= esc_html($cats[$t['cat']][0] ?? ''); ?></span>
+                            </span>
+                            <b data-vt-title class="mt-5 block text-xl font-black text-slate-100 group-hover:text-amber-300 md:text-2xl"><?= esc_html($t['title']); ?></b>
+                            <span class="mt-2 block text-sm leading-7 text-slate-400"><?= esc_html($t['desc']); ?></span>
+                            <?php if ($ex) : ?>
+                                <span class="mt-auto pt-5">
+                                    <span class="flex min-w-0 items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-3 text-sm">
+                                        <span class="shrink-0 text-xs font-bold text-slate-500">مثال</span>
+                                        <span class="min-w-0 truncate text-slate-300"><?= esc_html($ex[0]); ?></span>
+                                        <svg width="14" height="14" class="shrink-0 text-amber-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.61l4.16 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.61 9.25h10.64A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+                                        <span class="min-w-0 truncate font-bold text-slate-100"><?= esc_html($ex[1]); ?></span>
+                                    </span>
                                 </span>
-                            </a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endforeach; ?>
+                            <?php endif; ?>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     </section>
+
+    <div class="mt-14"><?php get_template_part('template-parts/webtools/support'); ?></div>
 
     <?php if ($cols) : ?>
         <section id="wt-collections" class="mt-16 scroll-mt-28" aria-labelledby="wt-col-h">
@@ -97,9 +117,9 @@ get_header();
             <ul class="mt-6 grid gap-4 md:grid-cols-2">
                 <?php foreach ($cols as $c) :
                     $ccats = array_slice(kmpr_tool_cats($c['key']), 0, 4, true); ?>
-                    <li class="flex flex-col rounded-2xl border border-white/10 bg-slate-900/60 p-5 md:p-6">
+                    <li class="flex flex-col rounded-3xl border border-white/10 bg-slate-900 p-6 md:p-7">
                         <div class="flex items-start justify-between gap-4">
-                            <span class="inline-grid size-11 place-items-center rounded-xl bg-white/5 text-slate-200"><?= kmpr_webtools_icon($c['icon']); // phpcs:ignore ?></span>
+                            <?= kmpr_webtools_tile($c['icon']); // phpcs:ignore -- static SVG ?>
                             <a href="<?= esc_url($c['url']); ?>" class="text-sm text-slate-400 hover:text-amber-300"><?= esc_html('همه ' . kmpr_fa_num($c['count']) . ' ' . $c['unit']); ?></a>
                         </div>
                         <h3 class="mt-4 text-lg font-black text-slate-100"><a href="<?= esc_url($c['url']); ?>" class="hover:text-amber-300"><?= esc_html($c['title']); ?></a></h3>

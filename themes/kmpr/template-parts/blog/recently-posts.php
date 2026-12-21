@@ -21,7 +21,7 @@
     ?>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <?php while ($loop->have_posts()) : $loop->the_post(); ?>
-            <article data-aos="fade-up" class="h-full">
+            <article data-aos="fade-up" data-vt-card class="h-full">
                 <?php get_template_part('template-parts/cards/title-under-image'); ?>
             </article>
         <?php endwhile; ?>

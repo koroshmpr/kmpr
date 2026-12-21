@@ -65,12 +65,37 @@ function kmpr_theme_preload_fonts()
     // Dashboard switches for motion (see header.php bootstrap + javascript/motion.js).
     if (function_exists('kmpr_option_on') && !kmpr_option_on('page_transitions')) {
         echo "<style>@view-transition{navigation:none}</style>\n";
+    } else {
+        kmpr_vt_shared_script();
     }
     if (function_exists('kmpr_option_on') && !kmpr_option_on('motion_entrances')) {
         echo "<script>window.KMPR_NO_MOTION=true</script>\n";
     }
 }
 add_action('wp_head', 'kmpr_theme_preload_fonts', 1);
+
+/**
+ * Shared-element page transitions (cross-document View Transitions, Chrome/Edge 126+, Safari 18.2+; others just navigate).
+ * Old page (pageswap): the clicked card's title / picture get the names vt-title / vt-media.
+ * New page (pagereveal): the page H1 ([data-vt-title], else main h1) and [data-vt-media] take the same names,
+ * so the card title grows into the page title and the screenshot flies into the page's showcase.
+ * Cards opt in with data-vt-card; inside, [data-vt-title] / [data-vt-media] pick the parts (else first heading / img).
+ * Inline + parser-blocking in <head> on purpose: pagereveal fires before the deferred bundle runs.
+ */
+function kmpr_vt_shared_script()
+{
+    ?>
+<script>(function(){if(!('onpagereveal' in window))return;var last=null,N=['vt-title','vt-media'];
+function clear(){document.querySelectorAll('[style*="view-transition-name"]').forEach(function(el){if(N.indexOf(el.style.viewTransitionName)>-1)el.style.viewTransitionName='';});}
+function name(el,n){if(el&&el.getClientRects().length){el.style.viewTransitionName=n;}}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');last=a?{a:a,card:a.closest('[data-vt-card]')||(a.hasAttribute('data-vt-card')?a:null)}:null;},true);
+addEventListener('pageswap',function(e){clear();if(!e.viewTransition||!last||!last.card)return;var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(to&&last.a.href.split('#')[0]!==to.split('#')[0])return;var c=last.card;
+name(c.querySelector('[data-vt-title]')||c.querySelector('h2,h3'),'vt-title');name(c.querySelector('[data-vt-media]')||c.querySelector('img'),'vt-media');
+e.viewTransition.finished.finally(clear);});
+addEventListener('pagereveal',function(e){if(!e.viewTransition)return;var t=document.querySelector('[data-vt-title]')||document.querySelector('main h1');name(t,'vt-title');name(document.querySelector('main [data-vt-media]'),'vt-media');
+e.viewTransition.finished.finally(clear);});})();</script>
+    <?php
+}
 
 /**
  * app.js is an ES module (code-split chunks are loaded on demand).

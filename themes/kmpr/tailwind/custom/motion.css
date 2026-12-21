@@ -286,9 +286,9 @@
 @view-transition { navigation: auto; }
 #header { view-transition-name: site-header; }
 ::view-transition-group(site-header) { animation: none; z-index: 3; }
-html { background-color: #020617; } /* never let the white UA canvas show through during transitions */
-::view-transition { background-color: #020617; }
-::view-transition-group(root) { background-color: #020617; }
+html { background-color: #0a1120; } /* never let the white UA canvas show through during transitions */
+::view-transition { background-color: #0a1120; }
+::view-transition-group(root) { background-color: #0a1120; }
 ::view-transition-old(root) { animation: vt-out 0.2s cubic-bezier(0.4, 0, 1, 1) both; transform-origin: 50% 0; }
 ::view-transition-new(root) { animation: vt-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both; }
 @keyframes vt-out {
@@ -298,6 +298,14 @@ html { background-color: #020617; } /* never let the white UA canvas show throug
 @keyframes vt-in {
 	from { opacity: 0; transform: translate3d(0, 12px, 0); }
 }
+/* Shared elements (named by kmpr_vt_shared_script in inc/assets.php): the clicked card's title grows into the page H1,
+   its screenshot flies into the page showcase. Text is kept unstretched and pinned to the RTL start edge. */
+::view-transition-group(vt-title),
+::view-transition-group(vt-media) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 2; }
+::view-transition-old(vt-title),
+::view-transition-new(vt-title) { height: 100%; width: auto; }
+::view-transition-old(vt-media),
+::view-transition-new(vt-media) { height: 100%; object-fit: cover; object-position: top; }
 @media (prefers-reduced-motion: reduce) {
 	@view-transition { navigation: none; }
 }

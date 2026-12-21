@@ -1,0 +1,56 @@
+/* ===================== Section system (v2) =====================
+   One page ink (slate-950 = #0a1120), and two band shapes that give the page rhythm:
+   - .band-sheet  raised navy sheet (services, home tools, tools hub)
+   - .band-light  soft grey-blue sheet with ink text (home process) — never pure white
+   Both are inset rounded "sheets" that open to full width as they scroll in. */
+
+.band-sheet,
+.band-light {
+	position: relative;
+	margin-inline: clamp(0rem, 2.5vw, 2.5rem);
+	border-radius: clamp(1.5rem, 3vw, 2.5rem);
+}
+.band-sheet {
+	background: #16223a;
+}
+.band-light {
+	background: #d9dfe7;
+	color: #0f1a2e;
+	--band-card: #edf1f5;
+	--band-line: #c9d1dc;
+	--band-muted: #566176;
+}
+
+@supports (animation-timeline: view()) {
+	.band-sheet,
+	.band-light {
+		animation: band-open linear both;
+		animation-timeline: view();
+		animation-range: entry 0% entry 40%;
+	}
+	@keyframes band-open {
+		from {
+			clip-path: inset(3rem 3% 0 3% round 2.5rem);
+		}
+		to {
+			clip-path: inset(0 0 0 0 round clamp(1.5rem, 3vw, 2.5rem));
+		}
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.band-sheet,
+	.band-light {
+		animation: none !important;
+	}
+}
+
+/* Cards on a sheet sit one step lighter than the sheet */
+.band-sheet .sheet-card {
+	background: #1c2943;
+	border: 1px solid rgb(255 255 255 / 0.07);
+}
+
+/* Front page: the footer's «ایده‌ای در ذهن دارید؟» repeats the home CTA right above it */
+.home .kf-cta {
+	display: none;
+}

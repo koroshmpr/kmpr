@@ -7,7 +7,7 @@ if (!$rows) {
     return;
 }
 ?>
-<section class="relative py-10 lg:py-14 border-y border-white/10 bg-slate-950/60" aria-label="ابزارها و فناوری‌ها">
+<section class="relative py-8 lg:py-10 bg-slate-900" aria-label="ابزارها و فناوری‌ها">
     <p class="text-center text-xs font-bold text-slate-400 mb-6" data-aos="fade-up"><?= esc_html(kmpr_field('marquee_title')); ?></p>
     <div class="flex flex-col gap-4" dir="ltr">
         <?php foreach ($rows as $r => $items) : ?>
