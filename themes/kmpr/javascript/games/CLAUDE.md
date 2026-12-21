@@ -136,3 +136,4 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - SVG only on the hub: sprite symbols `#kc-i-*` in hub.php; no emoji anywhere in hub markup/JS (rank medals are numbered `.kc-rank`).
 
 - Achievement icons: the catalog keeps a short emoji as the *key* only; `lib/ach-icons.js` (`achIcon(key)`, `ACH_LOCK`) maps it to an inline SVG stroke glyph (star fallback). A new achievement emoji needs an entry in its `MAP`, otherwise it shows the star.
+- Piano on phones: `landscape: true` (shell rotates with CSS where the orientation lock is refused — key geometry/velocity in piano.js are rotation-aware). «تمام‌صفحه» (`.pn.is-full` + frame `.pn-full`) hides the toolbar and the focused shell bar; on by default for touch (pref `full`). Keyboard cancels touchstart/move/end so a long press never zooms or selects.

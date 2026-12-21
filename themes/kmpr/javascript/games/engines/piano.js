@@ -209,6 +209,8 @@ export function mount(stage, api) {
 		keys: svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>', 16),
 		mute: svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>', 20),
 		vol: (n) => svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/>' + (n > 0 ? '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>' : '') + (n > 1 ? '<path d="M18.5 6.5a8 8 0 0 1 0 11"/>' : '')),
+		full: svg('<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><path d="M8 12h8"/>', 16),
+		tools: svg('<path d="M6 15l6-6 6 6"/>', 16),
 		back: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-2"/>', 14),
 	};
 	const STAR = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9Z"/></svg>';
@@ -230,6 +232,7 @@ export function mount(stage, api) {
 				<button type="button" class="pn__ib pn__ib--txt" data-pedal aria-pressed="false" title="پدال (نگه‌داشتن Space)">پدال</button>
 				<button type="button" class="pn__ib pn__ib--txt" data-names title="نام نت‌ها"></button>
 				<button type="button" class="pn__ib" data-vol title="بلندی صدا"></button>
+				<button type="button" class="pn__ib pn__ib--txt" data-full title="فقط پیانو، تمام صفحه">${IC.full}تمام‌صفحه</button>
 				${fine ? `<button type="button" class="pn__ib pn__ib--txt" data-keys aria-pressed="false" title="تنظیم کلیدهای کیبورد">${IC.keys}کلیدها</button>` : ''}
 			</div>
 		</div>
@@ -243,11 +246,25 @@ export function mount(stage, api) {
 				<button type="button" class="pn__btn pn__btn--go" data-soundon>${IC.vol(2)}روشن کردن صدا</button>
 			</div>
 		</div>
+		<button type="button" class="pn__unfull" data-full aria-label="نمایش ابزارها">${IC.tools}ابزارها</button>
 		<div class="pn__kb" data-kb dir="ltr" role="group" aria-label="صفحه‌کلید پیانو"></div>`;
 	stage.appendChild(root);
 	const $ = (s) => root.querySelector(s);
 	const mid = $('[data-mid]'), kb = $('[data-kb]'), cv = $('.pn__cv'), ctx = cv.getContext('2d');
 	const panel = $('[data-panel]'), hint = $('[data-hint]'), mute = $('[data-mute]');
+	const rotated = () => document.documentElement.classList.contains('game-rotate');
+	// Full piano: toolbar + the shell's top bar slide away, the keyboard takes the screen. Default on for touch.
+	const frame = stage.closest('[data-frame]');
+	const setFull = (on) => {
+		root.classList.toggle('is-full', on);
+		if (frame) frame.classList.toggle('pn-full', on);
+		root.querySelectorAll('[data-full]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+	};
+	// Long press / double tap on the keys: no loupe, callout, text selection or zoom (pointer events still fire).
+	const noTouch = (e) => e.cancelable && e.preventDefault();
+	L.on(kb, 'touchstart', noTouch, { passive: false });
+	L.on(kb, 'touchmove', noTouch, { passive: false });
+	L.on(kb, 'touchend', noTouch, { passive: false });
 
 	let tab = P.tab === 'learn' ? 'learn' : 'free';
 	let started = false, paused = false, raf = 0, lastT = 0;
@@ -324,10 +341,11 @@ export function mount(stage, api) {
 	const measure = () => {
 		const r = cv.getBoundingClientRect();
 		dpr = Math.min(window.devicePixelRatio || 1, 2);
-		cw = r.width; ch = r.height;
+		cw = cv.clientWidth; ch = cv.clientHeight; // layout size: unaffected by the shell's CSS rotation
 		if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
 		geo = new Map();
-		keyEls.forEach((el, m) => { const k = el.getBoundingClientRect(); geo.set(m, { x: k.left - r.left, w: k.width }); });
+		const rot = rotated();
+		keyEls.forEach((el, m) => { const k = el.getBoundingClientRect(); geo.set(m, rot ? { x: k.top - r.top, w: k.height } : { x: k.left - r.left, w: k.width }); });
 		draw();
 	};
 	const ro = new ResizeObserver(() => layout());
@@ -396,7 +414,8 @@ export function mount(stage, api) {
 		const k = el && el.closest && el.closest('[data-m]');
 		return k && kb.contains(k) ? k : null;
 	};
-	const velOf = (k, y) => { const r = k.getBoundingClientRect(); return Math.max(0.5, Math.min(1, 0.5 + ((y - r.top) / r.height) * 0.55)); };
+	// rotate(90deg): the key's local "down" runs right → left on screen
+	const velOf = (k, e) => { const r = k.getBoundingClientRect(); const t = rotated() ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; return Math.max(0.5, Math.min(1, 0.5 + t * 0.55)); };
 	L.on(kb, 'pointerdown', (e) => {
 		const k = keyAt(e.clientX, e.clientY);
 		if (!k) return;
@@ -404,7 +423,7 @@ export function mount(stage, api) {
 		try { kb.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
 		if (soundOn()) syn.ensure();
 		ptr.set(e.pointerId, +k.dataset.m);
-		press('p' + e.pointerId, +k.dataset.m, velOf(k, e.clientY));
+		press('p' + e.pointerId, +k.dataset.m, velOf(k, e));
 	});
 	L.on(kb, 'pointermove', (e) => {
 		if (!ptr.has(e.pointerId) || bind.open) return;
@@ -413,7 +432,7 @@ export function mount(stage, api) {
 		if (m === ptr.get(e.pointerId)) return;
 		release('p' + e.pointerId);
 		ptr.set(e.pointerId, m);
-		if (m !== null) press('p' + e.pointerId, m, velOf(k, e.clientY) * 0.9);
+		if (m !== null) press('p' + e.pointerId, m, velOf(k, e) * 0.9);
 	});
 	const pUp = (e) => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); release('p' + e.pointerId); };
 	L.on(kb, 'pointerup', pUp);
@@ -746,6 +765,7 @@ export function mount(stage, api) {
 			L2 = null; releaseAll(); if (bind.open && tab === 'learn') bind = { open: false, sel: null, msg: '' };
 			kb.dataset.sig = ''; layout(); paintPanel(); paintNext(); paintTools(); kick();
 		} else if (b.dataset.oct) shiftOct(+b.dataset.oct);
+		else if (b.hasAttribute('data-full')) { P.full = !root.classList.contains('is-full'); save(); setFull(P.full); }
 		else if (b.hasAttribute('data-pedal')) { pedal = !pedal; setPedal(); }
 		else if (b.hasAttribute('data-names')) { P.names = P.names === 'fa' ? 'en' : P.names === 'en' ? 'off' : 'fa'; save(); layout(); paintTools(); paintNext(); }
 		else if (b.hasAttribute('data-vol')) { const i = VOLS.indexOf(P.vol); P.vol = VOLS[(i + 1) % VOLS.length]; save(); syn.setVol(P.vol); paintTools(); if (soundOn() && started) { const v = syn.on(60 + 7, 0.7); setTimeout(() => syn.off(v), 250); } }
@@ -776,6 +796,7 @@ export function mount(stage, api) {
 			L2 = null; releaseAll();
 			if (soundOn()) syn.ensure(); // inside the «شروع» click → unlocks audio on iOS/Android
 			api.setScore(0);
+			setFull(P.full === undefined ? !!api.touch : !!P.full);
 			if (tab === 'learn') api.hud({ extra: '—', extraLabel: 'نت' });
 			kb.dataset.sig = '';
 			layout(); paintPanel(); paintNext(); paintTools();
@@ -783,7 +804,7 @@ export function mount(stage, api) {
 		},
 		pause() { paused = true; releaseAll(); cancelAnimationFrame(raf); raf = 0; syn.suspend(); },
 		resume() { paused = false; if (soundOn()) syn.ensure(); kick(); },
-		destroy() { started = false; cancelAnimationFrame(raf); ro.disconnect(); L.off(); syn.close(); root.remove(); },
+		destroy() { started = false; if (frame) frame.classList.remove('pn-full'); cancelAnimationFrame(raf); ro.disconnect(); L.off(); syn.close(); root.remove(); },
 	};
 	// read-only QC hook
 	inst._dbg = { syn, get tab() { return tab; }, get learn() { return L2; }, get base() { return base; }, keys: () => [...keyEls.keys()], P, press: (m) => press('dbg', m), release: () => release('dbg') };

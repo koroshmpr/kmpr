@@ -1,5 +1,5 @@
 /* games: piano «پیانو» — toolbar, falling-notes area, keyboard (engine: javascript/games/engines/piano.js) */
-.pn { position: absolute; inset: 0; display: flex; flex-direction: column; color: #f8fafc; user-select: none; -webkit-user-select: none;
+.pn { position: absolute; inset: 0; display: flex; flex-direction: column; color: #f8fafc; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 	background: radial-gradient(ellipse at 50% -20%, #1d2c4a 0%, #101a2c 45%, #0a1120 100%); }
 .pn__bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; padding: 0.4rem 0.5rem;
 	background: rgb(0 0 0 / 0.35); border-bottom: 1px solid rgb(255 255 255 / 0.08); }
@@ -73,6 +73,23 @@
 .pn__kb { flex: 0 0 auto; height: clamp(7.5rem, 40%, 15rem); display: flex; flex-direction: column; gap: 0.35rem; padding: 0 0.25rem 0.3rem;
 	background: linear-gradient(#101a2c, #0a1120); border-top: 3px solid #f5a524; touch-action: none; }
 .pn.is-rows .pn__kb { height: clamp(14rem, 50%, 26rem); }
+.pn__kb { transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pn-k, .pn-k * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* full piano: the toolbar (and, while focused, the shell's top bar) slide away; the keys take the screen */
+.pn__unfull { display: none; }
+.pn.is-full:not(.is-menu) .pn__bar { display: none; }
+.pn.is-full:not(.is-menu) .pn__kb { height: calc(100% - 3.25rem); }
+.pn.is-full.is-song:not(.is-menu) .pn__kb { height: 58%; }
+.pn.is-full:not(.is-menu) .pn__unfull { position: absolute; z-index: 6; top: 0.45rem; inset-inline-start: 0.5rem; display: inline-flex; align-items: center; gap: 0.3rem;
+	min-height: 2.25rem; padding: 0 0.8rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 900; color: #f1f5f9; touch-action: manipulation;
+	background: rgb(10 17 32 / 0.85); border: 1.5px solid rgb(245 165 36 / 0.45); animation: pn-drop 0.3s ease both; }
+.pn.is-full:not(.is-menu) .pn__hint { inset-inline-start: 6.75rem; top: 0.55rem; }
+.pn.is-full:not(.is-menu):not(.is-song) .pn__hint { display: none; }
+/* sound still off: keep room for the «روشن کردن صدا» card */
+.pn.is-full:not(.is-menu):has(.pn__mute:not([hidden])) .pn__kb { height: clamp(7.5rem, 45%, 15rem); }
+html.game-focus .game-shell.is-focus .game-shell__frame.pn-full .game-shell__bar { display: none; }
+@keyframes pn-drop { from { opacity: 0; transform: translateY(-0.6rem); } }
 .pn__row { position: relative; flex: 1; min-height: 0; display: flex; }
 .pn-k { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.15rem; touch-action: none; cursor: pointer; }
 .pn-k--w { flex: 1 1 0; min-width: 0; margin: 0 1px; padding-bottom: 0.45rem; border-radius: 0 0 0.6rem 0.6rem; color: #475569;
@@ -106,5 +123,6 @@
 	.pn-learn { gap: 0.35rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-	.pn__mute.is-pulse, .pn-k.is-bad { animation: none; }
+	.pn__mute.is-pulse, .pn-k.is-bad, .pn__unfull { animation: none !important; }
+	.pn__kb { transition: none; }
 }

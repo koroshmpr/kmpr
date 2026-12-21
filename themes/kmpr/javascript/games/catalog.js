@@ -461,6 +461,7 @@ export const CATALOG = {
 	piano: {
 		title: 'پیانو',
 		kind: 'arcade',
+		landscape: true,
 		category: 'skill',
 		achievements: [
 			{ id: 'first_song', title: 'اولین آهنگ', desc: 'یک آهنگ را در بخش یادگیری کامل بزن', icon: '🎼' },
