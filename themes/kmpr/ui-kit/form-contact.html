@@ -1,11 +1,23 @@
-<!-- {"title": "فرم تماس", "cat": "form", "desc": "نام، ایمیل، موضوع و پیام با چیدمان دوستونه در دسکتاپ.", "order": 61} -->
-<section class="bg-white px-4 py-12">
-  <form class="mx-auto grid max-w-2xl gap-4 sm:grid-cols-2">
-    <h2 class="text-2xl font-black text-slate-900 sm:col-span-2">با ما در تماس باش</h2>
-    <div><label for="cn" class="block text-sm font-bold text-slate-700">نام</label><input id="cn" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"></div>
-    <div><label for="ce" class="block text-sm font-bold text-slate-700">ایمیل</label><input id="ce" type="email" dir="ltr" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"></div>
-    <div class="sm:col-span-2"><label for="cs" class="block text-sm font-bold text-slate-700">موضوع</label><select id="cs" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"><option>طراحی سایت</option><option>پشتیبانی</option><option>سایر</option></select></div>
-    <div class="sm:col-span-2"><label for="cm" class="block text-sm font-bold text-slate-700">پیام</label><textarea id="cm" rows="4" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"></textarea></div>
-    <button class="whitespace-nowrap rounded-full bg-emerald-600 px-8 py-3.5 font-bold text-white hover:bg-emerald-500 sm:col-span-2 sm:justify-self-start">ارسال پیام</button>
-  </form>
+<!-- {"title": "فرم تماس", "cat": "form", "desc": "فرم تماس کنار راه‌های ارتباطی: نام، ایمیل، موضوع (select)، پیام و رضایت؛ دوستونه در دسکتاپ، برچسب واقعی برای هر فیلد.", "order": 61} -->
+<section class="bg-white px-4 py-16 md:py-20">
+  <div class="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.4fr]">
+    <div>
+      <h2 class="text-3xl font-black text-slate-900 md:text-4xl">با ما در تماس باش</h2>
+      <p class="mt-4 text-base leading-8 text-slate-600">سؤال یا پروژه‌ای داری؟ فرم را پر کن؛ در یک روز کاری جواب می‌دهیم.</p>
+      <ul class="mt-8 grid gap-4 text-sm">
+        <li class="flex items-center gap-4"><span class="grid size-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span><span class="block text-slate-500">ایمیل</span><a href="#" dir="ltr" class="font-bold text-slate-900 hover:text-indigo-700">hello@example.com</a></span></li>
+        <li class="flex items-center gap-4"><span class="grid size-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></span><span><span class="block text-slate-500">تلفن</span><a href="#" dir="ltr" class="font-bold text-slate-900 hover:text-indigo-700">021-1234 5678</a></span></li>
+      </ul>
+    </div>
+    <form class="grid gap-5 rounded-3xl bg-slate-50 p-6 ring-1 ring-slate-200 sm:grid-cols-2 sm:p-8">
+      <div><label for="ct-n" class="text-sm font-bold text-slate-800">نام</label><input id="ct-n" type="text" autocomplete="name" class="mt-2 min-h-12 w-full rounded-xl bg-white px-4 text-base text-slate-900 shadow-sm ring-1 ring-slate-300 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none"></div>
+      <div><label for="ct-e" class="text-sm font-bold text-slate-800">ایمیل</label><input id="ct-e" type="email" autocomplete="email" dir="ltr" class="mt-2 min-h-12 w-full rounded-xl bg-white px-4 text-base text-slate-900 shadow-sm ring-1 ring-slate-300 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none text-left"></div>
+      <div class="sm:col-span-2"><label for="ct-s" class="text-sm font-bold text-slate-800">موضوع</label>
+        <select id="ct-s" class="mt-2 min-h-12 w-full rounded-xl bg-white px-4 text-base text-slate-900 shadow-sm ring-1 ring-slate-300 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none"><option>طراحی سایت</option><option>پشتیبانی</option><option>همکاری</option><option>سایر</option></select></div>
+      <div class="sm:col-span-2"><div class="flex justify-between"><label for="ct-m" class="text-sm font-bold text-slate-800">پیام</label><span class="text-xs text-slate-400">حداکثر ۵۰۰ حرف</span></div>
+        <textarea id="ct-m" rows="5" maxlength="500" class="mt-2 w-full rounded-xl bg-white px-4 py-3 text-base text-slate-900 shadow-sm ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none"></textarea></div>
+      <label class="flex items-start gap-3 text-sm leading-6 text-slate-600 sm:col-span-2"><input type="checkbox" class="mt-0.5 size-5 shrink-0 rounded-md accent-indigo-600" required>با <a href="#" class="font-bold text-slate-900 underline underline-offset-4">قوانین حریم خصوصی</a> موافقم.</label>
+      <button type="submit" class="min-h-12 whitespace-nowrap rounded-xl bg-indigo-600 px-8 text-base font-bold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:col-span-2 sm:justify-self-start">ارسال پیام</button>
+    </form>
+  </div>
 </section>

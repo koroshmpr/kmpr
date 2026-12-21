@@ -1405,3 +1405,22 @@ html.game-focus body {
 	.hud-pill--score > b { font-size: 1.05rem; }
 	.game-shell__actions { gap: 0.2rem; }
 }
+
+/* After the first game: «save your progress» offer (shell.js acctNudge) */
+.game-acct {
+	width: min(100%, 26rem);
+	margin: 0.75rem auto 0;
+	padding: 0.85rem 1rem;
+	border-radius: 1.1rem;
+	border: 1px solid rgb(245 158 11 / 0.3);
+	background: rgb(245 158 11 / 0.07);
+	font-size: 0.82rem;
+	line-height: 1.9;
+	color: #cbd5e1;
+	text-align: center;
+}
+.game-acct p { margin: 0 0 0.6rem; }
+.game-acct b { color: #fff; }
+.game-acct > div { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; }
+/* One ask per screen: when the account offer shows, the sponsor/support cards wait for the next game. */
+.game-acct ~ [data-kmpr-slot='game-over'] { display: none; }

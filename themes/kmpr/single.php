@@ -347,25 +347,20 @@ while (have_posts()) :
             <!-- ============ Desktop sidebar ============ -->
             <aside class="hidden lg:block lg:col-span-4 lg:sticky lg:top-28 self-start" aria-label="دوره و فهرست مطالب">
                 <div class="flex flex-col gap-5 max-h-[calc(100vh-8rem)]">
-                    <div class="rounded-3xl bg-slate-900/80 border border-white/10 backdrop-blur-xl px-5 py-4" x-data="kmprReading">
-                        <div class="flex items-center justify-between text-[13px] mb-2">
-                            <span class="font-bold text-slate-300">پیشرفت خواندن این درس</span>
-                            <span class="text-base font-black text-secondary" x-text="$store.lessons.fa(pct) + '٪'">۰٪</span>
-                        </div>
-                        <div class="h-1 rounded-full bg-white/10 overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width:0" :style="'width:' + pct + '%'"></div></div>
-                    </div>
                     <?php if ($pos) : ?>
-                        <div class="rounded-3xl bg-slate-900/80 border border-white/10 backdrop-blur-xl overflow-hidden flex flex-col min-h-0 shrink">
+                        <div class="relative rounded-3xl bg-slate-900/80 border border-white/10 backdrop-blur-xl overflow-hidden flex flex-col min-h-0 shrink"<?= $has_toc ? '' : ' x-data="kmprReading"'; ?>>
+                            <?php if (!$has_toc) : ?><div class="absolute inset-x-0 top-0 h-[3px] bg-white/[0.06]" role="progressbar" aria-label="پیشرفت خواندن این درس" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="pct"><div class="h-full bg-secondary rounded-e-full transition-[width] duration-200" style="width:0" :style="'width:' + pct + '%'"></div></div><?php endif; ?>
                             <?php get_template_part('template-parts/blog/course-nav', null, array('pos' => $pos, 'info' => $info)); ?>
                         </div>
                     <?php endif; ?>
                     <?php if ($has_toc) : ?>
-                        <div class="rounded-3xl bg-slate-900/80 border border-white/10 backdrop-blur-xl p-5 min-h-0 shrink flex flex-col">
-                            <p class="text-sm font-black text-white mb-3 flex items-center gap-2">
-                                <svg width="14" height="14" class="shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-                                در این درس
+                        <div class="relative rounded-3xl bg-slate-900/80 border border-white/10 backdrop-blur-xl overflow-hidden p-5 min-h-0 shrink flex flex-col" x-data="kmprReading">
+                            <div class="absolute inset-x-0 top-0 h-[3px] bg-white/[0.06]" role="progressbar" aria-label="پیشرفت خواندن این درس" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="pct"><div class="h-full bg-secondary rounded-e-full transition-[width] duration-200" style="width:0" :style="'width:' + pct + '%'"></div></div>
+                            <p class="text-sm font-black text-white mb-3 flex items-center justify-between gap-2">
+                                <span>در این درس</span>
+                                <span class="text-xs font-bold text-slate-400" x-text="$store.lessons.fa(pct) + '٪ خوانده‌شده'"></span>
                             </p>
-                            <div class="overflow-y-auto overscroll-contain pe-1 min-h-0">
+                            <div class="thin-scroll overflow-y-auto overscroll-contain pe-1 min-h-0">
                                 <?= get_toc($content, array(2, 3)); // phpcs:ignore -- escaped inside ?>
                             </div>
                         </div>
@@ -389,13 +384,22 @@ while (have_posts()) :
             $related = new WP_Query(array('post_type' => 'post', 'posts_per_page' => 3, 'post__not_in' => array($post_id), 'ignore_sticky_posts' => true, 'no_found_rows' => true));
         }
         if ($related->have_posts()) : ?>
-            <section class="mt-20 pt-14 border-t border-white/10" aria-labelledby="related-title">
-                <span class="inline-flex items-center gap-2 text-xs font-black text-secondary mb-4"><span class="w-6 h-px bg-secondary"></span>ادامه کنجکاوی</span>
-                <h2 id="related-title" class="text-2xl sm:text-3xl font-black text-white mb-8">از دوره‌های دیگر</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" data-stagger="100">
+            <section class="mt-20" aria-labelledby="related-title">
+                <h2 id="related-title" class="text-xl sm:text-2xl font-black text-white mb-6">از دوره‌های دیگر</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <?php while ($related->have_posts()) : $related->the_post();
-                        get_template_part('template-parts/cards/lesson-card');
-                    endwhile;
+                        $rid   = get_the_ID();
+                        $rpos  = kmpr_lesson_position($rid);
+                        $rinfo = $rpos ? kmpr_course_info($rpos['term']) : null;
+                        $rpal  = kmpr_course_palette($rinfo['color'] ?? 'amber'); ?>
+                        <a href="<?php the_permalink(); ?>" data-vt-card class="group flex flex-col gap-2 rounded-3xl bg-white/[0.03] border border-white/[0.06] p-5 hover:bg-white/[0.06] hover:border-secondary/30 transition-colors">
+                            <?php if ($rinfo) : ?><span class="text-xs font-bold <?= esc_attr($rpal['text']); ?> line-clamp-1"><?= esc_html(preg_replace('/^دوره\s+/u', '', explode(':', $rinfo['title'])[0])); ?></span><?php endif; ?>
+                            <h3 data-vt-title class="font-black text-white leading-7 line-clamp-2 group-hover:text-secondary transition-colors"><?php the_title(); ?></h3>
+                            <span class="mt-auto pt-2 text-xs text-slate-400">
+                                <?php if ($rpos) : ?>درس <?= esc_html(kmpr_fa_num($rpos['number'])); ?> از <?= esc_html(kmpr_fa_num($rpos['total'])); ?> · <?php endif; ?><?= esc_html(kmpr_fa_num(reading_time($rid))); ?> دقیقه
+                            </span>
+                        </a>
+                    <?php endwhile;
                     wp_reset_postdata(); ?>
                 </div>
             </section>

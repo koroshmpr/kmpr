@@ -16,19 +16,19 @@ $others = array_values(array_filter(kmpr_webtools_all_links(), function ($l) use
 
 get_header();
 ?>
-<div class="mx-auto max-w-6xl px-4 pt-28 pb-16 md:pt-36">
+<div class="mx-auto max-w-6xl px-4 pt-6 pb-16 md:pt-10">
     <article aria-labelledby="wt-h1">
         <header class="max-w-3xl">
             <?php kmpr_vpage_breadcrumb('webtools', $t); ?>
-            <div class="mt-5 flex items-center gap-4">
+            <div class="mt-4 flex items-center gap-4">
                 <?= kmpr_webtools_tile($t['icon'], 'md'); // phpcs:ignore -- static SVG ?>
                 <h1 id="wt-h1" data-vt-title class="min-w-0 text-2xl font-black leading-tight text-slate-100 md:text-4xl"><?= esc_html($t['title']); ?></h1>
             </div>
-            <?php if ($t['desc']) : ?><p class="mt-3 text-base leading-8 text-slate-300"><?= esc_html($t['desc']); ?></p><?php endif; ?>
+            <?php if ($t['desc']) : ?><p class="mt-3 text-sm leading-7 text-slate-300 md:text-base md:leading-8"><?= esc_html($t['desc']); ?></p><?php endif; ?>
         </header>
 
         <?php if ($wfile) : ?>
-            <div class="mt-8"><?php include $wfile; ?></div>
+            <div class="mt-6"><?php include $wfile; ?></div>
         <?php endif; ?>
 
         <div class="mt-14 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -61,17 +61,18 @@ get_header();
                 <?php endif; ?>
             </div>
 
-            <aside class="grid gap-3 lg:sticky lg:top-24" aria-labelledby="wt-more-h">
-                <h2 id="wt-more-h" class="text-sm font-black text-slate-400">ابزارهای دیگر</h2>
-                <?php foreach ($others as $l) : ?>
-                    <a href="<?= esc_url($l['url']); ?>" data-vt-card class="group flex items-start gap-3 rounded-2xl border border-white/10 bg-slate-900 p-4 transition-colors hover:border-amber-400/40">
-                        <?= kmpr_webtools_tile($l['icon'], 'sm'); // phpcs:ignore -- static SVG ?>
-                        <span class="min-w-0">
-                            <b data-vt-title class="block text-sm text-slate-100 group-hover:text-amber-300"><?= esc_html($l['title']); ?></b>
-                            <span class="mt-1 block text-xs leading-6 text-slate-400"><?= esc_html($l['desc']); ?></span>
-                        </span>
-                    </a>
-                <?php endforeach; ?>
+            <aside class="lg:sticky lg:top-24" aria-labelledby="wt-more-h">
+                <h2 id="wt-more-h" class="mb-3 text-sm font-black text-slate-400">ابزارهای دیگر</h2>
+                <ul class="grid grid-cols-2 gap-3 lg:grid-cols-1" role="list">
+                    <?php foreach ($others as $l) : ?>
+                        <li data-vt-card>
+                            <a href="<?= esc_url($l['url']); ?>" title="<?= esc_attr($l['title']); ?>" class="group flex h-full flex-col items-center gap-3 rounded-2xl border border-white/10 bg-slate-900 p-4 text-center transition-colors hover:border-amber-400/40 lg:flex-row lg:p-3 lg:text-start">
+                                <?= kmpr_webtools_tile($l['icon'], 'md'); // phpcs:ignore -- static SVG ?>
+                                <b data-vt-title class="min-w-0 text-sm leading-6 text-slate-100 group-hover:text-amber-300"><?= esc_html($l['short'] ?: $l['title']); ?></b>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
                 <a href="<?= esc_url(kmpr_webtools_url()); ?>" class="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-amber-300 hover:text-amber-200">همه ابزارها</a>
                 <div class="mt-3"><?php get_template_part('template-parts/webtools/support', null, array('compact' => true)); ?></div>
             </aside>

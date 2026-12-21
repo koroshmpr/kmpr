@@ -73,6 +73,7 @@ function kmpr_game_engines()
         'server-ping'  => array('label' => 'پینگ سرور', 'max' => 200000, 'pps' => 600, 'min_ms' => 1500),
         'bits'         => array('label' => 'صفر و یک', 'max' => 30000, 'pps' => 150, 'min_ms' => 8000),
         'cinema-quiz'  => array('label' => 'فیلم‌باز', 'max' => 6000, 'pps' => 300, 'min_ms' => 10000),
+        'piano'        => array('label' => 'پیانو', 'max' => 30000, 'pps' => 1500, 'min_ms' => 5000),
         'dice-poker'   => array('label' => 'پوکر تاس (آنلاین)', 'max' => 5000, 'pps' => 400, 'min_ms' => 8000, 'online' => true),
         'bug-breaker'  => array('label' => 'باگ‌شکن', 'max' => 400000, 'pps' => 900, 'min_ms' => 4000),
     );
@@ -373,6 +374,29 @@ function kmpr_game_meta($post_id, $name, $default = '')
 }
 
 /**
+ * Karcade gameplay screenshot shipped with the theme: public/images/arcade/shots/{post-slug}.webp (800×500),
+ * optional {post-slug}-wide.webp (1600×1000) for the hub hero. Real screenshots beat generated art on the hub.
+ *
+ * @param int    $post_id Game post id.
+ * @param string $size    'card' | 'wide' (falls back to the card shot).
+ * @return string URL or ''.
+ */
+function kmpr_game_shot_url($post_id, $size = 'card')
+{
+    $slug = get_post_field('post_name', $post_id);
+    if (!$slug) {
+        return '';
+    }
+    $base = '/public/images/arcade/shots/' . sanitize_file_name($slug);
+    foreach ($size === 'wide' ? array('-wide.webp', '.webp') : array('.webp') as $suffix) {
+        if (file_exists(get_template_directory() . $base . $suffix)) {
+            return get_template_directory_uri() . $base . $suffix . '?v=' . filemtime(get_template_directory() . $base . $suffix);
+        }
+    }
+    return '';
+}
+
+/**
  * Normalised data for a game post.
  */
 function kmpr_game_data($post_id = null, $cover_size = 'large')
@@ -418,6 +442,7 @@ function kmpr_game_data($post_id = null, $cover_size = 'large')
         'genre'       => $genre ? $genre->name : '',
         'genre_url'   => $genre ? get_term_link($genre) : '',
         'cover'       => $cover,
+        'shot'        => kmpr_game_shot_url($post_id),
         'featured'    => (bool) kmpr_game_meta($post_id, 'game_is_featured', false),
         'how'         => kmpr_lines(kmpr_game_meta($post_id, 'game_how_to_play')),
         'controls'    => $controls,
@@ -1043,7 +1068,7 @@ add_filter('body_class', function ($classes) {
  * Skips an engine when any post (any status) already uses it, so deleting/drafting is respected.
  */
 add_action('admin_init', function () {
-    $ver = 11;
+    $ver = 12;
     if ((int) get_option('kmpr_games_seed', 0) >= $ver || !current_user_can('manage_options')) {
         return;
     }
@@ -1170,9 +1195,9 @@ add_action('admin_init', function () {
     $seed['korosh-run']['tagline'] = 'شب دیپلوی، ارتش باگ‌ها و یک لیوان قهوه؛ دیباگشان کن!';
     $seed['korosh-run']['how']  = "بپر، باگ‌ها را له کن و به بلوک‌های «{ }» از زیر ضربه بزن\nقهوه ☕ = دانه قهوه، لپ‌تاپ 💻 = شلیک کد، جت‌پک 🚀 = پرش دوبل؛ هر بار فقط یکی\nسرورهای ▼ و بلوک‌های نامرئی راز دارند؛ آخر هر دنیا یک باس منتظر است";
     $seed['korosh-run']['desk'] = "← → | حرکت\nSpace / ↑ | پرش\nShift | دویدن\nX | قدرت\n↓ | ورود به سرور مخفی";
-    $seed['rhythm-code'] = array('title' => 'ریتم کد', 'slug' => 'rhythm-code', 'content' => 'نت‌ها روی چهار خط پایین می‌آیند؛ درست وقتی به خط ضربه رسیدند بزن. موسیقی چیپ‌تیون اختصاصی، هر آهنگ سریع‌تر از قبلی.', 'tagline' => 'همراه موسیقی بزن، کمبو بساز', 'how' => "نت‌ها روی چهار خط پایین می‌آیند\nوقتی نت به دایره رسید، کلید همان خط را بزن\nدقت ۶۰٪ = آهنگ بعدی سریع‌تر", 'desk' => "D F J K | چهار خط", 'mob' => 'روی خط‌ها ضربه بزن', 'accent' => 'violet', 'diff' => 'medium', 'cat' => 'music');
-    $seed['math-sprint'] = array('title' => 'درست یا غلط', 'slug' => 'math-sprint', 'content' => 'یک معادله می‌بینی؛ درست است یا غلط؟ سریع جواب بده. اول جمع و تفریق، بعد ضرب و تقسیم با عددهای بزرگ‌تر.', 'tagline' => 'حساب ذهنی سریع: درست یا غلط؟', 'how' => "معادله را ببین و تصمیم بگیر درست است یا غلط\nجواب درست ۱ ثانیه وقت اضافه می‌دهد، غلط ۲ ثانیه کم می‌کند\nهر ۸ جواب درست، سطح بالا می‌رود", 'desk' => "→ | درست\n← | غلط", 'mob' => 'روی درست یا غلط ضربه بزن', 'accent' => 'sky', 'diff' => 'easy', 'cat' => 'education');
-    $seed['tehran-taxi'] = array('title' => 'تاکسی تهران', 'slug' => 'tehran-taxi', 'content' => 'با تاکسی زرد از وسط ترافیک تهران رد شو: از ماشین‌ها، اتوبوس‌ها و چاله‌ها جا خالی بده، مسافر سوار کن و بنزین بگیر.', 'tagline' => 'در ترافیک تهران جا خالی بده و مسافر بزن', 'how' => "بین سه لاین جابه‌جا شو و به ماشین‌ها نخور\nمسافرها را سوار کن تا امتیاز بگیری\nبنزین یک جان برمی‌گرداند؛ سه تصادف = پایان", 'desk' => "← → | تغییر لاین", 'mob' => 'سمت چپ/راست صفحه را بزن یا بکش', 'accent' => 'amber', 'diff' => 'medium', 'cat' => 'racing');
+    $seed['rhythm-code'] = array('title' => 'ریتم کد', 'slug' => 'rhythm-code', 'content' => 'نت‌ها روی چهار خط پایین می‌آیند؛ درست وقتی به خط ضربه رسیدند بزن. موسیقی چیپ‌تیون اختصاصی، هر آهنگ سریع‌تر از قبلی.', 'tagline' => 'همراه موسیقی بزن، کمبو بساز', 'how' => "نت‌ها روی چهار خط پایین می‌آیند\nوقتی نت به دایره رسید، کلید همان خط را بزن\nدقت ۶۰٪ = آهنگ بعدی سریع‌تر", 'desk' => "D F J K | چهار خط", 'mob' => 'روی خط‌ها ضربه بزن', 'accent' => 'violet', 'diff' => 'medium', 'cat' => 'skill');
+    $seed['math-sprint'] = array('title' => 'درست یا غلط', 'slug' => 'math-sprint', 'content' => 'یک معادله می‌بینی؛ درست است یا غلط؟ سریع جواب بده. اول جمع و تفریق، بعد ضرب و تقسیم با عددهای بزرگ‌تر.', 'tagline' => 'حساب ذهنی سریع: درست یا غلط؟', 'how' => "معادله را ببین و تصمیم بگیر درست است یا غلط\nجواب درست ۱ ثانیه وقت اضافه می‌دهد، غلط ۲ ثانیه کم می‌کند\nهر ۸ جواب درست، سطح بالا می‌رود", 'desk' => "→ | درست\n← | غلط", 'mob' => 'روی درست یا غلط ضربه بزن', 'accent' => 'sky', 'diff' => 'easy', 'cat' => 'puzzle');
+    $seed['tehran-taxi'] = array('title' => 'تاکسی تهران', 'slug' => 'tehran-taxi', 'content' => 'با تاکسی زرد از وسط ترافیک تهران رد شو: از ماشین‌ها، اتوبوس‌ها و چاله‌ها جا خالی بده، مسافر سوار کن و بنزین بگیر.', 'tagline' => 'در ترافیک تهران جا خالی بده و مسافر بزن', 'how' => "بین سه لاین جابه‌جا شو و به ماشین‌ها نخور\nمسافرها را سوار کن تا امتیاز بگیری\nبنزین یک جان برمی‌گرداند؛ سه تصادف = پایان", 'desk' => "← → | تغییر لاین", 'mob' => 'سمت چپ/راست صفحه را بزن یا بکش', 'accent' => 'amber', 'diff' => 'medium', 'cat' => 'adventure');
     $seed['caspian-fishing'] = array('title' => 'ماهیگیری خزر', 'slug' => 'caspian-fishing', 'content' => 'یک غروب آرام کنار دریای خزر: قلاب را پایین بفرست، صبر کن ماهی نوک بزند و در لحظه درست بکش. کیلکا، سفید، کپور، قزل‌آلا و اگر خوش‌شانس باشی، تاس‌ماهی!', 'tagline' => 'آرام بگیر، قلاب بینداز، خاویار بگیر', 'how' => "نگه دار تا قلاب پایین برود، رها کن تا بایستد\nوقتی ماهی نوک زد، وقتی عقربه در ناحیه سبز است بزن\nپوتین کهنه ۵ ثانیه وقت کم می‌کند!", 'desk' => "Space / ↓ | پایین بردن قلاب و کشیدن\n↑ | بالا آوردن قلاب", 'mob' => 'نگه دار و در لحظه درست ضربه بزن', 'accent' => 'sky', 'diff' => 'easy', 'cat' => 'casual');
     $seed['mench'] = array('title' => 'منچ', 'slug' => 'mench', 'content' => 'همان منچ دورهمی‌های خانوادگی، این بار روی گوشی: مهره‌ها را با تاس از خانه بیرون بیاور، دور صفحه بچرخان، مهره حریف را بزن و هر چهار مهره را به مرکز برسان. مقابل ربات در سه سطح یا دو و چهار نفره روی یک گوشی.', 'tagline' => 'تاس بریز، بزن، برسون خونه!', 'how' => "تاس را بزن؛ با ۶ مهره از خانه بیرون می‌آید و دوباره می‌ریزی\nروی مهره حریف بنشینی، او به خانه برمی‌گردد (خانه‌های ستاره امن‌اند)\nهر چهار مهره را زودتر از بقیه به مرکز برسان", 'desk' => "Space / Enter | ریختن تاس\n۱ تا ۴ | انتخاب مهره", 'mob' => 'روی تاس وسط صفحه بزن، بعد مهره روشن را لمس کن', 'accent' => 'rose', 'diff' => 'easy', 'cat' => 'iranian');
     $seed['server-ping'] = array('title' => 'پینگ سرور', 'slug' => 'server-ping', 'content' => 'بسته داده دور سرور می‌چرخد؛ درست وقتی داخل پورت سبز است ضربه بزن تا پینگ برسد. هر پینگ مسیر را برعکس و سرعت را بیشتر می‌کند و پورت‌ها تنگ‌تر می‌شوند. بازی یک‌انگشتی و سریع برای رکوردزدن.', 'tagline' => 'یک انگشت، یک لحظه دقیق؛ پینگ را از دست نده', 'how' => "هر جای صفحه بزن وقتی بسته داخل پورت سبز است\nوسط پورت = ضربه دقیق و ضریب امتیاز بیشتر\nزود بزنی یا بسته از پورت رد شود، Timeout می‌شوی", 'desk' => "Space / Enter | پینگ", 'mob' => 'هر جای صفحه ضربه بزن', 'accent' => 'emerald', 'diff' => 'medium', 'cat' => 'arcade');
@@ -1181,7 +1206,8 @@ add_action('admin_init', function () {
     $seed['cinema-quiz'] = array('title' => 'فیلم‌باز', 'slug' => 'cinema-quiz', 'content' => 'معمای سینمایی: فیلم را فقط از روی چند ایموجی حدس بزن. اگر گیر کردی سرنخ بگیر؛ اول داستان فیلم در یک جمله، بعد کارگردانش. از سینمای ایران (فرهادی، مجیدی، کیارستمی، مهرجویی و…) تا سینمای جهان و انیمیشن‌ها. هرچه سرنخ کمتر و جواب سریع‌تر، امتیاز بیشتر.', 'tagline' => 'از روی ایموجی فیلم را حدس بزن', 'how' => "ایموجی‌ها را ببین و از چهار گزینه فیلم درست را انتخاب کن\nسرنخ اول داستان را نشان می‌دهد و سرنخ دوم کارگردان را؛ هر سرنخ امتیاز را کم می‌کند\n۲۰ ثانیه وقت داری؛ جواب غلط یک پاپ‌کورن (جان) کم می‌کند", 'desk' => "۱ تا ۴ | انتخاب گزینه\nH | سرنخ", 'mob' => 'روی گزینه درست ضربه بزن؛ دکمه سرنخ پایین صفحه است', 'accent' => 'rose', 'diff' => 'easy', 'cat' => 'puzzle');
     $seed['dice-poker'] = array('title' => 'پوکر تاس', 'slug' => 'dice-poker', 'content' => 'یک دست تاس در قهوه‌خانه: پنج تاس داری و سه بار می‌توانی بریزی؛ بین هر بار تاس‌های خوب را نگه دار و بهترین دست را بساز، از جفت و دو جفت تا ردیف، فول و پنج‌تایی. مقابل هوش مصنوعی، دو نفره روی یک گوشی یا آنلاین با دوستانت؛ در بازی آنلاین تاس‌ها روی سرور ریخته می‌شوند.', 'tagline' => 'پنج تاس، سه بار ریختن، بهترین دست می‌برد', 'how' => "تاس بریز؛ روی تاس‌های خوب بزن تا نگه داشته شوند و دوباره بریز (حداکثر ۳ بار)\nدست‌ها از ضعیف به قوی: جفت، دو جفت، سه‌تایی، ردیف، فول، چهارتایی، پنج‌تایی\nهر دست دست بهتر می‌برد؛ اکثریت دست‌ها = برنده مسابقه", 'desk' => "Space / Enter | ریختن تاس\n۱ تا ۵ | نگه‌داشتن تاس\nS | بایست", 'mob' => 'روی تاس‌ها بزن تا نگه داشته شوند؛ دکمه‌ها برای ریختن و ایستادن', 'accent' => 'amber', 'diff' => 'easy', 'cat' => 'casual');
     $seed['bug-breaker'] = array('title' => 'باگ‌شکن', 'slug' => 'bug-breaker', 'content' => 'ویرایشگر کد پر از باگ شده! با لپ‌تاپ توپ کد «{ }» را برگردان و باگ‌ها را بشکن. باگ‌های سرسخت دو ضربه می‌خواهند و دیوار فایروال نمی‌شکند. قهوه لپ‌تاپ را پهن می‌کند، مالتی‌ترد توپ را سه تا می‌کند و هات‌فیکس یک بار نجاتت می‌دهد.', 'tagline' => 'توپ کد را برگردان، همه باگ‌ها را بشکن', 'how' => "با لپ‌تاپ توپ را برگردان تا به باگ‌ها بخورد\nهرچه ضربه‌های پشت‌سرهم بیشتر، ضریب امتیاز بیشتر\nپاورآپ‌ها را بگیر؛ اگر توپ از پایین بیفتد یک جان کم می‌شود", 'desk' => "← → / موس | حرکت لپ‌تاپ\nSpace / کلیک | پرتاب توپ", 'mob' => 'انگشتت را بکش تا لپ‌تاپ حرکت کند؛ ضربه = پرتاب', 'accent' => 'emerald', 'diff' => 'easy', 'cat' => 'arcade');
-    $cats = array('arcade' => 'آرکید', 'music' => 'موسیقی و ریتم', 'education' => 'آموزشی', 'racing' => 'مسابقه‌ای', 'casual' => 'کژوال و آرامش', 'adventure' => 'ماجراجویی', 'sport' => 'ورزشی', 'puzzle' => 'فکری و معمایی', 'iranian' => 'ایرانی');
+    $seed['piano'] = array('title' => 'پیانو', 'slug' => 'piano', 'content' => 'یک پیانوی واقعی روی گوشی و کامپیوتر: آزاد بنواز، با چند انگشت آکورد بگیر و با پدال صدا را نگه دار. در بخش یادگیری نت‌ها روی کلیدها پایین می‌آیند؛ قدم‌به‌قدم یاد بگیر، گوش بده یا با ریتم بزن و ستاره جمع کن. از «چشمک بزن ستاره کوچولو» و «سرود شادی» تا «تولدت مبارک» و دو آهنگ ایرانی ساخته گیم‌سنتر.', 'tagline' => 'بنواز، یاد بگیر، ستاره جمع کن', 'how' => "در «نواختن آزاد» هر کلیدی را بزن؛ چند انگشت = آکورد\nدر «یادگیری» یک آهنگ و روش را انتخاب کن؛ کلید روشن را بزن\nحالت «با ریتم» دقت را می‌سنجد و امتیاز و ستاره می‌دهد", 'desk' => "Z تا M و Q تا ] | کلیدهای پیانو (قابل تنظیم با «کلیدها»)\nSpace | پدال\n← → | اکتاو", 'mob' => 'روی کلیدها بزن؛ چند انگشت با هم = آکورد. گوشی را افقی کنی کلیدها بیشتر می‌شود', 'accent' => 'violet', 'diff' => 'easy', 'cat' => 'skill');
+    $cats = array('arcade' => 'آرکید', 'skill' => 'مهارتی', 'casual' => 'کژوال و آرامش', 'adventure' => 'ماجراجویی و سرعت', 'sport' => 'ورزشی', 'puzzle' => 'فکری و معمایی', 'iranian' => 'ایرانی', 'board' => 'دونفره / رومیزی');
     $term = function ($slug) use ($cats) {
         $t = get_term_by('slug', $slug, 'game_category');
         if (!$t) {
@@ -1234,3 +1260,60 @@ add_action('admin_init', function () {
         }
     }
 });
+
+/* =========================================================================
+ * Genres v2 (2026-12): no one-game genres. Runs once on any site (prod data lives in its DB).
+ * music → skill, education → puzzle, racing → adventure («ماجراجویی و سرعت»), board → «دونفره / رومیزی».
+ * Old genre URLs 301 to the genre that now holds their games.
+ * ====================================================================== */
+function kmpr_games_genre_moves()
+{
+    return array('music' => 'skill', 'education' => 'puzzle', 'racing' => 'adventure');
+}
+
+add_action('init', function () {
+    if ((int) get_option('kmpr_games_genres_v', 0) >= 2 || get_transient('kmpr_games_genres_lock')) {
+        return;
+    }
+    set_transient('kmpr_games_genres_lock', 1, 60);
+    $rename = array('adventure' => 'ماجراجویی و سرعت', 'board' => 'دونفره / رومیزی');
+    foreach ($rename as $slug => $name) {
+        $t = get_term_by('slug', $slug, 'game_category');
+        if ($t) {
+            wp_update_term($t->term_id, 'game_category', array('name' => $name));
+        }
+    }
+    foreach (kmpr_games_genre_moves() as $from => $to) {
+        $old = get_term_by('slug', $from, 'game_category');
+        $new = get_term_by('slug', $to, 'game_category');
+        if (!$old || !$new) {
+            continue;
+        }
+        $ids = get_posts(array('post_type' => 'game', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1, 'tax_query' => array(array('taxonomy' => 'game_category', 'terms' => $old->term_id))));
+        foreach ($ids as $id) {
+            wp_remove_object_terms($id, $old->term_id, 'game_category');
+            wp_add_object_terms($id, $new->term_id, 'game_category');
+        }
+        wp_delete_term($old->term_id, 'game_category');
+    }
+    update_option('kmpr_games_genres_v', 2);
+    delete_transient('kmpr_games_stats');
+    do_action('kmpr_purge_cache');
+}, 99);
+
+add_action('template_redirect', function () {
+    if (!is_404()) {
+        return;
+    }
+    $path = trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    if (!preg_match('#^games/genre/([a-z0-9-]+)$#', urldecode($path), $m)) {
+        return;
+    }
+    $moves = kmpr_games_genre_moves();
+    if (isset($moves[$m[1]])) {
+        $t = get_term_by('slug', $moves[$m[1]], 'game_category');
+        wp_safe_redirect($t ? get_term_link($t) : get_post_type_archive_link('game'), 301);
+        exit;
+    }
+});
+

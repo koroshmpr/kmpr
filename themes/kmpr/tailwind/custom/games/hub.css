@@ -1065,7 +1065,7 @@ html.game-lock .gh {
 .gh__menu [hidden] {
 	display: none;
 }
-/* mobile app bar: back + title instead of «بازگشت به سایت» (the dock / menu has «سایت») */
+/* mobile app bar: back + title instead of «بازگشت به سایت» (hub: a compact «سایت» button; ⋮ menu has it everywhere) */
 @media (max-width: 1023px) {
 	.gh__site {
 		display: none;
@@ -1090,8 +1090,7 @@ html.game-lock .gh {
 	}
 }
 /* installed app: «سایت» only in the overflow menu, back button everywhere except the hub */
-html.is-standalone .gh__site,
-html.is-standalone .gdock__site {
+html.is-standalone .gh__site {
 	display: none;
 }
 html.is-standalone .gh__more {
@@ -1568,3 +1567,21 @@ html.is-standalone .gh {
 	50% { box-shadow: 0 0 0 6px rgb(245 158 11 / 0.25); transform: scale(1.08); }
 }
 @media (prefers-reduced-motion: reduce) { [data-gh-install].is-hint, [data-gh-install-menu].is-hint { animation: none; outline: 2px solid rgb(245 158 11 / 0.6); } }
+
+/* ---------- phones (< lg), QC 2026-12: one clear row ----------
+ * hub: compact «سایت» button (way back to kmpr.ir) · single game: the marquee has its own back, so no app back here
+ * install lives in the ⋮ menu · account entry lives in the ⋮ menu (the player chip = profile) · 44px targets */
+@media (max-width: 1023.98px) {
+	.gh__brand { flex-shrink: 0; }
+	.gh.is-hub .gh__site { display: inline-flex; width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; border-radius: 999px; }
+	.gh.is-hub .gh__site span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.gh.is-single .gh__appback { display: none; }
+	.gh__install, .ka-hbtn--games { display: none !important; }
+	.gh__icon { width: 2.75rem; height: 2.75rem; }
+	.gh__player { min-height: 2.75rem; }
+}
+@media (min-width: 1024px) {
+	.gh__menu-acct { display: none; }
+}
+html.is-standalone .gh.is-hub .gh__site { display: none; }
+

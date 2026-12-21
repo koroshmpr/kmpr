@@ -54,7 +54,7 @@ function kmpr_am_defaults()
         'am_support_url'   => '',
         'am_support_title' => 'حمایت از سازنده',
         'am_support_text'  => 'همه بازی‌ها رایگان و بدون تبلیغ مزاحم‌اند. اگر لذت بردی، با یک قهوه انرژی بده.',
-        'am_support_btn'   => 'حمایت با قهوه ☕',
+        'am_support_btn'   => 'حمایت با یک قهوه',
         'am_support_banner' => 'https://www.coffeebede.com/banner.svg?u=koroshmpr',
         'am_support_banner_alt' => 'برام یه قهوه بخر',
         'am_support_kicker' => 'گیم‌سنتر مستقل و رایگان است',
@@ -748,8 +748,8 @@ function kmpr_am_render_support_card($surface, $compact = false)
             </div>
         </div>
         <p class="am-sup__text"><?= esc_html(kmpr_am_opt('am_support_text')); ?></p>
-        <p class="am-sup__thanks" data-am-thanks role="status" hidden><span aria-hidden="true">💛</span> <?= esc_html(kmpr_am_opt('am_support_thanks')); ?></p>
-        <p class="am-sup__member"><span aria-hidden="true">👑</span> تو با «<?= esc_html(kmpr_am_opt('am_pass_title')); ?>» از حامیان گیم‌سنتری؛ ممنونم!</p>
+        <p class="am-sup__thanks" data-am-thanks role="status" hidden><?= esc_html(kmpr_am_opt('am_support_thanks')); ?></p>
+        <p class="am-sup__member">تو با «<?= esc_html(kmpr_am_opt('am_pass_title')); ?>» از حامیان گیم‌سنتری؛ ممنونم!</p>
         <?php if ($uses) : ?>
             <div class="am-sup__uses">
                 <p class="am-sup__label">حمایت تو صرف این‌ها می‌شود</p>
@@ -792,6 +792,26 @@ function kmpr_am_render_support_card($surface, $compact = false)
     <?php
 }
 
+/**
+ * Karcade hub: the support offer as one quiet row (icon · two lines · button). SVG only — emoji are stripped from the
+ * editable button label so the hub stays emoji-free.
+ */
+function kmpr_am_render_support_line()
+{
+    $btn = trim(preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/u', '', (string) kmpr_am_opt('am_support_btn')));
+    ?>
+    <aside class="kc-sup" data-am="sup" data-am-s="hub" aria-labelledby="kc-sup-t">
+        <span class="kc-sup__ic" aria-hidden="true"><?= kmpr_am_icon('coffee', 24); ?></span>
+        <div class="kc-sup__b">
+            <h2 id="kc-sup-t">همه بازی‌ها رایگان و بدون تبلیغ‌اند</h2>
+            <p><?= esc_html(kmpr_am_opt('am_support_text')); ?></p>
+            <p class="kc-sup__thanks" data-am-thanks role="status" hidden><?= esc_html(kmpr_am_opt('am_support_thanks')); ?></p>
+        </div>
+        <a class="kc-btn kc-btn--p kc-sup__go" href="<?= esc_url(kmpr_am_support_url()); ?>" target="_blank" rel="noopener nofollow" data-am-go="sup"><?= kmpr_am_icon('coffee', 18); ?><span><?= esc_html($btn ?: 'حمایت با یک قهوه'); ?></span></a>
+    </aside>
+    <?php
+}
+
 /* ---------- hub slots ----------
  * after_hero → pass card (wide) · sidebar → support card (+ pass if it was not shown) · after_rails → pass fallback.
  */
@@ -806,6 +826,14 @@ add_action('kmpr_games_hub_slot', function ($slot) {
     );
     if (!isset($want[$slot])) {
         return;
+    }
+    if (is_tax('game_category')) {
+        // Genre pages: one money card only (pass if on, else support) — QC 2026-12.
+        $want = array_map(function ($w) {
+            return array_values(array_filter($w, function ($x) {
+                return $x === (kmpr_am_pass_on() ? 'pass' : 'sup');
+            }));
+        }, $want);
     }
     $show = array();
     foreach ($want[$slot] as $what) {
@@ -822,6 +850,8 @@ add_action('kmpr_games_hub_slot', function ($slot) {
     foreach ($show as $what) {
         if ($what === 'pass') {
             kmpr_am_render_pass_card();
+        } elseif ($slot === 'after_rails') {
+            kmpr_am_render_support_line(); // Karcade hub/genre pages: one calm row (2026-12 redesign)
         } else {
             kmpr_am_render_support_card($slot === 'sidebar' ? 'side' : 'hub', $slot === 'sidebar');
         }

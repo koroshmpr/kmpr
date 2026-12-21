@@ -823,6 +823,60 @@ add_action('init', function () {
 }, 98);
 
 /**
+ * One-time (2026-12-21): ready store v2.0 — what Gilllda gained since v1.9 (stories, campaigns, timed discounts,
+ * 3D landing, channel checks + Bale mirror, mobile login). Re-applies the JSON copy fields below to the live post;
+ * prices, gallery, tour and roadmap settings stay as they are. Changelog: the 2.0 row is added only if missing.
+ */
+add_action('init', function () {
+    if (get_option('kmpr_shop_mig_ready_v20') || get_transient('kmpr_shop_seed_lock') || !function_exists('get_field')) {
+        return;
+    }
+    update_option('kmpr_shop_mig_ready_v20', 1, false);
+    $p = get_page_by_path('ready-store-website', OBJECT, 'shop_product');
+    if (!$p) {
+        return;
+    }
+    $it = null;
+    foreach ((array) json_decode((string) @file_get_contents(KMPR_INC . 'data/shop-products.json'), true) as $row) {
+        if (($row['slug'] ?? '') === 'ready-store-website') {
+            $it = $row;
+        }
+    }
+    if (!$it) {
+        return;
+    }
+    wp_update_post(array('ID' => $p->ID, 'post_excerpt' => (string) $it['excerpt'], 'post_content' => (string) $it['content']));
+    $f = $it['fields'];
+    foreach (array('sp_tagline', 'sp_updated', 'sp_badges', 'sp_highlights', 'sp_groups', 'sp_faq') as $k) {
+        if (isset($f[$k])) {
+            kmpr_shop_seed_field($p->ID, $k, $f[$k]);
+        }
+    }
+    // Plans: only the feature lists change (live prices / CTAs are the owner's).
+    $plans = get_field('sp_plans', $p->ID);
+    if (is_array($plans)) {
+        $feat = array_column((array) $f['sp_plans'], 'features', 'key');
+        foreach ($plans as $i => $row) {
+            if (isset($row['key'], $feat[$row['key']])) {
+                $plans[$i]['features'] = $feat[$row['key']];
+            }
+        }
+        kmpr_shop_seed_field($p->ID, 'sp_plans', $plans);
+    }
+    if (function_exists('kmpr_rm_rows') && function_exists('kmpr_rm_newer')) {
+        $rows = kmpr_rm_rows($p->ID, 'sp_changelog');
+        if (!in_array('2.0', array_map('strval', array_column($rows, 'version')), true)) {
+            array_unshift($rows, $f['sp_changelog'][0]);
+            kmpr_shop_seed_field($p->ID, 'sp_changelog', $rows);
+        }
+        if (kmpr_rm_newer('2.0', get_post_meta($p->ID, 'sp_version', true))) {
+            kmpr_shop_seed_field($p->ID, 'sp_version', '2.0');
+        }
+    }
+    clean_post_cache($p->ID);
+}, 99);
+
+/**
  * One-time (2026-12): the ready store screenshots were retaken on a neutral brand (no client logo, name or hero
  * photo; v3: product and article photos illustrated too). The seeded media items keep their ids; their files are replaced with the new theme images and alts reset.
  */

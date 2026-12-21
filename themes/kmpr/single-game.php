@@ -12,9 +12,18 @@ while (have_posts()) :
     $plays    = $stats['games'][$g['id']]['plays'] ?? 0;
     $players  = $stats['games'][$g['id']]['players'] ?? 0;
     $is_online = !empty(kmpr_game_engines()[$g['engine']]['online']);
-    $others   = get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 3, 'post__not_in' => array($g['id']), 'orderby' => 'rand', 'fields' => 'ids', 'no_found_rows' => true));
+    // Related = same genre first (also feeds «بازی بعدی» on the game-over screen), then fill from the rest.
+    $terms    = get_the_terms($g['id'], 'game_category');
+    $same     = ($terms && !is_wp_error($terms)) ? get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 6, 'post__not_in' => array($g['id']), 'orderby' => 'menu_order date', 'order' => 'ASC', 'fields' => 'ids', 'no_found_rows' => true, 'tax_query' => array(array('taxonomy' => 'game_category', 'terms' => wp_list_pluck($terms, 'term_id'))))) : array();
+    $fill     = count($same) < 3 ? get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 3 - count($same), 'post__not_in' => array_merge(array($g['id']), $same), 'orderby' => 'rand', 'fields' => 'ids', 'no_found_rows' => true)) : array();
+    $next     = array_merge($same, $fill);
+    $others   = array_slice($next, 0, 3);
+    $g['next'] = array_map(function ($id) {
+        return array('url' => get_permalink($id), 'title' => get_the_title($id), 'engine' => (string) get_post_meta($id, 'game_engine', true));
+    }, $next);
+    $proof    = $plays >= 50; // tiny counts read as «nobody plays this»
     ?>
-    <article class="relative isolate overflow-hidden" style="--accent: <?= esc_attr($g['accent_hex']); ?>">
+    <article class="relative isolate overflow-hidden flex flex-col" style="--accent: <?= esc_attr($g['accent_hex']); ?>">
         <div class="aurora w-[32rem] h-[32rem] -top-56 -start-40 bg-secondary/20 -z-10" aria-hidden="true"></div>
         <!-- Game banner as the page backdrop (cover image, or generated 2D art) -->
         <div class="gs-banner" aria-hidden="true">
@@ -25,7 +34,7 @@ while (have_posts()) :
         </div>
 
         <!-- Arcade-cabinet marquee: back to hub, neon title, live stats, how-to popover — then the stage -->
-        <header class="gs-head container mx-auto px-3 sm:px-6">
+        <header class="gs-head container mx-auto px-3 sm:px-6 order-1">
             <nav aria-label="مسیر صفحه" class="sr-only">
                 <ol>
                     <li><a href="<?= esc_url(home_url('/')); ?>">خانه</a></li>
@@ -53,8 +62,10 @@ while (have_posts()) :
                 </div>
                 <dl class="gs-mq__stats">
                     <div class="gs-mq__here" data-here-wrap hidden><dt>الان اینجا</dt><dd><span class="gs-mq__dot" aria-hidden="true"></span><b data-here>۰</b></dd></div>
-                    <div><dt>دست</dt><dd><?= esc_html(kmpr_game_num($plays)); ?></dd></div>
-                    <div class="hidden sm:block"><dt>بازیکن</dt><dd><?= esc_html(kmpr_game_num($players)); ?></dd></div>
+                    <?php if ($proof) : ?>
+                        <div><dt>دست</dt><dd><?= esc_html(kmpr_game_num($plays)); ?></dd></div>
+                        <div class="hidden sm:block"><dt>بازیکن</dt><dd><?= esc_html(kmpr_game_num($players)); ?></dd></div>
+                    <?php endif; ?>
                 </dl>
                 <?php if ($g['how'] || $g['controls']) : ?>
                     <button type="button" class="gs-mq__how" popovertarget="gs-how" aria-label="راهنمای بازی">
@@ -71,7 +82,7 @@ while (have_posts()) :
             </div>
         </header>
 
-        <section class="gs-stagewrap container mx-auto px-2 sm:px-6 pb-10" aria-label="صفحه بازی">
+        <section class="gs-stagewrap container mx-auto px-2 sm:px-6 pb-10 order-1" aria-label="صفحه بازی">
             <div class="max-w-6xl mx-auto">
                 <?php do_action('kmpr_game_slot', $g['id'], 'before_stage'); ?>
                 <?php get_template_part('template-parts/games/player', null, array('game' => $g)); ?>
@@ -79,7 +90,7 @@ while (have_posts()) :
             </div>
         </section>
 
-        <div class="container mx-auto px-4 sm:px-6 pb-16">
+        <div class="container mx-auto px-4 sm:px-6 pb-16 order-3">
             <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-7 flex flex-col gap-6">
                     <?php if ($g['how']) : ?>
@@ -169,7 +180,7 @@ while (have_posts()) :
         </div>
 
         <?php if ($others) : ?>
-            <section class="container mx-auto px-4 sm:px-6 pb-20" aria-labelledby="more-games-title">
+            <section class="container mx-auto px-4 sm:px-6 pb-12 lg:pb-20 order-2 lg:order-4" aria-labelledby="more-games-title">
                 <div class="max-w-6xl mx-auto">
                     <div class="flex items-end justify-between gap-4 mb-6">
                         <h2 id="more-games-title" class="text-2xl sm:text-3xl font-black text-white"><?= esc_html(kmpr_game_opt('gs_more_title')); ?></h2>

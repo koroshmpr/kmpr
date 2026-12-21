@@ -458,6 +458,20 @@ export const CATALOG = {
 			{ id: 'host', title: 'میزبان دورهمی', desc: 'یک بازی را با ۳ نفر یا بیشتر شروع کن', icon: '🎉' },
 		],
 	},
+	piano: {
+		title: 'پیانو',
+		kind: 'arcade',
+		category: 'skill',
+		achievements: [
+			{ id: 'first_song', title: 'اولین آهنگ', desc: 'یک آهنگ را در بخش یادگیری کامل بزن', icon: '🎼' },
+			{ id: 'stars3', title: 'سه ستاره', desc: 'در حالت «با ریتم» سه ستاره بگیر', icon: '⭐' },
+			{ id: 'perfect', title: 'بی‌نقص', desc: 'یک آهنگ با ریتم، بدون حتی یک خطا', icon: '💎' },
+			{ id: 'black', title: 'کلیدهای سیاه', desc: '«لالایی ماه» را کامل بزن', icon: '🌙' },
+			{ id: 'all_songs', title: 'رپرتوار کامل', desc: 'همه آهنگ‌ها را کامل کن', icon: '🏆' },
+			{ id: 'chord', title: 'آکورد', desc: 'سه نت را با هم بزن', icon: '🎹' },
+			{ id: 'free100', title: 'نوازنده آزاد', desc: '۱۰۰ نت در نواختن آزاد بزن', icon: '🎶' },
+		],
+	},
 };
 
 export const ENGINE_LOADERS = {
@@ -498,4 +512,5 @@ export const ENGINE_LOADERS = {
 	'bug-breaker': () => import('./engines/bug-breaker.js'),
 	'dice-poker': () => import('./engines/dice-poker.js'),
 	'cinema-quiz': () => import('./engines/cinema-quiz.js'),
+	piano: () => import('./engines/piano.js'),
 };

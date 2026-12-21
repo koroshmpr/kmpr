@@ -1,6 +1,6 @@
 <?php
 /**
- * KMPR Arcade PWA — scoped to /games/ only.
+ * Karcade PWA — scoped to /games/ only.
  *  - /games/manifest.webmanifest  (separate manifest; replaces the site manifest on game pages)
  *  - /games/sw.js                 (service worker, scope /games/, source: public/js/arcade-sw.js + injected precache list)
  *  - /games/offline/              (tiny self-contained offline page)
@@ -128,8 +128,8 @@ function kmpr_arcade_manifest()
     }
     return array(
         'id'               => $base,
-        'name'             => 'KMPR Arcade',
-        'short_name'       => 'KMPR Arcade',
+        'name'             => 'Karcade، گیم‌سنتر کوروش',
+        'short_name'       => 'Karcade',
         'description'      => 'گیم‌سنتر کوروش محمدپور: بازی‌های مرورگری، آنلاین با دوستان و جدول برترین‌ها.',
         'lang'             => 'fa-IR',
         'dir'              => 'rtl',
@@ -167,7 +167,7 @@ add_action('wp_head', function () {
     echo '<meta name="apple-mobile-web-app-capable" content="yes">' . "\n";
     echo '<meta name="mobile-web-app-capable" content="yes">' . "\n";
     echo '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' . "\n";
-    echo '<meta name="apple-mobile-web-app-title" content="KMPR Arcade">' . "\n";
+    echo '<meta name="apple-mobile-web-app-title" content="Karcade">' . "\n";
 }, 4);
 
 function kmpr_arcade_offline_page()
@@ -182,7 +182,7 @@ function kmpr_arcade_offline_page()
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#020617">
-<title>آفلاین — KMPR Arcade</title>
+<title>آفلاین — Karcade</title>
 <style>
 @font-face{font-family:yb;src:url(<?= $font; ?>) format('woff2');font-weight:700;font-display:swap}
 *{box-sizing:border-box;margin:0}

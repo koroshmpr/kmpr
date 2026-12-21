@@ -254,7 +254,9 @@
 		watch(slot);
 	};
 	const fillAll = () => {
-		d.querySelectorAll('[data-kmpr-slot="game-intro"]:not([data-am-filled])').forEach((s) => fill(s, ['sponsor']));
+		// Start screen: only a real sponsor; the «sponsor this game» ask stays on game-over screens.
+		const realSponsor = !!d.querySelector('template[data-am-tpl="sponsor"]');
+		d.querySelectorAll('[data-kmpr-slot="game-intro"]:not([data-am-filled])').forEach((s) => fill(s, realSponsor ? ['sponsor'] : []));
 		if (plan) d.querySelectorAll('[data-kmpr-slot="game-over"]:not([data-am-filled])').forEach((s) => fill(s, plan));
 	};
 

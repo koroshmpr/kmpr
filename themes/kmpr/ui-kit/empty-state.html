@@ -1,15 +1,19 @@
-<!-- {"title": "حالت خالی و صفحه ۴۰۴", "cat": "card", "desc": "دو حالت پرکاربرد: لیست خالی با دکمه شروع، و صفحه پیدا نشد.", "order": 28} -->
-<div class="grid gap-6 bg-slate-50 p-6 md:grid-cols-2">
-  <div class="rounded-3xl bg-white p-8 text-center ring-1 ring-slate-200">
-    <span class="text-5xl" aria-hidden="true">📭</span>
-    <h3 class="mt-4 font-black text-slate-900">هنوز سفارشی نداری</h3>
-    <p class="mt-2 text-sm text-slate-500">اولین محصولت را اضافه کن تا فروش شروع شود.</p>
-    <a href="#" class="mt-5 inline-flex whitespace-nowrap rounded-full bg-slate-900 px-6 py-3 text-sm font-bold text-white">افزودن محصول</a>
+<!-- {"title": "حالت خالی و صفحه ۴۰۴", "cat": "card", "desc": "دو حالت کنار هم: «هنوز چیزی نیست» با آیکون و دکمه، و صفحه ۴۰۴ با جستجو و بازگشت به خانه.", "order": 28} -->
+<section class="grid gap-5 bg-slate-50 p-5 md:grid-cols-2 md:p-8">
+  <div class="grid place-items-center rounded-3xl border-2 border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+    <span class="grid size-14 place-items-center rounded-2xl bg-indigo-50 text-indigo-600"><svg width="28" height="28" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
+    <h3 class="mt-5 text-lg font-black text-slate-900">هنوز سفارشی نداری</h3>
+    <p class="mt-2 max-w-xs text-sm leading-7 text-slate-600">وقتی اولین خریدت را ثبت کنی، وضعیتش را همین‌جا می‌بینی.</p>
+    <a href="#" class="mt-6 inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-slate-900 px-5 text-sm font-bold text-white hover:bg-slate-700"><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>دیدن محصولات</a>
   </div>
-  <div class="rounded-3xl bg-slate-900 p-8 text-center text-white">
-    <p class="bg-gradient-to-l from-amber-300 to-rose-400 bg-clip-text text-7xl font-black text-transparent">۴۰۴</p>
-    <h3 class="mt-2 font-black">این صفحه پیدا نشد</h3>
-    <p class="mt-2 text-sm text-slate-400">شاید آدرس عوض شده باشد.</p>
-    <a href="#" class="mt-5 inline-flex whitespace-nowrap rounded-full bg-white px-6 py-3 text-sm font-bold text-slate-900">برگشت به خانه</a>
+  <div class="grid place-items-center rounded-3xl bg-slate-900 px-6 py-12 text-center text-white">
+    <p class="bg-gradient-to-l from-amber-300 to-orange-500 bg-clip-text text-7xl font-black text-transparent">۴۰۴</p>
+    <h3 class="mt-3 text-lg font-black">این صفحه پیدا نشد</h3>
+    <p class="mt-2 max-w-xs text-sm leading-7 text-slate-400">شاید آدرس عوض شده باشد. جستجو کن یا به خانه برگرد.</p>
+    <form class="mt-6 flex w-full max-w-xs gap-2" role="search">
+      <label class="sr-only" for="nf-q">جستجو</label>
+      <input id="nf-q" type="search" placeholder="جستجو…" class="min-h-11 min-w-0 flex-1 rounded-xl bg-white/10 px-4 text-base text-white placeholder:text-slate-400 focus:ring-2 focus:ring-amber-400 focus:outline-none">
+      <a href="#" class="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-200">خانه</a>
+    </form>
   </div>
-</div>
+</section>

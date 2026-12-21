@@ -1,5 +1,5 @@
 /**
- * KMPR Arcade app layer: service worker (scope /games/), update toast, install encouragement
+ * Karcade app layer: service worker (scope /games/), update toast, install encouragement
  * (beforeinstallprompt + iOS sheet), app-bar back button, standalone tweaks, hover/touch prefetch.
  */
 import { esc } from './lib/util.js';
@@ -57,7 +57,7 @@ function sheet(kind) {
 			? `<ol class="pwa-steps">
 				<li><span class="pwa-steps__n">۱</span><span>در نوار پایین سافاری روی دکمه <b>اشتراک‌گذاری</b> بزنید</span><span class="pwa-steps__i">${SHARE_SVG}</span></li>
 				<li><span class="pwa-steps__n">۲</span><span>گزینه <b>Add to Home Screen</b> (افزودن به صفحه اصلی) را انتخاب کنید</span><span class="pwa-steps__i">${PLUS_SVG}</span></li>
-				<li><span class="pwa-steps__n">۳</span><span>بالای صفحه روی <b>Add</b> بزنید؛ آیکون KMPR Arcade کنار بقیه اپ‌ها می‌نشیند</span><span class="pwa-steps__i">✓</span></li>
+				<li><span class="pwa-steps__n">۳</span><span>بالای صفحه روی <b>Add</b> بزنید؛ آیکون Karcade کنار بقیه اپ‌ها می‌نشیند</span><span class="pwa-steps__i"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></li>
 			</ol>
 			<div class="pwa-actions"><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="later">بعداً</button><button type="button" class="pwa-btn" data-pwa="close">متوجه شدم</button></div>`
 			: kind === 'manual'
@@ -73,7 +73,7 @@ function sheet(kind) {
 			<span class="pwa-sheet__grip" aria-hidden="true"></span>
 			<div class="pwa-head">
 				${ICON ? `<img src="${esc(ICON)}" width="56" height="56" alt="" class="pwa-head__icon">` : ''}
-				<div><p id="pwa-title" class="pwa-head__title">KMPR Arcade را نصب کنید</p><p class="pwa-head__sub">${kind === 'ios' ? 'روی آیفون و آیپد در سه قدم' : 'گیم‌سنتر روی صفحه اصلی گوشی یا دسکتاپ'}</p></div>
+				<div><p id="pwa-title" class="pwa-head__title">Karcade را نصب کنید</p><p class="pwa-head__sub">${kind === 'ios' ? 'روی آیفون و آیپد در سه قدم' : 'گیم‌سنتر روی صفحه اصلی گوشی یا دسکتاپ'}</p></div>
 			</div>
 			${body}
 		</section>`;
@@ -316,16 +316,22 @@ async function devicePlayer() {
 	const d = document.createElement('dialog');
 	d.className = 'gc-hello';
 	d.setAttribute('aria-labelledby', 'gc-hello-t');
-	const avatars = () => styles.map((st) => `<button type="button" class="gc-hello__av" data-st="${esc(st)}" aria-pressed="${String(st === av.style)}" aria-label="آواتار ${esc(st)}">${avatarSvg(store.player.id, { style: st, hue: av.hue }, 52)}</button>`).join('');
+	const avatars = () => styles.map((st) => `<button type="button" class="gc-hello__av" data-st="${esc(st)}" aria-pressed="${String(st === av.style)}" aria-label="آواتار ${esc(st)}">${avatarSvg(store.player.id, { style: st, hue: av.hue }, 40)}</button>`).join('');
+	// Quick: one line, a few ready-made names (tap = done), avatar optional. Logged-in players never see this
+	// (account.js has already set the account name before this module runs).
+	const { suggestNicknames } = await import('./lib/nicknames.js');
+	const sug = suggestNicknames(3);
 	d.innerHTML = `<form method="dialog" class="gc-hello__card">
-		<p class="gc-hello__k">🎮 به گیم‌سنتر خوش آمدی</p>
-		<h2 id="gc-hello-t" class="gc-hello__t">اسمت در بازی‌ها چی باشد؟</h2>
-		<p class="gc-hello__x">فقط یک بار می‌پرسیم؛ روی همین دستگاه می‌ماند و در جدول برترین‌ها و لابی دیده می‌شود. ثبت‌نام لازم نیست.</p>
-		<div class="gc-hello__avs" data-avs>${avatars()}</div>
-		<input class="gc-hello__in" name="nick" maxlength="24" required autocomplete="nickname" placeholder="مثلاً: شاهین شب">
+		<h2 id="gc-hello-t" class="gc-hello__t">اسمت توی بازی‌ها چی باشه؟</h2>
+		<p class="gc-hello__x">در جدول امتیازها و لابی با همین اسم دیده می‌شوی.</p>
+		<div class="gc-hello__row">
+			<input class="gc-hello__in" name="nick" maxlength="24" required autocomplete="nickname" enterkeyhint="go" placeholder="اسم یا لقب" aria-labelledby="gc-hello-t">
+			<button type="submit" class="gc-hello__go">بزن بریم</button>
+		</div>
 		<p class="gc-hello__err" data-err aria-live="polite"></p>
-		<button type="submit" class="gc-hello__go">بزن بریم ▶</button>
-		${window.kmprAccount && !window.kmprAccount.user ? '<p class="gc-hello__acct">می‌خواهی امتیازهایت روی همه دستگاه‌ها یکی باشد؟ <button type="button" data-acct-open="register">ساخت حساب (اسم، ایمیل، رمز)</button> · <button type="button" data-acct-open>ورود</button></p>' : ''}
+		<div class="gc-hello__sug" data-sug><span>یا یکی از این‌ها:</span>${sug.map((n) => `<button type="button" data-nick="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+		<div class="gc-hello__avs" data-avs role="group" aria-label="آواتار">${avatars()}</div>
+		${window.kmprAccount && !window.kmprAccount.user ? '<p class="gc-hello__acct">حساب داری؟ <button type="button" data-acct-open>ورود</button></p>' : ''}
 	</form>`;
 	document.body.appendChild(d);
 	d.addEventListener('cancel', (e) => e.preventDefault()); // nickname is required once
@@ -334,6 +340,12 @@ async function devicePlayer() {
 		if (!b) return;
 		av = { ...av, style: b.dataset.st };
 		d.querySelectorAll('[data-st]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+	});
+	d.querySelector('[data-sug]').addEventListener('click', (e) => {
+		const b = e.target.closest('[data-nick]');
+		if (!b) return;
+		d.querySelector('input').value = b.dataset.nick;
+		d.querySelector('form').requestSubmit();
 	});
 	d.querySelector('form').addEventListener('submit', (e) => {
 		const nick = d.querySelector('input').value.trim().replace(/\s+/g, ' ').slice(0, 24);

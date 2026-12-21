@@ -1,2 +1,28 @@
-<!-- {"title": "سوییچ روشن/خاموش", "cat": "ui", "desc": "کلید تنظیمات با checkbox واقعی (peer)؛ قابل استفاده در فرم.", "order": 89} -->
-<div class="space-y-4 bg-white p-6"><label class="flex max-w-sm cursor-pointer items-center justify-between gap-4"><span><b class="block text-sm text-slate-900">اعلان ایمیلی</b><small class="text-slate-500">خبر سفارش‌های جدید</small></span><input type="checkbox" class="peer sr-only" checked><span class="relative h-7 w-12 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300 after:absolute after:top-1 after:start-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-all peer-checked:after:start-6"></span></label><label class="flex max-w-sm cursor-pointer items-center justify-between gap-4"><span><b class="block text-sm text-slate-900">حالت تیره</b><small class="text-slate-500">برای شب‌ها</small></span><input type="checkbox" class="peer sr-only"><span class="relative h-7 w-12 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300 after:absolute after:top-1 after:start-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-all peer-checked:after:start-6"></span></label><label class="flex max-w-sm cursor-pointer items-center justify-between gap-4"><span><b class="block text-sm text-slate-900">خبرنامه هفتگی</b><small class="text-slate-500">هر شنبه</small></span><input type="checkbox" class="peer sr-only" checked><span class="relative h-7 w-12 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300 after:absolute after:top-1 after:start-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-all peer-checked:after:start-6"></span></label></div>
+<!-- {"title": "کلید روشن/خاموش (Toggle)", "cat": "ui", "desc": "سوییچ واقعی با checkbox و peer؛ با کیبورد کار می‌کند، حالت فوکوس و غیرفعال دارد. بدون جاوااسکریپت.", "order": 89, "frame": "center"} -->
+<fieldset class="mx-auto w-full max-w-md rounded-3xl bg-white p-2 shadow-sm ring-1 ring-slate-200">
+  <legend class="sr-only">تنظیمات اعلان</legend>
+  <label class="flex min-h-16 cursor-pointer items-center justify-between gap-4 rounded-2xl px-4 py-3 hover:bg-slate-50">
+    <span>
+      <span class="block text-sm font-bold text-slate-900">اعلان ایمیلی</span>
+      <span class="mt-0.5 block text-xs leading-5 text-slate-500">خبر سفارش‌های تازه به ایمیل بیاید.</span>
+    </span>
+    <input type="checkbox" class="peer sr-only" checked>
+    <span class="relative h-7 w-12 shrink-0 rounded-full bg-slate-300 transition-colors after:absolute after:start-0.5 after:top-0.5 after:size-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-indigo-600 peer-checked:after:-translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600" aria-hidden="true"></span>
+  </label>
+  <label class="flex min-h-16 cursor-pointer items-center justify-between gap-4 rounded-2xl px-4 py-3 hover:bg-slate-50">
+    <span>
+      <span class="block text-sm font-bold text-slate-900">پیامک تخفیف</span>
+      <span class="mt-0.5 block text-xs leading-5 text-slate-500">حداکثر هفته‌ای یک پیامک.</span>
+    </span>
+    <input type="checkbox" class="peer sr-only">
+    <span class="relative h-7 w-12 shrink-0 rounded-full bg-slate-300 transition-colors after:absolute after:start-0.5 after:top-0.5 after:size-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-indigo-600 peer-checked:after:-translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600" aria-hidden="true"></span>
+  </label>
+  <label class="flex min-h-16 cursor-not-allowed items-center justify-between gap-4 rounded-2xl px-4 py-3 opacity-60">
+    <span>
+      <span class="block text-sm font-bold text-slate-900">ورود دو مرحله‌ای</span>
+      <span class="mt-0.5 block text-xs leading-5 text-slate-500">به‌زودی فعال می‌شود.</span>
+    </span>
+    <input type="checkbox" class="peer sr-only" disabled>
+    <span class="relative h-7 w-12 shrink-0 rounded-full bg-slate-200 after:absolute after:start-0.5 after:top-0.5 after:size-6 after:rounded-full after:bg-white after:shadow" aria-hidden="true"></span>
+  </label>
+</fieldset>

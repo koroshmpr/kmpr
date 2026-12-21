@@ -73,7 +73,7 @@
 
 /* ---------- arcade nickname dialog hook ---------- */
 .gc-hello__acct {
-	margin-top: 0.85rem;
+	margin: 0;
 	font-size: 0.85rem;
 	color: #cbd5e1;
 	text-align: center;

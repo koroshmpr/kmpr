@@ -22,7 +22,7 @@ function bests() {
 	$$('[data-game-best]').forEach((el) => {
 		const g = store.game(el.dataset.gameBest);
 		el.textContent = g.best > 0 ? fa(g.best) : '—';
-		const chip = el.closest('.gc-chip[data-best-wrap]');
+		const chip = el.closest('[data-best-wrap]');
 		if (chip) chip.hidden = !(g.best > 0);
 	});
 }
@@ -88,14 +88,30 @@ function spotlight() {
 			play();
 		}, 7000);
 	};
-	dots.forEach((d) =>
-		d.addEventListener('click', () => {
-			show(Number(d.dataset.gcDot));
-			play();
-		})
-	);
-	root.addEventListener('pointerenter', () => clearTimeout(timer));
-	root.addEventListener('pointerleave', play);
+	// Karcade picks are links: hover / focus previews the game in the hero, click opens it.
+	dots.forEach((d) => {
+		const pick = () => {
+			if (Number(d.dataset.gcDot) !== i) show(Number(d.dataset.gcDot));
+			clearTimeout(timer);
+		};
+		if (d.tagName === 'A') {
+			d.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && pick());
+			d.addEventListener('focus', pick);
+		} else {
+			d.addEventListener('click', () => {
+				show(Number(d.dataset.gcDot));
+				play();
+			});
+		}
+	});
+	root.addEventListener('pointerenter', () => {
+		clearTimeout(timer);
+		root.classList.add('is-paused');
+	});
+	root.addEventListener('pointerleave', () => {
+		root.classList.remove('is-paused');
+		play();
+	});
 	root.addEventListener('focusin', () => clearTimeout(timer));
 	document.addEventListener('visibilitychange', play);
 	new IntersectionObserver((en) => (en[0].isIntersecting ? play() : clearTimeout(timer))).observe(root);
@@ -368,8 +384,25 @@ function streak() {
 	const sub = $('[data-streak-sub]', el);
 	const bar = $('[data-streak-bar]', el);
 	el.classList.toggle('is-hot', n >= 2);
-	title.textContent = n > 1 ? `${fa(n)} روز پشت‌سرهم بازی!` : has.has(today) ? 'امروز بازی کردی 👏' : 'امروز یک دست بزن';
-	sub.textContent = `${fa(played)} از ${fa(games.length)} بازی امتحان شده · ${fa(records)} رکورد${!has.has(today) && n ? ' · زنجیره‌ات را نشکن' : ''}`;
+	// «ادامه بده»: the last game played on this device.
+	const last = Object.entries(p.games || {})
+		.filter(([slug, g]) => g && g.at && gameByEngine(slug))
+		.sort((a, b) => b[1].at - a[1].at)[0];
+	if (last && el.tagName === 'A') {
+		const gm = gameByEngine(last[0]);
+		el.href = gm.url;
+		const k = $('[data-resume-k]', el);
+		if (k) k.textContent = 'ادامه بده';
+		const img = $('[data-resume-img]', el);
+		if (img && gm.cover) img.src = gm.cover;
+		title.textContent = gm.title;
+		const best = last[1].best > 0 ? `رکوردت ${fa(last[1].best)}` : `${fa(last[1].plays || 1)} بار بازی کرده‌ای`;
+		const chain = n > 1 ? `${fa(n)} روز پشت‌سرهم` : `${fa(played)} از ${fa(games.length)} بازی امتحان شده`;
+		sub.textContent = `${best}، ${chain}`;
+	} else {
+		title.textContent = n > 1 ? `${fa(n)} روز پشت‌سرهم بازی!` : has.has(today) ? 'امروز بازی کردی' : 'امروز یک دست بزن';
+		sub.textContent = `${fa(played)} از ${fa(games.length)} بازی امتحان شده، ${fa(records)} رکورد`;
+	}
 	if (bar) bar.style.width = `${Math.round((played / Math.max(1, games.length)) * 100)}%`;
 }
 
@@ -522,7 +555,7 @@ async function topPlayers() {
 				? res.rows
 						.map(
 							(r, i) => `<li class="flex items-center gap-3 p-3 rounded-2xl ${r.player === store.player.hash ? 'bg-secondary/10 border-secondary/50' : 'bg-white/[0.03] border-white/10'} border">
-							<span class="w-7 text-center font-black text-slate-200 shrink-0">${['🥇', '🥈', '🥉'][i] || fa(i + 1)}</span>
+							<span class="kc-rank${i < 3 ? ' kc-rank--' + (i + 1) : ''}">${fa(i + 1)}</span>
 							${avatarSvg(r.player, r.avatar, 40)}
 							<span class="min-w-0 flex-1"><span class="block text-sm font-black text-white truncate">${esc(r.nickname)}${(r.badges || []).map((b) => ` <span class="game-badge">${esc(b)}</span>`).join('')}</span><span class="block text-xs text-slate-400">سطح ${fa(r.level)} · ${fa(r.wins)} برد آنلاین</span></span>
 							<span class="shrink-0 text-sm font-black text-amber-300">${fa(r.xp)} XP</span>
@@ -593,13 +626,25 @@ function tabs() {
 			pane.classList.add('is-enter');
 		}
 	};
+	// Lobby / ranks = real history entries (back works); «بازی‌ها» goes back to the hub entry when it can.
+	const go = (name) => {
+		if (name === current) return;
+		if (name === 'games' && history.state && history.state.gcTab) history.back();
+		else if (name === 'games') {
+			history.replaceState(null, '', '#games');
+			show(name);
+		} else {
+			if (history.state && history.state.gcTab) history.replaceState({ gcTab: name }, '', `#${name}`);
+			else history.pushState({ gcTab: name }, '', `#${name}`);
+			show(name);
+		}
+	};
 	bar.addEventListener('click', (e) => {
 		const t = e.target.closest('[data-tab]');
 		if (!t) return;
 		e.preventDefault();
 		if (busy) return;
-		history.replaceState(null, '', `#${t.dataset.tab}`);
-		show(t.dataset.tab);
+		go(t.dataset.tab);
 	});
 	bar.addEventListener('keydown', (e) => {
 		const i = tabsEls.findIndex((x) => x.dataset.tab === current);
@@ -632,10 +677,14 @@ function tabs() {
 			}
 			if (!panes.some((p) => p.dataset.pane === k)) return;
 			e.preventDefault();
-			history.replaceState(null, '', `#${k}`);
-			show(k);
+			go(k);
 		})
 	);
+	// Browser/phone back returns to the previous tab instead of leaving the hub.
+	window.addEventListener('popstate', () => {
+		const h = location.hash.slice(1);
+		show(panes.some((p) => p.dataset.pane === h) ? h : 'games');
+	});
 	window.addEventListener('resize', moveInk);
 	fromHash();
 	moveInk();

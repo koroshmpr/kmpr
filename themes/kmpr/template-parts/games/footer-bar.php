@@ -1,24 +1,50 @@
 <?php
 /**
- * Game Center footer (replaces the site footer on game pages, see footer.php).
+ * Karcade footer (replaces the site footer on game pages, see footer.php).
+ * Brand + four link columns; the business offer is one quiet line, not a banner.
  */
 $games_url = get_post_type_archive_link('game') ?: home_url('/games/');
+$genres    = get_terms(array('taxonomy' => 'game_category', 'hide_empty' => true, 'number' => 4, 'orderby' => 'count', 'order' => 'DESC'));
+$blog      = get_term_by('slug', 'web-game-development', 'category');
 ?>
-    <div class="gfoot relative border-t border-white/10 bg-slate-950 pb-8 pt-8">
-        <div class="container mx-auto px-4 sm:px-6 flex flex-col lg:flex-row items-center justify-between gap-4">
-            <div class="flex items-center gap-3 text-center lg:text-start">
-                <span class="gh__logo" aria-hidden="true"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.4 1.3L14.8 16H9.2l-1.9 2.3A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7Zm0 3v1.25H5.75v1.5H7V14h1.5v-1.25h1.25v-1.5H8.5V10H7Zm9.25.25a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg></span>
-                <p class="text-sm text-slate-300">گیم‌سنتر کوروش · همه بازی‌ها را خودم از صفر کد زده‌ام.</p>
+    <div class="gfoot">
+        <div class="gfoot__in">
+            <div class="gfoot__brand">
+                <a href="<?= esc_url($games_url); ?>" class="gh__brand" aria-label="Karcade، خانه گیم‌سنتر">
+                    <span class="gh__logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M17 4l-7.5 8L17 20"/></svg></span>
+                    <span class="gh__word"><b>K</b>arcade</span>
+                </a>
+                <p>گیم‌سنتر کوروش محمدپور. همه بازی‌ها را از صفر با جاوااسکریپت ساخته‌ام و بدون نصب در مرورگر اجرا می‌شوند.</p>
+                <a href="<?= esc_url(kmpr_request_url()); ?>" class="gfoot__b2b">برای کسب‌وکارتان بازی یا ابزار تعاملی می‌خواهید؟</a>
             </div>
-            <nav aria-label="پیوندهای گیم‌سنتر">
-                <ul class="flex flex-wrap items-center justify-center gap-1">
-                    <li><a href="<?= esc_url(home_url('/')); ?>">بازگشت به سایت</a></li>
-                    <li><a href="<?= esc_url($games_url); ?>">خانه گیم‌سنتر</a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#lobby">لابی آنلاین و برترین‌ها</a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#profile">پروفایل من</a></li>
-                    <li><a href="<?= esc_url(kmpr_request_url()); ?>">سفارش پروژه</a></li>
+            <nav aria-labelledby="gfoot-games">
+                <p id="gfoot-games" class="gfoot__h">بازی‌ها</p>
+                <ul>
+                    <li><a href="<?= esc_url($games_url); ?>">همه بازی‌ها</a></li>
+                    <?php if ($genres && !is_wp_error($genres)) : foreach ($genres as $gt) : ?>
+                        <li><a href="<?= esc_url(get_term_link($gt)); ?>"><?= esc_html($gt->name); ?></a></li>
+                    <?php endforeach; endif; ?>
                 </ul>
             </nav>
+            <nav aria-labelledby="gfoot-com">
+                <p id="gfoot-com" class="gfoot__h">جامعه</p>
+                <ul>
+                    <li><a href="<?= esc_url($games_url); ?>#lobby">لابی آنلاین</a></li>
+                    <li><a href="<?= esc_url($games_url); ?>#leaders">برترین بازیکن‌ها</a></li>
+                    <li><a href="<?= esc_url($games_url); ?>#profile">پروفایل من</a></li>
+                </ul>
+            </nav>
+            <nav aria-labelledby="gfoot-me">
+                <p id="gfoot-me" class="gfoot__h">کوروش محمدپور</p>
+                <ul>
+                    <li><a href="<?= esc_url(home_url('/')); ?>">سایت اصلی</a></li>
+                    <li><a href="<?= esc_url(get_post_type_archive_link('service') ?: home_url('/services/')); ?>">خدمات</a></li>
+                    <li><a href="<?= esc_url($blog && !is_wp_error($blog) ? get_term_link($blog) : home_url('/blog/')); ?>">مقاله‌های بازی‌سازی</a></li>
+                </ul>
+            </nav>
+            <div class="gfoot__copy">
+                <span>© <?= esc_html(shamsi_date('Y', time())); ?> Karcade، کوروش محمدپور</span>
+                <span>برای بازی هیچ اطلاعات شخصی ذخیره نمی‌شود.</span>
+            </div>
         </div>
-        <p class="mt-6 text-center text-xs text-slate-400">© <?= esc_html(shamsi_date('Y', time())); ?> کوروش محمدپور · برای بازی هیچ اطلاعات شخصی ذخیره نمی‌شود.</p>
     </div>

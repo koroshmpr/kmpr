@@ -11,7 +11,7 @@ if (!$g) {
 $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', 'air-hockey', 'penalty', 'foosball'), true);
 $cover    = $g['cover'];
 ?>
-<div class="game-shell" data-game-shell data-game-id="<?= (int) $g['id']; ?>" data-engine="<?= esc_attr($g['engine']); ?>" data-url="<?= esc_url($g['url']); ?>" data-hub="<?= esc_url(get_post_type_archive_link('game')); ?>" style="--accent: <?= esc_attr($g['accent_hex']); ?>">
+<div class="game-shell" data-game-shell data-game-id="<?= (int) $g['id']; ?>" data-engine="<?= esc_attr($g['engine']); ?>" data-url="<?= esc_url($g['url']); ?>" data-hub="<?= esc_url(get_post_type_archive_link('game')); ?>"<?php if (!empty($g['next'])) : ?> data-next="<?= esc_attr(wp_json_encode($g['next'])); ?>"<?php endif; ?> style="--accent: <?= esc_attr($g['accent_hex']); ?>">
     <div class="game-shell__frame" data-frame>
         <div class="game-shell__bar">
             <div class="game-shell__stats">
@@ -26,7 +26,7 @@ $cover    = $g['cover'];
                     <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                     <span class="hidden md:inline">تغییر حالت</span>
                 </button>
-                <button type="button" class="game-icon-btn" data-act="pause" aria-label="توقف بازی" disabled>
+                <button type="button" class="game-icon-btn" data-act="pause" aria-label="توقف بازی" disabled hidden>
                     <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
                 </button>
                 <button type="button" class="game-icon-btn" data-act="restart" aria-label="شروع دوباره">
@@ -64,7 +64,7 @@ $cover    = $g['cover'];
                     </div>
                     <?php
                     $gstats = kmpr_games_stats()['games'][$g['id']] ?? null;
-                    if ($gstats && $gstats['plays'] > 0) : ?>
+                    if ($gstats && $gstats['plays'] >= 50) : // small counts read as «nobody plays this» ?>
                         <p class="game-screen__stats"><span><?= esc_html(kmpr_game_num($gstats['plays'])); ?> دست بازی‌شده</span><span><?= esc_html(kmpr_game_num($gstats['players'])); ?> بازیکن</span><?php if (!empty($gstats['top'])) : ?><span>قهرمان: <?= esc_html($gstats['top']['nickname']); ?></span><?php endif; ?></p>
                     <?php endif; ?>
                     <p class="game-screen__hint"><?= $is_match ? (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'مقابل هوش مصنوعی، دو نفره یا آنلاین با دوستان' : 'مقابل هوش مصنوعی یا دو نفره روی یک دستگاه') : 'صدا پیش‌فرض خاموش است · Esc برای توقف'; ?></p>

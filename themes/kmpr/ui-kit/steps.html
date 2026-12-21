@@ -1,10 +1,25 @@
-<!-- {"title": "مراحل (Stepper)", "cat": "ui", "desc": "نمایش مراحل یک فرایند با مرحله انجام‌شده، فعلی و بعدی.", "order": 86} -->
-<div class="bg-white p-6">
-  <ol class="flex items-center gap-2 text-xs font-bold sm:text-sm">
-    <li class="flex items-center gap-2 text-emerald-700"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">✓</span><span class="max-sm:hidden">سبد خرید</span></li>
-    <li class="h-0.5 flex-1 rounded bg-emerald-600" aria-hidden="true"></li>
-    <li class="flex items-center gap-2 text-slate-900" aria-current="step"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-slate-900 text-white ring-4 ring-slate-200">۲</span>اطلاعات ارسال</li>
-    <li class="h-0.5 flex-1 rounded bg-slate-200" aria-hidden="true"></li>
-    <li class="flex items-center gap-2 text-slate-400"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100">۳</span><span class="max-sm:hidden">پرداخت</span></li>
+<!-- {"title": "مراحل (Stepper)", "cat": "ui", "desc": "مراحل خرید با مرحله انجام‌شده، فعلی و بعدی؛ افقی در دسکتاپ و عمودی با توضیح در موبایل.", "order": 86, "frame": "center"} -->
+<nav aria-label="مراحل خرید" class="mx-auto w-full max-w-2xl rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+  <ol class="grid gap-5 sm:grid-cols-3 sm:gap-3">
+    <li class="flex gap-3 sm:flex-col">
+      <span class="flex items-center gap-3 sm:w-full">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-indigo-600 text-white"><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+        <span class="hidden h-0.5 flex-1 rounded-full bg-indigo-600 sm:block" aria-hidden="true"></span>
+      </span>
+      <span><span class="block text-sm font-bold text-slate-900">سبد خرید</span><span class="mt-0.5 block text-xs text-slate-500">۳ کالا انتخاب شد</span></span>
+    </li>
+    <li class="flex gap-3 sm:flex-col" aria-current="step">
+      <span class="flex items-center gap-3 sm:w-full">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-white text-sm font-black text-indigo-700 ring-2 ring-indigo-600">۲</span>
+        <span class="hidden h-0.5 flex-1 rounded-full bg-slate-200 sm:block" aria-hidden="true"></span>
+      </span>
+      <span><span class="block text-sm font-bold text-indigo-700">اطلاعات ارسال</span><span class="mt-0.5 block text-xs text-slate-500">آدرس و زمان تحویل</span></span>
+    </li>
+    <li class="flex gap-3 sm:flex-col">
+      <span class="flex items-center gap-3 sm:w-full">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-black text-slate-400 ring-1 ring-slate-200">۳</span>
+      </span>
+      <span><span class="block text-sm font-bold text-slate-500">پرداخت</span><span class="mt-0.5 block text-xs text-slate-400">درگاه امن بانکی</span></span>
+    </li>
   </ol>
-</div>
+</nav>

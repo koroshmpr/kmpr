@@ -120,7 +120,7 @@
 	}
 	.gc-chips { padding-inline: 1rem; gap: 0.4rem; }
 	.gc-chipbar .gc-pill {
-		min-height: 2.5rem;
+		min-height: 2.75rem;
 		padding: 0 0.95rem;
 		font-size: 0.8rem;
 		font-weight: 800;

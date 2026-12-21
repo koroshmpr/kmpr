@@ -1,79 +1,106 @@
 <?php
 /**
- * /tailwind-components/ — copyable Tailwind components (see inc/ui-kit.php).
- * Without JS: every preview and its code are visible. With JS: preview/code tabs, device widths, copy button,
- * iframes sized to their content.
+ * /tailwind-components/ and /tailwind-components/category/{term}/ (see inc/ui-kit.php).
+ * Layout of a component library: page header → [sticky sidebar (≥ lg) | sticky search bar + content].
+ * - All components: one gallery per category (live thumbnails → component pages).
+ * - A category: every component of it with full preview / code / device widths / copy (item.php).
+ * Without JS everything is visible; the search and the thumbnail scaling need script.php.
  *
  * @package KMPR
  */
 
-$arc   = kmpr_tool_archive();
-$term  = $arc ? $arc['term'] : null; // category page → only that category
-$items = array_values(array_filter(kmpr_uikit_items(), function ($c) use ($term) {
-    return !$term || $c['cat'] === $term->slug;
-}));
-$cats  = kmpr_uikit_cats();
-$h1    = $term ? 'کامپوننت ' . $term->name . ' با Tailwind CSS' : kmpr_uikit_seo()['title'];
-$by    = $by_all = array();
-foreach ($items as $c) {
-    $by[$c['cat']][] = $c;
-}
-foreach (kmpr_uikit_items() as $c) {
-    $by_all[$c['cat']][] = $c;
-}
+$arc     = kmpr_tool_archive();
+$term    = $arc ? $arc['term'] : null; // category page → only that category
+$cats    = kmpr_uikit_cats();
+$by      = kmpr_uikit_by_cat();
+$total   = count(kmpr_uikit_items());
+$shown   = $term ? ($by[$term->slug] ?? array()) : kmpr_uikit_items();
+$h1      = $term ? 'کامپوننت ' . $term->name . ' با Tailwind CSS' : kmpr_uikit_seo()['title'];
 $support = function_exists('kmpr_am_render_support_card') && function_exists('kmpr_am_support_on') && kmpr_am_support_on();
-$cat_i = 0;
+$req     = function_exists('kmpr_request_url') ? kmpr_request_url() : home_url('/contact-us/');
 
 get_header();
 ?>
-<div class="uk">
-    <header class="uk-hero mx-auto max-w-6xl px-4 pt-28 pb-10 md:pt-36">
-        <?php kmpr_vpage_breadcrumb('uikit', null, $term); ?>
-        <p class="mt-6 text-sm font-bold text-amber-400">رایگان · فارسی · راست‌چین</p>
-        <h1 class="mt-3 text-3xl font-black leading-tight text-slate-100 md:text-5xl"><?= esc_html($h1); ?></h1>
-        <p class="mt-5 max-w-2xl text-base leading-8 text-slate-300 md:text-lg">
-            <?= esc_html(kmpr_fa_num(count($items))); ?> کامپوننت آماده که در پروژه‌های خودم استفاده می‌کنم: پیش‌نمایش زنده را در اندازه موبایل و دسکتاپ ببین، کد را کپی کن و در پروژه Tailwind خودت بچسبان. اسلایدرها و منوی موبایل بدون جاوااسکریپت کار می‌کنند.
-        </p>
-        <nav class="mt-7 flex flex-wrap gap-2" aria-label="دسته کامپوننت‌ها">
-            <?php foreach ($cats as $key => $cat) : if (empty($by_all[$key])) { continue; } ?>
-                <a href="<?= esc_url(kmpr_tool_term_link('uikit', $key)); ?>"<?= ($term && $term->slug === $key) ? ' aria-current="page"' : ''; ?> class="aria-[current=page]:border-amber-400 aria-[current=page]:text-amber-300 inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.04] px-5 py-2 text-sm font-bold text-slate-200 hover:border-amber-400/60 hover:text-amber-300"><?= esc_html($cat[0]); ?> <span class="text-xs text-slate-400"><?= esc_html(kmpr_fa_num(count($by_all[$key]))); ?></span></a>
-            <?php endforeach; ?>
-        </nav>
-        <p class="mt-5 text-xs leading-6 text-slate-400">سازگار با Tailwind CSS نسخه ۴ (اکثر کلاس‌ها در نسخه ۳ هم کار می‌کنند). استفاده در پروژه‌های شخصی و تجاری آزاد است.</p>
-    </header>
+<div class="uk mx-auto max-w-7xl px-4 pt-6 pb-16 md:pt-10">
+    <div class="grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] xl:gap-12">
+        <?php get_template_part('template-parts/ui-kit/sidebar', null, array('cur_cat' => $term ? $term->slug : '')); ?>
 
-    <?php foreach ($cats as $key => $cat) :
-        if (empty($by[$key])) {
-            continue;
-        }
-        $cat_i++; ?>
-        <section id="cat-<?= esc_attr($key); ?>" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-8" aria-labelledby="cat-<?= esc_attr($key); ?>-h">
-            <h2 id="cat-<?= esc_attr($key); ?>-h" class="text-2xl font-black text-slate-100 md:text-3xl"><?php if ($term) : ?>کامپوننت <?= esc_html($cat[0]); ?><?php else : ?><a href="<?= esc_url(kmpr_tool_term_link('uikit', $key)); ?>" class="hover:text-amber-300">کامپوننت <?= esc_html($cat[0]); ?></a><?php endif; ?></h2>
-            <p class="mt-2 text-sm text-slate-400"><?= esc_html($cat[1]); ?></p>
-            <div class="mt-6 grid gap-8">
-                <?php foreach ($by[$key] as $c) {
-                    get_template_part('template-parts/ui-kit/item', null, array('c' => $c, 'heading' => 'h3', 'link' => true));
-                } ?>
-            </div>
-        </section>
-        <?php if ($cat_i === 2 && $support) : ?>
-            <div class="mx-auto max-w-3xl px-4 py-6"><?php kmpr_am_render_support_card('uikit'); ?></div>
-        <?php endif; ?>
-    <?php endforeach; ?>
+        <div class="min-w-0">
+            <header class="max-w-3xl" aria-labelledby="uk-h1">
+                <?php kmpr_vpage_breadcrumb('uikit', null, $term); ?>
+                <h1 id="uk-h1" class="mt-5 text-3xl font-black leading-tight text-slate-100 md:text-5xl md:leading-tight"><?= esc_html($h1); ?></h1>
+                <p class="mt-4 text-base leading-8 text-slate-300">
+                    <?php if ($term) : ?>
+                        <?= esc_html($term->description ?: 'کامپوننت‌های آماده ' . $term->name . '.'); ?>
+                        پیش‌نمایش زنده را در اندازه موبایل و دسکتاپ ببین و کد را با یک کلیک کپی کن.
+                    <?php else : ?>
+                        <?= esc_html(kmpr_fa_num($total)); ?> کامپوننت فارسی و راست‌چین که در پروژه‌های خودم استفاده می‌کنم. روی هر کدام بزن، پیش‌نمایش زنده را ببین و کد را در پروژه Tailwind خودت بچسبان.
+                    <?php endif; ?>
+                </p>
+                <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-400">
+                    <?php foreach (array('رایگان، حتی برای کار تجاری', 'ریسپانسیو و راست‌چین', 'بیشتر بدون جاوااسکریپت') as $f) : ?>
+                        <li class="flex items-center gap-2"><svg width="16" height="16" class="shrink-0 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><?= esc_html($f); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </header>
+            <div class="mt-6"></div>
+            <?php get_template_part('template-parts/ui-kit/toolbar', null, array('cur_cat' => $term ? $term->slug : '', 'count' => count($shown), 'live' => true)); ?>
 
-    <section class="mx-auto max-w-6xl px-4 pt-6 pb-16" aria-labelledby="uk-end-h">
-        <div class="grid items-center gap-6 rounded-3xl border border-white/10 bg-gradient-to-l from-amber-500/10 to-transparent p-6 md:grid-cols-[1fr_auto] md:p-8">
-            <div>
-                <h2 id="uk-end-h" class="text-xl font-black text-slate-100 md:text-2xl">این کامپوننت‌ها به کارت آمد؟</h2>
-                <p class="mt-2 text-sm leading-7 text-slate-300">اگر به دردت خورد، با یک قهوه حمایت کن تا کامپوننت‌های بیشتری اضافه کنم. اگر هم سایت کامل و اختصاصی می‌خواهی، با هم بسازیمش.</p>
-            </div>
-            <?php $req = function_exists('kmpr_request_url') ? kmpr_request_url() : home_url('/contact-us/'); ?>
-            <a href="<?= esc_url($req); ?>" class="inline-flex items-center justify-center whitespace-nowrap rounded-full border border-white/20 px-7 py-3.5 font-bold text-slate-100 hover:bg-white/10">درخواست طراحی سایت</a>
+            <p class="mt-10 hidden rounded-3xl bg-[#16223a] p-8 text-center text-slate-300" data-uk-empty>
+                چیزی پیدا نشد. کلمه کوتاه‌تری بنویس، مثلاً «دکمه» یا «کارت».
+            </p>
+
+            <?php if ($term) : ?>
+                <div class="mt-6 grid gap-10">
+                    <?php foreach ($shown as $c) {
+                        get_template_part('template-parts/ui-kit/item', null, array('c' => $c, 'heading' => 'h2', 'link' => true, 'cat_name' => $term->name));
+                    } ?>
+                </div>
+                <?php if (!$shown) : ?>
+                    <p class="mt-8 text-slate-300">در این دسته هنوز کامپوننتی نیست. <a href="<?= esc_url(kmpr_uikit_url()); ?>" class="font-bold text-amber-300 underline underline-offset-4">همه کامپوننت‌ها</a></p>
+                <?php endif; ?>
+            <?php else :
+                $i = 0;
+                foreach ($by as $key => $list) :
+                    $i++; ?>
+                    <section id="cat-<?= esc_attr($key); ?>" class="mt-10 scroll-mt-40 first-of-type:mt-6" aria-labelledby="cat-<?= esc_attr($key); ?>-h" data-uk-group>
+                        <div class="flex items-end justify-between gap-4">
+                            <div class="min-w-0">
+                                <h2 id="cat-<?= esc_attr($key); ?>-h" class="flex items-center gap-2.5 text-xl font-black text-slate-100 md:text-2xl">
+                                    <span class="grid size-9 place-items-center rounded-xl bg-amber-400/10 text-amber-300"><?= kmpr_uikit_cat_icon($key, 18); // phpcs:ignore ?></span>
+                                    <?= esc_html($cats[$key][0] ?? $key); ?>
+                                </h2>
+                                <?php if (!empty($cats[$key][1])) : ?><p class="mt-2 text-sm leading-7 text-slate-400"><?= esc_html($cats[$key][1]); ?></p><?php endif; ?>
+                            </div>
+                            <a href="<?= esc_url(kmpr_tool_term_link('uikit', $key)); ?>" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-bold text-amber-300 hover:bg-white/[0.05]" aria-label="<?= esc_attr('همه کامپوننت‌های ' . ($cats[$key][0] ?? $key) . ' با کد'); ?>">
+                                همه با کد
+                                <svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                            </a>
+                        </div>
+                        <ul class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                            <?php foreach ($list as $c) {
+                                get_template_part('template-parts/ui-kit/card', null, array('c' => $c, 'cat_name' => $cats[$key][0] ?? ''));
+                            } ?>
+                        </ul>
+                    </section>
+                    <?php if ($i === 2 && $support) : ?>
+                        <div class="mt-10" data-uk-aside><?php kmpr_am_render_support_card('uikit'); ?></div>
+                    <?php endif; ?>
+                <?php endforeach;
+            endif; ?>
+
+            <section class="mt-14 grid items-center gap-5 rounded-3xl bg-[#16223a] p-6 md:grid-cols-[1fr_auto] md:p-8" aria-labelledby="uk-end-h">
+                <div>
+                    <h2 id="uk-end-h" class="text-xl font-black text-slate-100 md:text-2xl">سایت کامل و اختصاصی می‌خواهی؟</h2>
+                    <p class="mt-2 text-sm leading-7 text-slate-300">این کامپوننت‌ها تکه‌هایی از سایت‌هایی است که می‌سازم. اگر سایت آماده، سریع و فارسی می‌خواهی، با هم بسازیمش.</p>
+                </div>
+                <a href="<?= esc_url($req); ?>" class="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-full bg-amber-400 px-7 py-3 font-black text-slate-950 hover:bg-amber-300">درخواست طراحی سایت</a>
+            </section>
+            <?php if ($support && $term) : ?>
+                <div class="mt-8"><?php kmpr_am_render_support_card('uikit-end', true); ?></div>
+            <?php endif; ?>
         </div>
-        <?php if ($support) : ?>
-            <div class="mx-auto mt-8 max-w-3xl"><?php kmpr_am_render_support_card('uikit-end', true); ?></div>
-        <?php endif; ?>
-    </section>
+    </div>
 </div>
 <?php get_template_part('template-parts/ui-kit/script'); ?>
 <?php

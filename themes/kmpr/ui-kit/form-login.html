@@ -1,13 +1,25 @@
-<!-- {"title": "فرم ورود", "cat": "form", "desc": "ایمیل و رمز، «مرا به خاطر بسپار»، فراموشی رمز و ورود با کد یک‌بارمصرف.", "order": 60} -->
-<div class="grid min-h-[34rem] place-items-center bg-slate-100 p-6">
-  <form class="w-full max-w-sm rounded-3xl bg-white p-7 shadow-sm ring-1 ring-slate-200">
-    <h2 class="text-xl font-black text-slate-900">ورود به حساب</h2>
-    <label for="le" class="mt-6 block text-sm font-bold text-slate-700">ایمیل یا موبایل</label>
-    <input id="le" dir="ltr" autocomplete="username" class="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-base outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200">
-    <div class="mt-4 flex items-center justify-between"><label for="lp" class="text-sm font-bold text-slate-700">رمز عبور</label><a href="#" class="text-xs font-bold text-sky-700">فراموش کردی؟</a></div>
-    <input id="lp" type="password" dir="ltr" autocomplete="current-password" class="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-base outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200">
-    <label class="mt-4 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" class="size-4 accent-slate-900"> مرا به خاطر بسپار</label>
-    <button class="mt-6 w-full whitespace-nowrap rounded-full bg-slate-900 px-6 py-3.5 font-bold text-white hover:bg-slate-700">ورود</button>
-    <button type="button" class="mt-3 w-full whitespace-nowrap rounded-full border border-slate-300 px-6 py-3.5 font-bold text-slate-800 hover:bg-slate-50">ورود با کد پیامکی</button>
+<!-- {"title": "فرم ورود", "cat": "form", "desc": "ورود با ایمیل یا موبایل و رمز: نمایش رمز، «مرا به خاطر بسپار»، فراموشی رمز، ورود با کد پیامکی و لینک ثبت‌نام؛ ورودی‌ها ۱۶ پیکسلی (بدون زوم آیفون).", "order": 60, "frame": "center"} -->
+<div class="mx-auto w-full max-w-sm">
+  <div class="text-center">
+    <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-900 text-lg font-black text-white" aria-hidden="true">ک</span>
+    <h2 class="mt-5 text-2xl font-black text-slate-900">ورود به حساب</h2>
+    <p class="mt-2 text-sm text-slate-500">حساب نداری؟ <a href="#" class="font-bold text-indigo-600 hover:text-indigo-800">ثبت‌نام رایگان</a></p>
+  </div>
+  <form class="mt-8 grid gap-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
+    <div>
+      <label for="lg-u" class="text-sm font-bold text-slate-800">ایمیل یا موبایل</label>
+      <input id="lg-u" type="text" autocomplete="username" dir="ltr" placeholder="0912…" class="mt-2 min-h-12 w-full rounded-xl bg-white px-4 text-base text-slate-900 shadow-sm ring-1 ring-slate-300 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none text-left">
+    </div>
+    <div>
+      <div class="flex items-center justify-between"><label for="lg-p" class="text-sm font-bold text-slate-800">رمز عبور</label><a href="#" class="text-sm font-bold text-indigo-600 hover:text-indigo-800">فراموشی رمز</a></div>
+      <div class="relative mt-2">
+        <input id="lg-p" type="password" autocomplete="current-password" dir="ltr" class="min-h-12 w-full rounded-xl bg-white px-4 text-base text-slate-900 shadow-sm ring-1 ring-slate-300 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none pe-12 text-left">
+        <button type="button" class="absolute inset-y-0 end-0 grid w-12 place-items-center text-slate-400 hover:text-slate-700" aria-label="نمایش رمز"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700"><input type="checkbox" class="size-5 rounded-md accent-indigo-600">مرا به خاطر بسپار</label>
+    <button type="submit" class="min-h-12 w-full whitespace-nowrap rounded-xl bg-slate-900 text-base font-bold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">ورود</button>
+    <div class="flex items-center gap-3 text-xs text-slate-400" aria-hidden="true"><span class="h-px flex-1 bg-slate-200"></span>یا<span class="h-px flex-1 bg-slate-200"></span></div>
+    <button type="button" class="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl text-base font-bold text-slate-800 ring-1 ring-slate-300 ring-inset hover:bg-slate-50"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>ورود با کد پیامکی</button>
   </form>
 </div>

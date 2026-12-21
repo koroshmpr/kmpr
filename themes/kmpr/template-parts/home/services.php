@@ -50,9 +50,7 @@ $fallback_icons = array(
                 ?>
                 <a href="<?php the_permalink(); ?>" data-aos="fade-up"
                    class="spotlight group relative flex flex-col justify-between gap-10 p-7 lg:p-8 rounded-3xl sheet-card hover:border-secondary/40 overflow-hidden transition-colors duration-500 min-h-[17rem] <?= $wide ? 'lg:col-span-2' : ''; ?>">
-                    <?php if ($wide && has_post_thumbnail()) : ?>
-                        <?php the_post_thumbnail('large', array('class' => 'absolute inset-0 w-full h-full object-cover opacity-[0.12] group-hover:opacity-20 group-hover:scale-105 transition duration-700 -z-10', 'alt' => '', 'loading' => 'lazy')); ?>
-                    <?php endif; ?>
+                    <?php /* No featured image here: service banners carry their own title/logo text and clash with the card copy. */ ?>
                     <div class="flex items-start justify-between gap-4">
                         <span class="size-14 rounded-2xl bg-secondary/10 border border-secondary/25 text-secondary flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:rotate-[-6deg] transition-transform duration-500 [&_svg]:w-7 [&_svg]:h-7">
                             <?php if ($icon) : echo preg_replace('/^\s*<svg\b(?![^>]*\swidth=)/i', '<svg width="28" height="28" class="shrink-0"', wp_kses($icon, array('svg' => array('xmlns' => 1, 'viewbox' => 1, 'fill' => 1, 'stroke' => 1, 'stroke-width' => 1, 'stroke-linecap' => 1, 'stroke-linejoin' => 1, 'class' => 1, 'width' => 1, 'height' => 1), 'path' => array('d' => 1, 'fill' => 1, 'stroke' => 1, 'fill-rule' => 1, 'clip-rule' => 1), 'circle' => array('cx' => 1, 'cy' => 1, 'r' => 1), 'rect' => array('x' => 1, 'y' => 1, 'width' => 1, 'height' => 1, 'rx' => 1), 'g' => array())), 1); else : ?>

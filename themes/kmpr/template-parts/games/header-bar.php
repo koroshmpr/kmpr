@@ -8,36 +8,33 @@
 $games_url = get_post_type_archive_link('game') ?: home_url('/games/');
 $on_hub    = is_post_type_archive('game');
 if ($on_hub) {
-    $screen = 'گیم‌سنتر';
+    $screen = 'Karcade';
 } elseif (is_tax('game_category')) {
     $screen = single_term_title('', false);
 } else {
     $screen = get_the_title();
 }
-$pad = '<svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.4 1.3L14.8 16H9.2l-1.9 2.3A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7Zm0 3v1.25H5.75v1.5H7V14h1.5v-1.25h1.25v-1.5H8.5V10H7Zm9.25.25a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>';
+// Karcade mark: a bold «K» on the amber tile (same mark as the app icon).
+$pad      = '<svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M17 4l-7.5 8L17 20"/></svg>';
+$gh_count = (int) wp_count_posts('game')->publish;
 ?>
 <header class="gh<?= $on_hub ? ' is-hub' : ''; ?><?= is_singular('game') ? ' is-single' : ''; ?>" data-gh>
     <div class="container mx-auto px-3 sm:px-6">
         <div class="gh__row">
-            <a href="<?= esc_url(home_url('/')); ?>" class="gh__back gh__site" aria-label="بازگشت به سایت اصلی">
-                <svg width="18" height="18" class="shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-4.16-3.96a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.16-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
-                <span>بازگشت به سایت</span>
-            </a>
             <button type="button" class="gh__icon gh__appback" data-gh-appback aria-label="بازگشت به صفحه قبل" data-home="<?= esc_url($games_url); ?>">
                 <svg width="20" height="20" class="shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-4.16-3.96a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.16-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
             </button>
             <a href="<?= esc_url($games_url); ?>" class="gh__brand ms-1 sm:ms-2"<?= $on_hub ? ' aria-current="page"' : ''; ?>>
                 <span class="gh__logo" aria-hidden="true"><?= $pad; // phpcs:ignore ?></span>
-                <span class="gh__word">KMPR <b>Arcade</b></span>
-                <span class="sr-only">گیم‌سنتر</span>
+                <span class="gh__word"><b>K</b>arcade</span>
+                <span class="sr-only">کارکید، گیم‌سنتر کوروش</span>
             </a>
             <p class="gh__title" aria-hidden="true"><?= esc_html($screen); ?></p>
-            <nav class="gh__nav hidden lg:block ms-4" aria-label="ناوبری گیم‌سنتر">
-                <ul class="flex items-center gap-1.5">
-                    <li><a href="<?= esc_url($games_url); ?>#games" data-gh-tab="games"<?= $on_hub && 'games' === 'games' ? ' aria-current="page"' : ''; ?>><span class="gh__nav-ic"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="17.5" cy="13.8" r=".9" fill="currentColor"/></svg></span><span>بازی‌ها</span></a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#lobby" data-gh-tab="lobby"<?= $on_hub && 'lobby' === 'games' ? ' aria-current="page"' : ''; ?>><span class="gh__nav-ic"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 7.5-3.3"/></svg></span><span>لابی</span><b class="gh__nav-live" data-online-count hidden></b></a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#ranks" data-gh-tab="ranks"<?= $on_hub && 'ranks' === 'games' ? ' aria-current="page"' : ''; ?>><span class="gh__nav-ic"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><span>رتبه‌ها</span></a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#profile" data-gh-tab="profile"<?= $on_hub && 'profile' === 'games' ? ' aria-current="page"' : ''; ?>><span class="gh__nav-ic"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span>پروفایل</span></a></li>
+            <nav class="gh__nav hidden lg:block" aria-label="ناوبری Karcade">
+                <ul class="flex items-center">
+                    <li><a href="<?= esc_url($games_url); ?>#games" data-gh-tab="games"<?= $on_hub ? ' aria-current="page"' : ''; ?>>بازی‌ها</a></li>
+                    <li><a href="<?= esc_url($games_url); ?>#lobby" data-gh-tab="lobby">لابی<b class="gh__nav-live" data-online-count hidden></b></a></li>
+                    <li><a href="<?= esc_url($games_url); ?>#ranks" data-gh-tab="ranks">رتبه‌ها</a></li>
                 </ul>
             </nav>
             <div class="ms-auto flex items-center gap-2">
@@ -45,8 +42,9 @@ $pad = '<svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="c
                     <svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
                     <span>نصب اپ</span>
                 </button>
-                <button type="button" class="gh__icon gh__switch" data-gh-switch aria-haspopup="dialog" aria-controls="gh-switcher" aria-label="تعویض بازی" title="تعویض بازی">
-                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>
+                <button type="button" class="gh__icon gh__switch" data-gh-switch aria-haspopup="dialog" aria-controls="gh-switcher" aria-label="جستجو و تعویض بازی">
+                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span class="gh__switch-t">جستجو در <?= esc_html(kmpr_fa_num($gh_count)); ?> بازی</span>
                 </button>
                 <button type="button" class="gh__icon gh__reload" data-gh-reload aria-label="بارگذاری دوباره صفحه" title="بارگذاری دوباره">
                     <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -79,18 +77,28 @@ $pad = '<svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="c
                         </a>
                         <a role="menuitem" href="<?= esc_url($games_url); ?>">
                             <?= $pad; // phpcs:ignore ?>
-                            خانه گیم‌سنتر
+                            خانه Karcade
                         </a>
+                        <?php if (function_exists('kmpr_acct_on') && kmpr_acct_on()) : ?>
+                            <a role="menuitem" href="<?= esc_url(home_url('/account/')); ?>" data-acct-open class="gh__menu-acct">
+                                <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                                <?= is_user_logged_in() ? 'حساب کاربری' : 'ورود / ساخت حساب'; ?>
+                            </a>
+                        <?php endif; ?>
                         <a role="menuitem" href="<?= esc_url($games_url); ?>#leaders">
                             <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.35A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.35 12H8a4 4 0 0 1-4-4V5h3V3Z"/></svg>
                             جدول برترین‌ها
                         </a>
                         <button type="button" role="menuitem" data-gh-install-menu hidden>
                             <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-                            نصب اپ گیم‌سنتر
+                            نصب اپ Karcade
                         </button>
                     </div>
                 </details>
+                <a href="<?= esc_url(home_url('/')); ?>" class="gh__site" aria-label="بازگشت به سایت اصلی kmpr.ir">
+                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>
+                    <span>kmpr.ir</span>
+                </a>
             </div>
         </div>
     </div>
@@ -117,7 +125,7 @@ if ($gh_games) : ?>
             <?php foreach ($gh_games as $g) :
                 $terms = get_the_terms($g, 'game_category');
                 $genre = ($terms && !is_wp_error($terms)) ? $terms[0]->name : '';
-                $thumb = get_the_post_thumbnail_url($g, 'medium_large');
+                $thumb = kmpr_game_shot_url($g->ID) ?: get_the_post_thumbnail_url($g, 'medium_large');
                 $is_cur = (int) $g->ID === (int) $gh_current; ?>
                 <li data-gsw-item="<?= esc_attr(mb_strtolower(get_the_title($g) . ' ' . $genre . ' ' . $g->post_name)); ?>">
                     <a href="<?= esc_url(get_permalink($g)); ?>" class="gsw__card<?= $is_cur ? ' is-current' : ''; ?>"<?= $is_cur ? ' aria-current="page"' : ''; ?>>
@@ -133,7 +141,7 @@ if ($gh_games) : ?>
             <?php endforeach; ?>
         </ul>
         <p class="gsw__empty" data-gsw-empty hidden>بازی‌ای با این نام پیدا نشد.</p>
-        <a href="<?= esc_url($games_url); ?>" class="gsw__all">همه بازی‌ها در گیم‌سنتر</a>
+        <a href="<?= esc_url($games_url); ?>" class="gsw__all">همه بازی‌ها در Karcade</a>
     </div>
 </dialog>
 <script>

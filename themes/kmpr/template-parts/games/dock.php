@@ -6,7 +6,7 @@
  * The site's own tab bar is never rendered on game pages (header.php swaps the whole header).
  */
 $games_url = get_post_type_archive_link('game') ?: home_url('/games/');
-$on_hub    = is_post_type_archive('game');
+$on_hub    = is_post_type_archive('game') || is_tax('game_category'); // genre pages = «بازی‌ها» tab
 $svg       = function ($d) {
     return '<svg width="22" height="22" class="gdock__ic shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';
 };

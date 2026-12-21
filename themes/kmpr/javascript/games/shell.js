@@ -565,8 +565,54 @@ export async function createShell(root) {
 		if (next) out.push(`<button type="button" class="game-btn" data-act="harder" data-level="${esc(next.id)}">سخت‌تر: ${esc(next.label)}</button>`);
 		if (api._matchUI) out.push(`<button type="button" class="game-btn" data-act="mode">تغییر حالت</button>`);
 		out.push(`<button type="button" class="game-btn" data-act="share">اشتراک امتیاز</button>`);
-		out.push(`<a class="game-btn" href="${esc(root.dataset.hub || '/games/')}">بازی‌های دیگر</a>`);
+		const nx = nextGame();
+		out.push(nx
+			? `<a class="game-btn" href="${esc(nx.url)}">بازی بعدی: ${esc(nx.title)}</a>`
+			: `<a class="game-btn" href="${esc(root.dataset.hub || '/games/')}">بازی‌های دیگر</a>`);
 		return out.join('');
+	};
+	// «بازی بعدی»: same genre (server list in data-next), a game not played on this device first.
+	const nextGame = () => {
+		let list = [];
+		try {
+			list = JSON.parse(root.dataset.next || '[]');
+		} catch (e) {
+			return null;
+		}
+		const played = (g) => store.player.games && store.player.games[g.engine] && store.player.games[g.engine].plays;
+		return list.find((g) => !played(g)) || list[0] || null;
+	};
+	// After the first finished game: one quiet offer to save progress in an account (guests), or to add an
+	// e-mail (old accounts without one). «بعداً» hides it for 7 days; otherwise at most once a day.
+	const acctNudge = () => {
+		const A = window.kmprAccount;
+		if (!A || !A.rest) return '';
+		const K = 'kmpr_acct_nudge';
+		let n = {};
+		try {
+			n = JSON.parse(localStorage.getItem(K) || '{}');
+		} catch (e) {
+			/* ignore */
+		}
+		const now = Date.now();
+		const day = new Date().toLocaleDateString('en-CA');
+		if ((n.later && now - n.later < 7 * 864e5) || n.day === day) return '';
+		let html = '';
+		if (!A.user) {
+			html = `<p><b>امتیازت فقط روی همین دستگاه است.</b> با یک حساب رایگان (اسم، ایمیل، رمز) رکوردهایت روی هر گوشی و کامپیوتری با تو می‌آید.</p>
+				<div><button type="button" class="game-btn game-btn--primary" data-acct-open="register">ساخت حساب</button><button type="button" class="game-btn" data-acct-later>بعداً</button></div>`;
+		} else if (!A.user.hasEmail) {
+			html = `<p><b>حسابت ایمیل ندارد.</b> ایمیلت را اضافه کن تا اگر رمز یادت رفت، حسابت را از دست ندهی.</p>
+				<div><a class="game-btn game-btn--primary" href="${esc(A.page)}">تکمیل حساب</a><button type="button" class="game-btn" data-acct-later>بعداً</button></div>`;
+		}
+		if (!html) return '';
+		n.day = day;
+		try {
+			localStorage.setItem(K, JSON.stringify(n));
+		} catch (e) {
+			/* ignore */
+		}
+		return `<div class="game-acct">${html}</div>`;
 	};
 	const shareScore = async () => {
 		const title = (CATALOG[engine] && CATALOG[engine].title) || document.title;
@@ -639,6 +685,7 @@ export async function createShell(root) {
 			}
 			<p class="game-screen__status" data-submit-status aria-live="polite"></p>
 			${needsNick ? `<div class="game-screen__actions">${overActions(true)}</div>` : ''}
+			${acctNudge()}
 			<div data-kmpr-slot="game-over"></div>
 			<p class="game-screen__keys" aria-hidden="true">Enter = دوباره · M = تغییر حالت</p>
 		</div>`);
@@ -736,8 +783,9 @@ export async function createShell(root) {
 		const b = btn('pause');
 		if (!b) return;
 		const running = state === 'running';
-		b.hidden = !!(inst && inst.noAutoPause);
-		b.disabled = !(state === 'running' || state === 'paused');
+		// Hidden until a game is running (a dead ▶ before «شروع» reads as a second start button).
+		b.hidden = !!(inst && inst.noAutoPause) || !(state === 'running' || state === 'paused');
+		b.disabled = b.hidden;
 		b.innerHTML = running ? ICONS.pause : ICONS.play;
 		b.setAttribute('aria-label', running ? 'توقف بازی' : 'ادامه بازی');
 	};
@@ -780,6 +828,16 @@ export async function createShell(root) {
 	};
 
 	root.addEventListener('click', (e) => {
+		const later = e.target.closest('[data-acct-later]');
+		if (later) {
+			try {
+				localStorage.setItem('kmpr_acct_nudge', JSON.stringify({ later: Date.now(), day: new Date().toLocaleDateString('en-CA') }));
+			} catch (err) {
+				/* ignore */
+			}
+			later.closest('.game-acct')?.remove();
+			return;
+		}
 		const b = e.target.closest('[data-act]');
 		if (!b || !root.contains(b)) return;
 		const act = b.dataset.act;

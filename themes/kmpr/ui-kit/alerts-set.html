@@ -1,2 +1,36 @@
-<!-- {"title": "پیام‌های اعلان", "cat": "ui", "desc": "چهار نوع پیام موفق، اطلاع، هشدار و خطا با آیکون.", "order": 81} -->
-<div class="space-y-3 bg-white p-6"><div class="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4" role="status"><span class="text-lg" aria-hidden="true">✅</span><div><b class="text-sm text-emerald-900">پرداخت موفق بود</b><p class="mt-0.5 text-sm text-emerald-800">سفارش شما ثبت شد.</p></div></div><div class="flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4" role="status"><span class="text-lg" aria-hidden="true">ℹ️</span><div><b class="text-sm text-sky-900">به‌روزرسانی جدید</b><p class="mt-0.5 text-sm text-sky-800">نسخه ۲ منتشر شد.</p></div></div><div class="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4" role="status"><span class="text-lg" aria-hidden="true">⚠️</span><div><b class="text-sm text-amber-900">اشتراک رو به پایان است</b><p class="mt-0.5 text-sm text-amber-800">۳ روز مانده.</p></div></div><div class="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4" role="alert"><span class="text-lg" aria-hidden="true">⛔</span><div><b class="text-sm text-rose-900">خطا در ارسال</b><p class="mt-0.5 text-sm text-rose-800">دوباره تلاش کن.</p></div></div></div>
+<!-- {"title": "پیام‌های هشدار (Alert)", "cat": "ui", "desc": "چهار حالت موفق، اطلاع، هشدار و خطا با آیکون، توضیح، دکمه اقدام و دکمه بستن.", "order": 81, "frame": "center"} -->
+<div class="mx-auto grid max-w-xl gap-3">
+  <div class="flex gap-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-600/15" role="status">
+    <svg width="20" height="20" class="mt-0.5 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 10"/></svg>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-bold text-emerald-900">پرداخت موفق بود</p>
+      <p class="mt-1 text-sm leading-6 text-emerald-800">سفارش ۱۰۴۲ ثبت شد و رسید به ایمیل شما رفت.</p>
+    </div>
+    <button type="button" class="-m-1.5 grid size-9 shrink-0 place-items-center rounded-lg text-emerald-700 hover:bg-emerald-100" aria-label="بستن"><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="flex gap-3 rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-600/15" role="status">
+    <svg width="20" height="20" class="mt-0.5 shrink-0 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-bold text-sky-900">نسخه تازه آماده است</p>
+      <p class="mt-1 text-sm leading-6 text-sky-800">با به‌روزرسانی، فرم‌ها سریع‌تر ذخیره می‌شوند.</p>
+      <a href="#" class="mt-2 inline-flex min-h-9 items-center text-sm font-bold text-sky-700 underline underline-offset-4 hover:text-sky-900">به‌روزرسانی کن</a>
+    </div>
+  </div>
+  <div class="flex gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-600/20" role="status">
+    <svg width="20" height="20" class="mt-0.5 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"/></svg>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-bold text-amber-900">اشتراک رو به پایان است</p>
+      <p class="mt-1 text-sm leading-6 text-amber-800">۳ روز دیگر تمدید خودکار انجام می‌شود.</p>
+    </div>
+  </div>
+  <div class="flex gap-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-600/15" role="alert">
+    <svg width="20" height="20" class="mt-0.5 shrink-0 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-bold text-rose-900">دو مورد را درست کن</p>
+      <ul class="mt-1 list-disc space-y-0.5 ps-5 text-sm leading-6 text-rose-800">
+        <li>شماره موبایل باید ۱۱ رقم باشد.</li>
+        <li>رمز عبور حداقل ۸ حرف است.</li>
+      </ul>
+    </div>
+  </div>
+</div>
