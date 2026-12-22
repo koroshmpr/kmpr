@@ -1,8 +1,28 @@
-<!-- {"title": "هدر وسط‌چین با لوگو در مرکز", "cat": "header", "desc": "لینک‌ها دو طرف لوگو؛ مناسب کافه، رستوران و برندهای لوکس.", "order": 4} -->
-<header class="bg-stone-50">
-  <nav class="mx-auto grid max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-5 text-sm font-bold text-stone-600" aria-label="منوی اصلی">
-    <div class="flex gap-6 max-sm:hidden"><a href="#" class="hover:text-stone-900">منو</a><a href="#" class="hover:text-stone-900">درباره ما</a></div>
-    <a href="#" class="col-start-2 text-center text-2xl font-black tracking-tight text-stone-900">کافه نارنج</a>
-    <div class="flex justify-end gap-6"><a href="#" class="hover:text-stone-900 max-sm:hidden">شعبه‌ها</a><a href="#" class="whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-white hover:bg-stone-700">رزرو میز</a></div>
-  </nav>
+<!-- {"title":"هدر وسط‌چین با لوگو در مرکز","cat":"header","desc":"لینک‌ها دو طرف لوگو؛ مناسب کافه، رستوران و گالری.","order":4} -->
+<header class="border-b bg-background">
+  <div class="mx-auto grid h-20 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-6 px-4">
+    <div>
+      <nav class="hidden items-center gap-6 md:flex" aria-label="منوی اصلی">
+        <a href="#" aria-current="page" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:font-medium aria-[current=page]:text-foreground">منو</a>
+        <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:font-medium aria-[current=page]:text-foreground">درباره ما</a>
+      </nav>
+      <details class="group relative md:hidden">
+        <summary class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 list-none [&::-webkit-details-marker]:hidden" aria-label="منو">
+          <svg class="size-5 group-open:hidden shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg class="hidden size-5 group-open:block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </summary>
+        <nav class="absolute start-0 top-full z-20 mt-2 grid w-64 rounded-lg border bg-popover p-2 text-popover-foreground shadow-md" aria-label="منوی موبایل">
+          <a href="#" class="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent">منو</a>
+          <a href="#" class="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent">درباره ما</a>
+          <a href="#" class="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent">شعبه‌ها</a>
+          <a href="#" class="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent">رزرو میز</a>
+        </nav>
+      </details>
+    </div>
+    <a href="#" class="text-center text-xl font-bold">کافه نبش</a>
+    <div class="flex items-center justify-end gap-6">
+      <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hidden md:inline">شعبه‌ها</a>
+      <a href="#" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground">رزرو میز</a>
+    </div>
+  </div>
 </header>

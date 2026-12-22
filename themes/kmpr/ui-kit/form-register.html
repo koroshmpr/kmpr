@@ -1,0 +1,31 @@
+<!-- {"title":"فرم ثبت‌نام","cat":"form","desc":"ثبت‌نام کوتاه با نام، موبایل و رمز؛ راهنمای رمز و پذیرش قوانین.","order":60.5,"frame":"center"} -->
+<div class="mx-auto w-full max-w-md rounded-xl border bg-card text-card-foreground p-6">
+  <h2 class="text-xl font-bold">ساخت حساب</h2>
+  <p class="mt-1 text-sm text-muted-foreground">کمتر از یک دقیقه طول می‌کشد.</p>
+  <form class="mt-6 grid gap-5">
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="grid content-start gap-2">
+        <label for="reg-first" class="text-sm font-medium">نام</label>
+        <input id="reg-first" type="text" autocomplete="given-name" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      </div>
+      <div class="grid content-start gap-2">
+        <label for="reg-last" class="text-sm font-medium">نام خانوادگی</label>
+        <input id="reg-last" type="text" autocomplete="family-name" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      </div>
+    </div>
+    <div class="grid content-start gap-2">
+      <label for="reg-tel" class="text-sm font-medium">شماره موبایل</label>
+      <input id="reg-tel" dir="ltr" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0912 000 0000" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm placeholder:text-end">
+    </div>
+    <div class="grid content-start gap-2">
+      <label for="reg-pass" class="text-sm font-medium">رمز عبور</label>
+      <input id="reg-pass" dir="ltr" type="password" autocomplete="new-password" aria-describedby="reg-help" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm placeholder:text-end">
+      <p id="reg-help" class="text-sm text-muted-foreground">دست‌کم ۸ نویسه، با یک عدد.</p>
+    </div>
+    <label class="flex cursor-pointer items-start gap-3 text-sm leading-6">
+      <input type="checkbox" class="size-4 shrink-0 rounded accent-primary mt-1">
+      <span><a href="#" class="font-medium underline underline-offset-4">قوانین و حریم خصوصی</a> را خواندم و قبول دارم.</span>
+    </label>
+    <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90">ساخت حساب</button>
+  </form>
+</div>

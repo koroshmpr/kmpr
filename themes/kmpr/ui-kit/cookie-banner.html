@@ -1,14 +1,9 @@
-<!-- {"title": "بنر کوکی و حریم خصوصی", "cat": "cta", "desc": "کارت پایین صفحه برای کوکی‌ها با متن کوتاه، لینک حریم خصوصی و دو دکمه هم‌وزن؛ در سایت با fixed پایین صفحه بگذار.", "order": 42, "frame": "center"} -->
-<div class="mx-auto w-full max-w-3xl">
-  <section class="flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-2xl shadow-slate-900/10 ring-1 ring-slate-200 sm:flex-row sm:items-center sm:gap-6 sm:p-6" aria-labelledby="ck-t">
-    <span class="hidden size-12 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700 sm:grid"><svg width="24" height="24" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5A9 9 0 1 1 11.5 3a3 3 0 0 0 3.5 3.5 3 3 0 0 0 3.5 3.5 3 3 0 0 0 2.5 2.5Z"/><path d="M8.5 10.5h.01M12 15h.01M7.5 15.5h.01M15.5 14.5h.01"/></svg></span>
-    <div class="min-w-0 flex-1">
-      <h2 id="ck-t" class="text-sm font-black text-slate-900">از کوکی استفاده می‌کنیم</h2>
-      <p class="mt-1 text-sm leading-6 text-slate-600">فقط برای یادآوری سبد خرید و آمار بازدید. <a href="#" class="font-bold text-slate-900 underline underline-offset-4 hover:text-indigo-700">حریم خصوصی</a></p>
-    </div>
-    <div class="flex gap-2">
-      <button type="button" class="min-h-11 flex-1 whitespace-nowrap rounded-xl px-5 text-sm font-bold text-slate-700 ring-1 ring-slate-300 ring-inset hover:bg-slate-50 sm:flex-none">فقط ضروری</button>
-      <button type="button" class="min-h-11 flex-1 whitespace-nowrap rounded-xl bg-slate-900 px-5 text-sm font-bold text-white hover:bg-slate-700 sm:flex-none">قبول همه</button>
-    </div>
-  </section>
+<!-- {"title":"بنر کوکی و حریم خصوصی","cat":"cta","desc":"متن کوتاه و دو دکمه هم‌وزن برای پذیرفتن یا رد کردن؛ در سایت با fixed پایین صفحه بگذار.","order":42,"frame":"center"} -->
+<div role="region" aria-label="کوکی‌ها" class="mx-auto w-full max-w-md rounded-xl border bg-popover p-5 text-popover-foreground shadow-lg">
+  <p class="text-sm font-medium">کوکی‌های آماری را روشن کنیم؟</p>
+  <p class="mt-2 text-sm leading-7 text-muted-foreground">کمک می‌کند بفهمیم کدام صفحه‌ها به درد می‌خورد. <a href="#" class="text-foreground underline underline-offset-4">حریم خصوصی</a></p>
+  <div class="mt-4 grid grid-cols-2 gap-2">
+    <button type="button" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground">نه، ممنون</button>
+    <button type="button" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground">باشه</button>
+  </div>
 </div>

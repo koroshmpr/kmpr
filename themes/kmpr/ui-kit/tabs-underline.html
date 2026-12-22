@@ -1,23 +1,27 @@
-<!-- {"title": "تب‌ها (فقط CSS)", "cat": "ui", "desc": "دو سبک تب: خط‌دار و دکمه‌ای (segmented)؛ با radio و has-[] بدون جاوااسکریپت، با کیبورد (فلش‌ها) قابل جابه‌جایی.", "order": 85, "frame": "center"} -->
-<div class="mx-auto grid w-full max-w-xl gap-10">
-  <div class="group/u rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-    <div class="flex gap-6 border-b border-slate-200 text-sm font-bold">
-      <label class="-mb-px flex min-h-11 cursor-pointer items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 has-checked:border-indigo-600 has-checked:text-indigo-700 has-focus-visible:text-indigo-700"><input type="radio" name="tu" class="sr-only" checked>توضیحات</label>
-      <label class="-mb-px flex min-h-11 cursor-pointer items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 has-checked:border-indigo-600 has-checked:text-indigo-700 has-focus-visible:text-indigo-700"><input type="radio" name="tu" class="sr-only">مشخصات</label>
-      <label class="-mb-px flex min-h-11 cursor-pointer items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 has-checked:border-indigo-600 has-checked:text-indigo-700 has-focus-visible:text-indigo-700"><input type="radio" name="tu" class="sr-only">نظرها <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">۲۴</span></label>
+<!-- {"title":"تب‌ها (Tabs)","cat":"ui","desc":"دو سبک تب: دکمه‌ای و خط‌دار. فقط CSS؛ با کلیدهای جهت‌نما جابه‌جا می‌شود.","order":85,"frame":"center"} -->
+<div class="mx-auto w-full max-w-lg">
+  <div class="group">
+    <div class="flex rounded-lg bg-muted p-1" role="radiogroup" aria-label="بازه گزارش">
+      <label class="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-md text-sm font-medium text-muted-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 sm:h-8"><input type="radio" name="range" value="day" checked class="sr-only">روزانه</label>
+      <label class="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-md text-sm font-medium text-muted-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 sm:h-8"><input type="radio" name="range" value="week" class="sr-only">هفتگی</label>
+      <label class="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-md text-sm font-medium text-muted-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 sm:h-8"><input type="radio" name="range" value="month" class="sr-only">ماهانه</label>
     </div>
-    <div class="pt-4 text-sm leading-7 text-slate-600">
-      <p class="hidden group-has-[label:nth-child(1)_:checked]/u:block">این کیف از چرم طبیعی دست‌دوز ساخته شده و دو سال ضمانت دارد.</p>
-      <p class="hidden group-has-[label:nth-child(2)_:checked]/u:block">ابعاد ۳۰ × ۲۲ سانتی‌متر، وزن ۶۵۰ گرم، دو جیب داخلی و بند قابل تنظیم.</p>
-      <p class="hidden group-has-[label:nth-child(3)_:checked]/u:block">«دوخت تمیز و رنگ دقیقاً مثل عکس بود.» — مریم، تهران</p>
+    <div class="mt-4 hidden rounded-xl border bg-card p-6 group-has-[[value=day]:checked]:block">
+      <p class="text-sm text-muted-foreground">فروش امروز</p>
+      <p class="mt-1 text-2xl font-bold">۴٬۸۵۰٬۰۰۰ تومان</p>
+    </div>
+    <div class="mt-4 hidden rounded-xl border bg-card p-6 group-has-[[value=week]:checked]:block">
+      <p class="text-sm text-muted-foreground">فروش این هفته</p>
+      <p class="mt-1 text-2xl font-bold">۳۱٬۲۰۰٬۰۰۰ تومان</p>
+    </div>
+    <div class="mt-4 hidden rounded-xl border bg-card p-6 group-has-[[value=month]:checked]:block">
+      <p class="text-sm text-muted-foreground">فروش این ماه</p>
+      <p class="mt-1 text-2xl font-bold">۱۲۴٬۰۰۰٬۰۰۰ تومان</p>
     </div>
   </div>
-  <div class="group/s">
-    <div class="flex rounded-2xl bg-slate-200/70 p-1 text-sm font-bold">
-      <label class="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 has-checked:bg-white has-checked:text-slate-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-indigo-600"><input type="radio" name="ts2" class="sr-only" checked>ماهانه</label>
-      <label class="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 has-checked:bg-white has-checked:text-slate-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-indigo-600"><input type="radio" name="ts2" class="sr-only">سه‌ماهه</label>
-      <label class="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 has-checked:bg-white has-checked:text-slate-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-indigo-600"><input type="radio" name="ts2" class="sr-only">سالانه</label>
-    </div>
-    <p class="mt-3 text-center text-sm text-slate-500"><span class="group-has-[label:nth-child(1)_:checked]/s:inline hidden">۱۹۰ هزار تومان در ماه</span><span class="group-has-[label:nth-child(2)_:checked]/s:inline hidden">۵۲۰ هزار تومان؛ ۱۰٪ کمتر</span><span class="group-has-[label:nth-child(3)_:checked]/s:inline hidden">۱٫۸ میلیون تومان؛ دو ماه رایگان</span></p>
+  <div class="mt-10 flex gap-6 overflow-x-auto border-b" role="radiogroup" aria-label="بخش‌های محصول">
+    <label class="flex h-11 shrink-0 cursor-pointer items-center border-b-2 border-transparent text-sm font-medium text-muted-foreground has-checked:border-foreground has-checked:text-foreground has-focus-visible:text-foreground"><input type="radio" name="section" checked class="sr-only">توضیحات</label>
+    <label class="flex h-11 shrink-0 cursor-pointer items-center border-b-2 border-transparent text-sm font-medium text-muted-foreground has-checked:border-foreground has-checked:text-foreground has-focus-visible:text-foreground"><input type="radio" name="section" class="sr-only">مشخصات</label>
+    <label class="flex h-11 shrink-0 cursor-pointer items-center border-b-2 border-transparent text-sm font-medium text-muted-foreground has-checked:border-foreground has-checked:text-foreground has-focus-visible:text-foreground"><input type="radio" name="section" class="sr-only">نظرها (۲۴)</label>
   </div>
 </div>

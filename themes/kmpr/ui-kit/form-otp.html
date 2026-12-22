@@ -1,18 +1,16 @@
-<!-- {"title": "فرم کد تأیید (OTP)", "cat": "form", "desc": "پنج خانه کد یک‌بارمصرف با autocomplete=one-time-code، شماره قابل ویرایش و شمارش ارسال دوباره؛ ورودی‌ها ۱۶ پیکسلی.", "order": 62, "frame": "center"} -->
-<form class="mx-auto w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200 sm:p-8">
-  <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-indigo-50 text-indigo-600"><svg width="26" height="26" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 7h4M11 18.5h2"/></svg></span>
-  <h2 class="mt-5 text-xl font-black text-slate-900">کد تأیید را وارد کن</h2>
-  <p class="mt-2 text-sm leading-7 text-slate-500">کد ۵ رقمی به <b dir="ltr" class="text-slate-800">0912•••4567</b> پیامک شد. <a href="#" class="font-bold text-indigo-600 hover:text-indigo-800">ویرایش شماره</a></p>
-  <fieldset class="mt-6">
-    <legend class="sr-only">کد ۵ رقمی</legend>
-    <div class="flex justify-center gap-2" dir="ltr">
-      <input aria-label="رقم ۱" inputmode="numeric" autocomplete="one-time-code" maxlength="1" class="size-12 rounded-xl bg-slate-50 text-center text-xl font-black text-slate-900 ring-1 ring-slate-300 ring-inset focus:bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:size-13">
-      <input aria-label="رقم ۲" inputmode="numeric" maxlength="1" class="size-12 rounded-xl bg-slate-50 text-center text-xl font-black text-slate-900 ring-1 ring-slate-300 ring-inset focus:bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:size-13">
-      <input aria-label="رقم ۳" inputmode="numeric" maxlength="1" class="size-12 rounded-xl bg-slate-50 text-center text-xl font-black text-slate-900 ring-1 ring-slate-300 ring-inset focus:bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:size-13">
-      <input aria-label="رقم ۴" inputmode="numeric" maxlength="1" class="size-12 rounded-xl bg-slate-50 text-center text-xl font-black text-slate-900 ring-1 ring-slate-300 ring-inset focus:bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:size-13">
-      <input aria-label="رقم ۵" inputmode="numeric" maxlength="1" class="size-12 rounded-xl bg-slate-50 text-center text-xl font-black text-slate-900 ring-1 ring-slate-300 ring-inset focus:bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:size-13">
+<!-- {"title":"فرم کد تأیید (OTP)","cat":"form","desc":"پنج خانه کد یک‌بارمصرف با پر شدن خودکار پیامک، شماره قابل ویرایش و شمارش ارسال دوباره.","order":61,"frame":"center"} -->
+<div class="mx-auto w-full max-w-sm rounded-xl border bg-card text-card-foreground p-6 text-center">
+  <h2 class="text-xl font-bold">کد تأیید</h2>
+  <p class="mt-2 text-sm leading-7 text-muted-foreground">کد پنج‌رقمی به <bdi dir="ltr" class="text-foreground">0912 345 6789</bdi> پیامک شد. <a href="#" class="text-foreground underline underline-offset-4">تغییر شماره</a></p>
+  <form class="mt-6">
+    <div class="flex justify-center gap-2" dir="ltr" role="group" aria-label="کد پنج‌رقمی">
+      <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="رقم ۱" class="size-12 rounded-md border border-input bg-transparent text-center text-lg font-medium outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="رقم ۲" class="size-12 rounded-md border border-input bg-transparent text-center text-lg font-medium outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="رقم ۳" class="size-12 rounded-md border border-input bg-transparent text-center text-lg font-medium outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="رقم ۴" class="size-12 rounded-md border border-input bg-transparent text-center text-lg font-medium outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="رقم ۵" class="size-12 rounded-md border border-input bg-transparent text-center text-lg font-medium outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
     </div>
-  </fieldset>
-  <button type="submit" class="mt-6 min-h-12 w-full whitespace-nowrap rounded-xl bg-indigo-600 text-base font-bold text-white shadow-sm shadow-indigo-600/30 hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">تأیید و ورود</button>
-  <p class="mt-4 text-sm text-slate-500">کد نیامد؟ ارسال دوباره تا <b dir="ltr" class="text-slate-800">01:59</b></p>
-</form>
+    <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90 mt-6 w-full">تأیید</button>
+  </form>
+  <p class="mt-4 text-sm text-muted-foreground">ارسال دوباره تا <span class="text-foreground">۱:۲۴</span> دیگر</p>
+</div>

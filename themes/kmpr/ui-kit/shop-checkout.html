@@ -1,0 +1,82 @@
+<!-- {"title":"پرداخت و تسویه","cat":"shop","desc":"نشانی، زمان ارسال و روش پرداخت در یک صفحه، کنار خلاصه سفارش.","order":4} -->
+<section class="bg-background px-4 py-10">
+  <div class="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[1fr_20rem]">
+    <form class="grid gap-8">
+      <div>
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold">نشانی تحویل</h2>
+          <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 inline-flex min-h-11 items-center">تغییر</a>
+        </div>
+        <div class="flex gap-3 rounded-lg border p-4 text-sm">
+          <svg class="mt-1 size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <div>
+            <p class="font-medium">خانه، نگار رضایی</p>
+            <p class="mt-1 leading-7 text-muted-foreground">تهران، یوسف‌آباد، خیابان بیستم، پلاک ۸، واحد ۳</p>
+          </div>
+        </div>
+      </div>
+      <fieldset>
+        <legend class="font-bold">زمان ارسال</legend>
+        <div class="mt-3 grid gap-3 sm:grid-cols-3">
+          <label class="cursor-pointer rounded-lg border p-4 text-sm has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+            <input type="radio" name="slot" checked class="sr-only">
+            <b class="block font-medium">فردا</b>
+            <span class="mt-1 block text-muted-foreground">۹ تا ۱۳</span>
+          </label>
+          <label class="cursor-pointer rounded-lg border p-4 text-sm has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+            <input type="radio" name="slot" class="sr-only">
+            <b class="block font-medium">فردا</b>
+            <span class="mt-1 block text-muted-foreground">۱۵ تا ۱۹</span>
+          </label>
+          <label class="cursor-pointer rounded-lg border p-4 text-sm has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+            <input type="radio" name="slot" class="sr-only">
+            <b class="block font-medium">پس‌فردا</b>
+            <span class="mt-1 block text-muted-foreground">۹ تا ۱۳</span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="font-bold">روش پرداخت</legend>
+        <div class="mt-3 divide-y rounded-lg border">
+          <label class="flex cursor-pointer items-center gap-4 p-4 text-sm">
+            <input type="radio" name="pay" checked class="size-4 shrink-0 accent-primary">
+            <span class="flex-1"><b class="block font-medium">کارت بانکی</b><span class="text-muted-foreground">درگاه امن، همه بانک‌ها</span></span>
+            <svg class="size-5 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+          </label>
+          <label class="flex cursor-pointer items-center gap-4 p-4 text-sm">
+            <input type="radio" name="pay" class="size-4 shrink-0 accent-primary">
+            <span class="flex-1"><b class="block font-medium">کیف پول</b><span class="text-muted-foreground">موجودی: ۲۵۰٬۰۰۰ تومان</span></span>
+            <svg class="size-5 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11M16 13.5h.01"/></svg>
+          </label>
+          <label class="flex cursor-pointer items-center gap-4 p-4 text-sm">
+            <input type="radio" name="pay" class="size-4 shrink-0 accent-primary">
+            <span class="flex-1"><b class="block font-medium">پرداخت در محل</b><span class="text-muted-foreground">فقط تهران</span></span>
+            <svg class="size-5 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11a5 5 0 0 1 0 10H9M8 6l-4 4 4 4"/></svg>
+          </label>
+        </div>
+      </fieldset>
+    </form>
+    <div class="h-fit rounded-xl border bg-card text-card-foreground p-5">
+      <h2 class="font-bold">سفارش شما</h2>
+      <ul class="my-5 grid gap-4 text-sm">
+        <li class="flex items-center gap-3">
+          <img src="%UI%/chair.svg" alt="" width="800" height="600" loading="lazy" class="size-12 shrink-0 rounded-md bg-muted object-cover">
+          <span class="min-w-0 flex-1">صندلی چوبی نیما × ۲</span>
+          <span class="text-muted-foreground">۶٬۹۰۰٬۰۰۰</span>
+        </li>
+        <li class="flex items-center gap-3">
+          <img src="%UI%/lamp.svg" alt="" width="800" height="600" loading="lazy" class="size-12 shrink-0 rounded-md bg-muted object-cover">
+          <span class="min-w-0 flex-1">چراغ رومیزی</span>
+          <span class="text-muted-foreground">۱٬۲۸۰٬۰۰۰</span>
+        </li>
+      </ul>
+      <dl class="grid gap-3 text-sm">
+        <div class="flex justify-between"><dt class="text-muted-foreground">ارسال</dt><dd>رایگان</dd></div>
+        <div class="flex justify-between"><dt class="text-muted-foreground">تخفیف</dt><dd>−۴۰۰٬۰۰۰</dd></div>
+        <div class="flex justify-between border-t pt-4 text-base font-bold"><dt>قابل پرداخت</dt><dd>۷٬۷۸۰٬۰۰۰ تومان</dd></div>
+      </dl>
+      <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90 mt-5 w-full"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> پرداخت</button>
+      <p class="mt-3 text-center text-xs leading-5 text-muted-foreground">با پرداخت، قوانین فروشگاه را می‌پذیرید.</p>
+    </div>
+  </div>
+</section>

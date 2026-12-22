@@ -1,0 +1,30 @@
+<!-- {"title":"صفحه تنظیمات","cat":"app","desc":"بخش‌های تنظیمات با عنوان در یک ستون و فیلدها در ستون دیگر و منطقه خطر جدا.","order":6,"frame":"center"} -->
+<div class="mx-auto w-full max-w-4xl divide-y">
+  <section class="grid gap-6 pb-10 md:grid-cols-[1fr_1.6fr]">
+    <div>
+      <h2 class="font-bold">فروشگاه</h2>
+      <p class="mt-1 text-sm leading-7 text-muted-foreground">این اطلاعات روی فاکتور و سایت دیده می‌شود.</p>
+    </div>
+    <form class="grid gap-5">
+      <div class="grid gap-2">
+        <label for="st-n" class="text-sm font-medium">نام فروشگاه</label>
+        <input id="st-n" type="text" value="خانه چوب" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      </div>
+      <div class="grid gap-2">
+        <label for="st-t" class="text-sm font-medium">تلفن پشتیبانی</label>
+        <input id="st-t" type="tel" dir="ltr" value="021 0000 0000" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      </div>
+      <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90 justify-self-start">ذخیره</button>
+    </form>
+  </section>
+  <section class="grid gap-6 pt-10 md:grid-cols-[1fr_1.6fr]">
+    <div>
+      <h2 class="font-bold">بستن فروشگاه</h2>
+      <p class="mt-1 text-sm leading-7 text-muted-foreground">سفارش‌های باز باید اول تمام شوند.</p>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-destructive/40 p-4">
+      <p class="text-sm">سایت از دسترس خارج می‌شود؛ داده‌ها ۳۰ روز می‌ماند.</p>
+      <button type="button" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground text-destructive">بستن فروشگاه</button>
+    </div>
+  </section>
+</div>

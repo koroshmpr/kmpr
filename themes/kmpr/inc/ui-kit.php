@@ -4,6 +4,10 @@
  * categories /tailwind-components/category/{term}/). Managed in wp-admin: title, excerpt (= short description),
  * «کد HTML» field (uk_code), category, order (page attributes). Yoast box per component.
  *
+ * Design: shadcn/ui token names (ui-kit/theme.css), neutral, light + dark; visitors copy HTML or React (to-react.js converts
+ * in the browser). ui-kit/*.html are GENERATED: edit tools/ui-kit/src/*.js, run `node tools/ui-kit/build.js` and
+ * `node tools/ui-kit/check-react.js`. «%UI%» in the code = the sample pictures folder ui-kit/img.
+ *
  * Starter content: ui-kit/*.html in the theme (first line: <!-- {"title","cat","desc","order","frame"} --> then the snippet),
  * imported once by kmpr_tool_seed() — only missing slugs. Bump 'seed_ver' after adding new files to import them.
  * Previews render in iframes with public/css/ui-kit.css, built from tailwind/ui-kit.css which scans ui-kit/*.html;
@@ -20,7 +24,7 @@ if (!defined('ABSPATH')) {
 }
 
 const KMPR_UIKIT_SLUG = 'tailwind-components';
-const KMPR_UIKIT_CODE_REV = 5; // bump after changing ui-kit/*.html → untouched live components follow the files
+const KMPR_UIKIT_CODE_REV = 6; // bump after changing ui-kit/*.html → untouched live components follow the files
 
 function kmpr_uikit_on()
 {
@@ -40,6 +44,8 @@ function kmpr_uikit_seed_cats()
         'faq'    => array('سؤالات متداول', 'آکاردئون با details؛ بدون جاوااسکریپت و قابل خواندن برای گوگل.'),
         'stats'  => array('آمار و تیم', 'ردیف عددهای کلیدی و معرفی اعضای تیم.'),
         'ui'     => array('دکمه و اجزای کوچک', 'دکمه‌ها، پیام‌های اعلان و برچسب‌ها.'),
+        'shop'   => array('فروشگاه', 'صفحه محصول، سبد خرید، پرداخت، فیلتر و وضعیت سفارش.'),
+        'app'    => array('پنل و داشبورد', 'اسکلت داشبورد، جدول داده، نمودار، تنظیمات، گفتگو و فاکتور.'),
         'footer' => array('فوتر', 'پایین صفحه با لینک‌ها، خبرنامه و شبکه‌های اجتماعی.'),
     );
 }
@@ -97,8 +103,8 @@ function kmpr_uikit_related($c, $n = 6)
 function kmpr_uikit_seo()
 {
     return array(
-        'title' => 'کامپوننت‌های آماده Tailwind CSS فارسی و راست‌چین',
-        'desc'  => 'کامپوننت‌های رایگان و آماده Tailwind CSS برای سایت فارسی: هدر، هیرو، اسلایدر بدون جاوااسکریپت، کارت و فوتر راست‌چین؛ پیش‌نمایش زنده و کپی با یک کلیک.',
+        'title' => 'کامپوننت‌های آماده Tailwind CSS و React، فارسی و راست‌چین',
+        'desc'  => 'کامپوننت‌های رایگان Tailwind CSS به سبک shadcn برای سایت فارسی: فرم، هدر، فروشگاه، داشبورد و بیشتر؛ کد HTML و React، حالت تیره و پیش‌نمایش زنده.',
     );
 }
 
@@ -108,7 +114,7 @@ function kmpr_uikit_item_seo($c)
     $cat = kmpr_uikit_cats()[$c['cat']][0] ?? 'کامپوننت';
     return array(
         $c['title'] . ' با Tailwind CSS',
-        kmpr_vpage_trim($c['desc'] . ' کد آماده ' . $cat . ' Tailwind CSS فارسی و راست‌چین با پیش‌نمایش موبایل و دسکتاپ؛ رایگان، کپی با یک کلیک.'),
+        kmpr_vpage_trim($c['desc'] . ' کد آماده ' . $cat . ' Tailwind CSS با نسخه HTML و React، راست‌چین و سازگار با shadcn؛ رایگان.'),
     );
 }
 
@@ -128,18 +134,18 @@ function kmpr_uikit_doc($html, $frame = 'full', $thumb = false, $cat = '')
     $f   = get_template_directory() . '/public/css/ui-kit.css';
     $css = get_template_directory_uri() . '/public/css/ui-kit.css?ver=' . (file_exists($f) ? filemtime($f) : KMPR_VERSION);
     $canvas = $frame === 'center'
-        ? 'body{margin:0;background:#f8fafc;background-image:radial-gradient(#e2e8f0 1px,transparent 1px);background-size:16px 16px}.uk-canvas{box-sizing:border-box;display:flex;min-height:18rem;align-items:center;justify-content:center;padding:2.5rem 1.25rem}.uk-canvas>*{width:100%}'
+        ? 'body{margin:0}.uk-canvas{box-sizing:border-box;display:flex;min-height:18rem;align-items:center;justify-content:center;padding:2.5rem 1.25rem}.uk-canvas>*{width:100%;min-width:0}'
         : 'body{margin:0}';
     $body = $frame === 'center' ? '<div class="uk-canvas">' . $html . '</div>' : $html;
     if ($thumb) { // gallery thumbnail: everything centred on a soft canvas, never scrolls
-        $canvas .= 'html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column;background-color:#eef2f7}body>.uk-t{margin-block:auto}.uk-canvas{min-height:0}';
+        $canvas .= 'html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column}body>.uk-t{margin-block:auto}.uk-canvas{min-height:0}';
         $body    = '<div class="uk-t">' . $body . '</div>';
         if ($cat === 'header') { // a header alone is a thin bar: pin it to the top of a sketched page
-            $canvas .= 'body>.uk-t{margin-block:0}.uk-sk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:40px}.uk-sk i{display:block;border-radius:14px;background:#dde3ec}';
-            $body   .= '<div class="uk-sk" aria-hidden="true"><i style="width:46%;height:34px"></i><i style="width:62%;height:16px;background:#e5eaf1"></i><i style="width:20%;height:44px;border-radius:999px;background:#cbd5e1"></i></div>';
+            $canvas .= 'body>.uk-t{margin-block:0}.uk-sk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:40px}.uk-sk i{display:block;border-radius:14px;background:var(--muted)}';
+            $body   .= '<div class="uk-sk" aria-hidden="true"><i style="width:46%;height:34px"></i><i style="width:62%;height:16px"></i><i style="width:20%;height:40px"></i></div>';
         }
     }
-    return '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="stylesheet" href="' . esc_url($css) . '"><style>' . $canvas . '</style></head><body class="font-sans antialiased">' . $body . '</body></html>';
+    return '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="stylesheet" href="' . esc_url($css) . '"><style>' . $canvas . '</style></head><body class="font-sans antialiased">' . $body . ($thumb ? '<script>(function(){var p=document.querySelector("[popover]"),d=document.querySelectorAll("details");try{if(p)p.showPopover();else if(d.length===1)d[0].open=true}catch(e){}})()</script>' : '') . '</body></html>';
 }
 
 /** URL of the bare preview document (iframe src, «open in a new tab»). */
@@ -161,6 +167,8 @@ function kmpr_uikit_cat_icon($slug, $size = 18)
         'faq'    => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2M12 17h.01"/>',
         'stats'  => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
         'ui'     => '<rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="16" cy="12" r="2"/>',
+        'shop'   => '<path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/>',
+        'app'    => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/>',
         'footer' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18"/>',
     );
     $d = $paths[$slug] ?? '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
@@ -196,7 +204,7 @@ kmpr_tool_register(array(
     'field_label' => 'کد HTML کامپوننت',
     'field_help'  => 'فقط HTML با کلاس‌های Tailwind (بدون <html> و <body>). پیش‌نمایش و دکمه کپی از همین کد ساخته می‌شوند. کلاس‌های جدید باید در یکی از فایل‌های پوشه ui-kit قالب هم باشند تا در پیش‌نمایش رنگ بگیرند.',
     'map'         => function ($item, $p) {
-        $item['html']  = trim((string) get_post_meta($p->ID, 'uk_code', true));
+        $item['html']  = str_replace('%UI%', get_template_directory_uri() . '/ui-kit/img', trim((string) get_post_meta($p->ID, 'uk_code', true))); // sample pictures
         $item['frame'] = (string) get_post_meta($p->ID, 'uk_frame', true);
         return $item;
     },
@@ -215,7 +223,7 @@ kmpr_tool_register(array(
             'name'                => $seo[0],
             'description'         => $seo[1],
             'url'                 => $url,
-            'programmingLanguage' => array('HTML', 'Tailwind CSS'),
+            'programmingLanguage' => array('HTML', 'TSX', 'Tailwind CSS'),
             'codeSampleType'      => 'full',
             'text'                => $c['html'],
             'author'              => array('@type' => 'Person', 'name' => get_bloginfo('name'), 'url' => home_url('/')),
@@ -224,7 +232,7 @@ kmpr_tool_register(array(
     'seed'        => function () {
         return array('cats' => kmpr_uikit_seed_cats(), 'items' => kmpr_uikit_seed_items());
     },
-    'seed_ver'    => 1,
+    'seed_ver'    => 2,
 ));
 
 /**
@@ -262,6 +270,10 @@ function kmpr_uikit_refresh()
             }
             if ($same) {
                 update_post_meta($p->ID, 'uk_seed_meta', md5($it['title'] . '|' . $it['desc']));
+                wp_set_object_terms($p->ID, $it['cat'], 'ui_component_cat');
+                if ((int) $p->menu_order !== $it['order']) {
+                    wp_update_post(array('ID' => $p->ID, 'menu_order' => $it['order']));
+                }
             }
         } elseif (get_post_meta($p->ID, 'uk_frame', true) === '') {
             update_post_meta($p->ID, 'uk_frame', $it['meta']['uk_frame']);
@@ -297,6 +309,11 @@ add_action('template_redirect', function () {
         return;
     }
     $c = kmpr_tool_item_from_post('uikit', get_queried_object());
+    // The document must stay exactly the component: drop optimiser buffers (Perfmatters swapped images for lazy placeholders
+    // whose script is not in this page).
+    while (ob_get_level() > 0 && @ob_end_clean()) { // phpcs:ignore
+        continue;
+    }
     header('Content-Type: text/html; charset=utf-8');
     header('X-Robots-Tag: noindex, follow');
     echo kmpr_uikit_doc($c['html'], kmpr_uikit_frame($c), $_GET['uk-preview'] === 'thumb', $c['cat'] ?? ''); // phpcs:ignore -- trusted component HTML (editors only)

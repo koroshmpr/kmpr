@@ -1,23 +1,21 @@
-<!-- {"title": "اعلان شناور (Toast)", "cat": "ui", "desc": "سه اعلان کوتاه: موفق با دکمه «برگرداندن»، اعلان با تصویر کوچک و خطا با تلاش دوباره؛ در سایت با fixed در گوشه صفحه بگذار.", "order": 92, "frame": "center"} -->
+<!-- {"title":"اعلان شناور (Toast)","cat":"ui","desc":"اعلان کوتاه گوشه صفحه: نتیجه کار، امکان برگرداندن و خطای ارتباط.","order":93,"frame":"center"} -->
 <div class="mx-auto grid w-full max-w-sm gap-3">
-  <div class="flex items-center gap-3 rounded-2xl bg-slate-900 p-3 ps-4 text-white shadow-xl shadow-slate-900/20" role="status">
-    <span class="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-500"><svg width="14" height="14" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
-    <p class="min-w-0 flex-1 text-sm">پیام بایگانی شد.</p>
-    <button type="button" class="min-h-9 whitespace-nowrap rounded-lg px-2.5 text-sm font-bold text-amber-300 hover:bg-white/10">برگرداندن</button>
-    <button type="button" class="grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white" aria-label="بستن"><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div role="status" class="flex items-center gap-3 rounded-lg border bg-popover text-popover-foreground shadow-md p-4 text-sm">
+    <svg class="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+    <p class="min-w-0 flex-1">نشانی تازه ذخیره شد.</p>
+    <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 -my-2 -me-2 text-muted-foreground" aria-label="بستن">
+      <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </div>
-  <div class="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-slate-900/10 ring-1 ring-slate-200" role="status">
-    <span class="size-11 shrink-0 rounded-xl bg-gradient-to-br from-amber-200 to-rose-300" aria-hidden="true"></span>
+  <div role="status" class="flex items-center gap-3 rounded-lg border bg-popover text-popover-foreground shadow-md p-4 text-sm">
+    <p class="min-w-0 flex-1">«چراغ رومیزی» از سبد حذف شد.</p>
+    <button type="button" class="rounded-md border border-input px-3 py-2.5 font-medium hover:bg-accent sm:py-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">برگرداندن</button>
+  </div>
+  <div role="alert" class="flex items-start gap-3 rounded-lg border bg-popover text-popover-foreground shadow-md p-4 text-sm">
+    <svg class="mt-1 size-4 text-destructive shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 20h19L12 4ZM12 10v4M12 17h.01"/></svg>
     <div class="min-w-0 flex-1">
-      <p class="text-sm font-bold text-slate-900">به سبد اضافه شد</p>
-      <p class="mt-0.5 text-sm text-slate-500">کیف چرم دست‌دوز · ۱ عدد</p>
-      <a href="#" class="mt-2 inline-flex min-h-9 items-center text-sm font-bold text-indigo-600 hover:text-indigo-800">دیدن سبد خرید</a>
+      <p class="font-medium">پیام فرستاده نشد</p>
+      <p class="mt-1 text-muted-foreground">اینترنت را بررسی کنید و دوباره بفرستید.</p>
     </div>
-    <button type="button" class="-m-1 grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="بستن"><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  </div>
-  <div class="flex items-center gap-3 rounded-2xl bg-white p-3 ps-4 shadow-xl shadow-slate-900/10 ring-1 ring-rose-200" role="alert">
-    <svg width="20" height="20" class="shrink-0 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-    <p class="min-w-0 flex-1 text-sm text-slate-700">اتصال قطع شد؛ ذخیره نشد.</p>
-    <button type="button" class="min-h-9 whitespace-nowrap rounded-lg bg-rose-50 px-3 text-sm font-bold text-rose-700 hover:bg-rose-100">دوباره</button>
   </div>
 </div>

@@ -1,10 +1,12 @@
 /**
  * Outputs public/css/ui-kit.css — ONLY the classes of the copyable components in ui-kit/*.html,
  * loaded inside their preview iframes on /tailwind-components/ (never on other pages).
+ * Colours = ui-kit/theme.css, the same file visitors copy. Components are generated: tools/ui-kit/build.js.
  */
 @import "tailwindcss" source(none);
+@import "../ui-kit/theme.css";
 @source "../ui-kit/*.html";
 @import "./custom/fonts.css";
 @theme {
-	--font-sans: yekanBakh, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+	--font-sans: yekanBakh, system-ui, sans-serif;
 }

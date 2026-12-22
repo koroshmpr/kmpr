@@ -1,20 +1,16 @@
-<!-- {"title": "هیرو با پیش‌نمایش ویدیو", "cat": "hero", "desc": "تیتر و دو دکمه بالای یک قاب ویدیو با دکمه پخش بزرگ و برچسب مدت؛ پوستر را با تصویر خودت عوض کن.", "order": 7} -->
-<section class="bg-white px-4 pt-16 pb-12 text-center md:pt-24">
-  <div class="mx-auto max-w-3xl">
-    <p class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-700"><span class="size-1.5 rounded-full bg-indigo-500" aria-hidden="true"></span>نسخه جدید منتشر شد</p>
-    <h1 class="mt-5 text-4xl leading-tight font-black text-slate-900 md:text-6xl md:leading-tight">در ۹۰ ثانیه ببین چطور کار می‌کند</h1>
-    <p class="mx-auto mt-5 max-w-xl text-lg leading-8 text-slate-600">بدون نصب و بدون کارت بانکی؛ فقط امتحانش کن.</p>
-    <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <a href="#" class="inline-flex min-h-12 items-center whitespace-nowrap rounded-xl bg-slate-900 px-6 font-bold text-white hover:bg-slate-700">شروع رایگان</a>
-      <a href="#" class="inline-flex min-h-12 items-center whitespace-nowrap rounded-xl px-6 font-bold text-slate-800 ring-1 ring-slate-300 ring-inset hover:bg-slate-50">دیدن قیمت‌ها</a>
+<!-- {"title":"هیرو با پیش‌نمایش ویدیو","cat":"hero","desc":"تیتر کوتاه کنار دکمه و زیرش قاب ویدیو با دکمه پخش و مدت؛ پوستر را عوض کن.","order":9.5} -->
+<section class="bg-background px-4 py-14 md:py-20">
+  <div class="mx-auto max-w-5xl">
+    <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <h1 class="max-w-xl text-3xl leading-snug font-bold md:text-4xl md:leading-snug">از تنه درخت تا میز غذاخوری، در چهار دقیقه</h1>
+      <a href="#" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground w-fit">رزرو بازدید</a>
     </div>
-  </div>
-  <div class="mx-auto mt-14 max-w-5xl rounded-[2rem] bg-slate-100 p-2 ring-1 ring-slate-200 md:p-3">
-    <a href="#" class="group relative block aspect-video overflow-hidden rounded-3xl bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900" aria-label="پخش ویدیوی معرفی، ۱ دقیقه و ۳۰ ثانیه">
-      <!-- پوستر: <img src="..." alt="" class="absolute inset-0 size-full object-cover"> -->
-      <span class="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(99_102_241/0.45),transparent_55%)]" aria-hidden="true"></span>
-      <span class="absolute inset-0 m-auto grid size-20 place-items-center rounded-full bg-white/95 text-slate-900 shadow-2xl transition group-hover:scale-110 md:size-24" aria-hidden="true"><svg width="32" height="32" class="translate-x-0.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg></span>
-      <span class="absolute bottom-4 start-4 rounded-lg bg-black/60 px-2.5 py-1 text-xs font-bold text-white backdrop-blur" dir="ltr">1:30</span>
-    </a>
+    <div class="relative mt-8 overflow-hidden rounded-xl border bg-muted">
+      <img src="%UI%/room.svg" alt="نمای کارگاه و محصول‌های چوبی" width="800" height="600" loading="lazy" class="aspect-video w-full object-cover">
+      <button type="button" class="absolute inset-0 m-auto grid size-16 place-items-center rounded-full bg-primary text-primary-foreground transition-transform hover:scale-105 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="پخش ویدیو">
+        <svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></svg>
+      </button>
+      <span class="absolute end-3 bottom-3 rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground">۴:۱۲</span>
+    </div>
   </div>
 </section>

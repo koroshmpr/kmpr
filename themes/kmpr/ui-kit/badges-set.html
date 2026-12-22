@@ -1,35 +1,18 @@
-<!-- {"title": "برچسب‌ها (Badge)", "cat": "ui", "desc": "برچسب وضعیت با نقطه رنگی، برچسب ملایم و خطی، شمارنده و تگ قابل حذف؛ مناسب جدول و کارت.", "order": 82, "frame": "center"} -->
-<div class="mx-auto grid max-w-xl gap-6">
-  <div class="flex flex-wrap items-center gap-2">
-    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-600/20 ring-inset"><span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>فعال</span>
-    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-600/20 ring-inset"><span class="size-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>در انتظار</span>
-    <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-600/20 ring-inset"><span class="size-1.5 rounded-full bg-rose-500" aria-hidden="true"></span>لغو شده</span>
-    <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 ring-1 ring-sky-600/20 ring-inset"><span class="size-1.5 rounded-full bg-sky-500" aria-hidden="true"></span>ارسال شد</span>
-    <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 ring-1 ring-slate-500/20 ring-inset"><span class="size-1.5 rounded-full bg-slate-400" aria-hidden="true"></span>پیش‌نویس</span>
+<!-- {"title":"برچسب‌ها (Badge)","cat":"ui","desc":"برچسب وضعیت، دسته، شمارنده و فیلتر قابل حذف؛ مناسب جدول و کارت.","order":82,"frame":"center"} -->
+<div class="grid justify-items-center gap-5">
+  <div class="flex flex-wrap justify-center gap-2">
+    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-primary-foreground">جدید</span>
+    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium bg-secondary text-secondary-foreground">آموزش</span>
+    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium border">پیش‌نویس</span>
+    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium bg-destructive text-white">ناموجود</span>
   </div>
-  <div class="flex flex-wrap items-center gap-2">
-    <span class="rounded-md bg-indigo-600 px-2 py-0.5 text-xs font-bold text-white">جدید</span>
-    <span class="rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white" dir="ltr">v4.1</span>
-    <span class="rounded-md px-2 py-0.5 text-xs font-bold text-slate-700 ring-1 ring-slate-300 ring-inset">Tailwind</span>
-    <span class="rounded-md bg-gradient-to-l from-amber-400 to-orange-500 px-2 py-0.5 text-xs font-black text-white">ویژه</span>
-    <span class="inline-flex items-center gap-1 rounded-md bg-violet-50 px-2 py-0.5 text-xs font-bold text-violet-700"><svg width="12" height="12" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6Z"/></svg>پیشنهادی</span>
+  <div class="flex flex-wrap justify-center gap-2">
+    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium border"><span class="size-1.5 rounded-full bg-emerald-500"></span>پرداخت شد</span>
+    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium border"><span class="size-1.5 rounded-full bg-amber-500"></span>در انتظار</span>
+    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium border"><span class="size-1.5 rounded-full bg-muted-foreground"></span>لغو شد</span>
   </div>
-  <div class="flex flex-wrap items-center gap-4">
-    <button type="button" class="relative inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-slate-800 shadow-sm ring-1 ring-slate-200">
-      پیام‌ها
-      <span class="grid min-w-5 place-items-center rounded-full bg-rose-600 px-1.5 text-[11px] leading-5 font-black text-white">۱۲</span>
-    </button>
-    <span class="relative inline-grid size-11 place-items-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200">
-      <svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
-      <span class="absolute -top-1 -end-1 size-3 rounded-full bg-rose-500 ring-2 ring-white"><span class="sr-only">اعلان تازه</span></span>
-    </span>
-    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 py-1 ps-3 pe-1 text-xs font-bold text-slate-700">
-      طراحی سایت
-      <button type="button" class="grid size-6 place-items-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-900" aria-label="حذف برچسب طراحی سایت"><svg width="12" height="12" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    </span>
-    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 py-1 ps-3 pe-1 text-xs font-bold text-slate-700">
-      سئو
-      <button type="button" class="grid size-6 place-items-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-900" aria-label="حذف برچسب سئو"><svg width="12" height="12" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    </span>
+  <div class="flex flex-wrap justify-center gap-2">
+    <span class="inline-flex h-9 items-center gap-1 rounded-md bg-secondary ps-3 text-sm">کمتر از ۲ میلیون<button type="button" class="grid size-9 place-items-center rounded-md text-muted-foreground hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="حذف فیلتر قیمت"><svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+    <span class="inline-flex h-9 items-center gap-1 rounded-md bg-secondary ps-3 text-sm">چرم طبیعی<button type="button" class="grid size-9 place-items-center rounded-md text-muted-foreground hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="حذف فیلتر جنس"><svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
   </div>
 </div>

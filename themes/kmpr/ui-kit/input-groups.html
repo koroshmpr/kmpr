@@ -1,0 +1,31 @@
+<!-- {"title":"ورودی با پیشوند و دکمه","cat":"form","desc":"ورودی مبلغ با واحد تومان، نشانی سایت، جستجو و لینک قابل کپی.","order":63,"frame":"center"} -->
+<div class="mx-auto grid w-full max-w-md gap-5">
+  <div class="grid content-start gap-2">
+    <label for="ig-price" class="text-sm font-medium">قیمت</label>
+    <div class="flex rounded-md border border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+      <input id="ig-price" type="text" inputmode="numeric" placeholder="۱٬۲۰۰٬۰۰۰" class="h-11 w-full min-w-0 bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground sm:h-10 md:text-sm">
+      <span class="flex items-center border-s px-3 text-sm text-muted-foreground">تومان</span>
+    </div>
+  </div>
+  <div class="grid content-start gap-2">
+    <label for="ig-url" class="text-sm font-medium">نشانی فروشگاه</label>
+    <div dir="ltr" class="flex rounded-md border border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+      <span class="flex items-center border-e px-3 text-sm text-muted-foreground">example.com/</span>
+      <input id="ig-url" type="text" placeholder="my-shop" class="h-11 w-full min-w-0 bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground sm:h-10 md:text-sm">
+    </div>
+  </div>
+  <div class="grid content-start gap-2">
+    <label for="ig-q" class="text-sm font-medium">جستجوی سفارش</label>
+    <div class="relative">
+      <svg class="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="ig-q" type="search" placeholder="شماره سفارش یا نام" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm ps-9">
+    </div>
+  </div>
+  <div class="grid content-start gap-2">
+    <label for="ig-link" class="text-sm font-medium">لینک دعوت</label>
+    <div class="flex gap-2">
+      <input id="ig-link" type="text" readonly dir="ltr" value="https://example.com/i/8KD2" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      <button type="button" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg> کپی</button>
+    </div>
+  </div>
+</div>

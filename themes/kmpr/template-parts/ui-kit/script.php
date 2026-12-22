@@ -1,13 +1,14 @@
 <?php
 /**
  * Behaviour of the components section (printed once per page, no bundle):
- * - [data-uk] blocks (item.php): preview/code switch, device widths, iframe auto-height, code colouring, copy.
+ * - [data-uk] blocks (item.php): preview / HTML / React switch, dark preview, device widths, iframe auto-height, code colouring, copy.
  * - [data-uk-thumb] (card.php): scale the desktop-width iframe down to the card.
  * - [data-uk-search][data-live]: filter cards/blocks in place by [data-q]; ?q= is read on load and kept in the URL.
  * - Category chips: the current one is scrolled into view.
  */
 ?>
 <script>
+<?php readfile(__DIR__ . '/to-react.js'); // phpcs:ignore -- theme file: HTML → TSX ?>
 (function () {
     var fa = function (n) { return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }); };
     var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
@@ -15,21 +16,33 @@
         if (t.slice(0, 4) === '<!--') return '<span class="text-slate-500">' + esc(t) + '</span>';
         var m = t.match(/^<(\/?)([\w-]+)([\s\S]*?)(\/?)>$/);
         if (!m) return esc(t);
-        var at = m[3].replace(/([^\s=]+)(?:(=)("[^"]*"|'[^']*'|[^\s"'>]+))?/g, function (_, n, eq, v) {
+        var at = m[3].replace(/([^\s=]+)(?:(=)("[^"]*"|'[^']*'|\{[^{}]*\}|[^\s"'>]+))?/g, function (_, n, eq, v) {
             return '<span class="text-violet-300">' + esc(n) + '</span>' + (eq ? '<span class="text-slate-500">=</span><span class="text-emerald-300">' + esc(v) + '</span>' : '');
         });
         return '<span class="text-slate-500">&lt;' + m[1] + '</span><span class="text-sky-300">' + m[2] + '</span>' + at + '<span class="text-slate-500">' + m[4] + '&gt;</span>';
     };
     var paint = function (code) {
-        if (code.hasAttribute('data-painted')) return;
-        var src = code.textContent, out = '', last = 0, re = /<!--[\s\S]*?-->|<\/?[a-zA-Z][^>]*>/g, m;
+        var src = code.textContent, out = '', last = 0, re = /<!--[\s\S]*?-->|<\/?[a-zA-Z](?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^>"'{])*>/g, m;
         while ((m = re.exec(src))) { out += esc(src.slice(last, m.index)) + tag(m[0]); last = re.lastIndex; }
         code.innerHTML = out + esc(src.slice(last));
-        code.setAttribute('data-painted', '');
     };
     var fit = function (f) {
-        try { var d = f.contentDocument; if (d && d.body) f.style.height = Math.max(120, Math.ceil(d.documentElement.getBoundingClientRect().height)) + 'px'; } catch (e) {}
+        try { var d = f.contentDocument; if (d && d.body) f.style.height = Math.max(d.querySelector('[popover],details.relative') ? 480 : 120, Math.ceil(d.body.getBoundingClientRect().height)) + 'px'; } catch (e) {}
     };
+
+    var LANG = 'code';
+    try { LANG = localStorage.getItem('kmpr_uk_lang') === 'react' ? 'react' : 'code'; } catch (e) {}
+
+    /* «کپی تم» (install.php) */
+    document.querySelectorAll('[data-uk-copytext]').forEach(function (b) {
+        b.addEventListener('click', function (e) {
+            e.preventDefault();
+            var src = document.getElementById(b.getAttribute('data-uk-copytext')), was = b.textContent;
+            var sel = function () { b.closest('details').open = true; var r = document.createRange(); r.selectNodeContents(src); var s = getSelection(); s.removeAllRanges(); s.addRange(r); return document.execCommand('copy'); };
+            var ok = function (y) { b.textContent = y === false ? 'Ctrl+C بزن' : 'کپی شد'; setTimeout(function () { b.textContent = was; }, 2000); };
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(src.textContent).then(ok, function () { ok(sel()); }); else ok(sel());
+        });
+    });
 
     /* full blocks */
     document.querySelectorAll('[data-uk]').forEach(function (el) {
@@ -37,11 +50,25 @@
         var label = el.querySelector('[data-uk-copy-label]'), copyBtn = el.querySelector('[data-uk-copy]'), live = el.querySelector('[data-uk-live]');
         var wl = el.querySelector('[data-uk-wlabel]'), timer;
         el.querySelector('[data-uk-tools]').hidden = false;
+        var html = code.textContent, slug = el.getAttribute('data-slug'), lang = LANG;
+        var src = function () { return lang === 'react' ? ukToReact(html, slug) : html; };
+        var word = function () { return lang === 'react' ? 'کپی React' : 'کپی HTML'; };
+        label.textContent = word();
         var show = function (name) {
-            el.querySelectorAll('[data-uk-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-uk-pane') !== name; });
+            var pane = name === 'preview' ? 'preview' : 'code';
+            if (pane === 'code') {
+                lang = LANG = name === 'react' ? 'react' : 'code';
+                try { localStorage.setItem('kmpr_uk_lang', lang); } catch (e) {}
+                label.textContent = word();
+                var t = src();
+                code.textContent = t;
+                el.querySelector('[data-uk-file]').textContent = lang === 'react' ? slug + '.tsx' : slug + '.html';
+                el.querySelector('[data-uk-lines]').textContent = fa(t.trim().split('\n').length);
+            }
+            el.querySelectorAll('[data-uk-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-uk-pane') !== pane; });
             el.querySelectorAll('[data-uk-tab]').forEach(function (t) { t.setAttribute('aria-pressed', String(t.getAttribute('data-uk-tab') === name)); });
-            el.querySelector('[data-uk-devices]').style.visibility = name === 'preview' ? '' : 'hidden';
-            if (name === 'code') paint(code);
+            el.querySelector('[data-uk-devices]').style.visibility = pane === 'preview' ? '' : 'hidden';
+            if (pane === 'code') paint(code);
         };
         show('preview');
         var hook = function () {
@@ -61,13 +88,21 @@
                 copyBtn.removeAttribute('data-done');
                 el.querySelector('[data-uk-ic-copy]').classList.remove('hidden');
                 el.querySelector('[data-uk-ic-done]').classList.add('hidden');
-                label.textContent = 'کپی کد';
+                label.textContent = word();
                 live.textContent = '';
             }, 2000);
         };
         el.addEventListener('click', function (e) {
             var t = e.target.closest('[data-uk-tab]');
             if (t) return show(t.getAttribute('data-uk-tab'));
+            var dk = e.target.closest('[data-uk-dark]');
+            if (dk) {
+                var on = dk.getAttribute('aria-pressed') !== 'true';
+                dk.setAttribute('aria-pressed', String(on));
+                box.classList.toggle('bg-white', !on);
+                try { frame.contentDocument.documentElement.classList.toggle('dark', on); } catch (x) {}
+                return;
+            }
             var d = e.target.closest('[data-uk-w]');
             if (d) {
                 var w = +d.getAttribute('data-uk-w');
@@ -78,12 +113,12 @@
                 return;
             }
             if (e.target.closest('[data-uk-copy]')) {
-                var txt = code.textContent;
+                var txt = src();
                 var legacy = function () {
                     var a = document.createElement('textarea'); a.value = txt; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
                     var ok = false; try { ok = document.execCommand('copy'); } catch (x) {} a.remove();
                     if (ok) return done();
-                    show('code'); var r = document.createRange(); r.selectNodeContents(code); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); label.textContent = 'Ctrl+C بزن';
+                    show(lang); var r = document.createRange(); r.selectNodeContents(code); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); label.textContent = 'Ctrl+C بزن';
                 };
                 if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, legacy); else legacy();
             }

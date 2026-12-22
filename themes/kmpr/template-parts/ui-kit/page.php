@@ -34,17 +34,19 @@ get_header();
                         <?= esc_html($term->description ?: 'کامپوننت‌های آماده ' . $term->name . '.'); ?>
                         پیش‌نمایش زنده را در اندازه موبایل و دسکتاپ ببین و کد را با یک کلیک کپی کن.
                     <?php else : ?>
-                        <?= esc_html(kmpr_fa_num($total)); ?> کامپوننت فارسی و راست‌چین که در پروژه‌های خودم استفاده می‌کنم. روی هر کدام بزن، پیش‌نمایش زنده را ببین و کد را در پروژه Tailwind خودت بچسبان.
+                        <?= esc_html(kmpr_fa_num($total)); ?> کامپوننت ساده و تمیز، فارسی و راست‌چین، به سبک shadcn. پیش‌نمایش زنده را در موبایل، دسکتاپ و حالت تیره ببین و کد HTML یا React را کپی کن.
                     <?php endif; ?>
                 </p>
                 <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-400">
-                    <?php foreach (array('رایگان، حتی برای کار تجاری', 'ریسپانسیو و راست‌چین', 'بیشتر بدون جاوااسکریپت') as $f) : ?>
+                    <?php foreach (array('رایگان، حتی برای کار تجاری', 'HTML و React', 'سازگار با shadcn/ui', 'بیشتر بدون جاوااسکریپت') as $f) : ?>
                         <li class="flex items-center gap-2"><svg width="16" height="16" class="shrink-0 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><?= esc_html($f); ?></li>
                     <?php endforeach; ?>
                 </ul>
             </header>
             <div class="mt-6"></div>
             <?php get_template_part('template-parts/ui-kit/toolbar', null, array('cur_cat' => $term ? $term->slug : '', 'count' => count($shown), 'live' => true)); ?>
+
+            <?php if (!$term) : ?><div class="mt-6"><?php get_template_part('template-parts/ui-kit/install'); ?></div><?php endif; ?>
 
             <p class="mt-10 hidden rounded-3xl bg-[#16223a] p-8 text-center text-slate-300" data-uk-empty>
                 چیزی پیدا نشد. کلمه کوتاه‌تری بنویس، مثلاً «دکمه» یا «کارت».

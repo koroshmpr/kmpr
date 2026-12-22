@@ -1,17 +1,27 @@
-<!-- {"title": "هدر با نوار اطلاع‌رسانی", "cat": "header", "desc": "نوار باریک پیام بالای هدر، جستجو و آیکون سبد خرید با شمارنده؛ مناسب فروشگاه.", "order": 3} -->
-<div>
-  <p class="bg-slate-900 px-4 py-2 text-center text-xs font-bold text-white">ارسال رایگان برای خرید بالای ۲ میلیون تومان · <a href="#" class="underline underline-offset-4">جزئیات</a></p>
-  <header class="border-b border-slate-200 bg-white">
-    <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-      <a href="#" class="flex shrink-0 items-center gap-2 font-black text-slate-900"><span class="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500 text-lg font-black text-slate-950">ک</span><span class="hidden sm:inline">فروشگاه</span></a>
-      <form class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-slate-100 px-4" role="search">
-        <svg width="16" height="16" class="shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <label for="hs" class="sr-only">جستجو</label><input id="hs" type="search" placeholder="جستجوی محصول…" class="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none">
-      </form>
-      <a href="#" class="relative grid size-11 shrink-0 place-items-center rounded-full hover:bg-slate-100" aria-label="سبد خرید، ۳ کالا">
-        <svg width="22" height="22" class="shrink-0 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>
-        <span class="absolute -top-0.5 -end-0.5 grid size-5 place-items-center rounded-full bg-rose-600 text-[10px] font-black text-white">۳</span>
+<!-- {"title":"هدر فروشگاه با نوار اطلاع‌رسانی","cat":"header","desc":"نوار باریک پیام، جستجوی بزرگ، حساب و سبد خرید با شمارنده و ردیف دسته‌ها.","order":3} -->
+<header class="border-b bg-background">
+  <p class="bg-primary px-4 py-2 text-center text-xs leading-5 text-primary-foreground">ارسال رایگان برای خرید بالای ۲ میلیون تومان</p>
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
+    <a href="#" class="inline-flex min-h-11 items-center rounded-sm text-lg font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">خانه چوب</a>
+    <form role="search" class="relative order-last w-full md:order-none md:w-auto md:flex-1">
+      <label for="hd-q" class="sr-only">جستجو در محصولات</label>
+      <svg class="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="hd-q" type="search" placeholder="جستجوی صندلی، میز، چراغ…" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm ps-9">
+    </form>
+    <div class="ms-auto flex items-center gap-1 md:ms-0">
+      <a href="#" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 hover:bg-accent hover:text-accent-foreground px-3"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-3.5 4-5 7.5-5s6.5 1.5 7.5 5"/></svg> ورود</a>
+      <a href="#" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 relative" aria-label="سبد خرید، ۲ کالا">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg>
+        <span class="absolute end-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-primary text-[10px] leading-none text-primary-foreground" aria-hidden="true">۲</span>
       </a>
     </div>
-  </header>
-</div>
+  </div>
+  <nav class="mx-auto flex max-w-6xl gap-6 overflow-x-auto px-4 [scrollbar-width:none]" aria-label="دسته‌ها">
+    <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 flex h-11 shrink-0 items-center">صندلی</a>
+    <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 flex h-11 shrink-0 items-center">میز</a>
+    <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 flex h-11 shrink-0 items-center">روشنایی</a>
+    <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 flex h-11 shrink-0 items-center">قفسه</a>
+    <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 flex h-11 shrink-0 items-center">اتاق کار</a>
+    <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 flex h-11 shrink-0 items-center">حراج</a>
+  </nav>
+</header>

@@ -1,12 +1,38 @@
-<!-- {"title": "هدر شیشه‌ای تیره", "cat": "header", "desc": "نوار شناور با پس‌زمینه مات (backdrop-blur) روی پس‌زمینه تیره، مناسب لندینگ‌پیج.", "order": 2} -->
-<div class="bg-slate-950 p-4 pb-24">
-  <header class="mx-auto flex max-w-5xl items-center justify-between gap-3 rounded-full border border-white/10 bg-white/5 py-2 pe-2 ps-4 backdrop-blur-md">
-    <a href="#" class="flex items-center gap-2 text-sm font-black text-white"><span class="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500 text-lg font-black text-slate-950">ک</span><span class="hidden sm:inline">استودیو ک</span></a>
-    <nav aria-label="منوی اصلی" class="flex items-center gap-1 text-sm font-bold text-slate-300">
-      <a href="#" class="hidden rounded-full px-4 py-2 hover:bg-white/10 hover:text-white sm:block">محصولات</a>
-      <a href="#" class="hidden rounded-full px-4 py-2 hover:bg-white/10 hover:text-white sm:block">قیمت‌ها</a>
-      <a href="#" class="rounded-full px-4 py-2 hover:bg-white/10 hover:text-white">ورود</a>
-      <a href="#" class="whitespace-nowrap rounded-full bg-amber-400 px-5 py-2.5 font-black text-slate-950 hover:bg-amber-300">شروع رایگان</a>
-    </nav>
-  </header>
-</div>
+<!-- {"title":"هدر چسبان نیمه‌شفاف","cat":"header","desc":"هنگام اسکرول بالای صفحه می‌ماند و محتوا زیرش کمی مات دیده می‌شود.","order":2} -->
+<header class="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
+  <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-6 px-4">
+    <div class="flex items-center gap-8">
+      <a href="#" class="inline-flex min-h-11 items-center rounded-sm text-lg font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">خانه چوب</a>
+      <nav class="hidden items-center gap-6 md:flex" aria-label="منوی اصلی">
+        <a href="#" aria-current="page" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:font-medium aria-[current=page]:text-foreground">محصولات</a>
+        <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:font-medium aria-[current=page]:text-foreground">سفارشی‌سازی</a>
+        <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:font-medium aria-[current=page]:text-foreground">نمایشگاه</a>
+        <a href="#" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:font-medium aria-[current=page]:text-foreground">مجله</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-1">
+      <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9" aria-label="جستجو">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <a href="#" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9" aria-label="حساب کاربری">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-3.5 4-5 7.5-5s6.5 1.5 7.5 5"/></svg>
+      </a>
+      <a href="#" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 relative" aria-label="سبد خرید، ۲ کالا">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg>
+        <span class="absolute end-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-primary text-[10px] leading-none text-primary-foreground" aria-hidden="true">۲</span>
+      </a>
+      <details class="group relative md:hidden">
+        <summary class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 list-none [&::-webkit-details-marker]:hidden" aria-label="منو">
+          <svg class="size-5 group-open:hidden shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg class="hidden size-5 group-open:block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </summary>
+        <nav class="absolute end-0 top-full z-20 mt-2 grid w-64 rounded-lg border bg-popover p-2 text-popover-foreground shadow-md" aria-label="منوی موبایل">
+          <a href="#" class="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent">محصولات</a>
+          <a href="#" class="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent">سفارشی‌سازی</a>
+          <a href="#" class="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent">نمایشگاه</a>
+          <a href="#" class="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent">مجله</a>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>

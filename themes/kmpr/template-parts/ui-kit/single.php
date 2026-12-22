@@ -13,7 +13,7 @@ $cats    = kmpr_uikit_cats();
 $cat     = $cats[$c['cat']] ?? array('کامپوننت', '');
 $seo     = kmpr_uikit_item_seo($c);
 $support = function_exists('kmpr_am_render_support_card') && function_exists('kmpr_am_support_on') && kmpr_am_support_on();
-$no_js   = strpos($c['html'], '<script') === false;
+$no_js   = !preg_match('/<script|\son[a-z]+=/', $c['html']);
 $has_css = strpos($c['html'], '<style') !== false;
 $sib     = kmpr_uikit_by_cat()[$c['cat']] ?? array();
 $prev    = $next = null;
@@ -41,6 +41,8 @@ get_header();
                     <li><a href="<?= esc_url(kmpr_tool_term_link('uikit', $c['cat'])); ?>" class="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-amber-400/10 px-3 text-amber-300 hover:bg-amber-400/20"><?= kmpr_uikit_cat_icon($c['cat'], 14); // phpcs:ignore ?><?= esc_html($cat[0]); ?></a></li>
                     <li class="inline-flex min-h-8 items-center rounded-full bg-white/[0.05] px-3 text-slate-300">ریسپانسیو</li>
                     <li class="inline-flex min-h-8 items-center rounded-full bg-white/[0.05] px-3 text-slate-300">راست‌چین</li>
+                    <li class="inline-flex min-h-8 items-center rounded-full bg-white/[0.05] px-3 text-slate-300">HTML و React</li>
+                    <li class="inline-flex min-h-8 items-center rounded-full bg-white/[0.05] px-3 text-slate-300">حالت تیره</li>
                     <?php if ($no_js) : ?><li class="inline-flex min-h-8 items-center rounded-full bg-white/[0.05] px-3 text-slate-300">بدون جاوااسکریپت</li><?php endif; ?>
                     <?php if ($has_css) : ?><li class="inline-flex min-h-8 items-center rounded-full bg-white/[0.05] px-3 text-slate-300">یک انیمیشن CSS کوچک کنار کد</li><?php endif; ?>
                 </ul>
@@ -74,10 +76,10 @@ get_header();
                     <h2 id="uk-how-h" class="text-xl font-black text-slate-100">چطور از این کامپوننت استفاده کنم؟</h2>
                     <ol class="mt-5 grid gap-4 text-sm leading-7 text-slate-300">
                         <?php foreach (array(
-                            'با دکمه «کپی کد» کد را بردار و در فایل HTML، قالب وردپرس یا کامپوننت React/Vue بچسبان (در React، <code dir="ltr" class="' . $code . '">class</code> را <code dir="ltr" class="' . $code . '">className</code> کن).',
-                            'پروژه باید Tailwind CSS داشته باشد. کلاس‌ها برای نسخه ۴ نوشته شده‌اند و بیشترشان در نسخه ۳ هم کار می‌کنند.',
-                            'روی تگ <code dir="ltr" class="' . $code . '">html</code> ویژگی <code dir="ltr" class="' . $code . '">dir="rtl"</code> بگذار. فاصله‌ها با کلاس‌های منطقی (ms، me، start، end) نوشته شده‌اند و در هر دو جهت درست می‌مانند.',
-                            'متن، رنگ و تصویرهای نمونه را با محتوای خودت عوض کن.',
+                            'اگر shadcn/ui نداری، <a href="#install" class="font-bold text-amber-300 underline underline-offset-4">تم</a> را یک بار در فایل CSS پروژه بگذار (Tailwind نسخه ۴).',
+                            'تب HTML یا React را انتخاب کن و کد را کپی کن. نسخه React یک کامپوننت TSX کامل است و کتابخانه اضافه نمی‌خواهد.',
+                            'روی تگ <code dir="ltr" class="' . $code . '">html</code> ویژگی <code dir="ltr" class="' . $code . '">dir="rtl"</code> بگذار. فاصله‌ها منطقی‌اند (ms، me، start، end) و در چپ‌چین هم درست می‌مانند.',
+                            'متن، تصویر و لینک‌های نمونه را عوض کن. اگر از یک کامپوننت چند بار در یک صفحه استفاده می‌کنی، id فیلدها را یکتا کن.',
                         ) as $n => $step) : ?>
                             <li class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-amber-400/10 text-xs font-black text-amber-300"><?= esc_html(kmpr_fa_num($n + 1)); ?></span><span class="min-w-0"><?= wp_kses_post($step); ?></span></li>
                         <?php endforeach; ?>
@@ -87,6 +89,8 @@ get_header();
                     <aside aria-label="حمایت"><?php kmpr_am_render_support_card('uikit-item', true); ?></aside>
                 <?php endif; ?>
             </div>
+
+            <div class="mt-6"><?php get_template_part('template-parts/ui-kit/install'); ?></div>
 
             <section class="mt-14" aria-labelledby="uk-rel-h">
                 <div class="flex items-end justify-between gap-4">

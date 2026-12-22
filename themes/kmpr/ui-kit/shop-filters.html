@@ -1,0 +1,98 @@
+<!-- {"title":"فهرست محصول با فیلتر","cat":"shop","desc":"ستون فیلتر، مرتب‌سازی و گرید محصول؛ در موبایل فیلترها با details باز می‌شوند.","order":2} -->
+<section class="bg-background px-4 py-10">
+  <div class="mx-auto max-w-6xl">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+      <div>
+        <h1 class="text-2xl font-bold">صندلی‌ها</h1>
+        <p class="mt-1 text-sm text-muted-foreground">۲۴ محصول</p>
+      </div>
+      <div class="w-44">
+        <label for="sf-sort" class="sr-only">مرتب‌سازی</label>
+        <div class="relative">
+          <select id="sf-sort" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm appearance-none pe-9">
+            <option>پرفروش‌ترین</option>
+            <option>تازه‌ترین</option>
+            <option>ارزان‌ترین</option>
+            <option>گران‌ترین</option>
+          </select>
+          <svg class="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="mt-6 grid gap-8 md:grid-cols-[13rem_1fr]">
+      <details class="group h-fit rounded-lg border md:border-0" open>
+        <summary class="flex min-h-11 list-none items-center gap-2 px-4 text-sm font-medium md:hidden [&::-webkit-details-marker]:hidden"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg> فیلترها<svg class="ms-auto size-4 group-open:rotate-180 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <form class="grid gap-6 p-4 pt-2 md:p-0">
+          <fieldset>
+            <legend class="text-sm font-medium">جنس</legend>
+            <div class="mt-2">
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm md:min-h-9"><input type="checkbox" checked class="size-4 shrink-0 rounded accent-primary">بلوط<span class="ms-auto text-xs text-muted-foreground">۱۱</span></label>
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm md:min-h-9"><input type="checkbox" class="size-4 shrink-0 rounded accent-primary">گردو<span class="ms-auto text-xs text-muted-foreground">۷</span></label>
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm md:min-h-9"><input type="checkbox" class="size-4 shrink-0 rounded accent-primary">فلز<span class="ms-auto text-xs text-muted-foreground">۶</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="text-sm font-medium">مناسب</legend>
+            <div class="mt-2">
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm md:min-h-9"><input type="checkbox" class="size-4 shrink-0 rounded accent-primary">ناهارخوری<span class="ms-auto text-xs text-muted-foreground">۱۴</span></label>
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm md:min-h-9"><input type="checkbox" class="size-4 shrink-0 rounded accent-primary">اتاق کار<span class="ms-auto text-xs text-muted-foreground">۶</span></label>
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm md:min-h-9"><input type="checkbox" class="size-4 shrink-0 rounded accent-primary">بیرون خانه<span class="ms-auto text-xs text-muted-foreground">۴</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="text-sm font-medium">قیمت (میلیون تومان)</legend>
+            <div class="mt-3 flex items-center gap-2">
+              <input type="text" inputmode="numeric" aria-label="از قیمت" placeholder="از" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+              <span class="text-muted-foreground">تا</span>
+              <input type="text" inputmode="numeric" aria-label="تا قیمت" placeholder="تا" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+            </div>
+          </fieldset>
+        </form>
+      </details>
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3">
+        <li>
+          <a href="#" class="block rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <img src="%UI%/chair.svg" alt="صندلی نیما" width="800" height="600" loading="lazy" class="aspect-square w-full rounded-lg bg-muted object-cover">
+            <b class="mt-3 block text-sm font-medium">صندلی نیما</b>
+            <span class="text-sm text-muted-foreground">۳٬۴۵۰٬۰۰۰ تومان</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="block rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <img src="%UI%/desk.svg" alt="صندلی و میز آوا" width="800" height="600" loading="lazy" class="aspect-square w-full rounded-lg bg-muted object-cover">
+            <b class="mt-3 block text-sm font-medium">صندلی و میز آوا</b>
+            <span class="text-sm text-muted-foreground">۸٬۹۰۰٬۰۰۰ تومان</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="block rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <img src="%UI%/room.svg" alt="صندلی راحتی" width="800" height="600" loading="lazy" class="aspect-square w-full rounded-lg bg-muted object-cover">
+            <b class="mt-3 block text-sm font-medium">صندلی راحتی</b>
+            <span class="text-sm text-muted-foreground">۶٬۷۰۰٬۰۰۰ تومان</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="block rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <img src="%UI%/chair.svg" alt="صندلی کودک" width="800" height="600" loading="lazy" class="aspect-square w-full rounded-lg bg-muted object-cover">
+            <b class="mt-3 block text-sm font-medium">صندلی کودک</b>
+            <span class="text-sm text-muted-foreground">۱٬۹۰۰٬۰۰۰ تومان</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="block rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <img src="%UI%/lamp.svg" alt="چهارپایه بلند" width="800" height="600" loading="lazy" class="aspect-square w-full rounded-lg bg-muted object-cover">
+            <b class="mt-3 block text-sm font-medium">چهارپایه بلند</b>
+            <span class="text-sm text-muted-foreground">۲٬۲۰۰٬۰۰۰ تومان</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="block rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <img src="%UI%/chair.svg" alt="صندلی تاشو" width="800" height="600" loading="lazy" class="aspect-square w-full rounded-lg bg-muted object-cover">
+            <b class="mt-3 block text-sm font-medium">صندلی تاشو</b>
+            <span class="text-sm text-muted-foreground">۱٬۴۵۰٬۰۰۰ تومان</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>

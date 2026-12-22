@@ -1,0 +1,42 @@
+<!-- {"title":"سبد خرید کشویی (Sheet)","cat":"ui","desc":"پنل کناری با فهرست کالاها، جمع خرید و دکمه پرداخت؛ در موبایل تمام‌عرض. بدون جاوااسکریپت.","order":90,"frame":"center"} -->
+<div class="text-center">
+  <button type="button" popovertarget="cart" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg> سبد خرید <span class="rounded-md bg-primary px-1.5 text-xs leading-5 text-primary-foreground">۲</span></button>
+  <div id="cart" popover="auto" role="dialog" aria-labelledby="cart-t" class="fixed inset-y-0 start-auto end-0 h-dvh max-h-none w-full max-w-sm border-s bg-background text-start text-foreground shadow-lg backdrop:bg-black/50">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between border-b px-5 py-3">
+        <h2 id="cart-t" class="font-bold">سبد خرید</h2>
+        <button type="button" popovertarget="cart" popovertargetaction="hide" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 -me-2" aria-label="بستن">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <ul class="flex-1 divide-y overflow-y-auto px-5">
+        <li class="flex gap-4 py-4">
+          <img src="%UI%/chair.svg" alt="صندلی چوبی نیما" width="800" height="600" loading="lazy" class="size-20 shrink-0 rounded-md bg-muted object-cover">
+          <div class="flex min-w-0 flex-1 flex-col">
+            <p class="text-sm font-medium">صندلی چوبی نیما</p>
+            <p class="mt-1 text-sm text-muted-foreground">بلوط روشن</p>
+            <div class="mt-auto flex items-center justify-between text-sm">
+              <span class="font-medium">۳٬۴۵۰٬۰۰۰</span>
+              <button type="button" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">حذف</button>
+            </div>
+          </div>
+        </li>
+        <li class="flex gap-4 py-4">
+          <img src="%UI%/lamp.svg" alt="چراغ رومیزی" width="800" height="600" loading="lazy" class="size-20 shrink-0 rounded-md bg-muted object-cover">
+          <div class="flex min-w-0 flex-1 flex-col">
+            <p class="text-sm font-medium">چراغ رومیزی</p>
+            <p class="mt-1 text-sm text-muted-foreground">مشکی</p>
+            <div class="mt-auto flex items-center justify-between text-sm">
+              <span class="font-medium">۱٬۲۸۰٬۰۰۰</span>
+              <button type="button" class="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">حذف</button>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <div class="border-t p-5">
+        <div class="flex justify-between text-sm"><span class="text-muted-foreground">جمع خرید</span><span class="font-bold">۴٬۷۳۰٬۰۰۰ تومان</span></div>
+        <a href="#" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90 mt-4 w-full">ادامه و پرداخت</a>
+      </div>
+    </div>
+  </div>
+</div>

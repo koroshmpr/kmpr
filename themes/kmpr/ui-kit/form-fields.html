@@ -1,0 +1,35 @@
+<!-- {"title":"فیلدهای فرم (Input)","cat":"form","desc":"همه فیلدهای پایه در یک نگاه: متن، انتخابی، متن بلند، حالت خطا، غیرفعال و متن راهنما.","order":62,"frame":"center"} -->
+<form class="mx-auto grid w-full max-w-2xl gap-6 sm:grid-cols-2">
+  <div class="grid content-start gap-2">
+    <label for="ff-name" class="text-sm font-medium">نام فروشگاه</label>
+    <input id="ff-name" type="text" placeholder="مثلاً خانه چوب" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+    <p class="text-sm text-muted-foreground">بالای فاکتور چاپ می‌شود.</p>
+  </div>
+  <div class="grid content-start gap-2">
+    <label for="ff-city" class="text-sm font-medium">شهر</label>
+    <div class="relative">
+      <select id="ff-city" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm appearance-none pe-9">
+        <option>تهران</option>
+        <option>اصفهان</option>
+        <option>شیراز</option>
+        <option>تبریز</option>
+        <option>مشهد</option>
+      </select>
+      <svg class="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+  </div>
+  <div class="grid content-start gap-2">
+    <label for="ff-mail" class="text-sm font-medium">ایمیل</label>
+    <input id="ff-mail" dir="ltr" type="email" value="negar@example" aria-invalid="true" aria-describedby="ff-mail-e" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm placeholder:text-end">
+    <p id="ff-mail-e" class="text-sm text-destructive">ایمیل کامل نیست؛ مثلاً ‎.com‎ جا افتاده.</p>
+  </div>
+  <div class="grid content-start gap-2">
+    <label for="ff-code" class="text-sm font-medium">کد فروشنده</label>
+    <input id="ff-code" dir="ltr" type="text" value="KM-1024" disabled class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm placeholder:text-end">
+    <p class="text-sm text-muted-foreground">قابل تغییر نیست.</p>
+  </div>
+  <div class="grid gap-2 sm:col-span-2">
+    <label for="ff-about" class="text-sm font-medium">توضیح کوتاه</label>
+    <textarea id="ff-about" rows="3" placeholder="چه می‌فروشی و برای چه کسی؟" class="min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2.5 text-base leading-7 outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"></textarea>
+  </div>
+</form>

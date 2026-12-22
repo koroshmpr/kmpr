@@ -1,28 +1,16 @@
-<!-- {"title": "منوی کشویی", "cat": "ui", "desc": "دکمه با منوی کشویی: گزینه فعال با تیک، آیکون، جداکننده و گزینه خطرناک؛ با details و بدون جاوااسکریپت.", "order": 88, "frame": "center"} -->
-<div class="mx-auto flex min-h-80 w-full max-w-md items-start justify-center gap-3">
-  <details class="group relative">
-    <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-slate-800 shadow-sm ring-1 ring-slate-300 ring-inset hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 [&::-webkit-details-marker]:hidden">
-      <svg width="16" height="16" class="shrink-0 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-      مرتب‌سازی
-      <svg width="16" height="16" class="shrink-0 text-slate-500 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-    </summary>
-    <ul class="absolute start-0 top-full z-10 mt-2 w-56 rounded-2xl bg-white p-1.5 text-sm shadow-xl ring-1 ring-slate-900/10">
-      <li><a href="#" class="flex min-h-10 items-center justify-between gap-3 rounded-xl px-3 font-bold text-slate-900 hover:bg-slate-100" aria-current="true">جدیدترین<svg width="16" height="16" class="shrink-0 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a></li>
-      <li><a href="#" class="flex min-h-10 items-center rounded-xl px-3 text-slate-600 hover:bg-slate-100 hover:text-slate-900">ارزان‌ترین</a></li>
-      <li><a href="#" class="flex min-h-10 items-center rounded-xl px-3 text-slate-600 hover:bg-slate-100 hover:text-slate-900">گران‌ترین</a></li>
-      <li><a href="#" class="flex min-h-10 items-center rounded-xl px-3 text-slate-600 hover:bg-slate-100 hover:text-slate-900">پرفروش‌ترین</a></li>
-    </ul>
-  </details>
-  <details class="group relative">
-    <summary class="grid size-11 cursor-pointer list-none place-items-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-300 ring-inset hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 [&::-webkit-details-marker]:hidden" aria-label="گزینه‌های بیشتر">
-      <svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
-    </summary>
-    <ul class="absolute end-0 top-full z-10 mt-2 w-52 rounded-2xl bg-white p-1.5 text-sm shadow-xl ring-1 ring-slate-900/10">
-      <li><a href="#" class="flex min-h-10 items-center gap-3 rounded-xl px-3 text-slate-700 hover:bg-slate-100"><svg width="16" height="16" class="shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16Z"/></svg>ویرایش</a></li>
-      <li><a href="#" class="flex min-h-10 items-center gap-3 rounded-xl px-3 text-slate-700 hover:bg-slate-100"><svg width="16" height="16" class="shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>کپی</a></li>
-      <li><a href="#" class="flex min-h-10 items-center gap-3 rounded-xl px-3 text-slate-700 hover:bg-slate-100"><svg width="16" height="16" class="shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5"/></svg>اشتراک‌گذاری</a></li>
-      <li class="my-1 h-px bg-slate-100" aria-hidden="true"></li>
-      <li><a href="#" class="flex min-h-10 items-center gap-3 rounded-xl px-3 text-rose-600 hover:bg-rose-50"><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>حذف</a></li>
-    </ul>
-  </details>
-</div>
+<!-- {"title":"منوی کشویی (Dropdown)","cat":"ui","desc":"منوی حساب با عنوان، گزینه‌ها، جداکننده و گزینه خطرناک؛ با details و بدون جاوااسکریپت.","order":88,"frame":"center"} -->
+<details class="relative mx-auto w-fit">
+  <summary class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground list-none [&::-webkit-details-marker]:hidden">حساب من <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="absolute start-0 top-full z-20 mt-2 w-60 rounded-lg border bg-popover text-popover-foreground shadow-md p-1">
+    <div class="px-2 py-2">
+      <p class="text-sm font-medium">نگار رضایی</p>
+      <p class="mt-0.5 text-start text-xs text-muted-foreground" dir="ltr">negar@example.com</p>
+    </div>
+    <hr class="-mx-1 my-1">
+    <a href="#" class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm hover:bg-accent sm:min-h-9 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-3.5 4-5 7.5-5s6.5 1.5 7.5 5"/></svg> پروفایل</a>
+    <a href="#" class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm hover:bg-accent sm:min-h-9 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg> سفارش‌ها <span class="ms-auto text-xs text-muted-foreground">۳</span></a>
+    <a href="#" class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm hover:bg-accent sm:min-h-9 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg> تنظیمات</a>
+    <hr class="-mx-1 my-1">
+    <button type="button" class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm hover:bg-accent sm:min-h-9 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 text-destructive"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H5v16h9M10 12h10M17 9l3 3-3 3"/></svg> خروج از حساب</button>
+  </div>
+</details>

@@ -1,17 +1,31 @@
-<!-- {"title": "هیرو با کارت شناور", "cat": "hero", "desc": "پس‌زمینه گرادیانی رنگی، تیتر و یک کارت فرم کوتاه روی آن.", "order": 6} -->
-<section class="bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 px-4 py-16 md:py-24">
-  <div class="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[1.2fr_1fr]">
-    <div class="text-white">
-      <h1 class="text-4xl font-black leading-tight md:text-5xl">مشاوره رایگان برای سایت جدیدت</h1>
-      <p class="mt-5 max-w-lg text-lg leading-8 text-white/85">شماره‌ات را بگذار؛ در کمتر از یک روز کاری تماس می‌گیریم و مسیر پروژه را با هم می‌چینیم.</p>
+<!-- {"title":"هیرو با فرم کوتاه","cat":"hero","desc":"پیشنهاد اصلی کنار یک فرم سه‌فیلدی برای گرفتن مشاوره یا قیمت؛ مناسب لندینگ خدمات.","order":7} -->
+<section class="bg-muted/50">
+  <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:py-20 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+    <div>
+      <h1 class="text-3xl leading-snug font-bold md:text-4xl md:leading-snug">بازسازی آشپزخانه در سه هفته، با قیمت ثابت</h1>
+      <p class="mt-5 max-w-xl leading-8 text-muted-foreground">اول اندازه می‌گیریم و قیمت نهایی را می‌نویسیم. بعد از قرارداد، عددی به آن اضافه نمی‌شود.</p>
+      <ul class="mt-8 grid gap-3 text-sm">
+        <li class="flex items-center gap-3"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>طراحی سه‌بعدی پیش از شروع کار</li>
+        <li class="flex items-center gap-3"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>یک نفر مسئول پروژه، از اول تا آخر</li>
+        <li class="flex items-center gap-3"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>تحویل با چک‌لیست و یک سال خدمات</li>
+      </ul>
     </div>
-    <form class="rounded-3xl bg-white p-6 shadow-2xl">
-      <h2 class="font-black text-slate-900">درخواست تماس</h2>
-      <label class="mt-4 block text-sm font-bold text-slate-700" for="hn">نام</label>
-      <input id="hn" class="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-base outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200">
-      <label class="mt-4 block text-sm font-bold text-slate-700" for="hp">شماره موبایل</label>
-      <input id="hp" type="tel" dir="ltr" placeholder="0912…" class="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-base outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200">
-      <button class="mt-5 w-full whitespace-nowrap rounded-full bg-violet-600 px-6 py-3.5 font-bold text-white hover:bg-violet-500">ثبت درخواست</button>
+    <form class="grid gap-4 rounded-xl border bg-card text-card-foreground p-6">
+      <h2 class="text-lg font-bold">قیمت حدودی بگیر</h2>
+      <div class="grid gap-2">
+        <label for="hr-name" class="text-sm font-medium">نام</label>
+        <input id="hr-name" type="text" autocomplete="name" required class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      </div>
+      <div class="grid gap-2">
+        <label for="hr-tel" class="text-sm font-medium">موبایل</label>
+        <input id="hr-tel" type="tel" dir="ltr" autocomplete="tel" required class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      </div>
+      <div class="grid gap-2">
+        <label for="hr-size" class="text-sm font-medium">متراژ آشپزخانه</label>
+        <input id="hr-size" type="text" inputmode="numeric" placeholder="مثلاً ۱۲ متر" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      </div>
+      <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90 mt-2">درخواست تماس</button>
+      <p class="text-xs text-muted-foreground">تا پایان روز کاری زنگ می‌زنیم؛ شماره‌ات جای دیگری استفاده نمی‌شود.</p>
     </form>
   </div>
 </section>

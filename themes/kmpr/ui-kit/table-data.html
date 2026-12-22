@@ -1,2 +1,99 @@
-<!-- {"title": "جدول داده با وضعیت", "cat": "card", "desc": "جدول سفارش‌ها با برچسب وضعیت، اعداد هم‌تراز و دکمه عملیات.", "order": 25} -->
-<div class="bg-slate-50 p-6"><div class="relative overflow-x-auto rounded-2xl bg-white ring-1 ring-slate-200"><table class="w-full min-w-[34rem] text-sm"><thead class="border-b border-slate-200 text-xs text-slate-500"><tr><th class="p-4 text-start font-bold">سفارش</th><th class="p-4 text-start font-bold">مشتری</th><th class="p-4 text-start font-bold">مبلغ (تومان)</th><th class="p-4 text-start font-bold">وضعیت</th><th class="p-4"><span class="sr-only">عملیات</span></th></tr></thead><tbody class="divide-y divide-slate-100"><tr class="hover:bg-slate-50"><td class="p-4 font-bold text-slate-900">#۱۰۲۴</td><td class="p-4 text-slate-600">مریم</td><td class="p-4 tabular-nums text-slate-900">۸۵۰,۰۰۰</td><td class="p-4"><span class="rounded-full px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800">ارسال شد</span></td><td class="p-4 text-end"><a href="#" class="font-bold text-sky-700">جزئیات</a></td></tr><tr class="hover:bg-slate-50"><td class="p-4 font-bold text-slate-900">#۱۰۲۳</td><td class="p-4 text-slate-600">علی</td><td class="p-4 tabular-nums text-slate-900">۱,۲۰۰,۰۰۰</td><td class="p-4"><span class="rounded-full px-2.5 py-1 text-xs font-bold bg-amber-100 text-amber-800">در حال آماده‌سازی</span></td><td class="p-4 text-end"><a href="#" class="font-bold text-sky-700">جزئیات</a></td></tr><tr class="hover:bg-slate-50"><td class="p-4 font-bold text-slate-900">#۱۰۲۲</td><td class="p-4 text-slate-600">سارا</td><td class="p-4 tabular-nums text-slate-900">۳۲۰,۰۰۰</td><td class="p-4"><span class="rounded-full px-2.5 py-1 text-xs font-bold bg-rose-100 text-rose-800">لغو شد</span></td><td class="p-4 text-end"><a href="#" class="font-bold text-sky-700">جزئیات</a></td></tr></tbody></table></div></div>
+<!-- {"title":"جدول داده با جستجو و فیلتر","cat":"app","desc":"جدول سفارش‌ها با جستجو، فیلتر وضعیت، خروجی و صفحه‌بندی؛ در موبایل افقی اسکرول می‌شود.","order":3,"frame":"center"} -->
+<section class="mx-auto w-full max-w-5xl rounded-xl border bg-card text-card-foreground" aria-labelledby="tb-t">
+  <div class="flex flex-wrap items-center gap-3 border-b p-4">
+    <h2 id="tb-t" class="me-auto font-bold">سفارش‌ها</h2>
+    <div class="relative w-full sm:w-56">
+      <label for="tb-q" class="sr-only">جستجو</label>
+      <svg class="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="tb-q" type="search" placeholder="شماره یا نام مشتری" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm ps-9">
+    </div>
+    <div class="min-w-32 flex-1 sm:w-36 sm:flex-none">
+      <label for="tb-s" class="sr-only">وضعیت</label>
+      <div class="relative">
+        <select id="tb-s" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm appearance-none pe-9">
+          <option>همه وضعیت‌ها</option>
+          <option>در حال ساخت</option>
+          <option>ارسال شد</option>
+          <option>لغو شد</option>
+        </select>
+        <svg class="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+    <button type="button" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg> خروجی</button>
+  </div>
+  <div class="relative overflow-x-auto">
+    <table class="w-full min-w-[36rem] text-sm">
+      <thead class="border-b text-muted-foreground">
+        <tr>
+          <th scope="col" class="px-4 py-3 text-start font-medium">سفارش</th>
+          <th scope="col" class="px-4 py-3 text-start font-medium">مشتری</th>
+          <th scope="col" class="px-4 py-3 text-start font-medium">تاریخ</th>
+          <th scope="col" class="px-4 py-3 text-start font-medium">وضعیت</th>
+          <th scope="col" class="px-4 py-3 text-start font-medium">مبلغ</th>
+          <th scope="col" class="w-12"><span class="sr-only">کارها</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        <tr class="hover:bg-muted/50">
+          <td class="px-4 py-3 font-medium">#۴۸۲۱</td>
+          <td class="px-4 py-3">نگار رضایی</td>
+          <td class="px-4 py-3 text-muted-foreground">۲ دی</td>
+          <td class="px-4 py-3"><span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium border"><span class="size-1.5 rounded-full bg-emerald-500"></span>ارسال شد</span></td>
+          <td class="px-4 py-3">۳٬۴۵۰٬۰۰۰</td>
+          <td class="px-1">
+            <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9" aria-label="کارهای سفارش ۴۸۲۱">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
+            </button>
+          </td>
+        </tr>
+        <tr class="hover:bg-muted/50">
+          <td class="px-4 py-3 font-medium">#۴۸۲۰</td>
+          <td class="px-4 py-3">امیر شریفی</td>
+          <td class="px-4 py-3 text-muted-foreground">۲ دی</td>
+          <td class="px-4 py-3"><span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium border"><span class="size-1.5 rounded-full bg-amber-500"></span>در حال ساخت</span></td>
+          <td class="px-4 py-3">۸٬۹۰۰٬۰۰۰</td>
+          <td class="px-1">
+            <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9" aria-label="کارهای سفارش ۴۸۲۰">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
+            </button>
+          </td>
+        </tr>
+        <tr class="hover:bg-muted/50">
+          <td class="px-4 py-3 font-medium">#۴۸۱۹</td>
+          <td class="px-4 py-3">لیلا جعفری</td>
+          <td class="px-4 py-3 text-muted-foreground">۱ دی</td>
+          <td class="px-4 py-3"><span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium border"><span class="size-1.5 rounded-full bg-emerald-500"></span>تحویل شد</span></td>
+          <td class="px-4 py-3">۱٬۲۸۰٬۰۰۰</td>
+          <td class="px-1">
+            <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9" aria-label="کارهای سفارش ۴۸۱۹">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
+            </button>
+          </td>
+        </tr>
+        <tr class="hover:bg-muted/50">
+          <td class="px-4 py-3 font-medium">#۴۸۱۸</td>
+          <td class="px-4 py-3">پویا مرادی</td>
+          <td class="px-4 py-3 text-muted-foreground">۳۰ آذر</td>
+          <td class="px-4 py-3"><span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium border"><span class="size-1.5 rounded-full bg-muted-foreground"></span>لغو شد</span></td>
+          <td class="px-4 py-3">۲۴۰٬۰۰۰</td>
+          <td class="px-1">
+            <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9" aria-label="کارهای سفارش ۴۸۱۸">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="flex items-center justify-between border-t px-4 py-3 text-sm text-muted-foreground">
+    <span>۱ تا ۴ از ۱۲۸</span>
+    <div class="flex gap-1">
+      <button type="button" disabled class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 border border-input disabled:opacity-40" aria-label="صفحه قبل">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 border border-input" aria-label="صفحه بعد">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+    </div>
+  </div>
+</section>

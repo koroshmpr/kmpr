@@ -1,0 +1,46 @@
+<!-- {"title":"فرم نشانی ارسال","cat":"form","desc":"نشانی به شکل رایج ایران: استان، شهر، پلاک، واحد، کد پستی و گیرنده؛ با autocomplete درست.","order":67,"frame":"center"} -->
+<form class="mx-auto grid w-full max-w-xl gap-5 rounded-xl border bg-card text-card-foreground p-6">
+  <h2 class="text-lg font-bold">نشانی تازه</h2>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div class="grid content-start gap-2">
+      <label for="ad-state" class="text-sm font-medium">استان</label>
+      <div class="relative">
+        <select id="ad-state" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm appearance-none pe-9">
+          <option>تهران</option>
+          <option>اصفهان</option>
+          <option>فارس</option>
+          <option>خراسان رضوی</option>
+          <option>گیلان</option>
+        </select>
+        <svg class="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+    <div class="grid content-start gap-2">
+      <label for="ad-city" class="text-sm font-medium">شهر</label>
+      <input id="ad-city" type="text" autocomplete="address-level2" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+    </div>
+  </div>
+  <div class="grid gap-2">
+    <label for="ad-street" class="text-sm font-medium">نشانی</label>
+    <textarea id="ad-street" rows="2" autocomplete="street-address" placeholder="محله، خیابان، کوچه" class="min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2.5 text-base leading-7 outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"></textarea>
+  </div>
+  <div class="grid grid-cols-2 gap-5 sm:grid-cols-[1fr_1fr_2fr]">
+    <div class="grid content-start gap-2">
+      <label for="ad-no" class="text-sm font-medium">پلاک</label>
+      <input id="ad-no" type="text" inputmode="numeric" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+    </div>
+    <div class="grid content-start gap-2">
+      <label for="ad-unit" class="text-sm font-medium">واحد</label>
+      <input id="ad-unit" type="text" inputmode="numeric" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+    </div>
+    <div class="col-span-2 grid gap-2 sm:col-span-1">
+      <label for="ad-zip" class="text-sm font-medium">کد پستی</label>
+      <input id="ad-zip" dir="ltr" type="text" inputmode="numeric" maxlength="10" autocomplete="postal-code" placeholder="1234567890" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm placeholder:text-end">
+    </div>
+  </div>
+  <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="checkbox" checked class="size-4 shrink-0 rounded accent-primary">گیرنده خودم هستم</label>
+  <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+    <button type="button" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground">انصراف</button>
+    <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90">ذخیره نشانی</button>
+  </div>
+</form>

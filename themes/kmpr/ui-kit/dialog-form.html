@@ -1,0 +1,26 @@
+<!-- {"title":"پنجره با فرم","cat":"ui","desc":"ویرایش سریع بدون ترک صفحه: عنوان، دو فیلد و دکمه ذخیره در یک پنجره.","order":89.5,"frame":"center"} -->
+<div class="text-center">
+  <button type="button" popovertarget="edit" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4"/></svg> ویرایش پروفایل</button>
+  <div id="edit" popover="auto" role="dialog" aria-labelledby="edit-t" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border bg-popover p-6 text-start text-popover-foreground shadow-lg backdrop:bg-black/50">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h2 id="edit-t" class="text-lg font-bold">ویرایش پروفایل</h2>
+        <p class="mt-1 text-sm text-muted-foreground">این نام کنار نظرهای شما دیده می‌شود.</p>
+      </div>
+      <button type="button" popovertarget="edit" popovertargetaction="hide" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9 -me-2 -mt-2" aria-label="بستن">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form class="mt-6 grid gap-4">
+      <div class="grid gap-2">
+        <label for="edit-name" class="text-sm font-medium">نام نمایشی</label>
+        <input id="edit-name" type="text" value="نگار رضایی" class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50 sm:h-10 md:text-sm">
+      </div>
+      <div class="grid gap-2">
+        <label for="edit-bio" class="text-sm font-medium">درباره من</label>
+        <textarea id="edit-bio" rows="3" placeholder="در یک جمله خودت را معرفی کن" class="min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2.5 text-base leading-7 outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"></textarea>
+      </div>
+      <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90 mt-2">ذخیره</button>
+    </form>
+  </div>
+</div>

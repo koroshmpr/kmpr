@@ -1,0 +1,33 @@
+<!-- {"title":"بارگذاری فایل","cat":"form","desc":"کادر انتخاب فایل با فهرست فایل‌ها، حجم، پیشرفت و خطا؛ خود input واقعی است.","order":65,"frame":"center"} -->
+<div class="mx-auto w-full max-w-md">
+  <label class="flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-input px-6 py-10 text-center transition-colors hover:bg-accent/50 has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+    <input type="file" multiple accept="image/*,.pdf" class="sr-only">
+    <svg class="size-5 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M4 20h16"/></svg>
+    <span class="mt-3 text-sm font-medium">فایل را انتخاب کن</span>
+    <span class="mt-1 text-sm text-muted-foreground">عکس یا PDF، هر کدام تا ۵ مگابایت</span>
+  </label>
+  <ul class="mt-4 grid gap-3 text-sm">
+    <li class="flex items-center gap-3 rounded-lg border p-3">
+      <svg class="size-5 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-medium">کارت ملی.jpg</p>
+        <p class="text-muted-foreground">۱٫۲ مگابایت</p>
+      </div>
+      <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9" aria-label="حذف کارت ملی.jpg">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+      </button>
+    </li>
+    <li class="flex items-center gap-3 rounded-lg border p-3">
+      <svg class="size-5 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6ZM14 3v5h5M9 13h6M9 17h6"/></svg>
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-medium">قرارداد.pdf</p>
+        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="بارگذاری قرارداد" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100">
+          <div class="h-full w-[45%] bg-primary"></div>
+        </div>
+      </div>
+      <button type="button" class="inline-grid size-11 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground sm:size-9" aria-label="لغو بارگذاری قرارداد">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </li>
+  </ul>
+</div>

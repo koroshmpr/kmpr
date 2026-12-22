@@ -1,14 +1,45 @@
-<!-- {"title": "قیمت با سوییچ ماهانه/سالانه", "cat": "card", "desc": "سوییچ دوره پرداخت فقط با CSS؛ قیمت‌ها با has-[] عوض می‌شوند.", "order": 16.5} -->
-<section class="group bg-white px-4 py-12 text-center">
-  <input type="radio" name="bill" id="bill-m" class="sr-only" checked><input type="radio" name="bill" id="bill-y" class="sr-only">
-  <div class="mx-auto flex w-fit gap-1 rounded-full bg-slate-100 p-1 text-sm font-bold">
-    <label for="bill-m" class="cursor-pointer whitespace-nowrap rounded-full px-5 py-2.5 text-slate-600 group-has-[#bill-m:checked]:bg-white group-has-[#bill-m:checked]:text-slate-900 group-has-[#bill-m:checked]:shadow">ماهانه</label>
-    <label for="bill-y" class="cursor-pointer whitespace-nowrap rounded-full px-5 py-2.5 text-slate-600 group-has-[#bill-y:checked]:bg-white group-has-[#bill-y:checked]:text-slate-900 group-has-[#bill-y:checked]:shadow">سالانه <span class="text-emerald-600">۲ ماه رایگان</span></label>
-  </div>
-  <div class="mx-auto mt-8 max-w-sm rounded-3xl p-8 ring-1 ring-slate-200">
-    <h3 class="font-black text-slate-900">پلن حرفه‌ای</h3>
-    <p class="mt-4 group-has-[#bill-y:checked]:hidden"><span class="text-4xl font-black text-slate-900">۴۹۰</span> <span class="text-sm text-slate-500">هزار تومان / ماه</span></p>
-    <p class="mt-4 hidden group-has-[#bill-y:checked]:block"><span class="text-4xl font-black text-slate-900">۴,۹۰۰</span> <span class="text-sm text-slate-500">هزار تومان / سال</span></p>
-    <a href="#" class="mt-6 block whitespace-nowrap rounded-full bg-slate-900 px-6 py-3 font-bold text-white">انتخاب پلن</a>
+<!-- {"title":"قیمت با سوییچ ماهانه/سالانه","cat":"card","desc":"سوییچ دوره پرداخت فقط با CSS؛ قیمت‌ها با has عوض می‌شوند.","order":16.5} -->
+<section class="group bg-background px-4 py-16">
+  <div class="mx-auto max-w-3xl">
+    <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+      <div class="max-w-2xl">
+        <h2 class="text-2xl font-bold md:text-3xl">یک پلن برای هر اندازه</h2>
+      </div>
+      <div class="flex w-fit rounded-lg bg-muted p-1" role="radiogroup" aria-label="دوره پرداخت">
+        <label class="flex h-10 cursor-pointer items-center rounded-md px-4 text-sm font-medium text-muted-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 sm:h-8"><input type="radio" name="billing" value="monthly" checked class="sr-only">ماهانه</label>
+        <label class="flex h-10 cursor-pointer items-center rounded-md px-4 text-sm font-medium text-muted-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 sm:h-8"><input type="radio" name="billing" value="yearly" class="sr-only">سالانه، ۲ ماه هدیه</label>
+      </div>
+    </div>
+    <div class="mt-8 grid gap-4 sm:grid-cols-2">
+      <div class="flex flex-col rounded-xl border bg-card text-card-foreground p-6 border-primary ring-1 ring-primary">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold">فروشگاه</h3>
+          <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-primary-foreground">انتخاب بیشترها</span>
+        </div>
+        <p class="mt-2 text-sm text-muted-foreground">برای کسب‌وکار فعال</p>
+        <p class="mt-6 group-has-[[value=yearly]:checked]:hidden"><b class="text-3xl font-bold">۲۴۰٬۰۰۰</b> <span class="text-sm text-muted-foreground">تومان در ماه</span></p>
+        <p class="mt-6 hidden group-has-[[value=yearly]:checked]:block"><b class="text-3xl font-bold">۲٬۴۰۰٬۰۰۰</b> <span class="text-sm text-muted-foreground">تومان در سال</span></p>
+        <ul class="mt-6 mb-8 grid gap-3 text-sm">
+          <li class="flex gap-3"><svg class="mt-0.5 size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>فاکتور نامحدود</li>
+          <li class="flex gap-3"><svg class="mt-0.5 size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>سه کاربر</li>
+          <li class="flex gap-3"><svg class="mt-0.5 size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>مدیریت انبار</li>
+        </ul>
+        <a href="#" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 bg-primary text-primary-foreground hover:bg-primary/90 mt-auto">انتخاب فروشگاه</a>
+      </div>
+      <div class="flex flex-col rounded-xl border bg-card text-card-foreground p-6">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold">شعبه‌ها</h3>
+        </div>
+        <p class="mt-2 text-sm text-muted-foreground">برای چند فروشگاه</p>
+        <p class="mt-6 group-has-[[value=yearly]:checked]:hidden"><b class="text-3xl font-bold">۶۹۰٬۰۰۰</b> <span class="text-sm text-muted-foreground">تومان در ماه</span></p>
+        <p class="mt-6 hidden group-has-[[value=yearly]:checked]:block"><b class="text-3xl font-bold">۶٬۹۰۰٬۰۰۰</b> <span class="text-sm text-muted-foreground">تومان در سال</span></p>
+        <ul class="mt-6 mb-8 grid gap-3 text-sm">
+          <li class="flex gap-3"><svg class="mt-0.5 size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>کاربر نامحدود</li>
+          <li class="flex gap-3"><svg class="mt-0.5 size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>انبار هر شعبه</li>
+          <li class="flex gap-3"><svg class="mt-0.5 size-4 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>اتصال به حسابداری</li>
+        </ul>
+        <a href="#" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:h-10 border border-input bg-background hover:bg-accent hover:text-accent-foreground mt-auto">انتخاب شعبه‌ها</a>
+      </div>
+    </div>
   </div>
 </section>
