@@ -209,11 +209,13 @@
 		});
 	}
 	thanks();
-	// Official donation banner (external image) that failed before this script ran → show our own button.
+	// Official donation banner (external image, sometimes slow or blocked): our own button shows until it has loaded.
 	d.querySelectorAll('.am-sup__banner img').forEach((img) => {
-		const broken = () => img.closest('.am-sup__donate')?.classList.add('is-broken');
-		if (img.complete && !img.naturalWidth) broken();
-		else img.addEventListener('error', broken, { once: true });
+		const ready = () => {
+			if (img.naturalWidth > 1 && !(img.currentSrc || img.src).startsWith('data:')) img.closest('.am-sup__donate')?.classList.add('is-ready');
+		};
+		if (img.complete) ready();
+		img.addEventListener('load', ready);
 	});
 
 	/* ---------- hub / sidebar cards already in the page ---------- */

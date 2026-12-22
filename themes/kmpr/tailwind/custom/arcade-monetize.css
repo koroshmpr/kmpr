@@ -1076,7 +1076,8 @@ html.is-sub .am-sup__thanks {
 	display: none !important;
 }
 
-/* donation: phones = one big button; desktop = official banner + crisp QR (button returns if the banner fails) */
+/* donation: phones = one big button; desktop = official banner + crisp QR. The banner is an external image that can
+   take seconds: our own button stays until it has really loaded (.is-ready, arcade-monetize.js). */
 .am-sup__donate {
 	display: flex;
 	flex: 1 1 100%;
@@ -1095,10 +1096,10 @@ html.is-sub .am-sup__thanks {
 	display: none;
 }
 @media (min-width: 1024px) {
-	.am-sup__donate.has-banner:not(.is-broken) .am-sup__go {
+	.am-sup__donate.has-banner.is-ready .am-sup__go {
 		display: none;
 	}
-	.am-sup__donate.has-banner:not(.is-broken) .am-sup__banner {
+	.am-sup__donate.has-banner.is-ready .am-sup__banner {
 		display: block;
 		flex: 0 1 auto;
 		max-width: 100%;

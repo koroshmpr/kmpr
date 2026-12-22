@@ -774,7 +774,7 @@ function kmpr_am_render_support_card($surface, $compact = false)
                 <div class="am-sup__donate<?= $banner ? ' has-banner' : ''; ?><?= $qr ? ' has-qr' : ''; ?>">
                     <a class="am-btn am-btn--gold am-sup__go" href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?>><?= kmpr_am_icon('coffee', 20); ?><span><?= esc_html(kmpr_am_opt('am_support_btn')); ?></span></a>
                     <?php if ($banner) : ?>
-                        <a class="am-sup__banner" href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?>><img src="<?= esc_url(kmpr_am_opt('am_support_banner')); ?>" width="468" height="100" alt="<?= esc_attr(kmpr_am_opt('am_support_banner_alt')); ?>" decoding="async" referrerpolicy="no-referrer"></a>
+                        <a class="am-sup__banner" href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?>><img src="<?= esc_url(kmpr_am_opt('am_support_banner')); ?>" width="468" height="100" alt="<?= esc_attr(kmpr_am_opt('am_support_banner_alt')); ?>" decoding="async" referrerpolicy="no-referrer" data-am-banner></a>
                     <?php endif; ?>
                     <?php if ($qr) : ?>
                         <figure class="am-sup__qr">

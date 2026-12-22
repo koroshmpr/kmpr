@@ -4926,10 +4926,10 @@ html.is-sub .am-sup__thanks {
   display: none;
 }
 @media (min-width: 1024px) {
-  .am-sup__donate.has-banner:not(.is-broken) .am-sup__go {
+  .am-sup__donate.has-banner.is-ready .am-sup__go {
     display: none;
   }
-  .am-sup__donate.has-banner:not(.is-broken) .am-sup__banner {
+  .am-sup__donate.has-banner.is-ready .am-sup__banner {
     display: block;
     flex: 0 1 auto;
     max-width: 100%;

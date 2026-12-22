@@ -48,10 +48,8 @@ while (have_posts()) :
                     <span class="hidden sm:inline">گیم‌سنتر</span>
                 </a>
                 <span class="gs-mq__art">
-                    <?php if ($g['shot']) : ?>
-                        <img src="<?= esc_url($g['shot']); ?>" width="48" height="48" alt="" decoding="async">
-                    <?php else : echo kmpr_game_art_html($g, 'gc-art--sm'); // phpcs:ignore ?>
-                    <?php endif; ?>
+                    <?php // The engine's own icon: a 16:10 screenshot is unreadable at 48px.
+                    echo kmpr_game_art_html($g, 'gc-art--sm'); // phpcs:ignore ?>
                 </span>
                 <div class="min-w-0 flex-1">
                     <h1 class="gs-mq__title"><?= esc_html($g['title']); ?></h1>

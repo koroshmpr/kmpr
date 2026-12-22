@@ -342,6 +342,16 @@ add_action('wp_head', function () {
     echo '<link rel="manifest" href="' . esc_url(home_url('/site.webmanifest')) . '">' . "\n";
 }, 3);
 
+/* Perfmatters lazy-load swaps the src only when an image enters the screen, so cards showed up empty for a moment
+ * while scrolling. Game screenshots keep the browser's own loading="lazy" (starts well before the image is reached),
+ * and the external donation banner must be a real <img> for its load check (arcade-monetize.js). */
+add_filter('perfmatters_lazyload_excluded_attributes', function ($list) {
+    $list   = (array) $list;
+    $list[] = 'images/arcade/shots/';
+    $list[] = 'data-am-banner';
+    return $list;
+});
+
 /* Perfmatters "critical images": never pick Alpine templates (<img :src>) — they produced <link rel="preload" href="">. */
 add_filter('perfmatters_critical_image_exclusions', function ($exclusions) {
     $exclusions[] = ':src=';
