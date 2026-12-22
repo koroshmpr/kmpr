@@ -1,0 +1,15 @@
+{
+  "layout": "bleed",
+  "a": "#0e5a3a",
+  "b": "#0e5a3a",
+  "ink": "#ffffff",
+  "shadow": "#16120f",
+  "hl": "#ff5a5a",
+  "title": "فوتبال\nدستی",
+  "size": 104,
+  "focus": [
+    71,
+    78
+  ],
+  "zoom": 1.5
+}

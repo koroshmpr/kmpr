@@ -1,0 +1,462 @@
+[
+ {
+  "slug": "film-duel",
+  "title": "دوئل فیلم",
+  "engine": "film-duel",
+  "genre": "فکری و پازل",
+  "tagline": "دو نفر، یک موضوع؛ کی بیشتر فیلم دیده؟",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "dor",
+  "title": "دور",
+  "engine": "dor",
+  "genre": "کژوال و آرامش",
+  "tagline": "کلمه را نگو، فقط برسان؛ زمان تیمت دارد می‌رود",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
+  "slug": "kashi",
+  "title": "کاشی‌کار",
+  "engine": "kashi",
+  "genre": "ایرانی",
+  "tagline": "کاشی‌ها را بچرخان تا نقش کامل شود",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "haft-sang",
+  "title": "هفت‌سنگ",
+  "engine": "haft-sang",
+  "genre": "ایرانی",
+  "tagline": "بریز، بدو، دوباره بچین!",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "merge",
+  "title": "مرج",
+  "engine": "merge",
+  "genre": "فکری و پازل",
+  "tagline": "بایت‌ها را مرج کن تا به کیلوبایت برسی",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "آسان"
+ },
+ {
+  "slug": "vazhe",
+  "title": "واژه روز",
+  "engine": "vazhe",
+  "genre": "فکری و پازل",
+  "tagline": "هر روز یک واژه، شش حدس، همه با هم",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "takhte",
+  "title": "تخته‌نرد",
+  "engine": "takhte",
+  "genre": "ایرانی",
+  "tagline": "تاس بریز، بزن، زودتر از همه بیرون ببر",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "hokm",
+  "title": "حکم",
+  "engine": "hokm",
+  "genre": "ایرانی",
+  "tagline": "یار داری، حکم داری؛ هفت دست را زودتر بگیر",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "piano",
+  "title": "پیانو",
+  "engine": "piano",
+  "genre": "مهارتی",
+  "tagline": "بنواز، یاد بگیر، ستاره جمع کن",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
+  "slug": "bug-breaker",
+  "title": "باگ‌شکن",
+  "engine": "bug-breaker",
+  "genre": "آرکید",
+  "tagline": "توپ کد را برگردان، همه باگ‌ها را بشکن",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "آسان"
+ },
+ {
+  "slug": "dice-poker",
+  "title": "پوکر تاس",
+  "engine": "dice-poker",
+  "genre": "کژوال و آرامش",
+  "tagline": "پنج تاس، سه بار ریختن، بهترین دست می‌برد",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
+  "slug": "cinema-quiz",
+  "title": "فیلم‌باز",
+  "engine": "cinema-quiz",
+  "genre": "فکری و پازل",
+  "tagline": "از روی ایموجی فیلم را حدس بزن",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "آسان"
+ },
+ {
+  "slug": "naqqash",
+  "title": "نقاش‌باشی",
+  "engine": "naqqash",
+  "genre": "کژوال و آرامش",
+  "tagline": "بکش، حدس بزن، نقاش‌باشی جمع شو!",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "آسان"
+ },
+ {
+  "slug": "bits",
+  "title": "صفر و یک",
+  "engine": "bits",
+  "genre": "فکری و پازل",
+  "tagline": "جدول بیت‌ها را بدون باگ کامپایل کن",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "server-ping",
+  "title": "پینگ سرور",
+  "engine": "server-ping",
+  "genre": "آرکید",
+  "tagline": "یک انگشت، یک لحظه دقیق؛ پینگ را از دست نده",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "mench",
+  "title": "منچ",
+  "engine": "mench",
+  "genre": "ایرانی",
+  "tagline": "تاس بریز، بزن، برسون خونه!",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "آسان"
+ },
+ {
+  "slug": "caspian-fishing",
+  "title": "ماهیگیری خزر",
+  "engine": "caspian-fishing",
+  "genre": "کژوال و آرامش",
+  "tagline": "آرام بگیر، قلاب بینداز، خاویار بگیر",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "آسان"
+ },
+ {
+  "slug": "tehran-taxi",
+  "title": "تاکسی تهران",
+  "engine": "tehran-taxi",
+  "genre": "ماجراجویی و سرعت",
+  "tagline": "در ترافیک تهران جا خالی بده و مسافر بزن",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "math-sprint",
+  "title": "درست یا غلط",
+  "engine": "math-sprint",
+  "genre": "فکری و پازل",
+  "tagline": "حساب ذهنی سریع: درست یا غلط؟",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "آسان"
+ },
+ {
+  "slug": "rhythm-code",
+  "title": "ریتم کد",
+  "engine": "rhythm-code",
+  "genre": "مهارتی",
+  "tagline": "همراه موسیقی بزن، کمبو بساز",
+  "accent": "violet",
+  "accent_hex": "#a78bfa",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "esm-famil",
+  "title": "اسم‌فامیل سریع",
+  "engine": "esm-famil",
+  "genre": "ایرانی",
+  "tagline": "حرف، دسته، جواب؛ سریع‌تر از همه!",
+  "accent": "violet",
+  "accent_hex": "#a78bfa",
+  "diff": "آسان"
+ },
+ {
+  "slug": "foosball",
+  "title": "فوتبال دستی",
+  "engine": "foosball",
+  "genre": "ورزشی",
+  "tagline": "دو نفره روی یک گوشی یا مقابل ربات",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "آسان"
+ },
+ {
+  "slug": "debugger",
+  "title": "دیباگر",
+  "engine": "debugger",
+  "genre": "فکری و پازل",
+  "tagline": "قطعه‌ها را بچرخان تا Build پاس شود",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "qahvechi",
+  "title": "قهوه‌چی",
+  "engine": "qahvechi",
+  "genre": "آرکید",
+  "tagline": "سفارش‌ها را درست و سریع سرو کن",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
+  "slug": "tehran-metro",
+  "title": "کوروش در مترو تهران",
+  "engine": "tehran-metro",
+  "genre": "ماجراجویی و سرعت",
+  "tagline": "از تجریش تا کهریزک بدو؛ بپر، سُر بخور، بلیت جمع کن",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "korosh-run",
+  "title": "کوروش دیباگر",
+  "engine": "korosh-run",
+  "genre": "ماجراجویی و سرعت",
+  "tagline": "شب دیپلوی، ارتش باگ‌ها و یک لیوان قهوه؛ دیباگشان کن!",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "hanoi",
+  "title": "برج‌های هانوی",
+  "engine": "hanoi",
+  "genre": "فکری و پازل",
+  "tagline": "معمای کلاسیک؛ با کمترین حرکت ببر",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "سخت"
+ },
+ {
+  "slug": "sudoku",
+  "title": "سودوکو ۶×۶",
+  "engine": "sudoku",
+  "genre": "فکری و پازل",
+  "tagline": "سودوکوی کوچک و سریع برای هر روز",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "slide-puzzle",
+  "title": "پازل کشویی",
+  "engine": "slide-puzzle",
+  "genre": "فکری و پازل",
+  "tagline": "اعداد را مرتب کن؛ از ۳×۳ تا ۵×۵",
+  "accent": "violet",
+  "accent_hex": "#a78bfa",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "basket-shot",
+  "title": "پرتاب سه‌امتیازی",
+  "engine": "basket",
+  "genre": "ورزشی",
+  "tagline": "بکش، رها کن، تور! تا ۴ نفر به‌نوبت",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
+  "slug": "penalty",
+  "title": "ضربات پنالتی",
+  "engine": "penalty",
+  "genre": "ورزشی",
+  "tagline": "۵ ضربه، بعد گل طلایی؛ مقابل ربات یا دو نفره",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "آسان"
+ },
+ {
+  "slug": "air-hockey",
+  "title": "ایرهاکی",
+  "engine": "air-hockey",
+  "genre": "ورزشی",
+  "tagline": "دو نفره روی یک گوشی یا مقابل ربات",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "haft-sin",
+  "title": "سفره هفت‌سین",
+  "engine": "haft-sin",
+  "genre": "ایرانی",
+  "tagline": "فقط سین‌ها را بردار و سفره را کامل کن",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "iran-gard",
+  "title": "ایران‌گرد",
+  "engine": "iran-quiz",
+  "genre": "ایرانی",
+  "tagline": "مرکز استان، سوغات و جاذبه‌ها را در ۶۰ ثانیه حدس بزن",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "آسان"
+ },
+ {
+  "slug": "color-race",
+  "title": "رنگ‌بازی",
+  "engine": "color-race",
+  "genre": "دونفره / رومیزی",
+  "tagline": "سریع‌تر رنگ کن، صفحه مال توست",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "آسان"
+ },
+ {
+  "slug": "sky-shooter",
+  "title": "تیرانداز آسمان",
+  "engine": "sky-shooter",
+  "genre": "مهارتی",
+  "tagline": "نشانه بگیر، نفس بکش، شلیک کن",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "neon-snake",
+  "title": "مار نئونی",
+  "engine": "snake",
+  "genre": "آرکید",
+  "tagline": "بخور، بزرگ شو، به خودت نخور",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "آسان"
+ },
+ {
+  "slug": "hex-hunter",
+  "title": "معمای رنگ",
+  "engine": "hex-hunter",
+  "genre": "فکری و پازل",
+  "tagline": "چشمت چقدر رنگ می‌فهمد؟",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "pixel-runner",
+  "title": "رانر پیکسلی",
+  "engine": "pixel-runner",
+  "genre": "آرکید",
+  "tagline": "بدو، بپر، قبل از ددلاین شیپ کن",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "stack-memory",
+  "title": "حافظه استک",
+  "engine": "stack-memory",
+  "genre": "فکری و پازل",
+  "tagline": "استک فنی‌ات را چقدر خوب می‌شناسی؟",
+  "accent": "violet",
+  "accent_hex": "#a78bfa",
+  "diff": "آسان"
+ },
+ {
+  "slug": "type-code",
+  "title": "تایپ کد",
+  "engine": "type-code",
+  "genre": "مهارتی",
+  "tagline": "سرعت انگشت‌هایت را روی کد بسنج",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
+  "slug": "bug-hunter",
+  "title": "شکارچی باگ",
+  "engine": "bug-hunter",
+  "genre": "مهارتی",
+  "tagline": "دیباگ با سرعت نور",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "chess",
+  "title": "شطرنج",
+  "engine": "chess",
+  "genre": "دونفره / رومیزی",
+  "tagline": "قوانین کامل، حریف آنلاین، موتور هوشمند",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "سخت"
+ },
+ {
+  "slug": "rps-15",
+  "title": "سنگ کاغذ قیچی ۱۵ حالته",
+  "engine": "rps15",
+  "genre": "دونفره / رومیزی",
+  "tagline": "۱۵ حرکت، ۱۰۵ نبرد، یک برنده",
+  "accent": "violet",
+  "accent_hex": "#a78bfa",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "xo",
+  "title": "ایکس‌او آنلاین",
+  "engine": "xo",
+  "genre": "دونفره / رومیزی",
+  "tagline": "سه‌تا در یک ردیف؛ این بار آنلاین",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
+  "slug": "jota",
+  "title": "سفر فضانورد (JotA)",
+  "engine": "jota",
+  "genre": "آرکید",
+  "tagline": "شلیک کن، جاخالی بده، به ستاره‌ها برس",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "متوسط"
+ }
+]

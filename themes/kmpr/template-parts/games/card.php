@@ -12,8 +12,8 @@ $is_online = !empty(kmpr_game_engines()[$g['engine']]['online']);
 ?>
 <article class="group relative flex flex-col rounded-3xl bg-white/[0.025] border border-white/10 hover:border-secondary/40 overflow-hidden transition-[border-color,transform] duration-300 hover:-translate-y-1" style="--accent: <?= esc_attr($g['accent_hex']); ?>" data-aos="fade-up">
     <a href="<?= esc_url($g['url']); ?>" class="relative block aspect-[16/9] overflow-hidden bg-slate-900" tabindex="-1" aria-hidden="true">
-        <?php if ($g['shot']) : // Karcade gameplay screenshot first ?>
-            <img src="<?= esc_url($g['shot']); ?>" width="800" height="500" alt="" <?= $lazy ? 'loading="lazy"' : ''; ?> decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+        <?php if ($g['poster']) : // Karcade poster (or the gameplay screenshot) first ?>
+            <img src="<?= esc_url($g['poster']); ?>" width="800" height="500" alt="" <?= $lazy ? 'loading="lazy"' : ''; ?> decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
         <?php elseif ($g['cover']) : ?>
             <img src="<?= esc_url($g['cover']['url']); ?>" width="<?= (int) $g['cover']['width']; ?>" height="<?= (int) $g['cover']['height']; ?>" alt="" <?= $lazy ? 'loading="lazy"' : ''; ?> decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
         <?php endif; ?>

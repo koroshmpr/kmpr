@@ -343,11 +343,12 @@ add_action('wp_head', function () {
 }, 3);
 
 /* Perfmatters lazy-load swaps the src only when an image enters the screen, so cards showed up empty for a moment
- * while scrolling. Game screenshots keep the browser's own loading="lazy" (starts well before the image is reached),
+ * while scrolling. Game posters and screenshots keep the browser's own loading="lazy" (starts well before the image is reached),
  * and the external donation banner must be a real <img> for its load check (arcade-monetize.js). */
 add_filter('perfmatters_lazyload_excluded_attributes', function ($list) {
     $list   = (array) $list;
     $list[] = 'images/arcade/shots/';
+    $list[] = 'images/arcade/posters/';
     $list[] = 'data-am-banner';
     return $list;
 });

@@ -8,7 +8,7 @@
 $g      = kmpr_game_data($args['id'], 'medium_large');
 $online = !empty(kmpr_game_engines()[$g['engine']]['online']);
 $tag    = $args['tag'] ?? '';
-$pic    = $g['shot'] ?: ($g['cover']['url'] ?? '');
+$pic    = $g['poster'] ?: ($g['cover']['url'] ?? '');
 $lazy   = $args['lazy'] ?? true;
 ?>
 <li class="<?= esc_attr($args['class'] ?? 'kc-row__item'); ?>"<?= isset($args['cats']) ? ' data-cats="' . esc_attr($args['cats']) . '"' : ''; ?>>

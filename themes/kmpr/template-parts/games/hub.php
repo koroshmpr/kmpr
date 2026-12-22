@@ -52,7 +52,7 @@ foreach ($ids as $id) {
     $cats[$id]  = implode(' ', is_wp_error($t) ? array() : $t);
     $cats[$id] .= $is_on($id) ? ' online' : '';
     $d          = kmpr_game_data($id, 'medium_large');
-    $catalog[]  = array('id' => $id, 'engine' => $d['engine'], 'title' => $d['title'], 'url' => $d['url'], 'cover' => $d['shot'] ?: ($d['cover']['url'] ?? ''), 'accent' => $d['accent_hex'], 'genre' => $d['genre'], 'online' => $is_on($id), 'icon' => kmpr_game_icon_svg($d['engine']));
+    $catalog[]  = array('id' => $id, 'engine' => $d['engine'], 'title' => $d['title'], 'url' => $d['url'], 'cover' => $d['poster'] ?: ($d['cover']['url'] ?? ''), 'accent' => $d['accent_hex'], 'genre' => $d['genre'], 'online' => $is_on($id), 'icon' => kmpr_game_icon_svg($d['engine']));
 }
 $title = $term ? $term->name : kmpr_game_opt('ga_title');
 $text  = $term ? ($term->description ?: 'بازی‌های ژانر ' . $term->name . '؛ همه را خودم از صفر با جاوااسکریپت ساخته‌ام.') : kmpr_game_opt('ga_text');

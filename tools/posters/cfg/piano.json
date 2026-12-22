@@ -1,0 +1,8 @@
+{
+  "a": "#f6a821", "b": "#fb8c3c", "hl": "#ffffff",
+  "pattern": "rings", "patA": 9,
+  "align": "center", "tw": 70, "icon": false,
+  "size": 100, "tag": "بنواز و ستاره بگیر",
+  "focus": [47, 100], "zoom": 1.1,
+  "art": { "x": 10, "y": -7, "w": 80, "rot": -3, "ar": 2.15 }
+}

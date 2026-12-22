@@ -1,0 +1,12 @@
+{
+  "layout": "bleed",
+  "b": "#3b0f6b",
+  "ink": "#ffffff",
+  "shadow": "#16120f",
+  "hl": "#f6a821",
+  "title": "تیرانداز\nآسمان",
+  "size": 92,
+  "focus": [40, 80],
+  "zoom": 1.1,
+  "shade": 34
+}

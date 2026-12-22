@@ -386,11 +386,12 @@ function kmpr_game_meta($post_id, $name, $default = '')
 }
 
 /**
- * Karcade gameplay screenshot shipped with the theme: public/images/arcade/shots/{post-slug}.webp (800×500),
- * optional {post-slug}-wide.webp (1600×1000) for the hub hero. Real screenshots beat generated art on the hub.
+ * Karcade pictures shipped with the theme. Gameplay screenshot: public/images/arcade/shots/{post-slug}.webp (800×500),
+ * optional {post-slug}-wide.webp (1600×1000) for the hub hero. Card poster (cover with the title, made by
+ * wp-content/tools/posters): public/images/arcade/posters/{post-slug}.webp (800×500).
  *
  * @param int    $post_id Game post id.
- * @param string $size    'card' | 'wide' (falls back to the card shot).
+ * @param string $size    'card' | 'wide' | 'poster' (wide and poster fall back to the card shot).
  * @return string URL or ''.
  */
 function kmpr_game_shot_url($post_id, $size = 'card')
@@ -399,10 +400,15 @@ function kmpr_game_shot_url($post_id, $size = 'card')
     if (!$slug) {
         return '';
     }
-    $base = '/public/images/arcade/shots/' . sanitize_file_name($slug);
-    foreach ($size === 'wide' ? array('-wide.webp', '.webp') : array('.webp') as $suffix) {
-        if (file_exists(get_template_directory() . $base . $suffix)) {
-            return get_template_directory_uri() . $base . $suffix . '?v=' . filemtime(get_template_directory() . $base . $suffix);
+    $name = sanitize_file_name($slug);
+    $base = '/public/images/arcade/shots/' . $name;
+    $try  = $size === 'wide' ? array($base . '-wide.webp', $base . '.webp') : array($base . '.webp');
+    if ($size === 'poster') { // cover made by tools/posters; the screenshot until a game has one
+        array_unshift($try, '/public/images/arcade/posters/' . $name . '.webp');
+    }
+    foreach ($try as $file) {
+        if (file_exists(get_template_directory() . $file)) {
+            return get_template_directory_uri() . $file . '?v=' . filemtime(get_template_directory() . $file);
         }
     }
     return '';
@@ -455,6 +461,7 @@ function kmpr_game_data($post_id = null, $cover_size = 'large')
         'genre_url'   => $genre ? get_term_link($genre) : '',
         'cover'       => $cover,
         'shot'        => kmpr_game_shot_url($post_id),
+        'poster'      => kmpr_game_shot_url($post_id, 'poster'),
         'featured'    => (bool) kmpr_game_meta($post_id, 'game_is_featured', false),
         'how'         => kmpr_lines(kmpr_game_meta($post_id, 'game_how_to_play')),
         'controls'    => $controls,

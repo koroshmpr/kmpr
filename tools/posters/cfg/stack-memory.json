@@ -1,0 +1,7 @@
+{
+  "a": "#38bdf8", "b": "#6d7cff", "hl": "#ffffff",
+  "pattern": "dots", "patA": 12,
+  "title": "حافظه\nاستک", "size": 104,
+  "focus": [60, 50], "zoom": 1.5,
+  "art": { "x": -3, "y": 8, "w": 51, "rot": -9, "ar": 1.15 }
+}

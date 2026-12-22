@@ -1,0 +1,13 @@
+{
+  "layout": "bleed",
+  "a": "#7c3aed",
+  "b": "#3b1d4f",
+  "ink": "#ffffff",
+  "shadow": "#16120f",
+  "hl": "#f6a821",
+  "title": "هفت\nسنگ",
+  "size": 104,
+  "tw": 36,
+  "focus": [30, 52],
+  "zoom": 1.3
+}

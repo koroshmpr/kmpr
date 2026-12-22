@@ -2,7 +2,6 @@
    Karcade — 2026-12 redesign of the game center chrome + hub (template-parts/games/hub.php, kcard.php,
    header-bar.php, footer-bar.php, dock.php). Imported last so it wins over hub.css / hub-mobile.css.
    Calm surfaces, real gameplay screenshots, one amber accent, SVG icons only.
-   Mockup: wp-content/tools/redesign/games/hub.html
    ========================================================================== */
 :root {
 	--kc-bg: #0a1120;
@@ -442,10 +441,11 @@ body.single-game .gfoot { padding-bottom: 3rem; }
 .kc-card:hover .kc-card__im img { transform: scale(1.05); }
 .kc-card__art { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%), var(--kc-s2); }
 .kc-card__art svg { width: 42%; height: 60%; }
+/* left corner: the poster's icon and title are on the right */
 .kc-tag {
 	position: absolute;
 	top: 0.6rem;
-	inset-inline-start: 0.6rem;
+	inset-inline-end: 0.6rem;
 	display: inline-flex;
 	align-items: center;
 	gap: 0.3rem;
@@ -457,7 +457,7 @@ body.single-game .gfoot { padding-bottom: 3rem; }
 	background: rgb(10 17 32 / 0.8);
 	backdrop-filter: blur(6px);
 }
-.kc-tag--new { background: var(--kc-ac); color: var(--kc-ink); }
+.kc-tag--new { background: var(--kc-ac); color: var(--kc-ink); box-shadow: 0 0 0 2px rgb(10 17 32 / 0.85); }
 .kc-tag--live { color: var(--kc-live); }
 .kc-tag--live i { width: 6px; height: 6px; border-radius: 50%; background: var(--kc-live); }
 .kc-card__play {

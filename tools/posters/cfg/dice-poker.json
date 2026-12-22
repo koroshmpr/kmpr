@@ -1,0 +1,7 @@
+{
+  "a": "#a78bfa", "b": "#6d7cff", "hl": "#ffffff",
+  "pattern": "dots", "patA": 14,
+  "title": "پوکر\nتاس", "size": 104,
+  "focus": [92, 42], "zoom": 1.5,
+  "art": { "x": 1, "y": 12, "w": 66, "rot": 4, "ar": 1.75 }
+}
