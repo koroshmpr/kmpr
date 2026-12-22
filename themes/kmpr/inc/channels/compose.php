@@ -168,6 +168,20 @@ function kmpr_ch_fit($lines, $max = KMPR_CH_CAPTION_MAX)
     return array($html, $len);
 }
 
+/**
+ * Caption HTML → Bale text. Bale prints HTML tags as text and formats *bold* and [text](url) itself:
+ * <b>x</b> → *x*, <a href="u">t</a> → [t](u), <s>old price</s> → (قبلاً old price), other tags dropped, entities decoded.
+ */
+function kmpr_ch_bale_markup($html)
+{
+    $t = preg_replace_callback('#<a href="([^"]+)">(.*?)</a>#s', function ($m) {
+        return '[' . str_replace(array('[', ']'), '', strip_tags($m[2])) . '](' . $m[1] . ')';
+    }, (string) $html);
+    $t = preg_replace('#<s>(.*?)</s>#s', '(قبلاً $1)', $t);
+    $t = preg_replace('#</?(?:b|strong)>#', '*', $t);
+    return trim(html_entity_decode(strip_tags($t), ENT_QUOTES, 'UTF-8'));
+}
+
 /** Plain-text fallback of a caption (links as «text: url»). */
 function kmpr_ch_plain($html)
 {

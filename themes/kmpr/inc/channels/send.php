@@ -190,6 +190,10 @@ function kmpr_ch_send_to($item, $c, $chat = null)
     if ($m['html'] === '') {
         return array(false, 'متن پیام ساخته نشد.', 0);
     }
+    $bale   = $net === 'bale';
+    if ($bale) {
+        $m['html'] = kmpr_ch_bale_markup($m['html']); // sent without parse_mode
+    }
     $silent = !empty($c['silent']);
     $notes  = array();
     $r      = null;
@@ -203,6 +207,9 @@ function kmpr_ch_send_to($item, $c, $chat = null)
             'disable_notification' => $silent,
             'reply_markup'         => $m['buttons'] ? array('inline_keyboard' => $m['buttons']) : '',
         );
+        if ($bale) {
+            unset($fields['parse_mode']);
+        }
         $r = kmpr_ch_multipart($net, 'sendPhoto', $fields, array('photo' => $file['path']));
         if (!$r[0] && preg_match('/button|url|markup|keyboard/i', $r[1])) {
             unset($fields['reply_markup']);
@@ -233,6 +240,9 @@ function kmpr_ch_send_to($item, $c, $chat = null)
             'disable_web_page_preview' => true,
             'disable_notification'     => $silent,
         );
+        if ($bale) {
+            unset($params['parse_mode']);
+        }
         if ($m['buttons']) {
             $params['reply_markup'] = array('inline_keyboard' => $m['buttons']);
         }
@@ -260,6 +270,10 @@ function kmpr_ch_send_to($item, $c, $chat = null)
 /** Plain text / HTML message to a chat (free-text manual send, owner notices). */
 function kmpr_ch_send_text($net, $chat, $text, $buttons = array(), $html = false, $silent = false)
 {
+    if ($html && $net === 'bale') {
+        $text = kmpr_ch_bale_markup($text);
+        $html = false;
+    }
     $params = array(
         'chat_id'                  => $chat,
         'text'                     => mb_substr((string) $text, 0, 4000),
