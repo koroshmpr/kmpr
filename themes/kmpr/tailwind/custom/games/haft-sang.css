@@ -1,0 +1,41 @@
+/* games: haft-sang («هفت‌سنگ») — canvas takes every touch; one floating dodge button */
+.hs-canvas,
+.hs-dodge {
+	touch-action: none;
+	-webkit-touch-callout: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.hs-canvas {
+	cursor: crosshair;
+}
+.hs-dodge {
+	position: absolute;
+	right: max(14px, env(safe-area-inset-right));
+	bottom: max(14px, env(safe-area-inset-bottom));
+	z-index: 2;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 2px;
+	width: 84px;
+	height: 84px;
+	border-radius: 999px;
+	border: 2px solid rgb(255 243 220 / 0.55);
+	background: rgb(18 20 46 / 0.82);
+	color: #ffd166;
+	font-size: 13px;
+	font-weight: 800;
+	line-height: 1.2;
+	transition: transform 0.1s, opacity 0.15s;
+}
+.hs-dodge[hidden] {
+	display: none;
+}
+.hs-dodge:active {
+	transform: scale(0.93);
+}
+.hs-dodge.is-cd {
+	opacity: 0.5;
+}

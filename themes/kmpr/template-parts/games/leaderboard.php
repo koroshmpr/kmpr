@@ -29,11 +29,11 @@ $rows = kmpr_game_leaderboard($g['id'], 'all', 10);
     </div>
     <ol class="game-lb__list" data-lb-list>
         <?php if (!$rows) : ?>
-            <li class="game-lb__empty">هنوز کسی رکورد نزده؛ اولین نفر باشید!</li>
+            <li class="game-lb__empty">هنوز کسی رکورد نزده؛ اولین نفر باش!</li>
         <?php endif; ?>
         <?php foreach ($rows as $i => $r) : ?>
             <li class="game-lb__row">
-                <span class="game-lb__rank"><?= esc_html(array('🥇', '🥈', '🥉')[$i] ?? kmpr_fa_num($i + 1)); ?></span>
+                <span class="game-lb__rank" data-r="<?= (int) $i + 1; ?>"><?= esc_html(kmpr_fa_num($i + 1)); ?></span>
                 <span class="game-lb__name"><?= esc_html($r['nickname']); ?><?= kmpr_game_badges_html($r['badges'] ?? array()); // phpcs:ignore -- escaped inside ?></span>
                 <span class="game-lb__score"><?= esc_html(kmpr_game_num($r['score'])); ?></span>
             </li>

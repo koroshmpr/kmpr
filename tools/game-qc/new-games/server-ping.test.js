@@ -45,6 +45,11 @@ const SLUG = 'server-ping';
 		else {
 			for (let i = 0; i < 3; i++) await page.keyboard.press('Space');
 		}
+		// two spare connections: keep mistiming until the run ends
+		for (let i = 0; i < 60 && !(await T.engine(page, 'd._s.dead')); i++) {
+			await page.keyboard.press('Space');
+			await T.sleep(300);
+		}
 		await T.sleep(1600);
 		R.ok(await T.overShown(page), `${tag} mistimed tap / missed port → game-over screen`, alive ? 'ended by early tap' : 'ended by timeout');
 		await T.shot(ctx, SLUG, 'over');

@@ -1,9 +1,9 @@
 /**
  * «منچ» — the traditional cross-and-circle race board game (public domain), 2 or 4 players.
  * Modes via lib/match.js: vs AI (easy / medium / hard) or pass-and-play on one device.
- * Rules: a 6 brings a piece out and gives another roll; landing on an opponent (outside a ★/start
- * square) sends it home and gives another roll; exact roll to reach the centre; three 6s in a row
- * burn the turn. First player with all four pieces home wins.
+ * Rules: a 6 brings a piece out and gives another roll (nothing on the track yet = three tries per
+ * turn); landing on an opponent outside a star square sends it home and gives another roll; exact
+ * roll to reach the centre; three 6s in a row burn the turn. First player with all four home wins.
  */
 import { CATALOG } from '../catalog.js';
 import { createMatchUI, playerAvatar } from '../lib/match.js';
@@ -11,12 +11,15 @@ import { fa, listeners, pick, esc } from '../lib/util.js';
 
 export const achievements = CATALOG.mench.achievements;
 
-/* ---------- geometry (15×15 cells) ---------- */
+/* ---------- geometry (15×15 cells; seat 0 = bottom-left, then clockwise) ---------- */
 const TRACK = (() => {
 	const t = [];
 	const seg = (x, y, dx, dy, n) => {
 		for (let i = 0; i < n; i++) t.push([x + dx * i, y + dy * i]);
 	};
+	seg(6, 13, 0, -1, 5);
+	seg(5, 8, -1, 0, 6);
+	seg(0, 7, 0, -1, 2);
 	seg(1, 6, 1, 0, 5);
 	seg(6, 5, 0, -1, 6);
 	seg(7, 0, 1, 0, 2);
@@ -26,62 +29,123 @@ const TRACK = (() => {
 	seg(13, 8, -1, 0, 5);
 	seg(8, 9, 0, 1, 6);
 	seg(7, 14, -1, 0, 2);
-	seg(6, 13, 0, -1, 5);
-	seg(5, 8, -1, 0, 6);
-	seg(0, 7, 0, -1, 2);
 	return t; // 52 cells
 })();
 const START = [0, 13, 26, 39];
 const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
-const HOME_COL = [(j) => [1 + j, 7], (j) => [7, 1 + j], (j) => [13 - j, 7], (j) => [7, 13 - j]];
-const YARD = [[0, 0], [9, 0], [9, 9], [0, 9]];
-const YARD_SPOTS = [[1.9, 1.9], [4.1, 1.9], [1.9, 4.1], [4.1, 4.1]];
+const HOME_COL = [(j) => [7, 13 - j], (j) => [1 + j, 7], (j) => [7, 1 + j], (j) => [13 - j, 7]];
+const YARD = [[0, 9], [0, 0], [9, 0], [9, 9]];
+const YARD_SPOTS = [[2, 2], [4, 2], [2, 4], [4, 4]];
 const FINISH = 56; // 0..50 track, 51..55 home column, 56 home
 const COLORS = [
-	{ name: 'قرمز', c: '#ef4444', l: '#fecaca', d: '#991b1b' },
-	{ name: 'سبز', c: '#22c55e', l: '#bbf7d0', d: '#166534' },
-	{ name: 'زرد', c: '#facc15', l: '#fef9c3', d: '#a16207' },
-	{ name: 'آبی', c: '#3b82f6', l: '#bfdbfe', d: '#1e40af' },
+	{ name: 'قرمز', c: '#f04d63', d: '#8f1d33' },
+	{ name: 'سبز', c: '#34c77b', d: '#0f6b41' },
+	{ name: 'زرد', c: '#f8bf3c', d: '#94600b' },
+	{ name: 'آبی', c: '#4f93ff', d: '#1d4596' },
 ];
 const LEVEL_PTS = { easy: 400, medium: 900, hard: 1600 };
+const LEVEL_FA = { easy: 'آسان', medium: 'متوسط', hard: 'زرنگ' };
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const TRIES = 3; // rolls per turn while a player has nothing on the track
 
 const abs = (seat, p) => (START[seat] + p) % 52;
 
+/* ---------- art ---------- */
+/** Eight-pointed star (two crossed squares), the motif of the safe squares. */
+const star8 = (cx, cy, r) =>
+	Array.from({ length: 16 }, (_, i) => {
+		const a = (i * Math.PI) / 8;
+		const q = i % 2 ? r * 0.765 : r;
+		return `${(cx + q * Math.sin(a)).toFixed(2)},${(cy - q * Math.cos(a)).toFixed(2)}`;
+	}).join(' ');
+const PAWN = '<svg viewBox="0 0 24 30" aria-hidden="true"><ellipse cx="12" cy="26.6" rx="9.6" ry="3" fill="#040814" opacity=".45"/><path d="M12 1.5a5.6 5.6 0 0 1 3.6 9.9c.5 4.7 1.9 7.9 4.7 10.7 1.3 1.4.7 3.2-1 3.8-4.5 1.5-10.1 1.5-14.6 0-1.7-.6-2.3-2.4-1-3.8 2.8-2.8 4.2-6 4.7-10.7A5.6 5.6 0 0 1 12 1.5Z" fill="var(--pc)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1"/><path d="M15.6 11.4c.5 4.7 1.9 7.9 4.7 10.7 1.3 1.4.7 3.2-1 3.8-2.2.75-4.75 1.12-7.3 1.12 3.2-3.5 3.2-9.8 1-14.5Z" fill="var(--pd)" opacity=".55"/><circle cx="10.2" cy="5.4" r="1.7" fill="#fff" opacity=".75"/></svg>';
+
 function boardSvg(seats) {
 	const C = 10;
-	let s = `<svg class="mn-svg shrink-0" width="100%" height="100%" viewBox="0 0 150 150" aria-hidden="true">`;
-	s += `<rect x="0.5" y="0.5" width="149" height="149" rx="6" fill="#fff7ed" stroke="#16120f" stroke-width="1.6"/>`;
+	const tile = (x, y, fill) => `<rect x="${x * C + 0.45}" y="${y * C + 0.45}" width="9.1" height="9.1" rx="2.2" fill="${fill}"/>`;
+	let s = '<svg viewBox="0 0 150 150" width="100%" height="100%" aria-hidden="true">';
 	YARD.forEach(([qx, qy], seat) => {
-		const col = COLORS[seat];
 		const on = seats.includes(seat);
-		s += `<rect x="${qx * C + 1}" y="${qy * C + 1}" width="${6 * C - 2}" height="${6 * C - 2}" rx="5" fill="${on ? col.c : '#cbd5e1'}" stroke="#16120f" stroke-width="1.4"/>`;
-		s += `<rect x="${qx * C + 9}" y="${qy * C + 9}" width="${4 * C + 2}" height="${4 * C + 2}" rx="6" fill="#fff" stroke="#16120f" stroke-width="1.2"/>`;
-		YARD_SPOTS.forEach(([sx, sy]) => (s += `<circle cx="${(qx + sx) * C}" cy="${(qy + sy) * C}" r="6.2" fill="${on ? col.l : '#e2e8f0'}" stroke="#16120f" stroke-width="1"/>`));
+		const { c } = COLORS[seat];
+		const x = qx * C;
+		const y = qy * C;
+		s += `<g class="mn-yard" data-yard="${seat}"><rect x="${x + 1.4}" y="${y + 1.4}" width="57.2" height="57.2" rx="8" fill="${on ? c : '#fff'}" fill-opacity="${on ? 0.2 : 0.03}" stroke="${on ? c : '#fff'}" stroke-opacity="${on ? 0.5 : 0.07}" stroke-width="0.9"/>`;
+		if (on) {
+			s += `<rect x="${x + 9}" y="${y + 9}" width="42" height="42" rx="9" fill="#0a1124" fill-opacity=".55"/>`;
+			YARD_SPOTS.forEach(([sx, sy]) => (s += `<circle cx="${x + sx * C}" cy="${y + sy * C}" r="7" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-opacity=".55" stroke-width=".8"/>`));
+		} else [21, 14, 7].forEach((r) => (s += `<polygon points="${star8(x + 30, y + 30, r)}" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width=".9"/>`));
+		s += '</g>';
 	});
 	TRACK.forEach(([x, y], i) => {
 		const owner = START.indexOf(i);
-		const fill = owner >= 0 && seats.includes(owner) ? COLORS[owner].c : '#fff';
-		s += `<rect x="${x * C}" y="${y * C}" width="${C}" height="${C}" fill="${fill}" stroke="#16120f" stroke-width="0.7"/>`;
-		if (SAFE.has(i) && owner < 0) s += `<path transform="translate(${x * C + 5} ${y * C + 5}) scale(0.38)" d="M0-9 2.6-3 9-2.8 4-1.2 5.6 7 0 3.2-5.6 7-4-1.2-9-2.8-2.6-3z" fill="#94a3b8" stroke="#16120f" stroke-width="1.2"/>`;
-		if (owner >= 0) s += `<path transform="translate(${x * C + 5} ${y * C + 5}) scale(0.38)" d="M0-9 2.6-3 9-2.8 4-1.2 5.6 7 0 3.2-5.6 7-4-1.2-9-2.8-2.6-3z" fill="#fff" opacity="0.85"/>`;
+		const mine = owner >= 0 && seats.includes(owner);
+		s += tile(x, y, mine ? COLORS[owner].c : SAFE.has(i) ? '#3f4f78' : '#2a375a');
+		if (SAFE.has(i)) s += `<polygon points="${star8(x * C + 5, y * C + 5, 3.4)}" fill="${mine ? '#fff' : 'none'}" fill-opacity=".9" stroke="${mine ? '#fff' : '#d5def5'}" stroke-width=".8"/>`;
 	});
 	HOME_COL.forEach((f, seat) => {
+		const on = seats.includes(seat);
 		for (let j = 0; j < 5; j++) {
 			const [x, y] = f(j);
-			s += `<rect x="${x * C}" y="${y * C}" width="${C}" height="${C}" fill="${seats.includes(seat) ? COLORS[seat].c : '#e2e8f0'}" stroke="#16120f" stroke-width="0.7"/>`;
+			s += tile(x, y, on ? COLORS[seat].c : '#17213c');
+			if (on) s += `<path transform="translate(${x * C + 5} ${y * C + 5}) rotate(${seat * 90})" d="M-1.9 1 0-1 1.9 1" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>`;
 		}
 	});
-	const tri = [
-		['60,60 60,90 75,75', 0],
-		['60,60 90,60 75,75', 1],
-		['90,60 90,90 75,75', 2],
-		['60,90 90,90 75,75', 3],
-	];
-	tri.forEach(([pts, seat]) => (s += `<polygon points="${pts}" fill="${seats.includes(seat) ? COLORS[seat].c : '#e2e8f0'}" stroke="#16120f" stroke-width="0.8"/>`));
-	s += `</svg>`;
-	return s;
+	['60.6,89.4 89.4,89.4 75,75', '60.6,60.6 60.6,89.4 75,75', '60.6,60.6 89.4,60.6 75,75', '89.4,60.6 89.4,89.4 75,75'].forEach(
+		(pts, seat) => (s += `<polygon points="${pts}" fill="${seats.includes(seat) ? COLORS[seat].c : '#17213c'}" stroke="#0f1830" stroke-width=".9" stroke-linejoin="round"/>`)
+	);
+	return s + '</svg>';
 }
+
+/* ---------- rules (pure, on the state object) ---------- */
+const legal = (st, seat, v) => st.tok[seat].reduce((out, p, k) => (p !== FINISH && (p < 0 ? v === 6 : p + v <= FINISH) && out.push(k), out), []);
+const occupants = (st, a, except) => {
+	const out = [];
+	st.seats.forEach((seat) => seat !== except && st.tok[seat].forEach((p, k) => p >= 0 && p <= 50 && abs(seat, p) === a && out.push([seat, k])));
+	return out;
+};
+const onTrack = (st, seat) => st.tok[seat].some((p) => p >= 0 && p < FINISH);
+/** Opponent pieces that could reach absolute square `a` with one roll. */
+const threats = (st, a, me) => {
+	if (SAFE.has(a)) return 0;
+	let n = 0;
+	st.seats.forEach((seat) => {
+		if (seat === me) return;
+		st.tok[seat].forEach((q) => {
+			if (q < 0 || q > 50) return;
+			const d = (a - abs(seat, q) + 52) % 52;
+			if (d >= 1 && d <= 6 && q + d <= 50) n++;
+		});
+	});
+	return n;
+};
+const evalMove = (st, seat, k, v, level) => {
+	const p = st.tok[seat][k];
+	const np = p < 0 ? 0 : p + v;
+	let sc = np * 0.25;
+	if (np === FINISH) sc += 100;
+	if (p < 0) sc += 55;
+	if (np > 50 && p <= 50) sc += 40;
+	if (np <= 50) {
+		const a = abs(seat, np);
+		const caps = SAFE.has(a) ? [] : occupants(st, a, seat);
+		if (caps.length) sc += 85 + caps.reduce((m, [s2, k2]) => m + st.tok[s2][k2] * 0.6, 0);
+		if (SAFE.has(a)) sc += 18;
+		if (level === 'hard') sc -= threats(st, a, seat) * (22 + np * 0.4);
+	}
+	if (level === 'hard' && p >= 0 && p <= 50) sc += threats(st, abs(seat, p), seat) * (16 + p * 0.4);
+	return sc + Math.random() * (level === 'hard' ? 2 : 14);
+};
+const aiChoose = (st, seat, v, opts, lvl) => {
+	if (lvl === 'easy' && Math.random() < 0.55) return pick(opts);
+	let best = opts[0];
+	let bs = -Infinity;
+	for (const k of opts) {
+		const sc = evalMove(st, seat, k, v, lvl);
+		if (sc > bs) ((bs = sc), (best = k));
+	}
+	return best;
+};
+const freshState = (seats) => ({ seats, tok: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]), turn: 0, dice: 0, phase: 'roll', sixes: 0, tries: 0, caps: [0, 0, 0, 0], lost: [0, 0, 0, 0], rolls: 0, best: 0 });
 
 let current = null;
 
@@ -89,25 +153,42 @@ export function mount(stage, api) {
 	api.setRatio('16/10', '3/4');
 	stage.classList.add('mn-stage');
 	const L = listeners();
+	const calm = api.reducedMotion;
+	const STEP = calm ? 60 : 125;
 	let mode = null;
 	let st = null; // game state
-	let timers = [];
-	let lastPlayers = 2;
 	let paused = false;
+	let sel = -1; // piece picked with the arrow keys
+
+	/* ---------- clock: every delayed step stops while paused, in a hidden tab or under the menu ---------- */
+	const tasks = new Set();
+	const held = () => paused || document.hidden || ui.layerOpen;
+	const arm = (t) => {
+		t.at = performance.now();
+		t.id = setTimeout(() => {
+			tasks.delete(t);
+			t.fn();
+		}, t.ms);
+	};
 	const later = (fn, ms) => {
-		const run = () => {
-			timers = timers.filter((x) => x !== t);
-			if (paused) return later(fn, 200); // hold AI / animations while the shell is paused
-			fn();
-		};
-		const t = setTimeout(run, ms);
-		timers.push(t);
+		const t = { fn, ms, id: 0, at: 0 };
+		tasks.add(t);
+		if (!held()) arm(t);
 	};
-	const clearTimers = () => {
-		timers.forEach(clearTimeout);
-		timers = [];
+	const sync = () => {
+		const h = held();
+		tasks.forEach((t) => {
+			if (h && t.id) {
+				clearTimeout(t.id);
+				t.id = 0;
+				t.ms = Math.max(0, t.ms - (performance.now() - t.at));
+			} else if (!h && !t.id) arm(t);
+		});
 	};
-	const STEP = api.reducedMotion ? 60 : 150;
+	const clearTasks = () => {
+		tasks.forEach((t) => clearTimeout(t.id));
+		tasks.clear();
+	};
 
 	const ui = createMatchUI(stage, api, {
 		ai: [
@@ -116,117 +197,116 @@ export function mount(stage, api) {
 			{ id: 'hard', label: 'زرنگ', hint: 'خطر را حساب می‌کند و فرصت زدن را از دست نمی‌دهد' },
 		],
 		local: true,
+		localTitle: 'دورهمی روی همین گوشی',
+		localGo: 'شروع بازی',
+		localDesc: 'نوبتی، دو یا چهار نفر روی یک دستگاه',
 		online: false,
-		options: [{ key: 'players', label: 'تعداد بازیکن', choices: [[2, '۲ نفر']], value: 2 } /* 4-player temporarily hidden: turn rotation failed QC (2026-11-25) */],
-		summary: () => (st ? st.seats.map((k) => `${COLORS[k].name} ${fa(st.tok[k].filter((p) => p === FINISH).length)}`).join(' · ') : ''),
+		options: [{ key: 'players', label: 'تعداد بازیکن', choices: [[2, '۲ نفر'], [4, '۴ نفر']], value: 2 }],
+		summary: () => (st ? st.seats.map((k) => `${COLORS[k].name} ${fa(homeCount(k))} از ۴`).join(' · ') : ''),
 		onStart: (m) => {
 			mode = m;
 			newGame();
 		},
 		onMenu: () => {
-			clearTimers();
+			clearTasks();
 			mode = null;
 			st = null;
 			idle();
 		},
 	});
+	const layerWatch = new MutationObserver(sync);
+	layerWatch.observe(ui.root.querySelector('[data-layer]'), { attributes: true, attributeFilter: ['hidden'] });
 
 	const wrap = document.createElement('div');
 	wrap.className = 'mn';
 	wrap.innerHTML = `<div class="mn-board" data-mn-board>
 		<div class="mn-bg" data-mn-bg></div>
 		<div class="mn-toks" data-mn-toks></div>
-		<button type="button" class="mn-dice" data-mn-dice aria-label="ریختن تاس" disabled><span class="mn-dice__face" data-mn-face></span></button>
+		<button type="button" class="mn-dice" data-mn-dice aria-label="ریختن تاس" disabled><span class="mn-dice__face" data-mn-face>${'<i></i>'.repeat(9)}</span></button>
+		<div class="mn-fx" data-mn-fx aria-hidden="true"></div>
 	</div>`;
 	ui.board.appendChild(wrap);
-	const boardEl = wrap.querySelector('[data-mn-board]');
-	const bgEl = wrap.querySelector('[data-mn-bg]');
-	const toksEl = wrap.querySelector('[data-mn-toks]');
-	const diceEl = wrap.querySelector('[data-mn-dice]');
-	const faceEl = wrap.querySelector('[data-mn-face]');
-	const bar = ui.root.querySelector('[data-bar]');
+	const q = (s) => wrap.querySelector(s);
+	const boardEl = q('[data-mn-board]');
+	const bgEl = q('[data-mn-bg]');
+	const toksEl = q('[data-mn-toks]');
+	const diceEl = q('[data-mn-dice]');
+	const fxEl = q('[data-mn-fx]');
+	const pipEls = [...q('[data-mn-face]').children];
 
 	const face = (v) => {
-		faceEl.innerHTML = Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v] && PIPS[v].includes(i) ? 'on' : ''}"></i>`).join('');
-		diceEl.dataset.v = v || '';
+		pipEls.forEach((el, i) => el.classList.toggle('on', PIPS[v].includes(i)));
+		diceEl.dataset.v = v;
 	};
 
-	/* ---------- state ---------- */
-	const isAi = (seat) => mode && mode.type === 'ai' && seat !== 0;
-	const newGame = () => {
-		clearTimers();
-		const n = Number((mode && mode.options && mode.options.players) || 2) === 4 ? 4 : 2;
-		lastPlayers = n;
-		const seats = n === 4 ? [0, 1, 2, 3] : [0, 2];
-		st = { seats, tok: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]), turn: 0, dice: 0, phase: 'roll', sixes: 0, caps: [0, 0, 0, 0], lost: [0, 0, 0, 0], rolls: 0, moves: [] };
-		bgEl.innerHTML = boardSvg(seats);
-		buildTokens();
-		render();
-		renderPlayers();
-		turnStart();
+	/* ---------- players ---------- */
+	const homeCount = (seat) => st.tok[seat].filter((p) => p === FINISH).length;
+	const isAi = (seat) => !!mode && mode.type === 'ai' && seat !== 0;
+	const names = (seat) => (!mode ? COLORS[seat].name : mode.type !== 'ai' ? `بازیکن ${COLORS[seat].name}` : seat === 0 ? 'تو' : `ربات ${COLORS[seat].name}`);
+	const colorVars = (seat) => `--pc:${COLORS[seat].c};--pd:${COLORS[seat].d}`;
+	let chipEls = {};
+	const buildChips = (seats) => {
+		wrap.querySelectorAll('.mn-chip').forEach((e) => e.remove());
+		chipEls = {};
+		seats.forEach((seat) => {
+			const el = document.createElement('div');
+			el.className = 'mn-chip';
+			el.dataset.at = seat;
+			el.style.cssText = colorVars(seat);
+			const local = mode && mode.type === 'local';
+			const av = local ? PAWN : seat === 0 ? playerAvatar('me') : playerAvatar({ player: 'mench-bot-' + seat, avatar: { style: 'bot', hue: [0, 140, 48, 220][seat] } });
+			el.innerHTML = `<span class="mn-chip__av">${av}</span><span class="mn-chip__txt"><b>${esc(mode ? names(seat) : seat ? 'حریف' : 'تو')}</b><span class="mn-chip__row"><span class="mn-pips">${'<i></i>'.repeat(4)}</span><small></small></span></span>`;
+			wrap.appendChild(el);
+			chipEls[seat] = el;
+		});
 	};
-	const idle = () => {
-		const seats = lastPlayers === 4 ? [0, 1, 2, 3] : [0, 2];
-		bgEl.innerHTML = boardSvg(seats);
-		toksEl.innerHTML = '';
-		face(6);
-		diceEl.disabled = true;
-		diceEl.style.setProperty('--dc', '#64748b');
-		ui.players([
-			{ name: 'شما', avatar: playerAvatar('me'), sub: 'قرمز', seat: 0 },
-			{ name: 'حریف', avatar: playerAvatar({ player: 'mench-bot', avatar: { style: 'bot', hue: 48 } }), sub: 'زرد', seat: 1 },
-		]);
-	};
-
-	const names = (seat) => {
-		if (!mode) return COLORS[seat].name;
-		if (mode.type === 'ai') return seat === 0 ? 'شما' : `ربات ${COLORS[seat].name}`;
-		return `بازیکن ${COLORS[seat].name}`;
-	};
-
 	const renderPlayers = () => {
 		if (!st) return;
-		const chip = (seat) => {
-			const home = st.tok[seat].filter((p) => p === FINISH).length;
+		st.seats.forEach((seat) => {
+			const el = chipEls[seat];
+			const home = homeCount(seat);
 			const on = st.turn === seat && st.phase !== 'over';
-			const av = mode.type === 'ai' && seat !== 0 ? playerAvatar({ player: 'mench-bot-' + seat, avatar: { style: 'bot', hue: [0, 140, 48, 220][seat] } }) : mode.type === 'ai' ? playerAvatar('me') : playerAvatar({ player: 'mench-local-' + seat, avatar: { style: 'blocks', hue: [0, 140, 48, 220][seat] } });
-			return `<div class="mn-chip${on ? ' is-on' : ''}" style="--pc:${COLORS[seat].c}"><span class="mn-chip__av">${av}</span><span class="mn-chip__txt"><b>${esc(names(seat))}</b><small>${fa(home)} از ۴ رسیده</small></span></div>`;
-		};
-		bar.innerHTML = `<div class="mn-chips mn-chips--${st.seats.length}">${st.seats.map(chip).join('')}</div>`;
+			el.classList.toggle('is-on', on);
+			el.querySelectorAll('.mn-pips i').forEach((i, n) => i.classList.toggle('on', n < home));
+			el.querySelector('small').textContent = st.caps[seat] ? `${fa(st.caps[seat])} زده` : '';
+			el.querySelector('.mn-pips').setAttribute('aria-label', `${fa(home)} از ۴ رسیده`);
+			bgEl.querySelector(`[data-yard="${seat}"]`).classList.toggle('is-on', on);
+		});
 	};
 
-	/* ---------- tokens ---------- */
+	/* ---------- pieces ---------- */
 	const cellOf = (seat, k, p) => {
-		if (p < 0 || p === FINISH) {
-			const [qx, qy] = YARD[seat];
-			const [sx, sy] = YARD_SPOTS[k];
-			return [qx + sx - 0.5, qy + sy - 0.5];
-		}
-		if (p <= 50) return TRACK[abs(seat, p)];
-		return HOME_COL[seat](p - 51);
+		if (p < 0 || p === FINISH) return [YARD[seat][0] + YARD_SPOTS[k][0] - 0.5, YARD[seat][1] + YARD_SPOTS[k][1] - 0.5];
+		return p <= 50 ? TRACK[abs(seat, p)] : HOME_COL[seat](p - 51);
+	};
+	const put = (el, x, y) => {
+		el.style.setProperty('--x', (((x + 0.5) / 15) * 100).toFixed(2));
+		el.style.setProperty('--y', (((y + 0.5) / 15) * 100).toFixed(2));
 	};
 	let tokEls = [];
+	let aims = [];
 	const buildTokens = () => {
 		toksEl.innerHTML = '';
-		tokEls = st.seats.map((seat) =>
-			[0, 1, 2, 3].map((k) => {
+		fxEl.innerHTML = '';
+		aims = [];
+		tokEls = [];
+		st.seats.forEach((seat) => {
+			tokEls[seat] = [0, 1, 2, 3].map((k) => {
 				const b = document.createElement('span');
 				b.className = 'mn-tok';
-				b.style.setProperty('--tc', COLORS[seat].c);
-				b.style.setProperty('--td', COLORS[seat].d);
+				b.style.cssText = colorVars(seat);
 				b.dataset.seat = seat;
 				b.dataset.k = k;
-				b.innerHTML = `<i class="mn-tok__eye"></i><i class="mn-tok__eye"></i><b class="mn-tok__n">${fa(k + 1)}</b>`;
+				b.innerHTML = `${PAWN}<svg class="mn-medal" viewBox="0 0 24 24" aria-hidden="true"><polygon points="${star8(12, 12, 11)}" fill="var(--pc)"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="mn-tok__n">${fa(k + 1)}</b>`;
 				toksEl.appendChild(b);
 				return b;
-			})
-		);
+			});
+		});
 	};
-	const tokEl = (seat, k) => tokEls[st.seats.indexOf(seat)][k];
+	const OFF = [[-0.2, -0.12], [0.2, 0.14], [0.2, -0.12], [-0.2, 0.14]];
 	const render = () => {
 		if (!st) return;
-		// group tokens per cell to offset stacks
-		const groups = new Map();
+		const groups = new Map(); // pieces sharing a square stand side by side
 		st.seats.forEach((seat) =>
 			st.tok[seat].forEach((p, k) => {
 				const [x, y] = cellOf(seat, k, p);
@@ -235,118 +315,125 @@ export function mount(stage, api) {
 				groups.get(key).push([seat, k, x, y, p]);
 			})
 		);
-		const movable = st.phase === 'move' ? legal(st.turn, st.dice) : [];
-		groups.forEach((list) => {
+		const can = st.phase === 'move' && !isAi(st.turn) ? legal(st, st.turn, st.dice) : [];
+		groups.forEach((list) =>
 			list.forEach(([seat, k, x, y, p], i) => {
-				const el = tokEl(seat, k);
-				const n = list.length;
-				const off = n > 1 ? [[-0.18, -0.18], [0.18, 0.18], [0.18, -0.18], [-0.18, 0.18]][i % 4] : [0, 0];
-				el.style.setProperty('--x', ((x + 0.5 + off[0]) / 15) * 100 + '%');
-				el.style.setProperty('--y', ((y + 0.5 + off[1]) / 15) * 100 + '%');
-				el.classList.toggle('is-small', n > 1);
+				const el = tokEls[seat][k];
+				const off = list.length > 1 ? OFF[i % 4] : [0, 0];
+				const ok = seat === st.turn && can.includes(k);
+				put(el, x + off[0], y + off[1]);
+				el.classList.toggle('is-small', list.length > 1);
 				el.classList.toggle('is-home', p === FINISH);
-				el.classList.toggle('is-can', seat === st.turn && movable.includes(k) && !isAi(seat));
-				el.style.zIndex = String(10 + (p === FINISH ? 0 : y * 2) + i);
-			});
+				el.classList.remove('is-enter');
+				el.classList.toggle('is-can', ok);
+				el.classList.toggle('is-sel', ok && k === sel);
+				el.style.zIndex = String(10 + Math.round(y * 2) + i);
+			})
+		);
+		// where each movable piece would land (also tappable)
+		aims.forEach((a) => a.el.remove());
+		aims = can.map((k) => {
+			const p = st.tok[st.turn][k];
+			const np = p < 0 ? 0 : p + st.dice;
+			const [x, y] = np === FINISH ? [7, 7] : cellOf(st.turn, k, np);
+			const el = document.createElement('span');
+			const hit = np <= 50 && !SAFE.has(abs(st.turn, np)) && occupants(st, abs(st.turn, np), st.turn).length;
+			el.className = `mn-aim${hit ? ' is-hit' : ''}${k === sel ? ' is-sel' : ''}`;
+			el.style.cssText = colorVars(st.turn);
+			el.textContent = hit ? '' : fa(k + 1);
+			put(el, x, y);
+			toksEl.appendChild(el);
+			return { k, el };
 		});
 	};
 
-	/* ---------- rules ---------- */
-	const legal = (seat, v) => {
-		const out = [];
-		st.tok[seat].forEach((p, k) => {
-			if (p === FINISH) return;
-			if (p < 0) {
-				if (v === 6) out.push(k);
-				return;
-			}
-			if (p + v <= FINISH) out.push(k);
-		});
-		return out;
+	/* ---------- effects ---------- */
+	const hop = (el) => !calm && el.firstChild.animate([{ transform: 'none' }, { transform: 'translateY(-26%) scale(1.08)' }, { transform: 'none' }], { duration: STEP + 20, easing: 'ease-out' });
+	const fx = (el, frames, duration) => {
+		fxEl.appendChild(el);
+		const a = el.animate(frames, { duration, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+		a.onfinish = a.oncancel = () => el.remove();
 	};
-	const occupants = (a, except) => {
-		const out = [];
-		st.seats.forEach((seat) => {
-			if (seat === except) return;
-			st.tok[seat].forEach((p, k) => p >= 0 && p <= 50 && abs(seat, p) === a && out.push([seat, k]));
-		});
-		return out;
+	const pop = (x, y, text, seat) => {
+		const el = document.createElement('b');
+		el.className = 'mn-pop';
+		el.textContent = text;
+		el.style.cssText = colorVars(seat);
+		put(el, Math.min(12, Math.max(2, x)), Math.max(1.4, y - 0.9));
+		fx(el, calm ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }] : [{ opacity: 0, transform: 'translateY(60%) scale(.7)' }, { opacity: 1, transform: 'none', offset: 0.2 }, { opacity: 1, transform: 'translateY(-20%)', offset: 0.75 }, { opacity: 0, transform: 'translateY(-70%)' }], 1200);
 	};
-	/** Opponent pieces that could reach absolute square `a` with one roll. */
-	const threats = (a, me) => {
-		if (SAFE.has(a)) return 0;
-		let n = 0;
-		st.seats.forEach((seat) => {
-			if (seat === me) return;
-			st.tok[seat].forEach((q) => {
-				if (q < 0 || q > 50) return;
-				const d = (a - abs(seat, q) + 52) % 52;
-				if (d >= 1 && d <= 6 && q + d <= 50) n++;
-			});
-		});
-		return n;
-	};
-	const evalMove = (seat, k, v, level) => {
-		const p = st.tok[seat][k];
-		const np = p < 0 ? 0 : p + v;
-		let sc = np * 0.25;
-		if (np === FINISH) sc += 100;
-		if (p < 0) sc += 55;
-		if (np > 50 && p <= 50) sc += 40;
-		if (np <= 50) {
-			const a = abs(seat, np);
-			const caps = SAFE.has(a) ? [] : occupants(a, seat);
-			if (caps.length) sc += 85 + caps.reduce((m, [s2, k2]) => m + st.tok[s2][k2] * 0.6, 0);
-			if (SAFE.has(a)) sc += 18;
-			if (level === 'hard') sc -= threats(a, seat) * (22 + np * 0.4);
+	const burst = (x, y, seat, n = 10) => {
+		if (calm) return;
+		for (let i = 0; i < n; i++) {
+			const el = document.createElement('i');
+			el.className = 'mn-bit';
+			el.style.cssText = colorVars(seat);
+			put(el, x, y);
+			const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+			const r = 26 + Math.random() * 30;
+			fx(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.3)` }], 480 + Math.random() * 220);
 		}
-		if (level === 'hard' && p >= 0 && p <= 50) sc += threats(abs(seat, p), seat) * (16 + p * 0.4);
-		return sc + Math.random() * (level === 'hard' ? 2 : 14);
 	};
-	const aiChoose = (seat, v, opts) => {
-		const lvl = mode.level || 'medium';
-		if (lvl === 'easy' && Math.random() < 0.55) return pick(opts);
-		let best = opts[0];
-		let bs = -Infinity;
-		for (const k of opts) {
-			const sc = evalMove(seat, k, v, lvl);
-			if (sc > bs) ((bs = sc), (best = k));
-		}
-		return best;
+	const buzz = (p) => api.touch && navigator.vibrate && navigator.vibrate(p);
+
+	/* ---------- game start ---------- */
+	const board = (seats) => {
+		bgEl.innerHTML = boardSvg(seats);
+		buildChips(seats);
+	};
+	const newGame = () => {
+		clearTasks();
+		st = freshState(Number(mode && mode.options && mode.options.players) === 4 ? [0, 1, 2, 3] : [0, 2]);
+		board(st.seats);
+		buildTokens();
+		face(6);
+		turnStart();
+	};
+	const idle = () => {
+		board([0, 2]);
+		toksEl.innerHTML = '';
+		fxEl.innerHTML = '';
+		face(6);
+		diceEl.disabled = true;
+		diceEl.className = 'mn-dice';
+		diceEl.style.setProperty('--dc', '#64748b');
 	};
 
 	/* ---------- turn flow ---------- */
 	const status = (t, tone = '') => ui.status(t, tone);
-	const turnStart = () => {
+	const turnStart = (note = '') => {
 		if (!st || st.phase === 'over') return;
 		st.phase = 'roll';
 		st.dice = 0;
-		diceEl.style.setProperty('--dc', COLORS[st.turn].c);
+		sel = -1;
 		const ai = isAi(st.turn);
+		diceEl.style.setProperty('--dc', COLORS[st.turn].c);
 		diceEl.disabled = ai;
+		diceEl.setAttribute('aria-label', 'ریختن تاس');
+		diceEl.classList.remove('is-rolling');
 		diceEl.classList.toggle('is-ready', !ai);
 		renderPlayers();
 		render();
 		if (ai) {
-			status(`نوبت ${names(st.turn)}…`);
-			later(roll, 650);
-		} else status(mode.type === 'ai' ? 'نوبت شماست: تاس بریز' : `نوبت ${names(st.turn)}: تاس بریز`, 'turn');
+			status(note || `نوبت ${names(st.turn)}…`);
+			later(roll, 480);
+		} else status(note || (mode.type === 'ai' ? 'نوبت توست: تاس بریز' : `نوبت ${names(st.turn)}: تاس بریز`), 'turn');
 	};
 
 	const roll = () => {
 		if (!st || st.phase !== 'roll') return;
 		st.phase = 'rolling';
+		st.pre = { sixes: st.sixes, tries: st.tries };
 		diceEl.disabled = true;
 		diceEl.classList.remove('is-ready');
 		diceEl.classList.add('is-rolling');
 		api.sfx('click');
-		if (navigator.vibrate && api.touch && !isAi(st.turn)) navigator.vibrate(10);
-		const v = 1 + Math.floor(Math.random() * 6);
-		let n = 0;
+		if (!isAi(st.turn)) buzz(10);
+		const v = (st.dice = 1 + Math.floor(Math.random() * 6));
+		let n = calm ? 5 : 0;
 		const spin = () => {
 			face(1 + Math.floor(Math.random() * 6));
-			if (++n < (api.reducedMotion ? 1 : 6)) later(spin, 60);
-			else later(() => afterRoll(v), 60);
+			later(++n < 6 ? spin : () => afterRoll(v), 62);
 		};
 		spin();
 	};
@@ -354,178 +441,206 @@ export function mount(stage, api) {
 	const afterRoll = (v) => {
 		diceEl.classList.remove('is-rolling');
 		face(v);
+		diceEl.setAttribute('aria-label', `تاس: ${fa(v)}`);
 		st.dice = v;
 		st.rolls++;
 		const seat = st.turn;
-		const me = !isAi(seat);
-		if (v === 6) {
-			st.sixes++;
-			if (st.sixes === 3) {
-				api.sfx('wrong');
-				status(`سه شش پشت‌سرهم! نوبت ${names(seat)} سوخت`, 'loss');
-				return later(nextTurn, 1100);
-			}
+		const ai = isAi(seat);
+		if (v === 6 && ++st.sixes === 3) {
+			api.sfx('wrong');
+			status(`سه شش پشت‌سرهم! نوبت ${names(seat)} سوخت`, 'loss');
+			return later(nextTurn, 1100);
 		}
-		const opts = legal(seat, v);
+		const opts = legal(st, seat, v);
 		if (!opts.length) {
-			status(`${me ? (mode.type === 'ai' ? 'حرکتی نداری' : `${names(seat)} حرکتی ندارد`) : `${names(seat)} حرکتی ندارد`}${v === 6 ? ' — دوباره بریز' : ''}`);
-			return later(v === 6 ? turnStart : nextTurn, 900);
+			// a 6 always has a move while a piece is in the yard; without one it still gives another roll
+			const stuck = !onTrack(st, seat);
+			const left = stuck ? TRIES - ++st.tries : 0;
+			if (v === 6) return status('شش آمد ولی حرکتی نیست؛ دوباره'), later(turnStart, 900);
+			if (left > 0) {
+				status(`برای بیرون آمدن ۶ لازم است؛ ${fa(left)} فرصت دیگر`);
+				return later(() => turnStart(ai ? '' : `دوباره تاس بریز؛ ${fa(left)} فرصت داری`), 520);
+			}
+			status(stuck ? 'شش نیامد؛ نوبت نفر بعد' : `با ${fa(v)} حرکتی نیست؛ نوبت نفر بعد`);
+			return later(nextTurn, 800);
 		}
-		const distinct = new Set(opts.map((k) => st.tok[seat][k]));
-		if (!me) return later(() => move(seat, aiChoose(seat, v, opts), v), 420);
-		if (distinct.size === 1) return later(() => move(seat, opts[0], v), 320);
+		if (ai) return later(() => move(seat, aiChoose(st, seat, v, opts, mode.level || 'medium'), v), 360);
+		if (new Set(opts.map((k) => st.tok[seat][k])).size === 1) return later(() => move(seat, opts[0], v), 260);
 		st.phase = 'move';
 		render();
-		status(api.touch ? 'یک مهره روشن را لمس کن' : 'یک مهره روشن را بزن (کلید ۱ تا ۴)', 'turn');
+		status(api.touch ? 'کدام مهره؟ روی مهره روشن بزن' : 'کدام مهره؟ کلیک کن یا کلید شماره‌اش را بزن', 'turn');
 	};
 
 	const move = (seat, k, v) => {
 		if (!st || st.phase === 'anim' || st.phase === 'over') return;
+		st.saved = pack(); // a reload in the middle of the animation replays this same dice
 		st.phase = 'anim';
+		sel = -1;
 		render();
 		const from = st.tok[seat][k];
 		const target = from < 0 ? 0 : from + v;
+		const el = tokEls[seat][k];
+		status(from < 0 ? `${names(seat)}: یک مهره بیرون آمد` : `${names(seat)}: ${fa(v)} خانه جلو`);
 		const stepTo = (p) => {
 			st.tok[seat][k] = p;
 			api.sfx('flip');
 			render();
+			el.style.zIndex = '60';
+			hop(el);
+			if (p === FINISH) {
+				put(el, 7, 7);
+				el.classList.remove('is-home');
+				el.classList.add('is-enter');
+			}
 			if (p < target) later(() => stepTo(p + 1), STEP);
-			else later(() => landed(seat, k, from, target, v), STEP);
+			else later(() => landed(seat, k, target, v), p === FINISH ? STEP * 2 : STEP);
 		};
 		stepTo(from < 0 ? 0 : from + 1);
 	};
 
-	const landed = (seat, k, from, p, v) => {
-		let bonus = false;
-		const me = !isAi(seat);
-		if (p <= 50) {
-			const a = abs(seat, p);
-			if (!SAFE.has(a)) {
-				const caps = occupants(a, seat);
-				if (caps.length) {
-					caps.forEach(([s2, k2]) => {
-						st.tok[s2][k2] = -1;
-						st.lost[s2]++;
-						const el = tokEl(s2, k2);
-						el.classList.add('is-hit');
-						later(() => el.classList.remove('is-hit'), 600);
-					});
-					st.caps[seat] += caps.length;
-					bonus = true;
-					api.sfx('hit');
-					if (navigator.vibrate && api.touch) navigator.vibrate([20, 30, 20]);
-					const what = caps.length > 1 ? `${fa(caps.length)} مهره` : 'یک مهره';
-					api.toast(mode.type === 'ai' && seat === 0 ? `${what} زدی و به خانه فرستادی!` : `${names(seat)} ${what} زد و به خانه فرستاد!`);
-					if (mode.type === 'ai' && seat === 0) {
-						api.unlock('capture');
-						if (st.caps[0] >= 3) api.unlock('hunter');
-					}
-				}
+	const landed = (seat, k, p, v) => {
+		let bonus = '';
+		const ai = isAi(seat);
+		const you = mode.type === 'ai' && seat === 0;
+		const [x, y] = p === FINISH ? [7, 6] : cellOf(seat, k, p);
+		const caps = p <= 50 && !SAFE.has(abs(seat, p)) ? occupants(st, abs(seat, p), seat) : [];
+		if (caps.length) {
+			caps.forEach(([s2, k2]) => {
+				if (seat === 0) st.best = Math.max(st.best, st.tok[s2][k2]);
+				st.tok[s2][k2] = -1;
+				st.lost[s2]++;
+				tokEls[s2][k2].classList.add('is-hit');
+				later(() => tokEls[s2] && tokEls[s2][k2].classList.remove('is-hit'), 600);
+				burst(x, y, s2);
+			});
+			st.caps[seat] += caps.length;
+			bonus = you ? 'زدی! یک تاس جایزه' : ai && caps.some(([s2]) => s2 === 0) ? 'مهره‌ات را زد و جایزه گرفت' : `${names(seat)} زد؛ یک تاس جایزه`;
+			api.sfx(ai && caps.some(([s2]) => s2 === 0) ? 'hurt' : 'hit');
+			buzz([20, 30, 20]);
+			pop(x, y, caps.length > 1 ? `${fa(caps.length)} تا با هم!` : you ? 'زدی!' : 'زده شد!', seat);
+			if (you) {
+				api.unlock('capture');
+				if (st.caps[0] >= 3) api.unlock('hunter');
 			}
 		}
 		if (p === FINISH) {
-			bonus = true;
+			bonus = ai ? 'یک مهره رساند؛ دوباره می‌ریزد' : 'رسید! یک تاس جایزه';
 			api.sfx('coin');
-			if (seat === 0 && mode.type === 'ai') api.unlock('home');
+			burst(7, 7, seat, 14);
+			pop(x, y, 'رسید!', seat);
+			if (you) api.unlock('home');
 		}
 		render();
 		renderPlayers();
-		api.save && api.save();
-		if (st.tok[seat].every((q) => q === FINISH)) return win(seat);
+		if (homeCount(seat) === 4) return win(seat);
 		if (v === 6 || bonus) {
 			if (v !== 6) st.sixes = 0;
-			status(v === 6 ? `شش آوردی؛ ${me ? 'دوباره بریز' : 'دوباره می‌ریزد'}!` : `جایزه: ${me ? 'دوباره بریز' : 'دوباره می‌ریزد'}!`, 'turn');
-			return later(turnStart, 450);
+			st.tries = 0;
+			return later(() => turnStart(bonus || (ai ? 'شش آورد؛ دوباره می‌ریزد' : 'شش آوردی: دوباره تاس بریز')), bonus ? 520 : 260);
 		}
-		nextTurn();
+		later(nextTurn, 160);
 	};
 
 	const nextTurn = () => {
 		if (!st) return;
 		st.sixes = 0;
-		const i = st.seats.indexOf(st.turn);
-		st.turn = st.seats[(i + 1) % st.seats.length];
+		st.tries = 0;
+		st.turn = st.seats[(st.seats.indexOf(st.turn) + 1) % st.seats.length];
 		turnStart();
 	};
 
 	const win = (seat) => {
 		st.phase = 'over';
 		diceEl.disabled = true;
-		diceEl.classList.remove('is-ready');
 		renderPlayers();
 		render();
-		const again = () => newGame();
+		const caps = st.caps[seat];
 		if (mode.type === 'local') {
 			api.sfx('level');
 			status(`${names(seat)} برد!`, 'win');
-			return later(() => ui.result({ title: `${COLORS[seat].name} برد! 🎉`, text: `هر چهار مهره ${COLORS[seat].name} به خانه رسید. زده‌شده‌ها: ${fa(st.caps[seat])}`, tone: 'win', onPrimary: again }), 900);
+			const rest = st.seats.filter((s) => s !== seat).map((s) => `${COLORS[s].name} ${fa(homeCount(s))} مهره رساند`);
+			return later(() => ui.result({ title: `${COLORS[seat].name} برد!`, text: `${caps ? `${fa(caps)} مهره زد و ` : ''}هر چهار مهره را زودتر رساند؛ ${rest.join('، ')}.`, tone: 'win', onPrimary: newGame }), 900);
 		}
+		const lost = st.lost[0];
 		if (seat === 0) {
 			const lvl = mode.level || 'medium';
 			api.unlock('win');
 			if (lvl === 'hard') api.unlock('win_hard');
-			if (!st.lost[0]) api.unlock('clean');
-			const pts = Math.min(6000, Math.round(LEVEL_PTS[lvl] * (st.seats.length === 4 ? 1.5 : 1) + st.caps[0] * 60 + (st.lost[0] ? 0 : 300)));
+			if (!lost) api.unlock('clean');
+			const pts = Math.min(6000, Math.round(LEVEL_PTS[lvl] * (st.seats.length === 4 ? 1.5 : 1) + caps * 60 + (lost ? 0 : 300)));
 			api.sfx('level');
-			status('بردید! 🎉', 'win');
-			return later(() => api.over({ score: pts, meta: { mode: lvl, result: 'win', players: st.seats.length, summary: `منچ ${fa(st.seats.length)} نفره را مقابل ربات «${lvl === 'easy' ? 'آسان' : lvl === 'medium' ? 'متوسط' : 'زرنگ'}» بردید؛ ${fa(st.caps[0])} مهره حریف را زدید` } }), 1000);
+			status('بردی!', 'win');
+			burst(7, 7, 0, 18);
+			const what = `${st.seats.length === 4 ? 'از سه ربات' : 'از ربات'} «${LEVEL_FA[lvl]}» بردی: ${caps ? fa(caps) : 'هیچ'} مهره${caps ? '' : '‌ای ن'}${caps ? ' ' : ''}زدی و ${lost ? `${fa(lost)} مهره از دست دادی` : 'هیچ مهره‌ای از دست ندادی'}.`;
+			const best = st.best > 5 ? ` بهترین لحظه: زدن مهره‌ای که ${fa(st.best)} خانه راه آمده بود.` : '';
+			const tip = !caps ? 'هر مهره‌ای که بزنی ۶۰ امتیاز و یک تاس اضافه دارد.' : lost ? 'اگر هیچ مهره‌ای از دست ندهی ۳۰۰ امتیاز جایزه می‌گیری.' : lvl !== 'hard' ? 'سطح بالاتر امتیاز بیشتری دارد.' : 'رکوردت را با زدن مهره‌های بیشتر بالا ببر.';
+			return later(() => api.over({ score: pts, meta: { mode: lvl, result: 'win', players: st.seats.length, summary: `${what}${best} ${tip}` } }), 1100);
 		}
 		api.sfx('over');
 		status(`${names(seat)} برد`, 'loss');
-		const mine = st.tok[0].filter((q) => q === FINISH).length;
-		later(() => ui.result({ title: 'باختید', text: `${names(seat)} زودتر رسید. شما ${fa(mine)} مهره به خانه رساندید؛ مهره‌ها را روی خانه‌های ستاره نگه دارید!`, tone: 'loss', onPrimary: again }), 900);
+		const mine = homeCount(0);
+		const tip = lost > 2 ? `${fa(lost)} بار مهره‌ات را زدند؛ مهره را روی خانه‌های ستاره نگه دار، آنجا امن است.` : !st.caps[0] ? 'این بار دنبال زدن باش: هر مهره‌ای که بزنی یک تاس اضافه می‌گیری.' : 'با هر ۶ یک مهره تازه بیرون بیاور تا انتخاب بیشتری داشته باشی.';
+		later(() => ui.result({ title: mine === 3 ? 'خیلی نزدیک بود!' : 'این بار نشد', text: `${names(seat)} زودتر رسید؛ تو ${mine ? `${fa(mine)} مهره رسانده بودی` : 'هنوز مهره‌ای نرسانده بودی'}. ${tip}`, tone: 'loss', onPrimary: newGame }), 1000);
 	};
 
 	/* ---------- input ---------- */
-	const humanTurn = () => st && mode && !isAi(st.turn) && !ui.layerOpen;
+	const humanTurn = () => api.running && !paused && st && mode && !isAi(st.turn) && !ui.layerOpen;
 	const pickToken = (k) => {
-		if (!humanTurn() || st.phase !== 'move') return;
-		if (!legal(st.turn, st.dice).includes(k)) {
-			api.sfx('wrong');
-			return;
-		}
-		move(st.turn, k, st.dice);
+		if (legal(st, st.turn, st.dice).includes(k)) move(st.turn, k, st.dice);
+		else api.sfx('wrong');
 	};
 	L.on(boardEl, 'click', (e) => {
-		if (!api.running || !humanTurn()) return;
-		if (e.target.closest('[data-mn-dice]')) {
+		if (!humanTurn()) return;
+		if (st.phase === 'roll') return roll(); // rolling is the only thing to do: the whole board is the button
+		if (st.phase !== 'move') return;
+		// nearest movable piece (or its landing square) to the tap point
+		const cell = boardEl.clientWidth / 15;
+		const dist = (el) => {
+			const b = el.getBoundingClientRect();
+			return Math.hypot(b.left + b.width / 2 - e.clientX, b.top + b.height / 2 - e.clientY);
+		};
+		let best = -1;
+		let bd = cell * 2.4;
+		aims.forEach((a) => {
+			const d = Math.min(dist(tokEls[st.turn][a.k]), dist(a.el) + cell * 0.35);
+			if (d < bd) ((bd = d), (best = a.k));
+		});
+		if (best >= 0) pickToken(best);
+	});
+	L.on(window, 'keydown', (e) => {
+		if (!humanTurn() || e.ctrlKey || e.metaKey || e.altKey) return;
+		const el = e.target.closest ? e.target : document.body;
+		if (el.closest('input, textarea, dialog')) return;
+		const go = e.key === ' ' || e.key === 'Enter';
+		if (go) {
+			if (el !== diceEl && el.closest('button, a, summary')) return; // a focused button keeps its own key
+			e.preventDefault();
+			if (e.repeat) return;
 			if (st.phase === 'roll') roll();
-			return;
-		}
-		if (st.phase === 'roll') {
-			// tapping your own piece while you should roll = roll (fewer missed taps on phones)
-			const t = e.target.closest('.mn-tok');
-			if (t && Number(t.dataset.seat) === st.turn) roll();
+			else if (st.phase === 'move' && sel >= 0) pickToken(sel);
 			return;
 		}
 		if (st.phase !== 'move') return;
-		// nearest movable piece to the tap point (big effective hit area)
-		const r = boardEl.getBoundingClientRect();
-		const cell = r.width / 15;
-		const opts = legal(st.turn, st.dice);
-		let best = -1;
-		let bd = Infinity;
-		opts.forEach((k) => {
-			const b = tokEl(st.turn, k).getBoundingClientRect();
-			const d = Math.hypot(b.left + b.width / 2 - e.clientX, b.top + b.height / 2 - e.clientY);
-			if (d < bd) ((bd = d), (best = k));
-		});
-		if (best >= 0 && bd <= cell * 2.4) pickToken(best);
-	});
-	L.on(window, 'keydown', (e) => {
-		if (!api.running || !humanTurn()) return;
-		if (e.target.closest && e.target.closest('input, textarea')) return;
-		if ((e.key === ' ' || e.key === 'Enter') && st.phase === 'roll') {
-			e.preventDefault();
-			roll();
-			return;
-		}
-		const n = '1234'.indexOf(e.key) >= 0 ? Number(e.key) - 1 : '۱۲۳۴'.indexOf(e.key);
-		if (n >= 0 && st.phase === 'move') {
+		const n = e.key.length === 1 ? Math.max('1234'.indexOf(e.key), '۱۲۳۴'.indexOf(e.key)) : -1;
+		if (n >= 0) {
 			e.preventDefault();
 			pickToken(n);
+		} else if (/^Arrow/.test(e.key)) {
+			e.preventDefault();
+			const opts = legal(st, st.turn, st.dice);
+			const d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+			sel = sel < 0 ? opts[d > 0 ? 0 : opts.length - 1] : opts[(opts.indexOf(sel) + d + opts.length) % opts.length];
+			render();
+			status('Enter یعنی همین مهره برود', 'turn');
 		}
 	});
+	L.on(document, 'visibilitychange', sync);
+
+	/* ---------- save / restore ---------- */
+	const pack = () => {
+		const pre = (st.phase !== 'roll' && st.pre) || st;
+		return { tok: st.tok.map((a) => a.slice()), turn: st.turn, seats: st.seats, caps: st.caps.slice(), lost: st.lost.slice(), rolls: st.rolls, best: st.best, dice: st.phase === 'roll' ? 0 : st.dice, sixes: pre.sixes, tries: pre.tries };
+	};
 
 	idle();
 
@@ -537,32 +652,53 @@ export function mount(stage, api) {
 		},
 		serialize() {
 			if (!st || !mode || st.phase === 'over') return null;
-			return { tok: st.tok, turn: st.turn, seats: st.seats, caps: st.caps, lost: st.lost };
+			return st.phase === 'anim' ? st.saved : pack();
 		},
 		restore(d) {
-			if (!d || !mode || !Array.isArray(d.tok) || !Array.isArray(d.seats)) return;
-			clearTimers();
-			st = { seats: d.seats, tok: d.tok.map((a) => a.map(Number)), turn: d.turn | 0, dice: 0, phase: 'roll', sixes: 0, caps: d.caps || [0, 0, 0, 0], lost: d.lost || [0, 0, 0, 0], rolls: 0 };
-			bgEl.innerHTML = boardSvg(st.seats);
+			if (!d || !mode || !Array.isArray(d.tok) || d.tok.length !== 4 || !Array.isArray(d.seats) || !d.seats.includes(d.turn)) return;
+			clearTasks();
+			const n = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));
+			const four = (a) => [0, 1, 2, 3].map((i) => n(a && a[i], 999));
+			st = freshState(d.seats.length === 4 ? [0, 1, 2, 3] : [0, 2]);
+			Object.assign(st, { tok: d.tok.map((a) => [0, 1, 2, 3].map((k) => n(Number(a[k]) + 1, FINISH + 1) - 1)), turn: d.turn, caps: four(d.caps), lost: four(d.lost), rolls: n(d.rolls, 9999), best: n(d.best, 50), sixes: n(d.sixes, 2), tries: n(d.tries, TRIES - 1) });
+			board(st.seats);
 			buildTokens();
 			turnStart();
+			const v = n(d.dice, 6);
+			if (v) {
+				// the dice was already thrown: same number again, no re-roll by reloading
+				clearTasks();
+				st.phase = 'rolling';
+				st.pre = { sixes: st.sixes, tries: st.tries };
+				st.dice = v;
+				diceEl.disabled = true;
+				diceEl.classList.remove('is-ready');
+				later(() => afterRoll(v), 300);
+			}
 		},
 		start(opts = {}) {
-			clearTimers();
+			paused = false; // the shell pauses the engine on game over and never resumes it before a new run
+			clearTasks();
 			ui.start(opts);
 		},
 		pause() {
 			paused = true;
+			sync();
 		},
 		resume() {
 			paused = false;
+			sync();
 		},
 		destroy() {
-			clearTimers();
+			clearTasks();
+			layerWatch.disconnect();
 			L.off();
 			ui.destroy();
+			stage.classList.remove('mn-stage');
+			if (stage.kmprDebug === inst) delete stage.kmprDebug;
 		},
 	};
+	inst._r = { legal, occupants, onTrack, aiChoose, freshState, abs, SAFE, FINISH, TRIES, tasks };
 	stage.kmprDebug = inst; // QC hook (tools/game-qc/new-games)
 	current = inst;
 	return inst;

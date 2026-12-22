@@ -530,6 +530,9 @@ function kmpr_nq_tick($r, $seen)
         if ($drGone) {
             return kmpr_nq_reveal($r, 'left');
         }
+        if (count($active) < 2) { // the last guesser left: nobody to draw for
+            return kmpr_nq_reveal($r, 'left');
+        }
         if ($now >= $s['end']) {
             return kmpr_nq_reveal($r, 'time');
         }
@@ -719,6 +722,7 @@ function kmpr_nq_join($room, $me)
         $isNew = false;
         foreach ($r['players'] as $i => $p) {
             if ($p['pid'] === $me['pid']) {
+                $isNew                    = !empty($p['left']); // a reload or second tab is not a new arrival
                 $seat                     = (int) $p['seat'];
                 $r['players'][$i]['th']   = hash('sha256', $token);
                 $r['players'][$i]['nick'] = $me['nick'];
@@ -739,7 +743,9 @@ function kmpr_nq_join($room, $me)
     if (is_wp_error($new)) {
         return $new;
     }
-    kmpr_nq_event($new['id'], $new['state']['turn'], 'j', $seat, $me['nick']);
+    if ($isNew) {
+        kmpr_nq_event($new['id'], $new['state']['turn'], 'j', $seat, $me['nick']);
+    }
     kmpr_nq_touch($new, $seat, $seen);
     return array($new, $seat, $token, $seen);
 }
@@ -911,6 +917,13 @@ add_action('rest_api_init', function () {
                         $dirty   = true;
                     } elseif ($res === 'near') {
                         $hit = 'near'; // private answer only; never broadcast a near miss
+                        // …it writes no event, so the rate limit above cannot see it: count it here
+                        $nk = 'kmpr_nq_near_' . (int) $r['id'] . '_' . $seat;
+                        $nc = (int) get_transient($nk);
+                        if ($nc >= 6) {
+                            return new WP_Error('rate', 'کمی آهسته‌تر!');
+                        }
+                        set_transient($nk, $nc + 1, 5);
                     } else {
                         $post[] = array('c', $seat, $text, 0);
                     }

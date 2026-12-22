@@ -83,7 +83,7 @@ const MAP = {
 	clock: '⏱️',
 	users: '👥👨‍👩‍👧🧍',
 	eye: '👀🤫',
-	hand: '🖐️✌️✊',
+	hand: '🖐️✌️✊✋',
 	run: '🏃🧘',
 	dice: '🎲🎴',
 	ticket: '🎟️🎫',

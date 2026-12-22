@@ -3,9 +3,9 @@
 بازی پلتفرمر داستانی گیم‌سنتر (slug: `korosh-run`). داستان از اتفاق‌های **واقعی** زندگی کاری کوروش ساخته شده و به ترتیب زمانی واقعی چیده شده است.
 این فایل مرجع اصلی است. هر فصل یا مرحله جدید باید اول این‌جا ثبت شود و بعد طبق «افزودن فصل جدید» پیاده شود.
 
-- کد: `engines/korosh-run.js` (موتور، مرحله‌ها، نقشه، HUD) و `engines/korosh-story.js` (متن داستان‌ها، کمیک مانگایی، شخصیت‌ها، پازل‌ها)
+- کد: `engines/korosh-run.js` (نقشه، ورود به مرحله‌ها)، `korosh-play.js` (پلتفرمر: مرحله‌ها، فیزیک، دشمن‌ها، باس‌ها؛ فقط وقت نیاز لود می‌شود)، `korosh-data.js` (دنیاها، شناسه مرحله‌ها، ذخیره، چالش ستاره‌ها)، `korosh-kit.js` (آیکن‌ها، توقف، قاب canvas)، `korosh-cast.js` (آدم‌ها و ماشین‌ها)، `korosh-music.js` (موسیقی و افکت) و `engines/korosh-story.js` (متن داستان‌ها، کمیک مانگایی، شخصیت‌ها، پازل‌ها)
 - شخصیت اصلی: `lib/hero.js` → `drawHero(ctx, cx, top, size, form, frame, face, sx, sy, phase, shoot, tired)`
-- CSS: `tailwind/custom/games/sport-puzzle.css` (بخش‌های `.kr-map`، `.kr-comic`، `.kr-ocr`، `.kr-dlg`)
+- CSS: `tailwind/custom/games/korosh-run.css` (بخش‌های `.kr-map`، `.kr-comic`، `.kr-ocr`، `.kr-dlg`)
 - تست خودکار: `tools/korosh-qc/` (پایین همین فایل)
 
 ---
@@ -96,7 +96,7 @@
    - کارت فصل را در `renderMap` در جای زمانی درست بگذار.
    - مسیر برد را در بلوک `s.won <= 0` اضافه کن، **قبل از** شاخه‌های با n کوچک‌تر.
    - برای دشمن جدید: `FOE_W`، سرعت `vx`، `BEH` و تابع رسم.
-4. **CSS** (اگر DOM جدید داری): در `sport-puzzle.css` بنویس و برای صفحه‌های کوتاه `@container (max-height: 470px)` را در نظر بگیر.
+4. **CSS** (اگر DOM جدید داری): در `korosh-run.css` بنویس و برای صفحه‌های کوتاه `@container (max-height: 470px)` را در نظر بگیر.
 5. **`npm run production`**، بعد تست‌های `tools/korosh-qc` و بعد کامیت و پوش.
 
 ---

@@ -58,6 +58,7 @@ const ICONS = {
 	soundOff: '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/><path d="m22 9-6 6M16 9l6 6"/></svg>',
 	expand: '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
 	shrink: '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
+	share: '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.2-4.4M8.4 13.2l7.2 4.4"/></svg>',
 	trophy: '<svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.35A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.35 12H8a4 4 0 0 1-4-4V5h3V3Zm0 4H6v1a2 2 0 0 0 1 1.73V7Zm10 0v2.73A2 2 0 0 0 18 8V7h-1Z"/></svg>',
 };
 
@@ -75,16 +76,15 @@ function bindLeaderboard(el) {
 	const render = (rows) => {
 		const me = store.player.hash;
 		if (!rows || !rows.length) {
-			list.innerHTML = `<li class="game-lb__empty">هنوز کسی رکورد نزده؛ اولین نفر باشید!</li>`;
+			list.innerHTML = `<li class="game-lb__empty">هنوز کسی رکورد نزده؛ اولین نفر باش!</li>`;
 			return;
 		}
 		list.innerHTML = rows
 			.map((r, i) => {
-				const medal = ['🥇', '🥈', '🥉'][i] || fa(i + 1);
 				const mine = me && r.player === me;
 				return `<li class="game-lb__row${mine ? ' is-me' : ''}">
-					<span class="game-lb__rank">${medal}</span>
-					<span class="game-lb__name">${esc(r.nickname)}${(r.badges || []).map((b) => ` <span class="game-badge">${esc(b)}</span>`).join('')}${mine ? ' <em>(شما)</em>' : ''}</span>
+					<span class="game-lb__rank" data-r="${i + 1}">${fa(i + 1)}</span>
+					<span class="game-lb__name">${esc(r.nickname)}${(r.badges || []).map((b) => ` <span class="game-badge">${esc(b)}</span>`).join('')}${mine ? ' <em>(تو)</em>' : ''}</span>
 					<span class="game-lb__score">${fa(r.score)}</span>
 				</li>`;
 			})
@@ -132,14 +132,14 @@ function renderStats(engine, achievements) {
 				<span class="game-stats__avatar" aria-hidden="true">${avatarSvg(p.hash || p.id, p.avatar || {}, 44)}</span>
 				<div class="min-w-0">
 					<p class="game-stats__name">${p.nickname ? esc(p.nickname) : 'بازیکن مهمان'}</p>
-					<p class="game-stats__sub">${p.nickname ? 'پروفایل روی همین مرورگر ذخیره شده است' : 'با اولین رکورد، نام مستعار انتخاب می‌کنید'}</p>
+					<p class="game-stats__sub">${p.nickname ? 'پروفایلت روی همین مرورگر ذخیره شده' : 'با اولین رکورد، یک نام مستعار انتخاب می‌کنی'}</p>
 				</div>
 			</div>
 			<dl class="game-stats__grid">
 				<div><dt>بهترین امتیاز</dt><dd>${fa(g.best)}</dd></div>
 				<div><dt>دفعات بازی</dt><dd>${fa(g.plays)}</dd></div>
 				<div><dt>زمان بازی</dt><dd>${mins ? fa(mins) + ' دقیقه' : fa(g.time) + ' ثانیه'}</dd></div>
-				<div><dt>دستاوردها</dt><dd>${fa(got)}/${fa(achievements.length)}</dd></div>
+				<div><dt>دستاوردها</dt><dd>${fa(got)} از ${fa(achievements.length)}</dd></div>
 			</dl>
 			<ul class="game-ach" aria-label="دستاوردها">
 				${achievements
@@ -210,11 +210,30 @@ export async function createShell(root) {
 	};
 	const updateBest = () => setText('best', fa(Math.max(store.game(engine).best, score)));
 
-	const toast = (html, tone = 'accent') => {
-		const t = h(`<div class="game-toast game-toast--${tone}" role="status">${html}</div>`);
+	// One toast at a time: several achievements in a row must not pile up over the play area.
+	let toastQ = [];
+	let toastOn = 0; // timer of the visible toast
+	const nextToast = () => {
+		clearTimeout(toastOn);
+		toastOn = 0;
+		toasts.innerHTML = '';
+		const n = toastQ.shift();
+		if (!n) return;
+		const t = h(`<div class="game-toast game-toast--${n[1]}" role="status">${n[0]}</div>`);
 		toasts.appendChild(t);
-		setTimeout(() => t.classList.add('is-out'), 2600);
-		setTimeout(() => t.remove(), 3100);
+		const ms = toastQ.length ? 1300 : 2400;
+		toastOn = setTimeout(() => {
+			t.classList.add('is-out');
+			toastOn = setTimeout(nextToast, 400);
+		}, ms);
+	};
+	const toast = (html, tone = 'accent') => {
+		toastQ.push([html, tone]);
+		if (!toastOn) nextToast();
+	};
+	const clearToasts = () => {
+		toastQ = [];
+		nextToast();
 	};
 
 	const api = {
@@ -319,6 +338,7 @@ export async function createShell(root) {
 
 	/* --- Screens --- */
 	const screen = (html) => {
+		overlay.classList.remove('game-shell__overlay--start');
 		overlay.innerHTML = html;
 		overlay.hidden = false;
 		root.dataset.state = state;
@@ -328,14 +348,15 @@ export async function createShell(root) {
 	const hideOverlay = () => {
 		overlay.hidden = true;
 		overlay.innerHTML = '';
+		root.querySelector('.game-shell__poster')?.remove();
 		root.dataset.state = state;
 	};
 
 	const pauseScreen = (restored = false) =>
 		screen(`<div class="game-screen">
-			<p class="game-screen__kicker">${restored ? 'بازی نیمه‌تمام شما' : 'مکث'}</p>
-			<p class="game-screen__title">${restored ? 'از همان‌جا ادامه دهید' : 'بازی متوقف شد'}</p>
-			<p class="game-screen__text">${restored ? 'بازی قبلی را بازیابی کردم؛ برای ادامه بزنید.' : 'هر وقت آماده بودید ادامه دهید. (کلید P)'}</p>
+			<p class="game-screen__kicker">${restored ? 'بازی نیمه‌تمام تو' : 'مکث'}</p>
+			<p class="game-screen__title">${restored ? 'از همان‌جا ادامه بده' : 'بازی متوقف شد'}</p>
+			<p class="game-screen__text">${restored ? 'بازی قبلی‌ات سر جایش است؛ هر وقت آماده‌ای ادامه بده.' : 'هر وقت آماده بودی ادامه بده.'}</p>
 			<div class="game-screen__actions">
 				<button type="button" class="game-btn game-btn--primary" data-act="resume" data-autofocus>${ICONS.play} ادامه</button>
 				<button type="button" class="game-btn" data-act="play">شروع دوباره</button>
@@ -527,6 +548,7 @@ export async function createShell(root) {
 
 	const setModeBtn = () => {
 		const b = btn('mode');
+		root.classList.toggle('has-mode', !!(inst && inst.noAutoPause));
 		if (b) b.hidden = !(inst && inst.noAutoPause);
 	};
 
@@ -565,11 +587,7 @@ export async function createShell(root) {
 		];
 		if (next) out.push(`<button type="button" class="game-btn" data-act="harder" data-level="${esc(next.id)}">سخت‌تر: ${esc(next.label)}</button>`);
 		if (api._matchUI) out.push(`<button type="button" class="game-btn" data-act="mode">تغییر حالت</button>`);
-		out.push(`<button type="button" class="game-btn" data-act="share">اشتراک امتیاز</button>`);
-		const nx = nextGame();
-		out.push(nx
-			? `<a class="game-btn" href="${esc(nx.url)}">بازی بعدی: ${esc(nx.title)}</a>`
-			: `<a class="game-btn" href="${esc(root.dataset.hub || '/games/')}">بازی‌های دیگر</a>`);
+		if (lastShare.score > 0) out.push(`<button type="button" class="game-btn" data-act="share">${ICONS.share} دوستت را به مبارزه دعوت کن</button>`);
 		return out.join('');
 	};
 	// «بازی بعدی»: same genre (server list in data-next), a game not played on this device first.
@@ -615,22 +633,98 @@ export async function createShell(root) {
 		}
 		return `<div class="game-acct">${html}</div>`;
 	};
-	const shareScore = async () => {
-		const title = (CATALOG[engine] && CATALOG[engine].title) || document.title;
-		const text = `من در «${title}» ${fa(lastShare.score)} امتیاز گرفتم! تو چند می‌گیری؟`;
-		const url = api.gameUrl;
+	/* «بازی بعدی» card + one-tap mood: shared by the arcade end screen and lib/match.js results. */
+	const MOOD = 'kmpr_gfb';
+	const moods = () => {
 		try {
-			if (navigator.share) await navigator.share({ title, text, url });
-			else {
+			return JSON.parse(localStorage.getItem(MOOD) || '{}');
+		} catch (e) {
+			return {};
+		}
+	};
+	const endExtras = () => {
+		const nx = nextGame();
+		const next = nx
+			? `<a class="gx-next" href="${esc(nx.url)}">${nx.shot ? `<img src="${esc(nx.shot)}" width="96" height="60" alt="" decoding="async">` : ''}<span><small>بازی بعدی</small><b>${esc(nx.title)}</b></span>${ICONS.play}</a>`
+			: '';
+		// Asked once per game, never on the very first run (nobody can judge a game after one try).
+		const ask = root.dataset.fb && !moods()[engine] && (store.game(engine).plays || 0) >= 2;
+		const mood = ask
+			? `<div class="gx-mood" data-mood-box><span>بازی چطور بود؟</span><div><button type="button" data-mood="up">عالی</button><button type="button" data-mood="mid">خوب</button><button type="button" data-mood="down">نه زیاد</button></div></div>`
+			: '';
+		return next + mood;
+	};
+	api.endExtras = endExtras;
+	const feedback = (kind) =>
+		import('./lib/feedback.js').then(({ openFeedback }) => openFeedback({ game: gameId, title: root.dataset.title || document.title, kind, host: focused || fsElement() ? frame : document.body, context: `${engine} ${lastShare.score || 0}` })).catch(() => {});
+	const setMood = (b) => {
+		const m = b.dataset.mood;
+		const all = moods();
+		all[engine] = m;
+		try {
+			localStorage.setItem(MOOD, JSON.stringify(all));
+		} catch (e) {
+			/* ignore */
+		}
+		import('./lib/feedback.js').then(({ sendMood }) => sendMood(gameId, m)).catch(() => {});
+		const box = b.closest('[data-mood-box]');
+		box.innerHTML = m === 'up' ? '<span>دمت گرم!</span>' : '<span>ممنون. چه چیزی بهترش می‌کند؟</span><div><button type="button" data-feedback="idea">بنویس</button></div>';
+	};
+	document.addEventListener('click', (e) => {
+		const m = e.target.closest('[data-mood-box] [data-mood]');
+		if (m && root.contains(m)) return setMood(m);
+		const f = e.target.closest('[data-feedback]');
+		if (f) feedback(f.dataset.feedback);
+	});
+
+	/* Challenge links: ?beat=SCORE&by=NAME → «can you beat it?» on the start screen and on the end screen. */
+	const q = new URLSearchParams(window.location.search);
+	const challenge = Number(q.get('beat')) > 0 && CATALOG[engine] && CATALOG[engine].kind === 'arcade' ? { score: Math.min(9999999, Math.floor(Number(q.get('beat')))), by: (q.get('by') || '').replace(/[<>"'&]/g, '').slice(0, 24) } : null;
+	const chBox = overlay.querySelector('[data-challenge]');
+	if (challenge && chBox) chBox.innerHTML = `<p class="gx-ch">${challenge.by ? `<b><bdi>${esc(challenge.by)}</bdi></b>` : 'دوستت'} ${fa(challenge.score)} امتیاز گرفته؛ می‌توانی بزنی؟</p>`;
+
+	const shareScore = async () => {
+		const title = root.dataset.title || (CATALOG[engine] && CATALOG[engine].title) || document.title;
+		const text = `من در «${title}» ${fa(lastShare.score)} امتیاز گرفتم. می‌توانی بزنی؟`;
+		const u = new URL(api.gameUrl, window.location.origin);
+		if (CATALOG[engine] && CATALOG[engine].kind === 'arcade') {
+			u.searchParams.set('beat', lastShare.score);
+			if (store.player.nickname) u.searchParams.set('by', store.player.nickname);
+		}
+		const url = u.toString();
+		try {
+			if (navigator.share) {
+				const data = { title, text: `${text}\n${url}` };
+				try {
+					const { scoreCard } = await import('./lib/score-card.js');
+					const blob = await scoreCard({ title, score: lastShare.score, isBest: lastShare.isBest, nickname: store.player.nickname, accent, shot: root.dataset.shot, host: window.location.host + '/games' });
+					const file = blob && new File([blob], `karcade-${engine}.png`, { type: 'image/png' });
+					if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
+				} catch (e) {
+					/* the text + link still work without the picture */
+				}
+				await navigator.share(data);
+			} else {
 				await navigator.clipboard.writeText(`${text} ${url}`);
-				toast('<span>لینک و امتیاز کپی شد</span>');
+				toast('<span>متن و لینک کپی شد؛ برای دوستت بفرست</span>');
 			}
 		} catch (e) {
 			/* cancelled */
 		}
 	};
+	const countUp = (el, to) => {
+		if (!el || reduced || to < 5) return;
+		const t0 = performance.now();
+		const step = (t) => {
+			const k = Math.min(1, Math.max(0, (t - t0) / 700));
+			el.textContent = fa(to * (1 - Math.pow(1 - k, 3)));
+			if (k < 1 && el.isConnected) requestAnimationFrame(step);
+		};
+		requestAnimationFrame(step);
+	};
 
 	const finish = async ({ score: final = score, meta = {} }) => {
+		clearToasts(); // the end screen lists the new achievements itself
 		if (state !== 'running' && state !== 'paused') return;
 		if (state === 'running') activeMs += performance.now() - resumedAt;
 		state = 'over';
@@ -642,6 +736,7 @@ export async function createShell(root) {
 		api.setScore(final);
 		const before = store.game(engine).best;
 		const { best, isBest } = store.record(engine, final, activeMs);
+		lastShare.isBest = isBest;
 		if (final > 0) store.pushRecent({ type: 'run', e: engine, s: final });
 		emit('kmpr:game-over', { slug: engine, mode: modeName(), score: final, won: meta.result ? meta.result === 'win' : final > 0, durationMs: Math.round(activeMs) });
 		const today = new Date().toLocaleDateString('en-CA');
@@ -662,20 +757,23 @@ export async function createShell(root) {
 					.map((a) => `<li>${achIcon(a.icon, 14)} ${esc(a.title)}</li>`)
 					.join('')}</ul>`
 			: '';
-		const gap = !isBest && best > final ? `<p class="game-screen__text game-screen__gap">${fa(best - final)} امتیاز تا رکوردت فاصله داشتی؛ یک دست دیگر؟</p>` : '';
-		const metaHtml = gap + (meta.summary ? `<p class="game-screen__text">${esc(meta.summary)}</p>` : '');
+		const secs = Math.round(activeMs / 1000);
+		const time = secs >= 60 ? `${fa(Math.floor(secs / 60))} دقیقه${secs % 60 ? ` و ${fa(secs % 60)} ثانیه` : ''}` : `${fa(secs)} ثانیه`;
+		const near = !isBest && best > 0 ? `<div class="gx-bar" role="img" aria-label="${fa(final)} از رکورد ${fa(best)}"><i style="--p:${Math.min(1, final / best).toFixed(3)}"></i></div><p class="game-screen__gap">${final === best ? 'درست هم‌اندازه رکوردت!' : `${fa(best - final)} امتیاز تا رکوردت`}</p>` : '';
+		const chHtml = challenge ? `<p class="gx-ch${final > challenge.score ? ' is-won' : ''}">${final > challenge.score ? `از ${challenge.by ? esc(challenge.by) : 'دوستت'} جلو زدی!` : `${fa(challenge.score - final + 1)} امتیاز دیگر تا جلو زدن از ${challenge.by ? esc(challenge.by) : 'دوستت'}`}</p>` : '';
 
-		screen(`<div class="game-screen">
-			<p class="game-screen__kicker">${isBest && final > 0 ? (before > 0 ? 'رکورد جدید!' : 'اولین رکورد شما') : 'پایان بازی'}</p>
-			<p class="game-screen__score">${fa(final)}</p>
-			<p class="game-screen__text">بهترین امتیاز شما: <b>${fa(best)}</b></p>
-			${metaHtml}
-			${needsNick ? '' : `<div class="game-screen__actions">${overActions(false)}</div>`}
+		screen(`<div class="game-screen gx${isBest && final > 0 ? ' is-best' : ''}">
+			<p class="game-screen__kicker">${isBest && final > 0 ? (before > 0 ? 'رکورد تازه!' : 'اولین رکورد تو') : 'پایان بازی'}</p>
+			<p class="game-screen__score" data-count>${fa(final)}</p>
+			${near}
+			${chHtml}
+			${meta.summary ? `<p class="game-screen__text">${esc(meta.summary)}</p>` : ''}
+			<dl class="gx-stats"><div><dt>رکورد تو</dt><dd>${fa(best)}</dd></div><div data-rank hidden><dt>رتبه</dt><dd></dd></div><div><dt>زمان</dt><dd>${time}</dd></div></dl>
 			${achHtml}
 			${
 				needsNick
 					? `<form class="game-nick" data-nick-form novalidate>
-						<label for="game-nick-${gameId}" class="game-nick__label">برای ثبت در جدول برترین‌ها یک نام مستعار انتخاب کنید</label>
+						<label for="game-nick-${gameId}" class="game-nick__label">اسمت در جدول برترین‌ها چه باشد؟</label>
 						<div class="game-nick__row">
 							<input id="game-nick-${gameId}" name="nickname" maxlength="24" autocomplete="nickname" required value="${esc(rest.userName)}" placeholder="مثلاً: کدنویس شب" class="game-nick__input" data-autofocus>
 							<input type="text" name="website" tabindex="-1" autocomplete="off" class="game-hp" aria-hidden="true">
@@ -684,12 +782,15 @@ export async function createShell(root) {
 					</form>`
 					: ''
 			}
+			<div class="game-screen__actions">${overActions(needsNick)}</div>
 			<p class="game-screen__status" data-submit-status aria-live="polite"></p>
-			${needsNick ? `<div class="game-screen__actions">${overActions(true)}</div>` : ''}
+			${endExtras()}
 			${acctNudge()}
 			<div data-kmpr-slot="game-over"></div>
-			<p class="game-screen__keys" aria-hidden="true">Enter = دوباره · M = تغییر حالت</p>
+			<p class="game-screen__keys" aria-hidden="true">Enter = دوباره${api._matchUI ? ' · M = تغییر حالت' : ''}</p>
 		</div>`);
+		overlay.scrollTop = 0;
+		countUp(overlay.querySelector('[data-count]'), final);
 
 		if (!canSubmit) return;
 		const payload = {
@@ -730,23 +831,28 @@ export async function createShell(root) {
 			}
 		};
 		if (LOCAL_ONLY) {
-			say('رکورد شما روی همین دستگاه ذخیره شد.', 'ok');
+			say('رکوردت روی همین دستگاه ذخیره شد.', 'ok');
 			return;
 		}
 		say('در حال ثبت امتیاز…');
 		const run = await tokenP;
 		if (!run || !run.ok) {
-			say('ارتباط با سرور برقرار نشد؛ امتیاز فقط روی همین دستگاه ذخیره شد.', 'warn');
+			say(`${run && run.code === 'rate' ? 'بازی‌های زیادی پشت‌سرهم شروع شد' : 'ارتباط با سرور برقرار نشد'}؛ امتیاز فقط روی همین دستگاه ذخیره شد.`, 'warn');
 			return;
 		}
 		try {
 			const res = await rest.submit({ ...payload, token: run.token });
 			if (res && res.ok) {
 				if (res.stored === false) {
-					if (res.local) say('رکورد شما روی همین دستگاه ذخیره شد.', 'ok');
+					if (res.local) say('رکوردت روی همین دستگاه ذخیره شد.', 'ok');
 					return;
 				}
-				say(res.rank ? `ثبت شد! رتبه شما در جدول: ${fa(res.rank)}` : 'امتیاز ثبت شد.', 'ok');
+				say('امتیازت در جدول ثبت شد.', 'ok');
+				const rk = res.rank && overlay.querySelector('[data-rank]');
+				if (rk) {
+					rk.hidden = false;
+					rk.querySelector('dd').textContent = fa(res.rank);
+				}
 				const lb = leaderboards.get(gameId);
 				lb && lb.set(res.rows);
 				if (res.best) store.merge(engine, { best: res.best });
@@ -861,6 +967,10 @@ export async function createShell(root) {
 			else play();
 		} else if (act === 'mode') {
 			// Match engines: open the chooser over the running game (it asks before replacing it).
+			if (state === 'over' && api._matchUI) {
+				backToMenu();
+				return;
+			}
 			if (api._matchUI) {
 				api._matchUI.open();
 				return;
@@ -877,6 +987,13 @@ export async function createShell(root) {
 		} else if (act === 'fullscreen') toggleFs();
 	});
 
+	// End screen → mode menu. The menu lives in the stage, under the overlay, so start a fresh (menu) run.
+	function backToMenu() {
+		snapWrite(engine, null);
+		currentMode = null;
+		play();
+	}
+
 	document.addEventListener('keydown', (e) => {
 		if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]') && e.key !== 'Escape') return;
 		if (!root.contains(document.activeElement) && document.activeElement !== document.body) return;
@@ -887,7 +1004,7 @@ export async function createShell(root) {
 		}
 		if (state === 'over' && (e.key === 'm' || e.key === 'M' || e.key === 'ن') && api._matchUI) {
 			e.preventDefault();
-			api._matchUI.open();
+			backToMenu();
 			return;
 		}
 		if (inst && inst.noAutoPause) return;

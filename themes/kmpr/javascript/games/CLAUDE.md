@@ -7,14 +7,14 @@
 - Monetisation: `inc/arcade-monetize.php` (pass card, support, sponsor, advergame CTA, A/B demand-test stats page) + `inc/arcade-subscription.php` (real subscription). JS: `javascript/arcade-monetize.js`, `javascript/arcade-sub.js`. CSS: `tailwind/custom/arcade-monetize.css`.
 - Templates: `template-parts/games/*` (`player.php` = shell markup with `data-game-shell data-engine data-url data-hub`).
 - JS: `index.js` (boot) → `shell.js` (lifecycle, focus/fullscreen, pause, snapshots, game-over screen, leaderboard) + `catalog.js` (CATALOG metadata, achievements, ENGINE_LOADERS) + `engines/*.js` + `lib/` (`canvas.js`, `match.js` = AI/local/online chooser for duel games, `store.js` = localStorage profile `kmpr_arcade_v1` {id uuid, nickname,…}).
-- CSS: `tailwind/custom/games.css` imports `games/*.css` (one per engine; `iranian.css` for iran-quiz + haft-sin).
+- CSS: `tailwind/custom/games/*.css`, built by `games-css.js` **apart from style.css**: shared files → `public/css/games.css` (all games pages), one file per engine → `public/css/games/<engine>.css` (only on that game's page; `kmpr_games_css_file()`), and the generated `tailwind/custom/games-teaser.css` (card styles for home / posts / 404, part of style.css — never edit it). Load order: games.css → engine → style.css. A games class used on a non-games page must match `TEASER` in `games-css.js`, otherwise it is unstyled there.
 
 ## Engine contract
 `export function mount(stage, api)` → returns `{ start(opts), pause(), resume(), destroy(), serialize?, restore?, noAutoPause?, orientation? }`.
 api: `setRatio(desk, mobile)`, `setScore`, `hud({level,lives,extra})`, `sfx(name)` (click shoot hit boom coin jump hurt level over type wrong flip ach), `toast(html)`, `unlock(achId)`, `over({score, meta:{summary, result}})`, `running`, `touch`, `reducedMotion`, `begin()` (match engines).
 
 ## Add a new game (4 places + seed)
-1. `engines/<slug>.js` 2. `catalog.js` CATALOG entry (+ `landscape: true` if wide) and ENGINE_LOADERS 3. `inc/games.php` `kmpr_game_engines()` caps (max, pps, min_ms) 4. CSS file + import in `games.css` 5. add to the seeder array in `inc/games.php` and bump `$ver` (creates the post on prod at next admin visit).
+1. `engines/<slug>.js` 2. `catalog.js` CATALOG entry (+ `landscape: true` if wide) and ENGINE_LOADERS 3. `inc/games.php` `kmpr_game_engines()` caps (max, pps, min_ms) 4. CSS file `tailwind/custom/games/<slug>.css` (picked up automatically, no import) 5. add to the seeder array in `inc/games.php` and bump `$ver` (creates the post on prod at next admin visit).
 
 ## Shell features (current)
 - Game-over: «دوباره با همین حالت/سختی» (act `again`), «سخت‌تر» (next AI level from `api._matchUI.levels`), «تغییر حالت» (M key), «اشتراک امتیاز» (Web Share / clipboard), «بازی‌های دیگر», gap-to-record line.
@@ -79,7 +79,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `inc/games-promo.php` + `template-parts/games/promo.php`: «یک دست بازی» strip on 404 + end of articles + `[kmpr_games count title games]`; settings «بازی‌ها › تنظیمات آرشیو › گیم‌سنتر در سایت» (master + per-place switches, games, categories). The 404 nudge popup is skipped when the strip is shown.
 
 ## 2026-11-24 — 3 new games (seeder `$ver = 8`)
-- `mench` «منچ» (iranian, `kind: 'match'`, AI easy/medium/«زرنگ» + local, option 2/4 players; no online — the server has no move validator for it). DOM board: SVG background (`boardSvg()`), pieces = absolutely positioned `.mn-tok`, dice in the centre (≥44px). Tap anywhere near a piece = nearest movable one; keys Space/Enter + 1–4. Rules: 6 = exit + extra roll, capture (not on ★/start squares) = extra roll, finishing = extra roll, three 6s burn the turn. AI timers hold while paused. Score only vs AI (400/900/1600 × 1.5 for 4P + captures).
+- `mench` «منچ» (iranian, `kind: 'match'`, AI easy/medium/«زرنگ» + local, option 2/4 players; no online — the server has no move validator for it). DOM board: SVG background (`boardSvg()`), pieces = absolutely positioned `.mn-tok`, dice in the centre (≥44px). Tap anywhere near a piece = nearest movable one; keys Space/Enter + 1–4. Rules: 6 = exit + extra roll, nothing on the track yet = three tries per turn, capture (not on ★/start squares) = extra roll, finishing = extra roll, three 6s burn the turn. AI timers hold while paused. Score only vs AI (400/900/1600 × 1.5 for 4P + captures).
 - `server-ping` «پینگ سرور» (arcade, canvas): one-thumb timing ring — tap while the packet is in the port; perfect = centre third; ports shrink, golden ports, drift from level 4.
 - `bits` «صفر و یک» (puzzle): binary logic grid (Takuzu-style), generator + unique-solution solver in the engine, 8 boards 6×6 → 8×8, per-board clock, hint (−20 s).
 - Each engine sets `stage.kmprDebug = inst` (read-only QC hook). Tests: `tools/game-qc/new-games/<slug>.test.js` (`NODE_PATH=../../korosh-qc/node_modules node mench.test.js`), screenshots in `new-games/out/`.
@@ -98,13 +98,13 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Dock (`template-parts/games/dock.php`): glass pill بازی‌ها/لابی/رتبه‌ها/پروفایل, auto-hide on scroll down (inline script, `.is-away` = transform only). `.gc-pane` gets its view-transition-name only during a tab switch (`html.gc-vt`) — a permanent name kills the chips' backdrop blur.
 
 ## 2026-12-02 — «باگ‌شکن» + «پوکر تاس» (seeder `$ver = 10`)
-- `bug-breaker` (arcade, canvas): dev-themed brick breaker. Fixed 1/120 s physics step + ball sub-steps ≤ 0.7×radius (no tunnelling — described in the «بازی‌سازی وب» course, lesson 5; keep the engine and the lesson in sync). Field width = stage width capped 560.
+- `bug-breaker` (arcade, canvas): dev-themed brick breaker. Fixed 1/120 s physics step + ball sub-steps ≤ 0.7×radius (no tunnelling — described in the «بازی‌سازی وب» course, lesson 5; keep the engine and the lesson in sync). World units: the field is always `W` wide; layout() only changes the scale and the free height, so a rotation never moves a brick.
 - `dice-poker` (casual, `kind: 'match'`, online): 5 dice, 3 rolls, hold between rolls, best of 3/5/7 hands. Server handler `inc/games-dice.php` (rolls with `random_int`, client only sends holds) — rules mirrored in the engine for AI/local; keep RANKS/order identical.
 - Header switcher (`header-bar.php`) falls back to the generated art when a game has no featured image; covers are no longer zoomed into their left half (hub.css).
 - Headless engine harness used for the test: mount the engine with a stub `api` (incl. `begin()`) served next to the theme root.
 
 ## 2026-12-02 — «فیلم‌باز» `cinema-quiz` (puzzle, seeder `$ver = 11`)
-- DOM quiz: guess the film from emoji; «سرنخ» reveals a one-line plot, then the director (100/60/30 + time bonus, streak ×). 12 questions easy→hard, 3 lives, 20 s, groups ir/w/a. Facts limited to title + director (no years) — add films only when both are certain.
+- 71 films. DOM quiz: guess the film from emoji; «سرنخ» reveals a one-line plot, then the director (100/60/30 + time bonus, streak ×). 12 questions easy→hard, 3 lives, 20 s, groups ir/w/a. Facts limited to title + director (no years) — add films only when both are certain.
 
 ## 2026-12-03 — player city + device (`inc/games-player-env.php`)
 - Recorded on the presence heartbeat (`kmpr_env_touch`), table `kmpr_player_env` (one row per player; written on change or hourly). Location = local IP lookup in `inc/data/geo/{ip4.bin,ip6.bin,labels.json}` (+ `cities-fa.json`), built from DB-IP Lite (CC BY, attribution under the players table) by `tools/geo/build.py` — refresh every few months. IP is never stored. Iran → province (fa) + city; elsewhere country only.
@@ -138,3 +138,14 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Achievement icons: the catalog keeps a short emoji as the *key* only; `lib/ach-icons.js` (`achIcon(key)`, `ACH_LOCK`) maps it to an inline SVG stroke glyph (star fallback). A new achievement emoji needs an entry in its `MAP`, otherwise it shows the star.
 - Piano on phones: `landscape: true` (shell rotates with CSS where the orientation lock is refused — key geometry/velocity in piano.js are rotation-aware). «تمام‌صفحه» (`.pn.is-full` + frame `.pn-full`) hides the toolbar and the focused shell bar; on by default for touch (pref `full`). Keyboard cancels touchstart/move/end so a long press never zooms or selects.
 - Piano sound = Salamander Grand Piano samples (CC-BY 3.0, credit line in the learn menu) in `public/audio/piano/` (30 mp3, every 3 semitones, trimmed 3.5–9 s, 64 kbps); `syn.prefetch()` loads only the anchors for the keys on screen, the oscillator synth covers notes whose file is not decoded yet. Key width pref `ksize` (s/m/l/xl) scales the number of keys per row.
+
+## 2026-12-22 — QC of every game, 8 new games, page + files (seeder `$ver = 14`)
+- New: `hokm` (4-hand, AI partner + two AI rivals), `takhte` (backgammon; the AI is a small self-trained network inside the engine), `vazhe` (one word a day, Tehran date; day 1 = `FIRST_DAY` in the engine), `merge`, `haft-sang`, `kashi`, `dor` (one phone, 4/6/8 people, opposite seats = a team, least time wins; never calls `api.over`), `film-duel` (online / bot / pass the phone; server `inc/games-film-duel.php`). Rules are in each engine's file header.
+- Film-duel bank = `inc/data/film-duel.json.php`: JSON behind a `<?php exit; … ?>` guard line, so the answers are not served over HTTP. Keep that line. Check edits with `tools/game-qc/new-games/film-duel*.test.js --bank`.
+- `rps15`: real hand signs, drawn at run time from parts in `engines/rps15-hands.js` (15 poses, skin tones, learn sheet).
+- `naqqash` has a solo mode (robot draws from `DOODLES`), so the game works with `nq_on` off.
+- Guide / controls / tagline of existing posts follow the code through `inc/games-texts.php`: change the entry, raise `KMPR_GAMES_TEXTS_VERSION`; it OVERWRITES the listed fields once, on the next admin visit.
+- Player ↔ maker: `inc/games-feedback.php` + `lib/feedback.js` (mood after a run, message → `game_feedback` + Telegram; switch `gs_feedback_on`). Shareable score picture: `lib/score-card.js`.
+- `shell.js` shows one toast at a time (queue, cleared at the end screen); `backToMenu()` serves «تغییر حالت» / M. `lib/match.js` accepts `cfg.localTitle/localDesc/localGo`.
+- Online rooms: a view without a seat token hides hidden state; per-engine `away` time (default 45 s, chess 180 s).
+- QC: `node tools/game-qc/run-all.js [--jobs=3]` (every game × 5 sizes; per-game steps in `adapters.js`; result `tools/game-qc/out/results.json`), plus `tools/game-qc/new-games/*.test.js`. Browsers share the slots of `slots.js`; keep to 3 on an 8 GB machine.

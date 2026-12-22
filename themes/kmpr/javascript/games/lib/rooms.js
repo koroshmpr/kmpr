@@ -37,6 +37,7 @@ export class Room {
 		this.v = 0;
 		this.timer = 0;
 		this.alive = false;
+		this.dead = false; // left or destroyed: late replies are ignored
 		this.busy = false;
 		this.fails = 0;
 		this._vis = () => {
@@ -73,7 +74,7 @@ export class Room {
 	}
 
 	_apply(res) {
-		if (!res || !res.ok) return;
+		if (this.dead || !res || !res.ok) return;
 		if (res.changed === false) {
 			if (this.view && res.online) {
 				let changed = false;
@@ -86,6 +87,7 @@ export class Room {
 			}
 			return;
 		}
+		if (this.view && res.code === this.code && res.v < this.v) return; // an older reply arrived late
 		this.v = res.v;
 		this.view = res;
 		this.seat = res.seat ?? this.seat;
@@ -143,6 +145,7 @@ export class Room {
 		return res;
 	}
 	async leave() {
+		this.dead = true;
 		this.alive = false;
 		clearTimeout(this.timer);
 		if (!this.code || !this.token) return;
@@ -157,6 +160,7 @@ export class Room {
 		return tokens()[code] || '';
 	}
 	destroy() {
+		this.dead = true;
 		this.alive = false;
 		clearTimeout(this.timer);
 		document.removeEventListener('visibilitychange', this._vis);

@@ -226,6 +226,7 @@ const arabicise = (w) => {
 		await sleep(1600);
 		const seen = await Promise.all([D, G[1]].map((c) => c.page.$eval('[data-chat]', (el, w) => el.textContent.includes(w), wrong)));
 		if (seen.every(Boolean)) wrongSeen++;
+		else note(`turn ${turns}: wrong guess «${wrong}» not seen (word «${word}», ${D.name} ${seen[0]}, ${G[1].name} ${seen[1]})`);
 		// Rapid taps on a guesser's canvas (touch) must not zoom
 		if (rapidOk === null && G[0].touch) {
 			const b = await G[0].page.$eval('[data-canvas]', (c) => {

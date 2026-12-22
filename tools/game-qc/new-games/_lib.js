@@ -18,7 +18,10 @@ const OUT = path.join(__dirname, 'out');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function launch() {
-	return pp.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 30000, args: ['--no-sandbox'] });
+	const free = await require('../slots')('browser', 3);
+	const b = await pp.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 60000, args: ['--no-sandbox'] });
+	b.on('disconnected', free);
+	return b;
 }
 
 /** Open a game page at a size with a ready-made player profile (no nickname dialog). */
@@ -34,6 +37,11 @@ async function open(browser, slug, [name, w, h, touch]) {
 			Object.keys(localStorage).filter((k) => k.startsWith('kmpr_snap')).forEach((k) => localStorage.removeItem(k));
 		} catch (e) {}
 	});
+	if (process.env.QC_DEV) {
+		// QC_DEV=<engine>: serve a private build of that engine (see ../dev-build.js)
+		const D = require('../dev-build');
+		await D.attach(page, (open.b ||= await D.build(process.env.QC_DEV)));
+	}
 	await page.goto(`${BASE}/games/${slug}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
 	await page.waitForSelector('[data-act="play"]', { timeout: 60000 });
 	await page.waitForNetworkIdle({ idleTime: 400, timeout: 30000 }).catch(() => {});

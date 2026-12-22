@@ -1,7 +1,7 @@
 /**
- * «ایکس‌او» — tic-tac-toe, upgraded from my showcase repo (local 2P + localStorage scores)
- * to: vs AI (easy / medium / unbeatable minimax), local 2-player and ONLINE rooms
- * (server validates every move). Animated SVG marks, winning line, keyboard 1–9.
+ * «ایکس‌او» — tic-tac-toe vs AI (easy / medium / unbeatable), local 2-player and ONLINE rooms
+ * (the server validates every move). Win streaks multiply the score, a lost round shows the cell that
+ * decided it. Keys: 1–9, or arrows + Enter.
  */
 import { CATALOG } from '../catalog.js';
 import { createMatchUI, playerAvatar } from '../lib/match.js';
@@ -9,141 +9,215 @@ import { fa, listeners, pick } from '../lib/util.js';
 
 export const achievements = CATALOG.xo.achievements;
 
+const EMPTY = '.........';
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const LEVEL = { easy: 'آسان', medium: 'متوسط', hard: 'شکست‌ناپذیر' };
+const POINTS = { easy: 100, medium: 300, hard: 1000 };
+const DRAW_HARD = 150;
+const CELL_NAME = ['گوشه بالا چپ', 'بالا وسط', 'گوشه بالا راست', 'وسط سمت چپ', 'خانه مرکز', 'وسط سمت راست', 'گوشه پایین چپ', 'پایین وسط', 'گوشه پایین راست'];
+
+const other = (m) => (m === 'X' ? 'O' : 'X');
+const put = (b, i, m) => b.slice(0, i) + m + b.slice(i + 1);
+const empties = (b) => [...b].flatMap((c, i) => (c === '.' ? [i] : []));
 const winnerOf = (b) => {
 	for (const l of LINES) if (b[l[0]] !== '.' && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]]) return { mark: b[l[0]], line: l };
 	return b.includes('.') ? null : { mark: 'draw', line: null };
 };
+/** Cells where `mark` completes three in a row right now. */
+const winsFor = (b, mark) => empties(b).filter((i) => winnerOf(put(b, i, mark))?.mark === mark);
 
 /* ---------- AI ---------- */
-function minimax(b, me, turn, depth = 0) {
+const solved = new Map();
+/** Perfect play for the side to move: { s: score (>0 = wins, sooner is higher), cells: all best cells }. */
+function solve(b, turn) {
+	const key = b + turn;
+	let r = solved.get(key);
+	if (r) return r;
 	const w = winnerOf(b);
-	if (w) return { score: w.mark === 'draw' ? 0 : w.mark === me ? 10 - depth : depth - 10 };
-	let best = { score: turn === me ? -Infinity : Infinity, cell: -1 };
-	for (let i = 0; i < 9; i++) {
-		if (b[i] !== '.') continue;
-		const nb = b.slice(0, i) + turn + b.slice(i + 1);
-		const r = minimax(nb, me, turn === 'X' ? 'O' : 'X', depth + 1);
-		if (turn === me ? r.score > best.score : r.score < best.score) best = { score: r.score, cell: i };
+	const free = empties(b);
+	if (w) r = { s: w.mark === 'draw' ? 0 : w.mark === turn ? 1 + free.length : -1 - free.length, cells: [] };
+	else {
+		r = { s: -Infinity, cells: [] };
+		for (const i of free) {
+			const s = -solve(put(b, i, turn), other(turn)).s;
+			if (s > r.s) r = { s, cells: [i] };
+			else if (s === r.s) r.cells.push(i);
+		}
 	}
-	return best;
+	solved.set(key, r);
+	return r;
+}
+/** Among the equally good cells take one that leaves the opponent the most ways to go wrong. */
+function sharpest(b, me) {
+	const opp = other(me);
+	let best = -1;
+	let cells = [];
+	for (const i of solve(b, me).cells) {
+		const nb = put(b, i, me);
+		const traps = empties(nb).filter((j) => solve(put(nb, j, opp), me).s > 0).length;
+		if (traps > best) {
+			best = traps;
+			cells = [i];
+		} else if (traps === best) cells.push(i);
+	}
+	return pick(cells);
 }
 function aiMove(b, me, level) {
-	const empty = [...b].map((c, i) => (c === '.' ? i : -1)).filter((i) => i >= 0);
-	const opp = me === 'X' ? 'O' : 'X';
-	const findWin = (mark) => empty.find((i) => winnerOf(b.slice(0, i) + mark + b.slice(i + 1))?.mark === mark);
-	if (level === 'easy') {
-		if (Math.random() < 0.35) {
-			const w = findWin(me);
-			if (w !== undefined) return w;
-		}
-		return pick(empty);
-	}
+	const free = empties(b);
+	const win = winsFor(b, me);
+	if (level === 'easy') return win.length && Math.random() < 0.35 ? win[0] : pick(free);
 	if (level === 'medium') {
-		const w = findWin(me);
-		if (w !== undefined) return w;
-		const blk = findWin(opp);
-		if (blk !== undefined && Math.random() < 0.85) return blk;
-		if (b[4] === '.' && Math.random() < 0.6) return 4;
-		return Math.random() < 0.45 ? minimax(b, me, me).cell : pick(empty);
+		if (win.length) return win[0];
+		const block = winsFor(b, other(me));
+		// Misses a block now and then: beatable, yet a casual player still loses as often as they win.
+		if (block.length && Math.random() < 0.72) return block[0];
+		if (b[4] === '.' && Math.random() < 0.4) return 4;
+		return Math.random() < 0.25 ? pick(solve(b, me).cells) : pick(free);
 	}
-	if (empty.length === 9) return pick([0, 2, 4, 6, 8]);
-	return minimax(b, me, me).cell;
+	return free.length === 9 ? pick([0, 2, 4, 6, 8]) : sharpest(b, me);
 }
 
 const MARK = {
-	X: '<svg width="100%" height="100%" class="shrink-0 xo-mark xo-x" viewBox="0 0 100 100" aria-hidden="true"><path d="M24 24 76 76" pathLength="1"/><path d="M76 24 24 76" pathLength="1"/></svg>',
+	X: '<svg width="100%" height="100%" class="shrink-0 xo-mark xo-x" viewBox="0 0 100 100" aria-hidden="true"><path d="M25 25 75 75" pathLength="1"/><path d="M75 25 25 75" pathLength="1"/></svg>',
 	O: '<svg width="100%" height="100%" class="shrink-0 xo-mark xo-o" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="27" pathLength="1"/></svg>',
+	D: '<svg width="100%" height="100%" class="shrink-0 xo-mark xo-d" viewBox="0 0 100 100" aria-hidden="true"><path d="M28 50H72" pathLength="1"/></svg>',
 };
 
 let current = null;
 
 export function mount(stage, api) {
 	api.setRatio('16/10', '4/5');
+	stage.classList.add('xo-stage');
 	const L = listeners();
-	let board = '.........';
+	let board = EMPTY;
 	let turn = 'X';
 	let locked = false;
-	let series = [0, 0, 0];
+	let series = [0, 0, 0]; // X wins, O wins, draws
+	let hist = []; // last rounds: 'X' | 'O' | 'D'
 	let starter = 'X';
 	let mode = null;
-	let aiMark = 'O';
 	let streak = 0;
-	let aiTimer = 0;
+	let last = -1; // last played cell
+	let before = EMPTY; // board before the human's last move (to explain a loss)
+	let waitNext = false; // round finished and its result was shown: a tap on the board goes on
+	let runAt = 0;
+	let cursor = 4;
 	let lastShown = '';
+	let sending = false;
+	const HUMAN = 'X'; // vs AI the human is always X; who starts alternates
+	const AI = 'O';
+
+	/* Every delayed step goes through later(): it waits while the menu is open and dies with the round. */
+	const timers = new Set();
+	const later = (fn, ms) => {
+		const id = setTimeout(() => {
+			timers.delete(id);
+			if (ui.layerOpen) later(fn, 300);
+			else fn();
+		}, ms);
+		timers.add(id);
+	};
+	const stopTimers = () => {
+		timers.forEach(clearTimeout);
+		timers.clear();
+	};
+	const wipe = () => {
+		stopTimers();
+		board = before = EMPTY;
+		last = -1;
+		waitNext = false;
+	};
+	const roundOver = () => !!winnerOf(board);
 
 	const ui = createMatchUI(stage, api, {
 		ai: [
-			{ id: 'easy', label: 'آسان' },
-			{ id: 'medium', label: 'متوسط' },
-			{ id: 'hard', label: 'شکست‌ناپذیر' },
+			{ id: 'easy', label: LEVEL.easy, hint: 'برای گرم کردن؛ زیاد اشتباه می‌کند' },
+			{ id: 'medium', label: LEVEL.medium, hint: 'می‌بندد و می‌زند، ولی به تله می‌افتد' },
+			{ id: 'hard', label: LEVEL.hard, hint: 'هیچ اشتباهی نمی‌کند؛ مساوی گرفتن خودش برد است' },
 		],
 		local: true,
 		online: true,
 		seatLabel: (seat) => (seat === 0 ? 'ایکس (X)' : 'او (O)'),
 		// Shown on «ادامه بازی فعلی» in the chooser.
 		summary: () => {
-			const m = (board.match(/[XO]/g) || []).length;
-			const sc = `${fa(series[0])} : ${fa(series[1])}`;
-			return m ? `${sc} · ${fa(m)} حرکت` : sc;
+			if (roundOver()) return `دست ${fa(rounds())} تمام شد`;
+			const m = 9 - empties(board).length;
+			return `دست ${fa(rounds() + 1)}، ${m ? `${fa(m)} حرکت انجام شده` : 'هنوز شروع نشده'}`;
 		},
 		activeSeat: (view) => (view.state && !view.state.over ? view.state.turn : null),
 		onStart: (m) => {
+			// «دوباره» after a finished round goes on with the same series and streak; anything else starts fresh.
+			const goOn = mode && m.type === 'ai' && mode.type === 'ai' && m.level === mode.level && roundOver();
 			mode = m;
-			series = [0, 0, 0];
-			streak = 0;
-			starter = 'X';
+			runAt = performance.now();
+			if (!goOn) {
+				series = [0, 0, 0];
+				hist = [];
+				streak = 0;
+				starter = 'X';
+			}
+			wipe();
 			if (m.type !== 'online') newRound();
 		},
 		onRoomState: (view) => renderOnline(view),
-		resultText: (view) => {
-			const s = view.state;
-			if (s.winner === 'draw') return { title: 'مساوی!', text: 'هیچ‌کس سه‌تایی نشد.' };
-			return null;
-		},
+		resultText: (view) => (view.state.winner === 'draw' ? { title: 'مساوی!', text: 'هیچ‌کس سه‌تایی نشد.' } : null),
 		onMenu: () => {
 			mode = null;
-			clearTimeout(aiTimer);
-			board = '.........';
+			wipe();
 			render();
-			ui.players([
-				{ name: 'شما', avatar: playerAvatar('me'), sub: 'X' },
-				{ name: 'حریف', avatar: playerAvatar({ player: 'xo-bot', avatar: { style: 'bot', hue: 200 } }), sub: 'O' },
-			]);
+			renderStrip();
+			idlePlayers();
 		},
 	});
 
 	const grid = document.createElement('div');
 	grid.className = 'xo-grid';
-	grid.setAttribute('role', 'grid');
+	grid.setAttribute('role', 'group');
 	grid.setAttribute('aria-label', 'صفحه ایکس‌او');
-	grid.innerHTML = Array.from({ length: 9 }, (_, i) => `<button type="button" class="xo-cell" data-cell="${i}" aria-label="خانه ${fa(i + 1)}"><span class="xo-num" aria-hidden="true">${fa(i + 1)}</span></button>`).join('') + '<svg class="xo-line shrink-0" width="100%" height="100%" viewBox="0 0 300 300" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" pathLength="1"/></svg>';
+	grid.innerHTML = Array.from({ length: 9 }, (_, i) => `<button type="button" class="xo-cell" data-cell="${i}"><span class="xo-num" aria-hidden="true">${fa(i + 1)}</span></button>`).join('') + '<svg class="xo-line shrink-0" width="100%" height="100%" viewBox="0 0 300 300" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" pathLength="1"/></svg>';
 	ui.board.appendChild(grid);
 	const cells = [...grid.querySelectorAll('[data-cell]')];
 	const lineEl = grid.querySelector('.xo-line line');
+	// Series strip under the board: last rounds + what the next win is worth.
+	const strip = document.createElement('div');
+	strip.className = 'xo-strip';
+	ui.root.querySelector('.mx-foot').appendChild(strip);
 
-	const names = () => {
-		if (!mode) return ['شما', 'حریف'];
-		if (mode.type === 'ai') return [aiMark === 'O' ? 'شما' : 'هوش مصنوعی', aiMark === 'O' ? 'هوش مصنوعی' : 'شما'];
-		return ['بازیکن ایکس', 'بازیکن او'];
-	};
+	const rounds = () => series[0] + series[1] + series[2];
+	const nextPoints = () => POINTS[mode.level] * Math.min(3, streak + 1);
 
+	const idlePlayers = () =>
+		ui.players([
+			{ name: 'شما', avatar: playerAvatar('me'), sub: 'ایکس (X)', seat: 0 },
+			{ name: 'حریف', avatar: playerAvatar({ player: 'xo-bot', avatar: { style: 'bot', hue: 200 } }), sub: 'او (O)', seat: 1 },
+		]);
 	const renderPlayers = () => {
 		if (!mode || mode.type === 'online') return;
-		const n = names();
+		const vsAi = mode.type === 'ai';
 		const bot = { player: 'xo-bot-' + (mode.level || ''), avatar: { style: 'bot', hue: mode.level === 'hard' ? 340 : mode.level === 'medium' ? 265 : 200 } };
-		const av = (mark) => (mode.type === 'ai' ? (mark === aiMark ? playerAvatar(bot) : playerAvatar('me')) : playerAvatar({ player: 'local-' + mark, avatar: { style: 'blocks', hue: mark === 'X' ? 32 : 200 } }));
 		ui.players(
 			[
-				{ name: n[0], avatar: av('X'), sub: 'ایکس (X)', seat: 0 },
-				{ name: n[1], avatar: av('O'), sub: 'او (O)', seat: 1 },
+				{ name: vsAi ? 'شما' : 'بازیکن ایکس', avatar: vsAi ? playerAvatar('me') : playerAvatar({ player: 'local-X', avatar: { style: 'blocks', hue: 32 } }), sub: 'ایکس (X)', seat: 0 },
+				{ name: vsAi ? 'هوش مصنوعی' : 'بازیکن او', avatar: vsAi ? playerAvatar(bot) : playerAvatar({ player: 'local-O', avatar: { style: 'blocks', hue: 200 } }), sub: 'او (O)', seat: 1 },
 			],
-			winnerOf(board) ? null : turn === 'X' ? 0 : 1,
+			roundOver() ? null : turn === 'X' ? 0 : 1,
 			series
 		);
 	};
+	const renderStrip = () => {
+		strip.hidden = !mode;
+		if (!mode) return;
+		const past = hist.length ? `<span class="xo-hist" role="img" aria-label="${fa(hist.length)} دست آخر">${hist.map((m) => `<i>${MARK[m]}</i>`).join('')}</span>` : '<span>سه‌تا در یک ردیف، ستون یا قطر بچینید</span>';
+		let goal = `دست ${fa(rounds() + (roundOver() ? 0 : 1))}`;
+		if (mode.type === 'ai') {
+			if (mode.level === 'hard') goal = `مساوی: <b>${fa(DRAW_HARD)}</b> امتیاز`;
+			else goal = `برد ${streak ? `پیاپی ${fa(streak + 1)}` : ''}: <b>${fa(nextPoints())}</b> امتیاز`.replace(' :', ':');
+		}
+		strip.innerHTML = `${past}<span class="xo-goal">${goal}</span>`;
+	};
 
 	const render = (line = null) => {
+		const over = roundOver();
 		cells.forEach((c, i) => {
 			const m = board[i];
 			if (c.dataset.mark !== m) {
@@ -151,101 +225,165 @@ export function mount(stage, api) {
 				c.querySelector('.xo-mark')?.remove();
 				if (m !== '.') c.insertAdjacentHTML('beforeend', MARK[m]);
 			}
-			c.setAttribute('aria-label', `خانه ${fa(i + 1)}${m === '.' ? ' خالی' : m === 'X' ? ' ایکس' : ' او'}`);
-			c.disabled = m !== '.' || locked || !mode;
+			c.setAttribute('aria-label', `${CELL_NAME[i]}، ${m === '.' ? 'خالی' : m === 'X' ? 'ایکس' : 'او'}`);
+			// aria-disabled (not disabled) keeps keyboard focus on the board between turns.
+			c.setAttribute('aria-disabled', String(m !== '.' || locked || !mode));
+			c.tabIndex = i === cursor ? 0 : -1;
 			c.classList.toggle('is-win', !!line && line.includes(i));
+			c.classList.toggle('is-last', i === last && !over);
+			c.classList.remove('is-missed');
 		});
+		grid.dataset.turn = locked || !mode || over ? '' : turn;
+		grid.classList.toggle('is-over', over);
+		grid.classList.toggle('has-line', !!line);
 		if (line) {
-			// Grid cells follow the page direction (RTL: cell 0 is top-right); the SVG is always LTR.
-			const rtl = getComputedStyle(grid).direction === 'rtl';
-			const pos = (i) => [50 + (rtl ? 2 - (i % 3) : i % 3) * 100, 50 + Math.floor(i / 3) * 100];
+			grid.dataset.win = board[line[0]];
+			// Cell centres: grid padding and gap are both 2.4% of the board.
+			const pos = (i) => [52.4 + (i % 3) * 97.6, 52.4 + Math.floor(i / 3) * 97.6];
 			const [a, b] = [pos(line[0]), pos(line[2])];
-			const dx = (b[0] - a[0]) * 0.18;
-			const dy = (b[1] - a[1]) * 0.18;
+			const dx = (b[0] - a[0]) * 0.15;
+			const dy = (b[1] - a[1]) * 0.15;
 			lineEl.setAttribute('x1', a[0] - dx);
 			lineEl.setAttribute('y1', a[1] - dy);
 			lineEl.setAttribute('x2', b[0] + dx);
 			lineEl.setAttribute('y2', b[1] + dy);
-			grid.classList.add('has-line');
-		} else grid.classList.remove('has-line');
+		}
+	};
+
+	/** Small win effect: dots from the winning cells (skipped with reduced motion) and a floating «+points». */
+	const celebrate = (line, label = '') => {
+		if (label) {
+			const t = document.createElement('span');
+			t.className = 'xo-float';
+			t.textContent = label;
+			grid.appendChild(t);
+			setTimeout(() => t.remove(), 1400);
+		}
+		if (api.reducedMotion || !grid.animate) return;
+		const color = board[line[0]] === 'X' ? '#f5a524' : '#38bdf8';
+		for (let k = 0; k < 18; k++) {
+			const c = line[k % 3];
+			const d = document.createElement('i');
+			d.className = 'xo-dot';
+			d.style.cssText = `left:${((c % 3) + 0.5) * 33.33}%;top:${(Math.floor(c / 3) + 0.5) * 33.33}%;background:${k % 4 ? color : '#fff'}`;
+			grid.appendChild(d);
+			const a = Math.random() * Math.PI * 2;
+			const r = 50 + Math.random() * 90;
+			d.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(0.2)`, opacity: 0 }], { duration: 650 + Math.random() * 350, delay: 250, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' }).onfinish = () => d.remove();
+		}
 	};
 
 	const newRound = () => {
-		board = '.........';
+		wipe();
 		locked = false;
 		turn = starter;
-		if (mode.type === 'ai') aiMark = 'O';
 		render();
 		renderPlayers();
+		renderStrip();
 		statusTurn();
-		if (mode.type === 'ai' && turn === aiMark) queueAi();
+		if (mode.type === 'ai' && turn === AI) queueAi();
 	};
 
 	const statusTurn = () => {
-		if (!mode) return;
-		if (mode.type === 'ai') ui.status(turn === aiMark ? 'هوش مصنوعی فکر می‌کند…' : 'نوبت شماست', turn === aiMark ? '' : 'turn');
+		if (mode.type === 'ai') ui.status(turn === AI ? 'هوش مصنوعی فکر می‌کند…' : 'نوبت شماست', turn === AI ? '' : 'turn');
 		else ui.status(`نوبت ${turn === 'X' ? 'ایکس' : 'او'}`, 'turn');
 	};
 
 	const queueAi = () => {
 		locked = true;
 		render();
-		aiTimer = setTimeout(() => {
+		later(() => {
 			locked = false;
-			place(aiMove(board, aiMark, mode.level), true);
-		}, 380 + Math.random() * 350);
+			place(aiMove(board, AI, mode.level));
+		}, 420 + Math.random() * 330);
 	};
 
-	const place = (i, byAi = false) => {
-		if (board[i] !== '.') return;
-		board = board.slice(0, i) + turn + board.slice(i + 1);
+	const place = (i) => {
+		if (mode.type === 'ai' && turn === HUMAN) before = board;
+		board = put(board, i, turn);
+		last = i;
 		api.sfx(turn === 'X' ? 'flip' : 'click');
 		if (navigator.vibrate && api.touch) navigator.vibrate(8);
 		const w = winnerOf(board);
 		if (w) return endRound(w);
-		turn = turn === 'X' ? 'O' : 'X';
-		render();
+		turn = other(turn);
+		if (mode.type === 'ai' && turn === AI) queueAi();
+		else render();
 		renderPlayers();
 		statusTurn();
 		api.save && api.save();
-		if (mode.type === 'ai' && turn === aiMark && !byAi) queueAi();
+	};
+
+	/** Why the AI won: the human's own missed win, an open cell, or a double threat. */
+	const explainLoss = () => {
+		const mine = winsFor(before, HUMAN);
+		if (mine.length) return [mine[0], `برد دست شما بود: ${CELL_NAME[mine[0]]} سه‌تایی را کامل می‌کرد.`];
+		const open = winsFor(before, AI);
+		if (open.length === 1) return [open[0], `${CELL_NAME[open[0]]} باز ماند؛ دفعه بعد وقتی ماشین در یک خط دو مهره داشت، خانه سوم را ببندید.`];
+		return [-1, 'ماشین هم‌زمان دو راه برد ساخت. زودتر خانه مرکز یا گوشه‌ها را بگیرید تا جلوی این تله گرفته شود.'];
+	};
+
+	const showResult = (o, ms = 1100) => {
+		later(() => {
+			waitNext = true;
+			ui.status('برای دست بعد روی صفحه بزنید', 'turn');
+			ui.result({ ...o, onPrimary: newRound });
+		}, ms);
 	};
 
 	const endRound = (w) => {
 		locked = true;
+		const draw = w.mark === 'draw';
+		series[draw ? 2 : w.mark === 'X' ? 0 : 1]++;
+		hist = [...hist, draw ? 'D' : w.mark].slice(-5);
+		starter = other(starter);
 		render(w.line);
-		if (w.mark === 'draw') series[2]++;
-		else series[w.mark === 'X' ? 0 : 1]++;
 		renderPlayers();
-		starter = starter === 'X' ? 'O' : 'X';
-		const again = () => newRound();
+		const lvl = mode.level;
 		if (mode.type === 'local') {
-			ui.status(w.mark === 'draw' ? 'مساوی شد' : `${w.mark === 'X' ? 'ایکس' : 'او'} برد!`, 'win');
-			setTimeout(() => ui.result({ title: w.mark === 'draw' ? 'مساوی!' : `${w.mark === 'X' ? 'ایکس' : 'او'} برد!`, text: `نتیجه: ایکس ${fa(series[0])} — ${fa(series[1])} او`, tone: 'win', onPrimary: again }), 700);
+			const title = draw ? 'مساوی!' : `${w.mark === 'X' ? 'ایکس' : 'او'} برد!`;
+			renderStrip();
+			ui.status(title, draw ? '' : 'win');
+			api.sfx(draw ? 'coin' : 'level');
+			if (!draw) celebrate(w.line);
+			showResult({ title, text: `ایکس ${fa(series[0])} برد، او ${fa(series[1])} برد. دست بعد را ${starter === 'X' ? 'ایکس' : 'او'} شروع می‌کند.`, tone: draw ? 'accent' : 'win' });
 			return;
 		}
-		// vs AI
-		const human = aiMark === 'O' ? 'X' : 'O';
-		const lvl = mode.level;
-		if (w.mark === human) {
+		const over = (pts, meta) => {
+			// Never finish faster than the server accepts (kmpr_game_engines: 400 points/s, 1.5 s).
+			const need = Math.max(1700, (pts / 400) * 1000 + 200) - (performance.now() - runAt);
+			later(() => api.over({ score: pts, meta: { mode: lvl, round: rounds(), ...meta } }), Math.max(1100, need));
+		};
+		if (w.mark === HUMAN) {
+			const pts = nextPoints();
 			streak++;
+			renderStrip();
 			api.sfx('level');
 			api.unlock(lvl === 'easy' ? 'win_easy' : 'win_medium');
-			const pts = { easy: 100, medium: 300, hard: 1000 }[lvl] * Math.min(3, streak);
 			ui.status('بردید!', 'win');
-			setTimeout(() => api.over({ score: pts, meta: { mode: lvl, result: 'win', round: series[0] + series[1] + series[2], summary: `هوش مصنوعی «${lvl === 'easy' ? 'آسان' : lvl === 'medium' ? 'متوسط' : 'شکست‌ناپذیر'}» را بردید${streak > 1 ? ` (${fa(streak)} برد پیاپی)` : ''}.` } }), 800);
-		} else if (w.mark === 'draw') {
-			if (lvl === 'hard') api.unlock('draw_hard');
+			celebrate(w.line, `+${fa(pts)}`);
+			const moves = [...board].filter((c) => c === HUMAN).length;
+			const chain = streak > 1 ? ` ${fa(streak)} برد پیاپی، امتیاز ${streak > 2 ? 'سه' : 'دو'} برابر!` : '';
+			const hint = streak < 3 ? ` برد بعدی ${fa(nextPoints())} امتیاز دارد${starter === AI ? '، ولی ماشین شروع می‌کند.' : '.'}` : '';
+			over(pts, { result: 'win', summary: `هوش مصنوعی «${LEVEL[lvl]}» را با ${fa(moves)} حرکت بردید.${chain}${hint}` });
+		} else if (draw) {
+			renderStrip();
 			api.sfx('coin');
 			ui.status('مساوی شد');
-			const pts = lvl === 'hard' ? 150 : 0;
-			if (pts) setTimeout(() => api.over({ score: pts, meta: { mode: lvl, result: 'draw', summary: 'با هوش مصنوعی شکست‌ناپذیر مساوی کردید؛ این بهترین نتیجه ممکن است!' } }), 800);
-			else setTimeout(() => ui.result({ title: 'مساوی!', text: `نتیجه: شما ${fa(series[0])} — ${fa(series[1])} هوش مصنوعی`, onPrimary: again }), 700);
+			if (lvl === 'hard') {
+				api.unlock('draw_hard');
+				celebrate([4, 4, 4], `+${fa(DRAW_HARD)}`);
+				over(DRAW_HARD, { result: 'draw', summary: 'با هوش مصنوعی شکست‌ناپذیر مساوی کردید؛ بهتر از این ممکن نیست! برای امتیاز بیشتر، در سطح متوسط برد پیاپی جمع کنید.' });
+			} else showResult({ title: 'مساوی!', text: 'برای بردن تله بسازید: مهره‌ای بگذارید که هم‌زمان دو راه برد باز کند.' });
 		} else {
+			const had = streak;
 			streak = 0;
+			renderStrip();
+			const [cell, why] = explainLoss();
+			if (cell >= 0) cells[cell].classList.add('is-missed');
 			api.sfx('over');
 			ui.status('هوش مصنوعی برد', 'loss');
-			setTimeout(() => ui.result({ title: 'باختید', text: 'یک بار دیگر امتحان کنید؛ گوشه‌ها را جدی بگیرید!', tone: 'loss', onPrimary: again }), 700);
+			showResult({ title: 'باختید', text: why + (had > 1 ? ` ${fa(had)} برد پیاپی‌تان هم تمام شد.` : ''), tone: 'loss' }, 1500);
 		}
 	};
 
@@ -253,99 +391,148 @@ export function mount(stage, api) {
 	const renderOnline = (view) => {
 		const s = view.state;
 		if (!s || !s.board) return;
+		const mine = view.seat === 0 ? 'X' : 'O';
+		const key = s.board + s.over;
+		const fresh = key !== lastShown;
+		lastShown = key;
 		board = s.board;
 		turn = s.turn === 0 ? 'X' : 'O';
-		const mine = view.seat === 0 ? 'X' : 'O';
+		last = s.last ?? -1;
+		series = s.series || series;
 		locked = s.over || s.turn !== view.seat;
-		const key = board + s.over;
-		if (key !== lastShown && s.last !== undefined && board[s.last] !== mine) api.sfx('flip');
-		lastShown = key;
 		render(s.line || null);
-		if (s.over) ui.status(s.winner === 'draw' ? 'مساوی شد' : s.winner === view.seat ? 'بردید!' : 'باختید', s.winner === view.seat ? 'win' : s.winner === 'draw' ? '' : 'loss');
-		else ui.status(s.turn === view.seat ? `نوبت شماست (${mine})` : 'نوبت حریف…', s.turn === view.seat ? 'turn' : '');
+		// A forfeit ends the round on an unfinished board.
+		grid.classList.toggle('is-over', !!s.over);
+		if (fresh && last >= 0 && board[last] !== mine) api.sfx('flip');
+		if (!s.over) {
+			waitNext = false;
+			ui.status(locked ? 'نوبت حریف…' : `نوبت شماست (${mine})`, locked ? '' : 'turn');
+			if (fresh && board === EMPTY) stopTimers();
+		} else {
+			const won = s.winner === view.seat;
+			const draw = s.winner === 'draw';
+			ui.status(draw ? 'مساوی شد' : won ? 'بردید!' : 'باختید', won ? 'win' : draw ? '' : 'loss');
+			if (fresh) {
+				hist = [...hist, draw ? 'D' : s.winner === 0 ? 'X' : 'O'].slice(-5);
+				if (won && s.line) celebrate(s.line);
+				later(() => (waitNext = true), 1300);
+			}
+		}
+		renderStrip();
+	};
+	const onlineRematch = async () => {
+		const room = ui.room;
+		const opp = room && room.view && room.view.players.find((p) => p.seat !== room.view.seat);
+		if (!opp || opp.left) return ui.status('حریف رفته است؛ از «منوی بازی» حریف تازه پیدا کنید', '');
+		waitNext = false;
+		try {
+			await room.rematch();
+		} catch (e) {
+			waitNext = true;
+			api.toast('ارتباط با سرور برقرار نشد؛ دوباره بزنید.', 'warn');
+		}
+	};
+	const onlineMove = async (i) => {
+		const room = ui.room;
+		if (!room || !room.view || sending) return;
+		// Optimistic: show the mark now, roll back if the server refuses it.
+		board = put(board, i, room.view.seat === 0 ? 'X' : 'O');
+		last = i;
+		locked = sending = true;
+		render();
+		ui.status('نوبت حریف…');
+		api.sfx('click');
+		let res = null;
+		try {
+			res = await room.move({ cell: i });
+		} catch (e) {
+			res = { ok: false, message: 'ارتباط با سرور قطع شد؛ دوباره بزنید.' };
+		}
+		sending = false;
+		if ((res && res.ok) || !mode || mode.type !== 'online' || ui.room !== room) return;
+		api.sfx('wrong');
+		renderOnline(room.view);
+		if (res && res.message && res.code !== 'stale') api.toast(res.message, 'warn');
 	};
 
-	const clickCell = async (i) => {
-		if (!mode || locked || board[i] !== '.') return;
-		if (mode.type === 'online') {
-			const room = ui.room;
-			if (!room || !room.view) return;
-			const mine = room.view.seat === 0 ? 'X' : 'O';
-			// optimistic
-			board = board.slice(0, i) + mine + board.slice(i + 1);
-			locked = true;
-			render();
-			api.sfx('click');
-			const res = await room.move({ cell: i });
-			if (!res || !res.ok) {
-				api.sfx('wrong');
-				if (room.view) renderOnline(room.view);
-			}
-			return;
-		}
-		if (mode.type === 'ai' && turn === aiMark) return;
-		place(i);
+	const clickCell = (i) => {
+		if (!mode || ui.layerOpen) return;
+		cursor = i;
+		if (waitNext) return mode.type === 'online' ? onlineRematch() : newRound();
+		if (locked || board[i] !== '.') return;
+		if (mode.type === 'online') onlineMove(i);
+		else place(i);
 	};
 
 	L.on(grid, 'click', (e) => {
 		const c = e.target.closest('[data-cell]');
-		if (c) clickCell(Number(c.dataset.cell));
+		if (c && api.running) clickCell(Number(c.dataset.cell));
 	});
+	const STEP = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 	L.on(window, 'keydown', (e) => {
-		if (!api.running || !mode || ui.layerOpen) return;
-		if (e.target.closest && e.target.closest('input, textarea')) return;
-		const n = '123456789'.indexOf(e.key) >= 0 ? Number(e.key) - 1 : '۱۲۳۴۵۶۷۸۹'.indexOf(e.key);
+		if (!api.running || !mode || ui.layerOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.target.closest && e.target.closest('input, textarea, dialog')) return;
+		const n = e.key.length === 1 ? Math.max('123456789'.indexOf(e.key), '۱۲۳۴۵۶۷۸۹'.indexOf(e.key)) : -1;
 		if (n >= 0) {
 			e.preventDefault();
-			clickCell(n);
+			if (!e.repeat) clickCell(n);
+		} else if (STEP[e.key]) {
+			e.preventDefault();
+			// First arrow only shows the cursor.
+			if (grid.contains(document.activeElement)) {
+				const [dx, dy] = STEP[e.key];
+				cursor = ((cursor % 3) + dx + 3) % 3 + ((Math.floor(cursor / 3) + dy + 3) % 3) * 3;
+			}
+			cells.forEach((c, i) => (c.tabIndex = i === cursor ? 0 : -1));
+			cells[cursor].focus({ preventScroll: true });
+		} else if ((e.key === 'Enter' || e.key === ' ') && waitNext && !e.repeat && !(e.target.closest && e.target.closest('button'))) {
+			e.preventDefault();
+			clickCell(cursor);
 		}
 	});
 
 	render();
-	ui.players([
-		{ name: 'شما', avatar: playerAvatar('me'), sub: 'X', seat: 0 },
-		{ name: 'حریف', avatar: playerAvatar({ player: 'xo-bot', avatar: { style: 'bot', hue: 200 } }), sub: 'O', seat: 1 },
-	]);
+	renderStrip();
+	idlePlayers();
 
 	const inst = {
 		noAutoPause: true,
-		/** Optional shell hook: AI / local game snapshot (online games resume by re-joining the room). */
+		/** Shell hook: AI / local game snapshot (online games resume by re-joining the room). */
 		serialize() {
 			if (!mode || mode.type === 'online') return null;
-			return { b: board, t: turn, st: starter, se: series, ai: aiMark, sk: streak, lk: !!winnerOf(board) };
+			return { b: board, t: turn, st: starter, se: series, sk: streak, h: hist };
 		},
 		restore(d) {
-			if (!d || !mode || mode.type === 'online' || typeof d.b !== 'string' || d.b.length !== 9) return;
-			clearTimeout(aiTimer);
-			board = d.b;
-			turn = d.t === 'O' ? 'O' : 'X';
+			if (!d || !mode || mode.type === 'online' || typeof d.b !== 'string' || !/^[XO.]{9}$/.test(d.b)) return;
+			wipe();
 			starter = d.st === 'O' ? 'O' : 'X';
-			series = Array.isArray(d.se) ? d.se.slice(0, 3).map(Number) : [0, 0, 0];
-			aiMark = d.ai === 'X' ? 'X' : 'O';
+			series = Array.isArray(d.se) ? [0, 1, 2].map((i) => Number(d.se[i]) || 0) : [0, 0, 0];
+			hist = Array.isArray(d.h) ? d.h.filter((m) => MARK[m]).slice(-5) : [];
 			streak = Number(d.sk) || 0;
-			const w = winnerOf(board);
-			if (w) {
-				newRound();
-				return;
-			}
+			if (winnerOf(d.b)) return newRound();
+			board = before = d.b;
+			turn = d.t === 'O' ? 'O' : 'X';
 			locked = false;
 			render();
 			renderPlayers();
+			renderStrip();
 			statusTurn();
-			if (mode.type === 'ai' && turn === aiMark) queueAi();
+			if (mode.type === 'ai' && turn === AI) queueAi();
 		},
 		start(opts = {}) {
-			clearTimeout(aiTimer);
+			stopTimers();
 			ui.start(opts);
 		},
 		pause() {},
 		resume() {},
 		destroy() {
-			clearTimeout(aiTimer);
+			stopTimers();
 			L.off();
 			ui.destroy();
+			stage.classList.remove('xo-stage');
 		},
 	};
+	stage.kmprDebug = inst; // QC hook
 	current = inst;
 	return inst;
 }

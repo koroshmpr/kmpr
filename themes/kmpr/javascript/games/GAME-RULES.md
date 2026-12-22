@@ -56,7 +56,7 @@
 2. `catalog.js`: ورودی CATALOG (`title`, `kind`, `category`, `landscape?`, `achievements`) و `ENGINE_LOADERS`
 3. `inc/games.php`: `kmpr_game_engines()` (برچسب و سقف‌ها)
 4. `inc/games-lobby.php`: گلیف در `kmpr_game_glyph()`
-5. CSS: در `tailwind/custom/games/` و import در `games.css`
+5. CSS: فایل `tailwind/custom/games/<slug>.css` (خودکار ساخته و فقط در صفحه همان بازی لود می‌شود؛ `games-css.js`)
 6. seeder در `inc/games.php` با `cat`، `how`، `desk`، `mob` و `accent`، و **بالا بردن `$ver`**
 
 ## ۹. تست قبل از تحویل (اجباری)

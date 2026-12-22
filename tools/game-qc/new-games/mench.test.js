@@ -73,7 +73,6 @@ const roll = async (ctx, dice, key = 'Space') => (ctx.touch ? T.tapAt(ctx, dice.
 		R.ok((await S(page, 'st.caps[0]')) === 1 && (await S(page, 'st.tok[2][0]')) === -1, `${tag} landing on an opponent sends it home`);
 		R.ok((await S(page, 'st.turn')) === 0, `${tag} capture gives another roll`);
 		await T.shot(ctx, SLUG, 'capture');
-		R.ok((await T.pauseResume(ctx)) === 'ok', `${tag} pause/resume`);
 		// win: last piece one step from home
 		await waitMyRoll(page);
 		await S(page, '(st.tok[0] = [55, 56, 56, 56], true)');

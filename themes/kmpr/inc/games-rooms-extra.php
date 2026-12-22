@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
 }
 
 add_filter('kmpr_game_room_handlers', function ($handlers) {
-    $handlers['chess']      = array('init' => 'kmpr_room_chess_init', 'move' => 'kmpr_room_chess_move', 'view' => null);
+    $handlers['chess']      = array('init' => 'kmpr_room_chess_init', 'move' => 'kmpr_room_chess_move', 'view' => null, 'away' => 180);
     $handlers['color-race'] = array('init' => 'kmpr_room_cr_init', 'move' => 'kmpr_room_cr_move', 'view' => null, 'concurrent' => true);
     return $handlers;
 });
@@ -306,7 +306,16 @@ function kmpr_chess_legal($s)
 
 function kmpr_chess_key($s)
 {
-    return implode('', $s['b']) . $s['turn'] . $s['castle'] . $s['ep'];
+    $ep = '';
+    if ($s['ep'] >= 0) { // counts for repetition only when an en-passant capture is really legal (same rule as chess.js)
+        foreach (kmpr_chess_legal($s) as $m) {
+            if (($m['flag'] ?? '') === 'e') {
+                $ep = $s['ep'];
+                break;
+            }
+        }
+    }
+    return implode('', $s['b']) . $s['turn'] . $s['castle'] . $ep;
 }
 
 function kmpr_chess_insufficient($b)
@@ -447,7 +456,7 @@ function kmpr_room_cr_move($st, $seat, $move)
         return new WP_Error('over', 'این دور تمام شده است.');
     }
     $now   = microtime(true);
-    $start = (int) ($st['started_at'] ?? time()) + (int) $st['cd'];
+    $start = (float) ($st['started_at'] ?? time()) + (int) $st['cd'];
     $end   = $start + (int) $st['dur'];
     if ($now > $end + 0.6) {
         return kmpr_room_cr_finish($st);

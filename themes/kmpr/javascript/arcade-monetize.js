@@ -224,7 +224,7 @@
 		const t = d.querySelector(`template[data-am-tpl="${name}"]`);
 		return t ? t.content.cloneNode(true) : null;
 	};
-	const sponsorNode = () => tpl('sponsor') || tpl('sponsor-cta');
+	const sponsorNode = () => tpl('sponsor'); // players are not sponsors: no «sponsor this game» ask after a run
 
 	let overs = +get(LS, 'kmpr_am_go') || 0;
 	let plan = null; // content decided for the current game-over

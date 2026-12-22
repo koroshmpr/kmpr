@@ -1,240 +1,522 @@
 /**
  * «تیرانداز آسمان» — an original dusk shooting gallery.
- * Paper-origami birds, kites and little drones rise from behind the hills and fly arcs
- * across a parallax sunset. Waves of two targets, three shots per wave, a hit quota per
+ * Paper-origami birds, kites and little drones rise from behind the hills and cross a
+ * parallax evening sky. Waves of two targets, three shots per wave, a hit quota per
  * round, a rare golden kite. All art is drawn in code; all sound is synthesized.
+ *
+ * The world is VH units high. Text and HUD are sized in CSS pixels through `u`
+ * (world units per CSS pixel), so they stay readable on a 390px-high landscape phone.
  */
 import { CATALOG } from '../catalog.js';
 import { createCanvas, createLoop } from '../lib/canvas.js';
 import { Particles, Shake, FloatTexts } from '../lib/fx.js';
-import { clamp, rand, pick, listeners, GAME_KEYS, fa, FONT, loadFont } from '../lib/util.js';
+import { clamp, lerp, rand, pick, listeners, fa, FONT, loadFont } from '../lib/util.js';
 
 export const achievements = CATALOG['sky-shooter'].achievements;
 
 const VH = 540;
+const TAU = Math.PI * 2;
 const WAVES = 5;
 const PER_WAVE = 2;
+const TOTAL = WAVES * PER_WAVE;
 const SHOTS = 3;
+const ACCENT = '#fbbf24';
 const TYPES = {
-	bird: { pts: 100, r: 30, speed: 1 },
-	kite: { pts: 160, r: 30, speed: 0.85 },
-	drone: { pts: 220, r: 26, speed: 1.25 },
-	golden: { pts: 600, r: 28, speed: 1.4 },
+	bird: { pts: 100, r: 30, cols: ['#ffffff', '#dfe6f5', '#f6a5a0'] },
+	kite: { pts: 160, r: 30, cols: ['#4cc9d8', '#2a93ab', '#fbbf24'] },
+	drone: { pts: 220, r: 28, cols: ['#e6ecf8', '#94a6c6', '#ff6b6b'] },
+	golden: { pts: 600, r: 30, cols: ['#fde68a', '#f5b81f', '#fff7d6'] },
 };
+// One evening: the light changes from round to round (sky top → horizon, sun or moon, hills far → near).
+const SKIES = [
+	{ sky: ['#111a3d', '#3a2f63', '#a14d6a', '#f08a4b', '#fdc877'], orb: '#ffe9b8', glow: '253,190,110', oy: 0.66, far: '#6a3f63', snow: '#ffd9b0', hills: ['#3f2b54', '#271d42', '#130f28'], stars: 0.35 },
+	{ sky: ['#0b1330', '#232a5c', '#5b3d78', '#b8597c', '#f0a07c'], orb: '#ffd2a6', glow: '240,130,120', oy: 0.74, far: '#4b3566', snow: '#eab7b8', hills: ['#2e2650', '#1d1a3c', '#0f0e25'], stars: 0.7 },
+	{ sky: ['#060b1f', '#0f1a3f', '#1d2f63', '#33508a', '#6f8fc0'], orb: '#f2f5ff', glow: '170,195,255', oy: 0.24, far: '#2b3f6e', snow: '#cfdcf5', hills: ['#1c2b52', '#131f3f', '#0a1228'], stars: 1 },
+	{ sky: ['#10204a', '#2c4a80', '#6f7fae', '#e3a3a0', '#ffd9a0'], orb: '#fff3cf', glow: '255,214,150', oy: 0.68, far: '#56628f', snow: '#ffe6cf', hills: ['#36426f', '#232e55', '#111933'], stars: 0.25 },
+];
 const SFX_SHOT = [['noise', 0, 0, 0.09, 0.09], ['square', 520, 90, 0.08, 0.04]];
-const SFX_POP = [['triangle', 900, 1400, 0.08, 0.06], ['noise', 0, 0, 0.06, 0.03, 0.02]];
 const SFX_ESCAPE = [['sine', 500, 260, 0.25, 0.05]];
+const sfxPop = (n) => {
+	const k = 1 + Math.min(n, 10) * 0.06; // the pop climbs with the streak
+	return [['triangle', 820 * k, 1300 * k, 0.09, 0.07], ['noise', 0, 0, 0.06, 0.03, 0.02]];
+};
+
+const quotaFor = (round) => Math.min(9, 5 + Math.floor(round / 2));
+const waveTime = (round) => Math.max(3.2, 7 - (round - 1) * 0.45);
+/** Signed number that keeps its sign on the left inside right-to-left text. */
+const signed = (n) => `\u2066${n < 0 ? '−' : '+'}${fa(Math.abs(n))}\u2069`;
 
 let current = null;
 
 export function mount(stage, api) {
 	api.setRatio('16/9', '4/5');
 	const L = listeners();
-	const fx = new Particles(api.reducedMotion ? 160 : 600);
-	const shake = new Shake(!api.reducedMotion);
+	const calm = api.reducedMotion;
+	const fx = new Particles(200);
+	const shake = new Shake(!calm);
 	const texts = new FloatTexts();
+	const shards = [];
+	const aim = { x: 480, y: 220, by: api.touch ? 'touch' : 'mouse', show: 0 };
 	let s = null;
-	let aim = { x: 480, y: 220, visible: false };
-	let clouds = [];
-
 	let loop = null;
 	let ready = false; // onResize fires synchronously inside createCanvas — wait until mount finished
-	const cv = createCanvas(stage, {
-		vh: VH,
-		onResize: (v) => {
-			if (!ready) return;
-			if (!clouds.length) clouds = Array.from({ length: 6 }, () => ({ x: rand(0, v.vw), y: rand(40, 220), w: rand(80, 180), sp: rand(6, 16) }));
-			if (!loop || !loop.running) draw();
-		},
-	});
+
+	const cv = createCanvas(stage, { vh: VH, onResize: () => ready && relayout() });
 	cv.canvas.setAttribute('aria-label', 'صحنه بازی تیرانداز آسمان');
 	cv.canvas.style.cursor = 'none';
 	const { ctx, view } = cv;
 
-	const quotaFor = (round) => Math.min(9, 5 + Math.floor(round / 2)); // of WAVES*PER_WAVE = 10
-	const waveTime = (round) => Math.max(3.2, 7 - (round - 1) * 0.45);
+	/* ---------- scenery (rebuilt only on resize / new round) ---------- */
+	let u = 1; // world units per CSS pixel
+	let ts = 1; // target scale: small landscape phones get slightly larger targets
+	let ground = 46; // HUD strip height
+	let clouds = [];
+	let paths = null;
+	let bg = null;
+	let oldBg = null;
+	let fade = 0;
+	let par = 0; // parallax, -0.5..0.5
 
+	const skyOf = (round) => SKIES[(round - 1) % SKIES.length];
+	const wave2 = (x, off, amp, freq) => Math.sin(x * freq + off) * amp + Math.sin(x * freq * 2.3 + off * 1.7) * amp * 0.4;
+	const nearY = (x) => VH - ground - 26 - wave2(x, 0.8, 13, 0.018);
+	const midY = (x) => VH - ground - 74 - wave2(x, 2.1, 20, 0.011);
+
+	const hillPath = (fn) => {
+		const p = new Path2D();
+		p.moveTo(-40, VH + 40);
+		for (let x = -40; x <= view.vw + 40; x += 10) p.lineTo(x, fn(x));
+		p.lineTo(view.vw + 40, VH + 40);
+		p.closePath();
+		return p;
+	};
+
+	const buildBg = (pal) => {
+		const c = document.createElement('canvas');
+		const k = view.scale * Math.min(view.dpr, 1.5);
+		c.width = Math.max(1, Math.round(view.vw * k));
+		c.height = Math.round(VH * k);
+		const g = c.getContext('2d', { alpha: false });
+		g.scale(k, k);
+		const W = view.vw;
+		const horizon = VH - ground - 90;
+		const sky = g.createLinearGradient(0, 0, 0, horizon);
+		pal.sky.forEach((col, i) => sky.addColorStop([0, 0.32, 0.62, 0.86, 1][i], col));
+		g.fillStyle = sky;
+		g.fillRect(0, 0, W, VH);
+		// stars: fixed pseudo-random field, thinner towards the horizon
+		g.fillStyle = '#e8eeff';
+		for (let i = 0; i < 90; i++) {
+			const sx = (i * 137.5) % W;
+			const sy = ((i * 71.3) % 260) + 8;
+			g.globalAlpha = pal.stars * (1 - sy / 290) * (0.35 + ((i * 29) % 10) / 16);
+			const r = i % 9 ? 0.9 : 1.6;
+			g.fillRect(sx, sy, r, r);
+		}
+		g.globalAlpha = 1;
+		// sun / moon
+		const ox = W * 0.68;
+		const oy = VH * pal.oy;
+		const glow = g.createRadialGradient(ox, oy, 8, ox, oy, 190);
+		glow.addColorStop(0, `rgba(${pal.glow},0.6)`);
+		glow.addColorStop(0.3, `rgba(${pal.glow},0.22)`);
+		glow.addColorStop(1, `rgba(${pal.glow},0)`);
+		g.fillStyle = glow;
+		g.fillRect(0, 0, W, VH);
+		g.fillStyle = pal.orb;
+		g.beginPath();
+		g.arc(ox, oy, 30, 0, TAU);
+		g.fill();
+		// Damavand on the horizon
+		const mx = W * 0.3;
+		const top = horizon - 118;
+		const cone = new Path2D();
+		cone.moveTo(mx - 300, horizon + 60);
+		cone.quadraticCurveTo(mx - 90, horizon - 10, mx - 15, top + 3);
+		cone.quadraticCurveTo(mx, top - 5, mx + 15, top + 2);
+		cone.quadraticCurveTo(mx + 96, horizon - 14, mx + 310, horizon + 60);
+		cone.closePath();
+		g.fillStyle = pal.far;
+		g.fill(cone);
+		g.save();
+		g.clip(cone);
+		g.fillStyle = pal.snow;
+		g.globalAlpha = 0.85;
+		g.beginPath();
+		g.moveTo(mx - 70, top - 12);
+		[[-46, 44], [-32, 30], [-22, 58], [-9, 36], [3, 66], [15, 34], [27, 54], [38, 28], [58, 46]].forEach(([dx, dy]) => g.lineTo(mx + dx, top + dy));
+		g.lineTo(mx + 70, top - 12);
+		g.closePath();
+		g.fill();
+		// shaded side, away from the light
+		g.globalAlpha = 0.16;
+		g.fillStyle = '#0a1024';
+		g.beginPath();
+		g.moveTo(mx - 4, top - 8);
+		g.lineTo(mx - 22, top + 70);
+		g.lineTo(mx - 50, horizon + 60);
+		g.lineTo(mx - 320, horizon + 60);
+		g.closePath();
+		g.fill();
+		g.restore();
+		// far ridge
+		g.fillStyle = pal.hills[0];
+		g.fill(hillPath((x) => horizon + 14 - wave2(x, 4, 15, 0.009)));
+		return c;
+	};
+
+	const buildPaths = () => {
+		const mid = hillPath(midY);
+		// a few cypress trees on the middle hill
+		for (const f of [0.07, 0.11, 0.55, 0.88, 0.915, 0.95]) {
+			const x = f * view.vw;
+			const y = midY(x) + 6;
+			const h = 34 + ((f * 1000) % 7) * 3;
+			mid.moveTo(x, y - h);
+			mid.quadraticCurveTo(x + 9, y - h * 0.35, x + 3, y);
+			mid.lineTo(x - 3, y);
+			mid.quadraticCurveTo(x - 9, y - h * 0.35, x, y - h);
+		}
+		const near = hillPath(nearY);
+		for (let x = -36, i = 0; x < view.vw + 36; x += 7, i++) {
+			const y = nearY(x) + 3;
+			const h = 7 + ((i * 37) % 11);
+			near.moveTo(x - 2, y);
+			near.lineTo(x + ((i * 13) % 7) - 3, y - h);
+			near.lineTo(x + 2, y);
+		}
+		paths = { mid, near };
+	};
+
+	const relayout = () => {
+		u = 1 / view.scale;
+		if (view.w > 700 && view.h > 560) u *= 1.2; // roomy screens: slightly larger HUD
+		ts = clamp(0.8 / view.scale, 1, 1.3);
+		ground = Math.max(46, 42 * u);
+		buildPaths();
+		oldBg = null;
+		bg = buildBg(skyOf(s ? s.round : 1));
+		if (!clouds.length) clouds = Array.from({ length: 5 }, (_, i) => ({ f: rand(0, 1), y: 50 + i * 38, w: rand(110, 200), sp: rand(4, 10) }));
+		aim.x = clamp(aim.x, 0, view.vw);
+		if (s) for (const t of s.targets) t.x = clamp(t.x, 0, view.vw);
+		draw();
+	};
+
+	/* ---------- run state ---------- */
 	const newRun = () => ({
 		t: 0,
 		score: 0,
 		round: 1,
 		wave: 0,
 		hits: 0,
+		fired: 0,
+		landed: 0, // shots that hit something
+		escaped: 0,
+		streak: 0,
+		bestStreak: 0,
+		doubles: 0,
 		roundHits: 0,
+		roundMiss: 0,
 		shots: SHOTS,
+		waveT: 0,
 		targets: [],
-		results: [], // per target in round: 'hit' | 'miss'
-		phase: 'intro', // intro | wave | between | roundEnd | over
-		phaseT: 1.6,
-		banner: '',
+		phase: 'intro', // intro | wave | between | over
+		phaseT: 2.4,
+		phaseLen: 2.4,
+		praise: '',
+		cross: false,
 		goldenUsed: false,
-		muzzle: 0,
+		slow: 0,
+		hold: 0,
+		tracer: null,
+		reported: false,
 	});
 
+	// Autosave: the state at the start of the current wave (an interrupted wave is replayed).
+	const SAVE_KEYS = ['score', 'round', 'wave', 'hits', 'fired', 'landed', 'escaped', 'streak', 'bestStreak', 'doubles', 'roundHits', 'roundMiss'];
+	let checkpoint = null;
+	const mark = () => {
+		checkpoint = { v: 1, golden: s.goldenUsed ? 1 : 0 };
+		for (const k of SAVE_KEYS) checkpoint[k] = s[k];
+	};
+
+	const hudQuota = () => api.hud({ level: s.round, extra: `${fa(s.roundHits)} از ${fa(quotaFor(s.round))}` });
+	const addScore = (n) => {
+		s.score = Math.max(0, s.score + n);
+		api.setScore(s.score);
+		if (s.score >= 10000) api.unlock('s10k');
+	};
+	const floatText = (x, y, text, color, size) => {
+		const px = size * u;
+		const half = Math.min(view.vw / 2, (text.length * px) / 3.4 + 6);
+		texts.add(clamp(x, half, view.vw - half), Math.max(y, 44 * u), text, color, px);
+	};
+
+	/* ---------- targets ---------- */
+	const speedK = () => Math.min(2.4, 1 + (s.round - 1) * 0.12);
+	const widthK = () => clamp(view.vw / 760, 0.62, 1.1); // narrow phones: slower sideways flight
+
+	const makeTarget = (type, x, dir) => {
+		const k = speedK();
+		const t = { type, x, y: VH - ground + 10, vx: dir * rand(90, 170) * k * widthK(), vy: -rand(165, 215) * Math.min(k, 1.7), t: rand(0, 3), r: TYPES[type].r, state: 'fly', turnT: rand(0.8, 1.6), rot: 0, tx: x, ty: rand(110, 250) };
+		if (type === 'golden') t.vx = dir * 250 * Math.min(k, 1.6) * widthK();
+		return t;
+	};
+
 	const spawnWave = () => {
+		mark();
 		s.wave++;
 		s.shots = SHOTS;
 		s.waveT = waveTime(s.round);
 		s.targets = [];
+		// Crossing pair: two birds meet in the middle — the chance for «دو با یک تیر».
+		s.cross = (s.round === 1 && s.wave === 2) || (s.wave > 1 && Math.random() < 0.28);
+		if (s.cross) {
+			const c = rand(0.4, 0.6) * view.vw;
+			const d = Math.min(view.vw * 0.3, 175);
+			const time = 1.25 / Math.sqrt(speedK());
+			for (const dir of [1, -1]) {
+				const t = makeTarget('bird', c - dir * d, dir);
+				t.vx = (dir * d) / time;
+				t.vy = -195 * Math.sqrt(speedK());
+				t.turnT = time * 1.7;
+				s.targets.push(t);
+			}
+			return;
+		}
+		const pool = s.round < 2 ? ['bird'] : s.round < 4 ? ['bird', 'bird', 'kite'] : ['bird', 'kite', 'drone', 'drone'];
 		for (let i = 0; i < PER_WAVE; i++) {
-			let type = s.round < 2 ? 'bird' : pick(s.round < 4 ? ['bird', 'bird', 'kite'] : ['bird', 'kite', 'drone', 'drone']);
+			let type = pick(pool);
 			if (!s.goldenUsed && s.round >= 2 && Math.random() < 0.1) {
 				type = 'golden';
 				s.goldenUsed = true;
 			}
-			const T = TYPES[type];
-			const fromLeft = Math.random() < 0.5;
-			const x0 = rand(view.vw * 0.15, view.vw * 0.85);
-			const speedK = (1 + (s.round - 1) * 0.12) * T.speed;
-			s.targets.push({
-				type,
-				x: x0,
-				y: VH - 90,
-				vx: (fromLeft ? 1 : -1) * rand(90, 170) * speedK,
-				vy: -rand(150, 210) * speedK,
-				t: rand(0, 3),
-				r: T.r,
-				state: 'fly', // fly | fall | flee | gone
-				turnT: rand(0.8, 1.6),
-				rot: 0,
-			});
+			s.targets.push(makeTarget(type, rand(0.15, 0.85) * view.vw, Math.random() < 0.5 ? 1 : -1));
 		}
-		api.hud({ extra: '●'.repeat(s.shots) });
+	};
+
+	const flyTarget = (t, dt) => {
+		const k = speedK();
+		const R = t.r * ts;
+		const low = VH - ground - 110;
+		if (t.type === 'drone') {
+			// dash to a point, hover, dash again
+			t.turnT -= dt;
+			if (t.turnT <= 0) {
+				t.turnT = rand(0.9, 1.4) / Math.sqrt(k);
+				t.tx = clamp(t.x + pick([-1, 1]) * rand(0.25, 0.5) * view.vw, R, view.vw - R);
+				t.ty = rand(80, low - 40);
+			}
+			const e = 1 - Math.exp(-dt * 3.4 * Math.sqrt(k));
+			const nx = lerp(t.x, clamp(t.tx, R, view.vw - R), e);
+			if (dt > 0) t.vx = (nx - t.x) / dt;
+			t.x = nx;
+			t.y = lerp(t.y, t.ty, e);
+		} else if (t.type === 'kite') {
+			// lazy sideways sway around a slow drift
+			t.turnT -= dt;
+			if (t.turnT <= 0) {
+				t.turnT = rand(1.2, 2);
+				t.ty = rand(90, low - 30);
+			}
+			t.x += (t.vx * 0.45 + Math.cos(t.t * 2.4) * 120 * k * widthK()) * dt;
+			t.y += clamp((t.ty - t.y) * 1.7, -210 * k, 90 * k) * dt;
+		} else if (t.type === 'golden') {
+			// long fast wave from wall to wall
+			t.x += t.vx * dt;
+			t.y = lerp(t.y, 170 + Math.sin(t.t * 2.6) * 75, 1 - Math.exp(-dt * 3));
+		} else {
+			t.turnT -= dt;
+			if (t.turnT <= 0) {
+				const cap = 190 * k * widthK();
+				t.turnT = rand(0.7, 1.5);
+				t.vx = clamp(-t.vx * rand(0.8, 1.2), -cap, cap);
+				t.vy = -clamp(Math.abs(t.vy) * rand(0.6, 1.1), 70, 260) * (t.y < 150 ? -0.6 : 1);
+			}
+			t.x += t.vx * dt;
+			t.y += (t.vy + Math.sin(t.t * 4) * 36) * dt;
+			if (t.y > low && t.vy > 0) t.vy = -t.vy;
+		}
+		if (t.x < R) {
+			t.x = R;
+			t.vx = Math.abs(t.vx);
+		} else if (t.x > view.vw - R) {
+			t.x = view.vw - R;
+			t.vx = -Math.abs(t.vx);
+		}
+		if (t.y < 58) {
+			t.y = 58;
+			t.vy = Math.abs(t.vy) * 0.6;
+		}
 	};
 
 	const endWave = () => {
+		let n = 0;
 		for (const t of s.targets) {
-			if (t.state === 'fly') {
-				t.state = 'flee';
-				s.results.push('miss');
-				api.sfx(SFX_ESCAPE);
-			}
+			if (t.state !== 'fly') continue;
+			t.state = 'flee';
+			s.roundMiss++;
+			s.escaped++;
+			n++;
+			floatText(t.x, t.y - 30, 'فرار کرد', '#ffc2c2', 14);
 		}
+		if (n) api.sfx(SFX_ESCAPE);
 		s.phase = 'between';
-		s.phaseT = 1.1;
+		s.phaseT = n ? 1.05 : 0.8;
+	};
+
+	/* ---------- shooting ---------- */
+	const hitRadius = (t) => Math.max(t.r * ts + 8, 26 / view.scale) + (aim.by === 'keys' ? 10 : 0);
+	/** A target can be hit as soon as it can be seen above the front hill. */
+	const reachable = (t) => t.state === 'fly' && t.y < nearY(t.x) + t.r * 0.6;
+	const under = (x, y) => (s ? s.targets.filter((t) => reachable(t) && Math.hypot(t.x - x, t.y - y) <= hitRadius(t)) : []);
+
+	const shatter = (t) => {
+		const cols = TYPES[t.type].cols;
+		const n = calm ? 6 : t.type === 'golden' ? 26 : 16;
+		for (let i = 0; i < n; i++) {
+			if (shards.length > 90) shards.shift();
+			const a = rand(0, TAU);
+			const v = rand(60, 260);
+			shards.push({ x: t.x, y: t.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, a, va: rand(-9, 9), z: rand(4, 10) * ts, c: cols[i % 3], life: rand(0.6, 1.2) });
+		}
 	};
 
 	const shoot = (x, y) => {
-		if (!s || !api.running || s.phase !== 'wave' || s.shots <= 0) return;
+		if (!s || !api.running || s.phase !== 'wave' || s.shots <= 0 || s.hold > 0) return;
+		const got = under(x, y);
+		if (!got.length && y > VH - ground) return; // a thumb resting on the HUD strip is not a shot
 		s.shots--;
-		s.muzzle = 0.08;
+		s.fired++;
+		s.tracer = { x, y, t: 0.14 };
 		api.sfx(SFX_SHOT);
-		api.hud({ extra: s.shots ? '●'.repeat(s.shots) : '—' });
-		shake.add(2, 0.08);
-		fx.burst(x, y, { n: 8, color: '#fef3c7', speed: 160, life: 0.25, size: 2 });
-		let hitCount = 0;
-		for (const t of s.targets) {
-			if (t.state !== 'fly' || t.age < 0.45) continue; // still rising from behind the hills
-			const dx = t.x - x;
-			const dy = t.y - y;
-			if (dx * dx + dy * dy <= (t.r + 8) * (t.r + 8)) {
-				hitCount++;
+		if (!got.length) {
+			s.streak = 0;
+			shake.add(1.5, 0.06);
+			fx.burst(x, y, { n: 6, color: '#cbd5f5', speed: 90, life: 0.3, size: 2.5 });
+			if (s.score > 0) {
+				floatText(x, y - 20, signed(-Math.min(10, s.score)), '#ffc2c2', 14);
+				addScore(-10);
+			}
+		} else {
+			s.landed++;
+			const first = s.shots === SHOTS - 1;
+			for (const t of got) {
 				t.state = 'fall';
-				t.vy = -120;
+				t.vy = -130;
 				t.vx *= 0.3;
-				s.results.push('hit');
 				s.hits++;
 				s.roundHits++;
-				const pts = Math.round(TYPES[t.type].pts * Math.min(2, 1 + (s.round - 1) * 0.1) * (s.shots === SHOTS - 1 ? 1.2 : 1));
-				s.score += pts;
-				texts.add(t.x, t.y - 30, '+' + fa(pts), t.type === 'golden' ? '#fde047' : '#fff7ed', t.type === 'golden' ? 22 : 17);
-				const cols = { bird: ['#f8fafc', '#e2e8f0', '#fda4af'], kite: ['#38bdf8', '#f59e0b', '#fb7185'], drone: ['#94a3b8', '#a78bfa', '#fbbf24'], golden: ['#fde047', '#facc15', '#fff7ed'] }[t.type];
-				fx.burst(t.x, t.y, { n: 30, color: pick(cols), speed: 260, life: 0.9, gravity: 260, size: 5 });
-				fx.burst(t.x, t.y, { n: 16, color: pick(cols), speed: 160, life: 1.2, gravity: 160, size: 7 });
-				api.sfx(SFX_POP);
+				s.streak++;
+				s.bestStreak = Math.max(s.bestStreak, s.streak);
+				const gold = t.type === 'golden';
+				const pts = Math.round(TYPES[t.type].pts * Math.min(2, 1 + (s.round - 1) * 0.1) * (first ? 1.2 : 1)) + (s.streak >= 3 ? Math.min(s.streak, 10) * 5 : 0);
+				floatText(t.x + (got.length > 1 ? (t === got[0] ? -30 : 30) * u : 0), t.y - 34, signed(pts), gold ? '#fde047' : '#fff7ed', gold ? 26 : 19);
+				shatter(t);
+				addScore(pts);
 				api.unlock('first');
-				if (t.type === 'golden') api.unlock('golden');
+				if (gold) api.unlock('golden');
 			}
+			api.sfx(sfxPop(s.streak));
+			shake.add(4, 0.14);
+			const special = got.length > 1 || got[0].type === 'golden';
+			if (got.length > 1) {
+				s.doubles++;
+				api.unlock('double');
+				floatText(x, y - 68, `دو با یک تیر! ${signed(200)}`, '#fde68a', 20);
+				addScore(200);
+			}
+			if (special) {
+				api.sfx('coin');
+				if (!calm) s.slow = 0.4;
+			} else if (s.streak === 5 || s.streak === 10) {
+				floatText(x, y - 62, `${fa(s.streak)} تا پشت هم!`, '#fde68a', 17);
+			}
+			hudQuota();
 		}
-		if (hitCount >= 2) {
-			api.unlock('double');
-			s.score += 200;
-			texts.add(x, y - 50, 'دو با یک تیر! +' + fa(200), '#fde68a', 19);
-		}
-		if (hitCount) {
-			shake.add(5, 0.18);
-			api.setScore(s.score);
-			if (s.score >= 10000) api.unlock('s10k');
-		} else {
-			s.score = Math.max(0, s.score - 10);
-			api.setScore(s.score);
-			texts.add(x, y - 20, '−' + fa(10), '#fda4af', 14);
-		}
-		if (s.targets.every((t) => t.state !== 'fly')) {
-			s.phase = 'between';
-			s.phaseT = 0.9;
-		} else if (s.shots <= 0) endWave();
+		if (s.shots <= 0 || s.targets.every((t) => t.state !== 'fly')) endWave();
+	};
+
+	/* ---------- rounds ---------- */
+	const intro = (len) => {
+		s.phase = 'intro';
+		s.phaseT = s.phaseLen = len;
 	};
 
 	const endRound = () => {
 		const quota = quotaFor(s.round);
-		const total = WAVES * PER_WAVE;
-		if (s.roundHits >= quota) {
-			const perfect = s.roundHits === total;
-			const bonus = perfect ? 600 : (s.roundHits - quota) * 50;
-			s.score += bonus;
-			api.setScore(s.score);
-			if (perfect) api.unlock('perfect_round');
-			s.banner = perfect ? `دور بی‌نقص! +${fa(bonus)}` : `دور ${fa(s.round)} پاس شد${bonus ? ' +' + fa(bonus) : ''}`;
-			s.round++;
-			if (s.round >= 5) api.unlock('round5');
-			if (s.score >= 10000) api.unlock('s10k');
-			s.wave = 0;
-			s.roundHits = 0;
-			s.results = [];
-			s.goldenUsed = false;
-			s.phase = 'intro';
-			s.phaseT = 2;
-			api.hud({ level: s.round });
-			api.sfx('level');
-		} else {
+		if (s.roundHits < quota) {
 			s.phase = 'over';
-			s.banner = `سهمیه ${fa(quota)} هدف بود — ${fa(s.roundHits)} زدید`;
-			s.phaseT = 1.6;
-			api.sfx('over');
+			s.phaseT = s.phaseLen = 1.7;
+			api.sfx('hurt');
+			return;
 		}
+		const perfect = s.roundHits === TOTAL;
+		const bonus = perfect ? 600 : (s.roundHits - quota) * 50;
+		if (perfect) api.unlock('perfect_round');
+		s.praise = `${perfect ? 'دور بی‌نقص!' : `دور ${fa(s.round)} پاس شد`}${bonus ? ' ' + signed(bonus) : ''}`;
+		s.round++;
+		addScore(bonus);
+		if (s.round >= 5) api.unlock('round5');
+		s.wave = s.roundHits = s.roundMiss = 0;
+		s.goldenUsed = false;
+		oldBg = bg;
+		fade = calm ? 0 : 1;
+		bg = buildBg(skyOf(s.round));
+		intro(2.6);
+		mark();
+		hudQuota();
+		api.sfx('level');
+	};
+
+	const summary = () => {
+		const acc = s.fired ? Math.round((s.landed / s.fired) * 100) : 0;
+		const short = quotaFor(s.round) - s.roundHits;
+		if (!s.hits) return 'این بار هدفی نزدی. کافی است روی خود پرنده بزنی؛ هر موج سه تیر و چند ثانیه وقت داری.';
+		let out = `تا دور ${fa(s.round)} رسیدی و ${fa(s.hits)} هدف زدی، با دقت ${fa(acc)} درصد.`;
+		if (s.bestStreak >= 3) out += ` بهترین لحظه: ${fa(s.bestStreak)} هدف پشت سر هم.`;
+		if (short === 1) return out + ' فقط یک هدف تا دور بعد مانده بود!';
+		if (acc < 50) return out + ' دفعه بعد عجله نکن؛ بگذار پرنده کمی اوج بگیرد و بعد بزن.';
+		if (!s.doubles) return out + ' وقتی دو هدف به هم می‌رسند شلیک کن؛ ۲۰۰ امتیاز اضافه دارد.';
+		return out + ' دفعه بعد هدف سریع‌تر را اول بزن تا وقت کم نیاوری.';
 	};
 
 	/* ---------- update ---------- */
-	const update = (dt) => {
-		fx.update(dt);
-		texts.update(dt);
-		shake.update(dt);
-		for (const c of clouds) {
-			c.x -= c.sp * dt;
-			if (c.x + c.w < -20) c.x = view.vw + 20;
-		}
+	const update = (real) => {
+		par += ((calm || aim.by === 'touch' ? 0 : aim.x / view.vw - 0.5) - par) * (1 - Math.exp(-real * 4));
+		fade = Math.max(0, fade - real / 1.2);
+		if (!fade) oldBg = null;
+		texts.update(real);
+		shake.update(real);
+		if (!calm) for (const c of clouds) c.f = (c.f + (c.sp * real) / (view.vw + 240)) % 1;
+		if (aim.by === 'touch') aim.show = Math.max(0, aim.show - real * 2.6);
 		if (!s) return;
+		if (s.hold > 0) {
+			s.hold -= real;
+			return;
+		}
+		s.slow = Math.max(0, s.slow - real);
+		const dt = s.slow > 0 ? real * 0.35 : real;
+		fx.update(dt);
 		s.t += dt;
-		s.muzzle = Math.max(0, s.muzzle - dt);
-
-		// targets
+		if (s.tracer && (s.tracer.t -= real) <= 0) s.tracer = null;
+		for (let i = shards.length - 1; i >= 0; i--) {
+			const p = shards[i];
+			p.life -= dt;
+			if (p.life <= 0) {
+				shards.splice(i, 1);
+				continue;
+			}
+			p.vx *= Math.exp(-dt * 1.8);
+			p.vy = p.vy * Math.exp(-dt * 1.8) + 300 * dt;
+			p.x += p.vx * dt;
+			p.y += p.vy * dt;
+			p.a += p.va * dt;
+		}
 		for (const t of s.targets) {
 			t.t += dt;
-			t.age = (t.age || 0) + dt;
-			if (t.state === 'fly') {
-				t.turnT -= dt;
-				if (t.turnT <= 0) {
-					t.turnT = rand(0.7, 1.5);
-					t.vx = -t.vx * rand(0.8, 1.2);
-					t.vy = -Math.abs(t.vy) * rand(0.6, 1.1) * (t.y < 150 ? -0.6 : 1);
-				}
-				t.x += t.vx * dt;
-				t.y += t.vy * dt + Math.sin(t.t * 4) * 0.6;
-				if (t.x < t.r) {
-					t.x = t.r;
-					t.vx = Math.abs(t.vx);
-				}
-				if (t.x > view.vw - t.r) {
-					t.x = view.vw - t.r;
-					t.vx = -Math.abs(t.vx);
-				}
-				if (t.y < 50) {
-					t.y = 50;
-					t.vy = Math.abs(t.vy) * 0.6;
-				}
-				if (t.y > VH - 140) t.vy = -Math.abs(t.vy);
-			} else if (t.state === 'fall') {
+			if (t.state === 'fly') flyTarget(t, dt);
+			else if (t.state === 'fall') {
 				t.vy += 900 * dt;
 				t.y += t.vy * dt;
 				t.x += t.vx * dt;
@@ -250,343 +532,435 @@ export function mount(stage, api) {
 		if (s.phase === 'wave') {
 			s.waveT -= dt;
 			if (s.waveT <= 0) endWave();
+			return;
+		}
+		s.phaseT -= dt;
+		if (s.phaseT > 0 || s.reported) return;
+		if (s.phase === 'over') {
+			s.reported = true;
+			api.over({ score: s.score, meta: { round: s.round, level: s.round, summary: summary() } });
+		} else if (s.phase === 'between' && (s.wave >= WAVES || s.roundMiss > TOTAL - quotaFor(s.round))) {
+			endRound(); // all waves flown, or the quota can no longer be reached
 		} else {
-			s.phaseT -= dt;
-			if (s.phaseT <= 0) {
-				if (s.phase === 'intro' || s.phase === 'between') {
-					if (s.phase === 'between' && s.wave >= WAVES) {
-						s.phase = 'roundEnd';
-						endRound();
-					} else {
-						spawnWave();
-						s.phase = 'wave';
-						s.banner = '';
-					}
-				} else if (s.phase === 'over' && !s.reported) {
-					s.reported = true;
-					api.over({ score: s.score, meta: { round: s.round, level: s.round, summary: `تا دور ${fa(s.round)} پیش رفتید و ${fa(s.hits)} هدف را زدید.` } });
-				}
-			}
+			spawnWave();
+			s.phase = 'wave';
+			s.praise = '';
 		}
 	};
 
 	/* ---------- render ---------- */
-	const drawHills = (offset, color, amp, base, freq) => {
-		ctx.fillStyle = color;
+	const poly = (fill, ...p) => {
+		ctx.fillStyle = fill;
 		ctx.beginPath();
-		ctx.moveTo(-10, VH + 10);
-		for (let x = -10; x <= view.vw + 10; x += 12) {
-			ctx.lineTo(x, base - Math.sin(x * freq + offset) * amp - Math.sin(x * freq * 2.3 + offset * 1.7) * amp * 0.4);
-		}
-		ctx.lineTo(view.vw + 10, VH + 10);
+		ctx.moveTo(p[0], p[1]);
+		for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
 		ctx.closePath();
 		ctx.fill();
 	};
 
+	/** Origami crane facing right. */
 	const drawBird = (t) => {
-		const flap = Math.sin(t.t * 12);
-		ctx.fillStyle = t.type === 'golden' ? '#fde047' : '#f8fafc';
-		ctx.strokeStyle = 'rgba(15,23,42,0.35)';
-		ctx.lineWidth = 1.5;
-		// body
+		const flap = t.state === 'fall' ? 0.5 : Math.sin(t.t * 11) * 0.75 + 0.2;
+		const tip = -36 * flap;
+		poly('#a9b6d3', -10, 1, 8, 1, 6, tip * 0.92 - 2); // far wing
+		poly('#c3cee6', -12, 5, -38, -13, -4, -3); // tail
+		poly('#dfe6f5', 7, 6, 27, -19, 15, 6); // neck
+		poly('#f6a5a0', 27, -19, 39, -13, 24.5, -11); // folded head
+		poly('#ffffff', -14, 3, 0, -5, 16, 4, 1, 13); // body
+		poly('#cfd8ec', -14, 3, 16, 4, 1, 13);
+		poly('#ffffff', -11, 1, 0, 2, -7, tip); // near wing: two folds
+		poly('#e2e9f7', 0, 2, 9, 1, -7, tip);
+	};
+
+	const drawKite = (t) => {
+		const [a, b, c] = TYPES[t.type].cols;
+		ctx.rotate(Math.sin(t.t * 3) * 0.2);
+		if (!t.icon) {
+			ctx.strokeStyle = c;
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.moveTo(0, 32);
+			for (let k = 1; k <= 8; k++) ctx.lineTo(Math.sin(t.t * 6 - k * 0.7) * (2 + k * 0.9), 32 + k * 5.5);
+			ctx.stroke();
+			for (const k of [3, 6]) {
+				const bx = Math.sin(t.t * 6 - k * 0.7) * (2 + k * 0.9);
+				const by = 32 + k * 5.5;
+				poly(a, bx, by, bx - 6, by - 4, bx - 6, by + 4);
+				poly(a, bx, by, bx + 6, by - 4, bx + 6, by + 4);
+			}
+		}
+		poly(a, 0, -32, 23, -4, 0, -4);
+		poly(b, 0, -32, -23, -4, 0, -4);
+		poly(b, 0, 32, 23, -4, 0, -4);
+		poly(c, 0, 32, -23, -4, 0, -4);
+		ctx.strokeStyle = 'rgba(16,24,52,0.5)';
+		ctx.lineWidth = 1.2;
 		ctx.beginPath();
-		ctx.moveTo(-26, 2);
-		ctx.lineTo(22, -2);
-		ctx.lineTo(30, -12);
-		ctx.lineTo(24, 4);
-		ctx.closePath();
-		ctx.fill();
+		ctx.moveTo(0, -32);
+		ctx.lineTo(0, 32);
+		ctx.moveTo(-23, -4);
+		ctx.lineTo(23, -4);
 		ctx.stroke();
-		// wings (folded paper)
-		ctx.fillStyle = t.type === 'golden' ? '#facc15' : '#e2e8f0';
+	};
+
+	const drawDrone = (t) => {
+		const spin = Math.abs(Math.sin(t.t * 31)) * 7 + 9;
+		ctx.rotate(clamp(t.vx / 1400, -0.3, 0.3));
+		ctx.strokeStyle = '#94a6c6';
+		ctx.lineWidth = 4;
+		ctx.lineCap = 'round';
 		ctx.beginPath();
-		ctx.moveTo(-6, 0);
+		ctx.moveTo(-24, -9);
+		ctx.lineTo(-10, 0);
 		ctx.lineTo(10, 0);
-		ctx.lineTo(-2, -28 * flap);
-		ctx.closePath();
-		ctx.fill();
+		ctx.lineTo(24, -9);
+		ctx.moveTo(-9, 8);
+		ctx.lineTo(-13, 15);
+		ctx.moveTo(9, 8);
+		ctx.lineTo(13, 15);
 		ctx.stroke();
-		ctx.fillStyle = '#fda4af';
+		ctx.lineCap = 'butt';
+		ctx.fillStyle = 'rgba(230,238,255,0.75)';
+		for (const x of [-24, 24]) {
+			ctx.beginPath();
+			ctx.ellipse(x, -13, spin, 2.4, 0, 0, TAU);
+			ctx.fill();
+		}
+		ctx.fillStyle = '#e6ecf8';
 		ctx.beginPath();
-		ctx.moveTo(-6, 0);
-		ctx.lineTo(10, 0);
-		ctx.lineTo(4, -18 * flap);
-		ctx.closePath();
+		ctx.ellipse(0, 1, 16, 10, 0, 0, TAU);
+		ctx.fill();
+		ctx.fillStyle = '#1b2547';
+		ctx.beginPath();
+		ctx.arc(0, 3, 5.5, 0, TAU);
+		ctx.fill();
+		ctx.fillStyle = Math.floor(t.t * 4) % 2 ? '#ff6b6b' : '#5ee0a0';
+		ctx.beginPath();
+		ctx.arc(0, 3, 2.4, 0, TAU);
 		ctx.fill();
 	};
-	const drawKite = (t) => {
-		const gold = t.type === 'golden';
+
+	const drawTarget = (t, k = ts) => {
 		ctx.save();
-		ctx.rotate(Math.sin(t.t * 3) * 0.2);
-		ctx.fillStyle = gold ? '#facc15' : '#38bdf8';
-		ctx.beginPath();
-		ctx.moveTo(0, -30);
-		ctx.lineTo(20, 0);
-		ctx.lineTo(0, 30);
-		ctx.lineTo(-20, 0);
-		ctx.closePath();
-		ctx.fill();
-		ctx.fillStyle = gold ? '#fde047' : '#f59e0b';
-		ctx.beginPath();
-		ctx.moveTo(0, -30);
-		ctx.lineTo(20, 0);
-		ctx.lineTo(0, 0);
-		ctx.closePath();
-		ctx.fill();
-		ctx.beginPath();
-		ctx.moveTo(0, 30);
-		ctx.lineTo(-20, 0);
-		ctx.lineTo(0, 0);
-		ctx.closePath();
-		ctx.fill();
-		ctx.strokeStyle = 'rgba(15,23,42,0.45)';
-		ctx.lineWidth = 1.5;
-		ctx.beginPath();
-		ctx.moveTo(0, -30);
-		ctx.lineTo(0, 30);
-		ctx.moveTo(-20, 0);
-		ctx.lineTo(20, 0);
-		ctx.stroke();
-		// tail
-		ctx.strokeStyle = gold ? '#fef08a' : '#fb7185';
-		ctx.lineWidth = 2;
-		ctx.beginPath();
-		ctx.moveTo(0, 30);
-		for (let k = 1; k <= 5; k++) ctx.quadraticCurveTo(Math.sin(t.t * 6 + k) * 10, 30 + k * 9 - 4, Math.sin(t.t * 6 + k + 1) * 6, 30 + k * 9);
-		ctx.stroke();
+		ctx.translate(t.x, t.y);
+		if (t.type === 'golden' && t.state !== 'fall') {
+			ctx.fillStyle = 'rgba(253,224,71,0.16)';
+			for (const r of [40, 54]) {
+				ctx.beginPath();
+				ctx.arc(0, 0, (r + Math.sin(t.t * 6) * 3) * k, 0, TAU);
+				ctx.fill();
+			}
+		}
+		ctx.scale(t.vx < 0 && t.type === 'bird' ? -k : k, k);
+		if (t.state === 'fall') ctx.rotate(t.rot);
+		if (t.type === 'bird') {
+			ctx.rotate(clamp(t.vy / 900, -0.3, 0.2));
+			drawBird(t);
+		} else if (t.type === 'drone') drawDrone(t);
+		else drawKite(t);
 		ctx.restore();
 	};
-	const drawDrone = (t) => {
-		ctx.fillStyle = '#334155';
-		ctx.fillRect(-16, -6, 32, 12);
-		ctx.fillStyle = '#a78bfa';
-		ctx.fillRect(-6, -9, 12, 6);
-		ctx.strokeStyle = '#94a3b8';
-		ctx.lineWidth = 3;
+
+	const box = (x, y, w, h, r) => {
 		ctx.beginPath();
-		ctx.moveTo(-16, -4);
-		ctx.lineTo(-24, -12);
-		ctx.moveTo(16, -4);
-		ctx.lineTo(24, -12);
+		if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+		else ctx.rect(x, y, w, h);
+	};
+	const label = (text, x, y, size, color, weight = 700, align = 'center') => {
+		ctx.font = `${weight} ${size * u}px ${FONT}`;
+		ctx.textAlign = align;
+		ctx.fillStyle = color;
+		ctx.fillText(text, x, y);
+	};
+
+	/** Centre card: rows of [text, size, colour, weight]; `type` shows a target above the text. */
+	const card = (rows, type) => {
+		const age = s.phaseLen - s.phaseT;
+		const inn = calm ? 1 : clamp(age / 0.25, 0, 1);
+		const k = inn * clamp(s.phaseT / 0.2, 0, 1);
+		let w = 0;
+		let h = (type ? 76 : 22) * u;
+		for (const [text, size, , weight] of rows) {
+			ctx.font = `${weight} ${size * u}px ${FONT}`;
+			w = Math.max(w, ctx.measureText(text).width);
+			h += (size + 13) * u;
+		}
+		w = Math.min(w + 52 * u, view.vw - 20 * u);
+		const x = view.vw / 2;
+		let y = Math.max(34 * u, VH * 0.4 - h / 2) + (1 - inn) * 14 * u;
+		ctx.globalAlpha = k;
+		ctx.fillStyle = 'rgba(10,16,38,0.84)';
+		box(x - w / 2, y, w, h, 20 * u);
+		ctx.fill();
+		ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+		ctx.lineWidth = u;
 		ctx.stroke();
-		ctx.fillStyle = 'rgba(226,232,240,0.7)';
-		const w = Math.abs(Math.sin(t.t * 40)) * 14 + 4;
-		ctx.fillRect(-24 - w / 2, -14, w, 3);
-		ctx.fillRect(24 - w / 2, -14, w, 3);
-		ctx.fillStyle = Math.floor(t.t * 4) % 2 ? '#f43f5e' : '#34d399';
-		ctx.fillRect(-2, 2, 4, 3);
+		if (type) drawTarget({ type, x, y: y + 42 * u, vx: 1, vy: 0, t: age, state: 'fly', icon: true }, u * 0.85);
+		ctx.textBaseline = 'middle';
+		y += (type ? 66 : 12) * u;
+		for (const [text, size, color, weight] of rows) {
+			label(text, x, y + ((size + 6) * u) / 2, size, color, weight);
+			y += (size + 13) * u;
+		}
+		ctx.globalAlpha = 1;
+	};
+
+	const drawCards = () => {
+		const quota = quotaFor(s.round);
+		if (s.phase === 'intro') {
+			const news = { 1: ['bird', 'هر موج سه تیر داری'], 2: ['kite', 'تازه: بادبادک'], 3: ['golden', 'بادبادک طلایی شش برابر می‌ارزد'], 4: ['drone', 'تازه: پهپاد، سریع و بی‌قرار'] }[s.round];
+			const rows = [];
+			if (s.praise) rows.push([s.praise, 15, '#fde68a', 700]);
+			rows.push([`دور ${fa(s.round)}`, 30, '#ffffff', 900], [`${fa(quota)} هدف از ${fa(TOTAL)} تا را بزن`, 17, '#e2e8f6', 700]);
+			if (news) rows.push([news[1], 14, '#b9c5e2', 400]);
+			card(rows, news && news[0]);
+		} else if (s.phase === 'over') {
+			card([['به حد نصاب نرسیدی', 24, '#ffffff', 900], [`${fa(quota)} هدف لازم بود، ${fa(s.roundHits)} تا زدی`, 16, '#e2e8f6', 700]]);
+		}
+	};
+
+	const drawHud = () => {
+		const quota = quotaFor(s.round);
+		const y = VH - ground / 2;
+		ctx.textBaseline = 'middle';
+		// Hits fill from the right, misses from the left; the tick marks the quota.
+		const step = 15 * u;
+		const r = 4.6 * u;
+		const x0 = view.vw / 2 + (TOTAL / 2) * step;
+		for (let i = 0; i < TOTAL; i++) {
+			const x = x0 - (i + 0.5) * step - (i >= quota ? 4 * u : -4 * u);
+			const hit = i < s.roundHits;
+			ctx.fillStyle = hit ? ACCENT : i >= TOTAL - s.roundMiss ? '#e0566b' : i < quota ? 'rgba(226,232,250,0.42)' : 'rgba(226,232,250,0.18)';
+			ctx.beginPath();
+			ctx.arc(x, y, hit ? r * 1.15 : r, 0, TAU);
+			ctx.fill();
+		}
+		ctx.fillStyle = '#fde68a';
+		box(x0 - quota * step - u, y - 9 * u, 2 * u, 18 * u, u);
+		ctx.fill();
+		// shots left
+		for (let i = 0; i < SHOTS; i++) {
+			ctx.fillStyle = i < s.shots ? ACCENT : 'rgba(226,232,250,0.2)';
+			box((16 + i * 11) * u, y - 9 * u, 6 * u, 18 * u, 3 * u);
+			ctx.fill();
+		}
+		if (s.streak >= 3) label(`زنجیره ${fa(s.streak)}`, view.vw - 14 * u, y, 13, '#fde68a', 700, 'right');
+		// wave timer
+		if (s.phase === 'wave') {
+			const k = clamp(s.waveT / waveTime(s.round), 0, 1);
+			const w = 150 * u;
+			ctx.fillStyle = 'rgba(8,13,32,0.55)';
+			box(view.vw / 2 - w / 2, 14 * u, w, 6 * u, 3 * u);
+			ctx.fill();
+			if (k > 0.03) {
+				ctx.fillStyle = k < 0.3 ? '#ff8a8a' : ACCENT;
+				box(view.vw / 2 - (w * k) / 2, 14 * u, w * k, 6 * u, 3 * u);
+				ctx.fill();
+			}
+			if (s.round === 1 && s.cross && s.targets.every((t) => t.state === 'fly')) label('وقتی به هم رسیدند بزن!', view.vw / 2, VH - ground - 2 * u, 15, '#ffffff', 700);
+		}
+	};
+
+	const drawAim = () => {
+		if (!s || (aim.by === 'touch' && aim.show <= 0)) return;
+		const { x, y } = aim;
+		const touch = aim.by === 'touch';
+		const lock = !touch && s.phase === 'wave' && under(x, y).length;
+		ctx.save();
+		ctx.translate(x, y);
+		ctx.globalAlpha = touch ? aim.show : 1;
+		const R = (touch ? 16 + (1 - aim.show) * 12 : lock ? 15 : 18) * u;
+		ctx.beginPath();
+		ctx.arc(0, 0, R, 0, TAU);
+		for (let i = 0; i < 4; i++) {
+			const c = Math.cos((i * TAU) / 4);
+			const n = Math.sin((i * TAU) / 4);
+			ctx.moveTo(c * R * 0.55, n * R * 0.55);
+			ctx.lineTo(c * R * 1.45, n * R * 1.45);
+		}
+		ctx.strokeStyle = 'rgba(8,13,32,0.5)';
+		ctx.lineWidth = 4.5 * u;
+		ctx.stroke();
+		ctx.strokeStyle = lock ? ACCENT : '#ffffff';
+		ctx.lineWidth = 2 * u;
+		ctx.stroke();
+		ctx.fillStyle = lock ? ACCENT : '#ff6b6b';
+		ctx.beginPath();
+		ctx.arc(0, 0, 2.4 * u, 0, TAU);
+		ctx.fill();
+		// shots left, next to the eye
+		if (!touch)
+			for (let i = 0; i < SHOTS; i++) {
+				ctx.fillStyle = i < s.shots ? ACCENT : 'rgba(255,255,255,0.3)';
+				ctx.beginPath();
+				ctx.arc((i - 1) * 9 * u, 36 * u, 2.8 * u, 0, TAU);
+				ctx.fill();
+			}
+		ctx.restore();
 	};
 
 	const draw = () => {
-		ctx.save();
+		if (!bg) return;
+		const pal = skyOf(s ? s.round : 1);
 		cv.reset();
+		ctx.direction = 'rtl';
+		ctx.save();
+		ctx.drawImage(bg, 0, 0, view.vw, VH);
+		if (oldBg && fade > 0) {
+			ctx.globalAlpha = fade;
+			ctx.drawImage(oldBg, 0, 0, view.vw, VH);
+			ctx.globalAlpha = 1;
+		}
 		shake.apply(ctx);
-		// dusk sky
-		const g = ctx.createLinearGradient(0, 0, 0, VH);
-		g.addColorStop(0, '#1e1b4b');
-		g.addColorStop(0.45, '#7c2d63');
-		g.addColorStop(0.75, '#ea580c');
-		g.addColorStop(1, '#fbbf24');
-		ctx.fillStyle = g;
-		ctx.fillRect(-20, -20, view.vw + 40, VH + 40);
-		// sun
-		const sg = ctx.createRadialGradient(view.vw * 0.62, VH * 0.66, 10, view.vw * 0.62, VH * 0.66, 120);
-		sg.addColorStop(0, 'rgba(254,243,199,0.95)');
-		sg.addColorStop(0.35, 'rgba(253,186,116,0.6)');
-		sg.addColorStop(1, 'rgba(253,186,116,0)');
-		ctx.fillStyle = sg;
-		ctx.fillRect(0, 0, view.vw, VH);
-		// clouds
-		ctx.fillStyle = 'rgba(253,230,138,0.12)';
+		ctx.fillStyle = 'rgba(255,255,255,0.07)';
 		for (const c of clouds) {
-			ctx.beginPath();
-			ctx.ellipse(c.x, c.y, c.w / 2, 14, 0, 0, Math.PI * 2);
-			ctx.ellipse(c.x + c.w * 0.2, c.y - 8, c.w / 3, 12, 0, 0, Math.PI * 2);
-			ctx.fill();
-		}
-		const off = s ? s.t * 0.05 : 0;
-		drawHills(off * 0.3, '#5b2148', 26, VH - 150, 0.008);
-		drawHills(off * 0.6, '#3b1a40', 20, VH - 110, 0.013);
-
-		// targets (behind front hills so they "rise" from them)
-		if (s) {
-			for (const t of s.targets) {
-				if (t.state === 'gone') continue;
-				ctx.save();
-				ctx.translate(t.x, t.y);
-				if (t.state === 'fall') ctx.rotate(t.rot);
-				if (t.vx < 0 && t.type !== 'kite') ctx.scale(-1, 1);
-				if (t.type === 'bird') drawBird(t);
-				else if (t.type === 'drone') drawDrone(t);
-				else drawKite(t);
-				ctx.restore();
-				if (t.type === 'golden' && t.state === 'fly') {
-					ctx.strokeStyle = 'rgba(253,224,71,0.55)';
-					ctx.lineWidth = 2;
-					ctx.beginPath();
-					ctx.arc(t.x, t.y, 38 + Math.sin(t.t * 8) * 3, 0, Math.PI * 2);
-					ctx.stroke();
-				}
-			}
-		}
-		drawHills(off, '#1f1030', 16, VH - 70, 0.02);
-		// grass blades
-		ctx.fillStyle = '#140a20';
-		for (let x = 0; x < view.vw; x += 9) {
-			const h = 10 + ((x * 37) % 13);
-			ctx.fillRect(x, VH - 40 - h + Math.sin((s ? s.t : 0) * 2 + x) * 1.5, 3, h + 2);
-		}
-		ctx.fillRect(0, VH - 42, view.vw, 50);
-
-		fx.draw(ctx);
-		texts.draw(ctx);
-
-		// bottom HUD (round tracker + shots)
-		if (s) {
-			const total = WAVES * PER_WAVE;
-			const quota = quotaFor(s.round);
-			const size = 14;
-			const gap = 6;
-			const w = total * (size + gap);
-			const x0 = view.vw / 2 - w / 2;
-			const y0 = VH - 28;
-			for (let i = 0; i < total; i++) {
-				const r = s.results[i];
-				ctx.fillStyle = r === 'hit' ? '#fbbf24' : r === 'miss' ? 'rgba(244,63,94,0.8)' : 'rgba(226,232,240,0.25)';
-				ctx.beginPath();
-				ctx.arc(x0 + i * (size + gap) + size / 2, y0, size / 2, 0, Math.PI * 2);
+			const x = view.vw + 120 - c.f * (view.vw + 240);
+			for (const [dx, dy, w] of [[0, 0, 1], [0.22, -9, 0.6], [-0.2, 8, 0.7]]) {
+				box(x + dx * c.w - (c.w * w) / 2, c.y + dy - 6, c.w * w, 12, 6);
 				ctx.fill();
 			}
-			// quota marker
-			const qx = x0 + quota * (size + gap) - gap / 2;
-			ctx.fillStyle = '#fde68a';
-			ctx.fillRect(qx - 1, y0 - 12, 2, 24);
-			// shots
-			ctx.textAlign = 'left';
-			ctx.textBaseline = 'middle';
-			ctx.font = `700 14px ${FONT}`;
-			ctx.fillStyle = '#fde68a';
-			for (let i = 0; i < SHOTS; i++) {
-				ctx.globalAlpha = i < s.shots ? 1 : 0.25;
-				ctx.fillRect(16 + i * 14, VH - 36, 8, 18);
+		}
+		ctx.save();
+		ctx.translate(-par * 16, 0);
+		ctx.fillStyle = pal.hills[1];
+		ctx.fill(paths.mid);
+		ctx.restore();
+		if (s) for (const t of s.targets) if (t.state !== 'gone') drawTarget(t);
+		ctx.save();
+		ctx.translate(-par * 30, 0);
+		ctx.fillStyle = pal.hills[2];
+		ctx.fill(paths.near);
+		ctx.restore();
+
+		if (s) {
+			for (const p of shards) {
+				const c = Math.cos(p.a) * p.z;
+				const n = Math.sin(p.a) * p.z;
+				ctx.globalAlpha = clamp(p.life * 2, 0, 1);
+				poly(p.c, p.x + c, p.y + n, p.x - n, p.y + c * 0.6, p.x - c * 0.8, p.y - n);
 			}
 			ctx.globalAlpha = 1;
-			// wave timer
-			if (s.phase === 'wave') {
-				const k = clamp(s.waveT / waveTime(s.round), 0, 1);
-				ctx.fillStyle = 'rgba(2,6,23,0.5)';
-				ctx.fillRect(view.vw / 2 - 80, 14, 160, 5);
-				ctx.fillStyle = k < 0.3 ? '#fb7185' : '#fbbf24';
-				ctx.fillRect(view.vw / 2 - 80, 14, 160 * k, 5);
+			fx.draw(ctx);
+			if (s.tracer) {
+				const { x, y, t } = s.tracer;
+				const k = t / 0.14;
+				ctx.globalAlpha = k * 0.8;
+				poly('#fff3c9', view.vw / 2 - 5 * u, VH, view.vw / 2 + 5 * u, VH, x, y);
+				ctx.strokeStyle = '#fff3c9';
+				ctx.lineWidth = 2 * u;
+				ctx.beginPath();
+				ctx.arc(x, y, (30 - k * 18) * u, 0, TAU);
+				ctx.stroke();
+				ctx.globalAlpha = 1;
 			}
-			// banner
-			const msg = s.phase === 'intro' ? (s.banner ? s.banner : `دور ${fa(s.round)} — سهمیه ${fa(quota)} از ${fa(total)}`) : s.phase === 'over' ? s.banner : '';
-			if (msg) {
-				ctx.textAlign = 'center';
-				ctx.font = `900 30px ${FONT}`;
-				ctx.fillStyle = 'rgba(2,6,23,0.55)';
-				const tw = ctx.measureText(msg).width + 48;
-				ctx.fillRect(view.vw / 2 - tw / 2, VH / 2 - 60, tw, 56);
-				ctx.fillStyle = '#fff7ed';
-				ctx.fillText(msg, view.vw / 2, VH / 2 - 30);
-				if (s.phase === 'intro' && s.banner) {
-					ctx.font = `700 16px ${FONT}`;
-					ctx.fillStyle = '#fde68a';
-					ctx.fillText(`دور ${fa(s.round)} — سهمیه ${fa(quota)} هدف`, view.vw / 2, VH / 2 + 16);
-				}
-			}
-		}
-
-		// crosshair
-		if (aim.visible || (s && api.running)) {
-			const { x, y } = aim;
-			ctx.strokeStyle = s && s.muzzle > 0 ? '#fef3c7' : '#ffffff';
-			ctx.lineWidth = 2;
-			ctx.beginPath();
-			ctx.arc(x, y, 18, 0, Math.PI * 2);
-			ctx.moveTo(x - 28, y);
-			ctx.lineTo(x - 8, y);
-			ctx.moveTo(x + 8, y);
-			ctx.lineTo(x + 28, y);
-			ctx.moveTo(x, y - 28);
-			ctx.lineTo(x, y - 8);
-			ctx.moveTo(x, y + 8);
-			ctx.lineTo(x, y + 28);
-			ctx.stroke();
-			ctx.fillStyle = '#f43f5e';
-			ctx.fillRect(x - 2, y - 2, 4, 4);
-			if (s && s.muzzle > 0) {
-				ctx.fillStyle = 'rgba(254,243,199,0.18)';
-				ctx.fillRect(0, 0, view.vw, VH);
+			drawHud();
+			// soft dark edge: the numbers stay readable over the sun
+			ctx.shadowColor = 'rgba(8,13,32,0.75)';
+			ctx.shadowBlur = 4 * view.dpr;
+			texts.draw(ctx);
+			ctx.shadowColor = 'transparent';
+			ctx.shadowBlur = 0;
+			drawCards();
+			drawAim();
+			if (s.hold > 0) {
+				ctx.textBaseline = 'middle';
+				ctx.fillStyle = 'rgba(10,16,38,0.84)';
+				box(view.vw / 2 - 50 * u, VH * 0.4 - 22 * u, 100 * u, 44 * u, 22 * u);
+				ctx.fill();
+				label('آماده...', view.vw / 2, VH * 0.4, 18, '#ffffff', 900);
 			}
 		}
 		ctx.restore();
 	};
+
+	/* ---------- input ---------- */
+	const held = new Set();
+	let heldT = 0;
+	const MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+
+	// Keyboard aiming: gentle start for precision, then faster.
+	const kbAim = (dt) => {
+		if (!held.size) {
+			heldT = 0;
+			return;
+		}
+		heldT += dt;
+		let dx = 0;
+		let dy = 0;
+		for (const c of held) {
+			dx += MOVE[c][0];
+			dy += MOVE[c][1];
+		}
+		const sp = (lerp(230, 640, clamp(heldT / 0.45, 0, 1)) * dt) / (dx && dy ? Math.SQRT2 : 1);
+		aim.x = clamp(aim.x + clamp(dx, -1, 1) * sp, 0, view.vw);
+		aim.y = clamp(aim.y + clamp(dy, -1, 1) * sp, 0, VH - ground);
+		aim.by = 'keys';
+	};
+
+	const point = (e) => {
+		const w = cv.toWorld(e.clientX, e.clientY);
+		aim.x = w.x;
+		aim.y = w.y;
+		aim.by = e.pointerType === 'mouse' ? 'mouse' : 'touch';
+	};
+	L.on(cv.canvas, 'pointermove', (e) => e.pointerType === 'mouse' && point(e));
+	L.on(cv.canvas, 'pointerdown', (e) => {
+		if (!api.running || e.button > 0) return;
+		e.preventDefault();
+		point(e);
+		aim.show = 1;
+		shoot(aim.x, aim.y);
+	});
+	L.on(window, 'keydown', (e) => {
+		if (!api.running || e.ctrlKey || e.metaKey || e.altKey) return;
+		// keys pressed on the shell's own buttons (sound, exit, …) belong to those buttons
+		if (e.target.closest && e.target.closest('button, a, input, textarea, select')) return;
+		if (e.key === ' ' || e.key === 'Enter') {
+			e.preventDefault();
+			if (e.repeat) return;
+			aim.by = 'keys';
+			shoot(aim.x, aim.y);
+		} else if (MOVE[e.code]) {
+			e.preventDefault();
+			held.add(e.code);
+		}
+	});
+	L.on(window, 'keyup', (e) => held.delete(e.code));
 
 	loop = createLoop((dt) => {
 		kbAim(dt);
 		update(dt);
 		draw();
 	});
-
-	/* ---------- input ---------- */
-	L.on(cv.canvas, 'pointermove', (e) => {
-		const w = cv.toWorld(e.clientX, e.clientY);
-		aim = { x: w.x, y: w.y, visible: true };
-		if (!loop.running) draw();
-	});
-	L.on(cv.canvas, 'pointerleave', () => {
-		aim.visible = false;
-	});
-	L.on(cv.canvas, 'pointerdown', (e) => {
-		if (!api.running) return;
-		e.preventDefault();
-		const w = cv.toWorld(e.clientX, e.clientY);
-		aim = { x: w.x, y: w.y, visible: true };
-		shoot(w.x, w.y);
-	});
-	const held = new Set();
-	L.on(window, 'keydown', (e) => {
-		if (!api.running) return;
-		if (e.key === ' ' || e.key === 'Enter') {
-			e.preventDefault();
-			if (!e.repeat) shoot(aim.x, aim.y);
-			return;
-		}
-		if (GAME_KEYS.has(e.key)) {
-			e.preventDefault();
-			held.add(e.key);
-		}
-	});
-	L.on(window, 'keyup', (e) => held.delete(e.key));
-	// keyboard aiming (accessibility)
-	function kbAim(dt) {
-		if (!held.size) return;
-		const sp = 420 * dt;
-		if (held.has('ArrowLeft')) aim.x -= sp;
-		if (held.has('ArrowRight')) aim.x += sp;
-		if (held.has('ArrowUp')) aim.y -= sp;
-		if (held.has('ArrowDown')) aim.y += sp;
-		aim.x = clamp(aim.x, 0, view.vw);
-		aim.y = clamp(aim.y, 0, VH);
-		aim.visible = true;
-	}
 	ready = true;
-	clouds = Array.from({ length: 6 }, () => ({ x: rand(0, view.vw), y: rand(40, 220), w: rand(80, 180), sp: rand(6, 16) }));
-	draw();
-	loadFont().then(() => !loop.running && draw());
+	relayout();
+	loadFont().then(() => !loop.running && ready && draw());
 
 	const inst = {
 		/** test/debug hook (read-only use) */
 		get _s() {
 			return s;
 		},
+		get _view() {
+			return view;
+		},
+		_aim: aim,
+		_reachable: reachable,
 		start() {
 			s = newRun();
 			fx.clear();
+			shards.length = texts.list.length = 0;
+			shake.t = shake.mag = 0;
 			held.clear();
-			aim = { x: view.vw / 2, y: VH * 0.4, visible: true };
-			api.hud({ level: 1, levelLabel: 'دور', extra: '●●●', extraLabel: 'تیر' });
+			aim.x = view.vw / 2;
+			aim.y = VH * 0.4;
+			aim.by = api.touch ? 'touch' : 'mouse';
+			aim.show = 0;
+			fade = 0;
+			bg = buildBg(skyOf(1));
+			mark();
+			api.hud({ levelLabel: 'دور', extraLabel: 'هدف' });
+			hudQuota();
 			api.setScore(0);
 			loop.start();
 		},
@@ -595,14 +969,34 @@ export function mount(stage, api) {
 			loop.stop();
 		},
 		resume() {
+			if (!s) return;
+			api.setScore(s.score); // after a restore the shell shows the score at exit, not at the checkpoint
+			if (s.phase === 'wave') s.hold = 0.7;
 			loop.start();
 		},
+		serialize() {
+			return s && s.phase !== 'over' ? checkpoint : null;
+		},
+		restore(d) {
+			if (!d || d.v !== 1 || !(d.round >= 1)) throw new Error('bad snapshot');
+			s = newRun();
+			for (const k of SAVE_KEYS) s[k] = Math.max(0, Math.floor(Number(d[k]) || 0));
+			s.goldenUsed = !!d.golden;
+			bg = buildBg(skyOf(s.round));
+			intro(2);
+			mark();
+			hudQuota();
+			draw();
+		},
 		destroy() {
+			ready = false;
 			loop.stop();
 			L.off();
 			cv.destroy();
+			bg = oldBg = null;
 		},
 	};
+	stage.kmprDebug = inst;
 	current = inst;
 	return inst;
 }

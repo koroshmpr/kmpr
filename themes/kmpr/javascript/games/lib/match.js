@@ -94,7 +94,7 @@ export function createMatchUI(stage, api, cfg) {
 		dice: '<svg width="22" height="22" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></svg>',
 		link: '<svg width="22" height="22" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 	};
-	const HINTS = { easy: 'برای گرم کردن', medium: 'چالشی ولی شکست‌پذیر', hard: 'تقریباً بی‌نقص', learn: 'الگوی شما را یاد می‌گیرد', slow: 'آرام و صبور', normal: 'سرعت معمولی', fast: 'خیلی سریع' };
+	const HINTS = { easy: 'برای گرم کردن', medium: 'چالشی ولی شکست‌پذیر', hard: 'تقریباً بی‌نقص', learn: 'الگوی تو را یاد می‌گیرد', slow: 'آرام و صبور', normal: 'سرعت معمولی', fast: 'خیلی سریع' };
 	const LAST = `kmpr_mx_last_${api.engine}`;
 	const lastRead = () => {
 		try {
@@ -112,7 +112,7 @@ export function createMatchUI(stage, api, cfg) {
 	};
 	let pending = null; // action waiting for "replace current game?" confirmation
 
-	const modeLabel = (m) => (m.type === 'ai' ? 'مقابل هوش مصنوعی' : m.type === 'local' ? 'دو نفره روی همین گوشی' : 'آنلاین با دوستان');
+	const modeLabel = (m) => (m.type === 'ai' ? 'مقابل هوش مصنوعی' : m.type === 'local' ? cfg.localTitle || 'دو نفره روی همین گوشی' : 'آنلاین با دوستان');
 	const hasCurrent = () => !!mode;
 
 	const card = (id, title, desc, color, body, extra = '') => `
@@ -138,7 +138,7 @@ export function createMatchUI(stage, api, cfg) {
 				card(
 					'ai',
 					'بازی با هوش مصنوعی',
-					'مقابل ماشین؛ سختی را خودتان انتخاب کنید',
+					'مقابل ماشین؛ سختی را خودت انتخاب کن',
 					'#38bdf8',
 					`<div class="mxm-seg" role="radiogroup" aria-label="سختی هوش مصنوعی">
 						${levels.map((l) => `<button type="button" role="radio" class="mxm-seg__opt" data-mx-level="${esc(l.id)}" aria-checked="${String(l.id === lvl)}">${esc(l.label)}</button>`).join('')}
@@ -149,7 +149,7 @@ export function createMatchUI(stage, api, cfg) {
 			);
 		}
 		if (cfg.local) {
-			cards.push(card('local', 'دو نفره روی همین گوشی', 'نوبتی، روی یک دستگاه با دوستتان', '#f59e0b', `<button type="button" class="mxm-go" data-mx="local">${ICONS.play}<span>شروع بازی دو نفره</span></button>`));
+			cards.push(card('local', cfg.localTitle || 'دو نفره روی همین گوشی', cfg.localDesc || 'نوبتی، روی یک دستگاه با دوستت', '#f59e0b', `<button type="button" class="mxm-go" data-mx="local">${ICONS.play}<span>${cfg.localGo || 'شروع بازی دو نفره'}</span></button>`));
 		}
 		if (cfg.online) {
 			cards.push(
@@ -158,7 +158,7 @@ export function createMatchUI(stage, api, cfg) {
 					'آنلاین با دوستان',
 					'حریف تصادفی یا دعوت دوست با لینک',
 					'#34d399',
-					`<label class="mxm-label" for="mx-nick-${api.gameId}">نام شما</label>
+					`<label class="mxm-label" for="mx-nick-${api.gameId}">اسم تو</label>
 					<input id="mx-nick-${api.gameId}" data-mx-nick maxlength="24" value="${esc(p.nickname || rest.userName || '')}" placeholder="یک نام مستعار بنویسید" class="game-nick__input mxm-input" autocomplete="nickname">
 					<div class="mxm-actions">
 						<button type="button" class="mxm-action" data-mx="quick">${ICONS.dice}<span><b>پیدا کردن حریف تصادفی</b><small>با اولین بازیکن منتظر جفت می‌شوید</small></span></button>
@@ -189,7 +189,7 @@ export function createMatchUI(stage, api, cfg) {
 				}
 				<div class="mxm-head">
 					<p class="mxm-kicker">${cur ? 'یا یک بازی تازه' : 'انتخاب حالت بازی'}</p>
-					<p class="mxm-title">چطور بازی می‌کنید؟</p>
+					<p class="mxm-title">چطور بازی می‌کنی؟</p>
 				</div>
 				${cfg.options && cfg.options.length ? `<div class="mxm-opts">${optionChips()}</div>` : ''}
 				<div class="mxm-cards">${cards.join('')}</div>
@@ -313,12 +313,12 @@ export function createMatchUI(stage, api, cfg) {
 		const text = `بیا با هم «${document.title.split('|')[0].trim()}» بازی کنیم! کد اتاق: ${view.code}`;
 		showLayer(`<div class="rounded-3xl bg-slate-900/90 border border-white/10 p-5 sm:p-6 flex flex-col gap-4 text-center shadow-2xl">
 			<p class="text-xs font-black text-secondary">${view.public ? 'در انتظار حریف تصادفی…' : 'اتاق خصوصی ساخته شد'}</p>
-			<p class="text-sm text-slate-300">${view.public ? 'اتاق شما در لابی عمومی است؛ هر کس وارد شود بازی شروع می‌شود. می‌توانید لینک را هم بفرستید.' : 'این کد یا لینک را برای دوستتان بفرستید؛ با ورود او بازی شروع می‌شود.'}</p>
+			<p class="text-sm text-slate-300">${view.public ? 'اتاقت در لابی عمومی است؛ هر کس وارد شود بازی شروع می‌شود. لینک را هم می‌توانی بفرستی.' : 'این کد یا لینک را برای دوستت بفرست؛ با ورود او بازی شروع می‌شود.'}</p>
 			<p class="text-4xl sm:text-5xl font-black font-mono tracking-[0.25em] text-white" dir="ltr" data-code>${esc(view.code)}</p>
 			<div class="flex items-center justify-center gap-2 text-slate-300 text-sm"><span class="mx-dots" aria-hidden="true"><i></i><i></i><i></i></span> منتظر ورود حریف</div>
 			<div class="grid grid-cols-2 gap-2">
 				<button type="button" class="${BTN_PRIMARY}" data-mx="copy" data-url="${esc(url)}" data-autofocus>کپی لینک دعوت</button>
-				${navigator.share ? `<button type="button" class="${BTN_GHOST}" data-mx="share" data-url="${esc(url)}" data-text="${esc(text)}">اشتراک‌گذاری</button>` : `<a class="${BTN_GHOST}" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}" target="_blank" rel="noopener">واتس‌اپ</a>`}
+				${navigator.share ? `<button type="button" class="${BTN_GHOST}" data-mx="share" data-url="${esc(url)}" data-text="${esc(text)}">اشتراک‌گذاری</button>` : ''}
 				<a class="${BTN_GHOST}" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}" target="_blank" rel="noopener">تلگرام</a>
 				<a class="${BTN_GHOST}" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}" target="_blank" rel="noopener">واتس‌اپ</a>
 			</div>
@@ -332,7 +332,7 @@ export function createMatchUI(stage, api, cfg) {
 		const ps = [0, 1].map((seat) => {
 			const p = view.players.find((x) => x.seat === seat);
 			if (!p) return { name: 'در انتظار…', avatar: '<span class="size-9 rounded-xl border border-dashed border-white/20 shrink-0"></span>', sub: '', online: false, seat };
-			return { name: p.nick + (seat === me ? ' (شما)' : ''), avatar: avatarSvg(p.player, p.avatar, 36), online: p.online && !p.left, seat, sub: cfg.seatLabel ? cfg.seatLabel(seat) : '' };
+			return { name: p.nick + (seat === me ? ' (تو)' : ''), avatar: avatarSvg(p.player, p.avatar, 36), online: p.online && !p.left, seat, sub: cfg.seatLabel ? cfg.seatLabel(seat) : '' };
 		});
 		players(ps, cfg.activeSeat ? cfg.activeSeat(view) : null, view.state && view.state.series);
 	};
@@ -375,17 +375,14 @@ export function createMatchUI(stage, api, cfg) {
 		if (fresh) store.pushRecent({ type: 'match', e: api.engine, r: draw ? 'draw' : won ? 'win' : 'loss', o: opp ? opp.nick : '' });
 		if (fresh && api.emit) api.emit('kmpr:game-over', { slug: api.engine, mode: 'online', score: 0, won, durationMs: 0 });
 		if (fresh && won) {
-			api.unlock('online_win');
 			const g = store.game(api.engine);
 			g.ow = (g.ow || 0) + 1;
 			store.save();
-			if (g.ow >= 5) api.unlock('online5');
-			api.sfx('level');
-		} else if (fresh) api.sfx(draw ? 'coin' : 'over');
+		}
 		const custom = cfg.resultText ? cfg.resultText(view) : null;
-		const title = custom?.title || (draw ? 'مساوی!' : won ? 'بردید! 🎉' : 'باختید');
-		const text = custom?.text || (s.forfeit !== undefined && s.forfeit !== null ? (s.forfeit === me ? 'شما بازی را ترک کردید.' : 'حریف بازی را ترک کرد.') : '');
-		const series = s.series ? `<p class="text-sm text-slate-300">نتیجه کل: شما ${fa(s.series[me] || 0)} — ${fa(s.series[1 - me] || 0)} حریف${s.series[2] ? ` · مساوی ${fa(s.series[2])}` : ''}</p>` : '';
+		const title = custom?.title || (draw ? 'مساوی!' : won ? 'بردی!' : 'باختی');
+		const text = custom?.text || (s.forfeit !== undefined && s.forfeit !== null ? (s.forfeit === me ? 'بازی را ترک کردی.' : 'حریف بازی را ترک کرد.') : '');
+		const series = s.series ? `<p class="text-sm text-slate-300">نتیجه کل: تو ${fa(s.series[me] || 0)} — ${fa(s.series[1 - me] || 0)} حریف${s.series[2] ? ` · مساوی ${fa(s.series[2])}` : ''}</p>` : '';
 		const oppLeft = opp && (opp.left || !opp.online);
 		const waitingRematch = mine && mine.rematch;
 		const oppWants = opp && opp.rematch;
@@ -401,6 +398,12 @@ export function createMatchUI(stage, api, cfg) {
 		};
 		schedule(() => {
 			if (!view.state.over || (room && room.view && !room.view.state.over)) return;
+			if (fresh) {
+				// with the result screen, not before: the last round may still be playing
+				api.sfx(won ? 'level' : draw ? 'coin' : 'over');
+				if (won) api.unlock('online_win');
+				if (won && store.game(api.engine).ow >= 5) api.unlock('online5');
+			}
 			showLayer(`<div class="rounded-3xl bg-slate-900/90 border border-white/10 p-5 sm:p-6 flex flex-col gap-3 text-center shadow-2xl">
 				<p class="text-xs font-black ${won ? 'text-emerald-400' : draw ? 'text-sky-300' : 'text-rose-400'}">پایان بازی آنلاین</p>
 				<p class="text-3xl font-black text-white">${esc(title)}</p>
@@ -413,6 +416,7 @@ export function createMatchUI(stage, api, cfg) {
 					<button type="button" class="${BTN_GHOST}" data-mx="leave">خروج از اتاق</button>
 				</div>
 				${oppLeft ? '<p class="text-xs text-slate-400">حریف آفلاین است.</p>' : ''}
+				${api.endExtras ? api.endExtras() : ''}
 			</div>`);
 		});
 	};
@@ -469,7 +473,7 @@ export function createMatchUI(stage, api, cfg) {
 		const next = li >= 0 ? levels[li + 1] : null;
 		const color = tone === 'win' ? 'text-emerald-400' : tone === 'loss' ? 'text-rose-400' : 'text-sky-300';
 		showLayer(`<div class="rounded-3xl bg-slate-900/90 border border-white/10 p-5 sm:p-6 flex flex-col gap-3 text-center shadow-2xl">
-			<p class="text-xs font-black ${color}">پایان دست</p>
+			<p class="text-xs font-black ${color}">پایان مسابقه</p>
 			<p class="text-3xl font-black text-white">${esc(title)}</p>
 			${text ? `<p class="text-sm text-slate-300">${esc(text)}</p>` : ''}
 			<div class="grid grid-cols-2 gap-2 pt-2">
@@ -477,6 +481,7 @@ export function createMatchUI(stage, api, cfg) {
 				<button type="button" class="${BTN_GHOST}" data-mx="r-secondary">${esc(secondary)}</button>
 				${next ? `<button type="button" class="${BTN_GHOST} col-span-2" data-mx="r-harder" data-level="${esc(next.id)}">سخت‌تر: ${esc(next.label)}</button>` : ''}
 			</div>
+			${api.endExtras ? api.endExtras() : ''}
 		</div>`);
 		result.primary = onPrimary;
 		result.secondary = onSecondary || menu;
@@ -576,7 +581,7 @@ export function createMatchUI(stage, api, cfg) {
 		else if (act === 'copy') {
 			try {
 				await navigator.clipboard.writeText(b.dataset.url);
-				b.textContent = 'کپی شد ✓';
+				b.textContent = 'کپی شد';
 			} catch (err) {
 				window.prompt('لینک دعوت:', b.dataset.url);
 			}
@@ -656,7 +661,7 @@ export function createMatchUI(stage, api, cfg) {
 		join(code) {
 			menu();
 			if (!store.player.nickname) {
-				setErr('برای ورود به اتاق ' + code + ' نام مستعار را بنویسید و «ورود» را بزنید.');
+				setErr('برای ورود به اتاق ' + code + ' اسمت را بنویس و «ورود» را بزن.');
 				const ci = layer.querySelector('[name="code"]');
 				if (ci) ci.value = code;
 				return;

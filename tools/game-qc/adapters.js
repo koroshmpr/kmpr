@@ -79,6 +79,82 @@ async function fuzz(H, ms, keys = KEYS) {
 
 const idle = async (H, ms) => H.sleep(ms);
 
+// merge: the four arrows in turn, then the «finish» button when the board is stuck
+const swipeKeys = async (H, ms) => {
+	const t0 = Date.now();
+	for (let i = 0; Date.now() - t0 < ms; i++) {
+		if ((await H.state()).s !== 'running') return;
+		if (await H.center(H.page, '[data-mg-finish]')) await H.tapSel('[data-mg-finish]');
+		await H.page.keyboard.press(['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowUp'][i % 5]);
+		await H.sleep(70);
+	}
+};
+
+// basket: pull the ball back and let go
+const pull = async (H, ms) => {
+	const t0 = Date.now();
+	while (Date.now() - t0 < ms) {
+		if ((await H.state()).s !== 'running') return;
+		const r = await H.center(H.page, '.game-canvas');
+		if (!r) return;
+		const [x, y] = [r.x, r.y - r.h * 0.15];
+		const [dx, dy] = [-r.h * H.rnd(0.02, 0.14), r.h * H.rnd(0.27, 0.34)];
+		if (H.size.touch) {
+			const t = H.page.touchscreen;
+			await t.touchStart(x, y);
+			await t.touchMove(x + dx, y + dy);
+			await t.touchEnd();
+		} else {
+			const m = H.page.mouse;
+			await m.move(x, y);
+			await m.down();
+			await m.move(x + dx, y + dy);
+			await m.up();
+		}
+		await H.sleep(H.rnd(200, 500));
+	}
+};
+
+// naqqash solo: type the robot's word
+const nqGuess = async (H, ms) => {
+	const t0 = Date.now();
+	while (Date.now() - t0 < ms) {
+		if ((await H.state()).s === 'over') return;
+		await H.page.evaluate(() => {
+			const d = document.querySelector('[data-stage]').kmprDebug;
+			const i = document.querySelector('.nq [data-input]');
+			if (!d || !d.solo || !i) return;
+			i.value = d.st.ph === 'draw' ? d.solo.word : '';
+			i.form.requestSubmit();
+		});
+		await H.sleep(700);
+	}
+};
+
+// hokm: call trump / next round when asked, otherwise play the first legal card
+const hokmPlay = async (H, ms) => {
+	const t0 = Date.now();
+	while (Date.now() - t0 < ms) {
+		const s = await H.state();
+		if (s.s !== 'running' || s.result) return;
+		for (const q of ['[data-trump]', '[data-next]']) {
+			if (await H.center(H.page, q)) {
+				await H.tapSel(q);
+				await H.sleep(150);
+			}
+		}
+		const c = await H.page.evaluate(() => {
+			const e = document.querySelector('.hk-hand .is-ok');
+			if (!e) return null;
+			const r = e.getBoundingClientRect();
+			return { x: r.left + r.width * 0.2, y: r.top + r.height / 2 };
+		});
+		if (c) await H.tap(c.x, c.y);
+		else await H.page.evaluate(() => document.querySelector('[data-table]')?.click());
+		await H.sleep(90);
+	}
+};
+
 module.exports = {
 	default: {
 		playMs: 7000,
@@ -93,28 +169,93 @@ module.exports = {
 		play: async (H, ms) => {
 			const t0 = Date.now();
 			while (Date.now() - t0 < ms) {
-				await H.page.keyboard.type('const a = 1;', { delay: 40 });
+				const text = await H.page.evaluate(() => document.querySelector('[data-stage]')?.kmprDebug?.run?.target?.text || 'const a = 1;');
+				await H.page.keyboard.type(text, { delay: 40 });
 			}
 		},
 		toOver: idle,
 		overMs: 75000,
 	},
-	snake: { toOver: idle }, // waits on its start chooser until the first input
+	snake: {
+		// walls mode, then straight into the wall
+		toOver: async (H, ms) => {
+			await H.page.keyboard.press('Digit2');
+			await H.page.keyboard.press('ArrowRight');
+			await H.sleep(ms);
+		},
+	},
+	basket: {
+		afterStart: async (H) => {
+			await H.tapSel('.bk-pick [data-n="1"]');
+			await H.sleep(300);
+		},
+		play: pull,
+		toOver: pull,
+		overMs: 75000,
+		overRequired: true,
+	},
+	'color-race': { overMs: 45000 },
 	'tehran-taxi': { toOver: idle, overRequired: true },
 	'tehran-metro': { toOver: idle, overRequired: true },
 	'pixel-runner': { toOver: idle, overRequired: true },
 	'sky-shooter': { toOver: idle, overMs: 60000 },
 	jota: { toOver: idle, overMs: 60000 },
 	'rhythm-code': { toOver: idle, overMs: 60000 },
-	'caspian-fishing': { toOver: idle, overMs: 70000 },
+	'caspian-fishing': { toOver: idle, overMs: 110000, overRequired: true },
 	qahvechi: { toOver: idle, overMs: 70000 },
-	'iran-quiz': { overRequired: false },
+	'iran-quiz': { overRequired: true, overMs: 75000, toOver: idle },
 	// puzzles have no fail state: a meaningful state (moves) is enough
 	sudoku: { over: false },
 	hanoi: { over: false },
 	'slide-puzzle': { over: false },
-	debugger: { overMs: 60000 },
+	debugger: { over: false }, // a run lasts at least 120 s
 	chess: { over: false },
+	kashi: { over: false },
+	'dice-poker': { over: false }, // a full match is longer than the harness wait
+	naqqash: {
+		matchStart: async (H) => {
+			if (!(await H.tapSel('[data-l="solo"]'))) H.res.fail.push('START solo button not found');
+			await H.sleep(700);
+		},
+		toOver: nqGuess,
+		overMs: 30000,
+		overRequired: true,
+	},
+	piano: {
+		toOver: async (H, ms) => {
+			for (const q of ['[data-soundskip]', '[data-tab="learn"]', '[data-lmode="rhythm"]', '[data-tempo="1"]', '[data-song="scale"]']) {
+				await H.page.evaluate((s) => {
+					const e = [...document.querySelectorAll(s)].find((x) => x.offsetParent);
+					if (e) e.click();
+				}, q);
+				await H.sleep(300);
+			}
+			await H.sleep(ms);
+		},
+		overMs: 40000,
+	},
+	'stack-memory': { overMs: 60000 },
+	'film-duel': { over: false }, // full matches: new-games/film-duel.test.js
+	// party game with its own setup and result screens; full games are covered by new-games/dor.test.js
+	dor: { over: false, matchStart: async (H) => { await H.tapSel('.dr [data-do="start"]'); await H.sleep(700); } },
+	merge: { play: swipeKeys, toOver: swipeKeys, overMs: 60000 },
+	hokm: {
+		playMs: 6000,
+		overMs: 120000,
+		overRequired: true,
+		play: hokmPlay,
+		toOver: hokmPlay,
+		matchStart: async (H) => {
+			if (await H.page.$('.mxm-card[data-card="ai"][data-open="false"]')) {
+				await H.tapSel('[data-mx-card="ai"]');
+				await H.sleep(450);
+			}
+			await H.tapSel('[data-opt="target"][data-val="1"]');
+			await H.sleep(150);
+			await H.tapSel('[data-mx="ai"]');
+			await H.sleep(700);
+		},
+	},
 	'korosh-run': {
 		seed: { kmpr_kr_intro: '1' },
 		over: false,

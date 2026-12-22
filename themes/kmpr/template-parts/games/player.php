@@ -8,18 +8,17 @@ $g = $args['game'] ?? null;
 if (!$g) {
     return;
 }
-$is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', 'air-hockey', 'penalty', 'foosball'), true);
-$cover    = $g['cover'];
+$is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', 'air-hockey', 'penalty', 'foosball', 'mench', 'dice-poker', 'naqqash', 'hokm', 'takhte', 'dor', 'film-duel'), true);
 ?>
-<div class="game-shell" data-game-shell data-game-id="<?= (int) $g['id']; ?>" data-engine="<?= esc_attr($g['engine']); ?>" data-url="<?= esc_url($g['url']); ?>" data-hub="<?= esc_url(get_post_type_archive_link('game')); ?>"<?php if (!empty($g['next'])) : ?> data-next="<?= esc_attr(wp_json_encode($g['next'])); ?>"<?php endif; ?> style="--accent: <?= esc_attr($g['accent_hex']); ?>">
+<div class="game-shell" data-game-shell data-game-id="<?= (int) $g['id']; ?>" data-engine="<?= esc_attr($g['engine']); ?>" data-url="<?= esc_url($g['url']); ?>" data-hub="<?= esc_url(get_post_type_archive_link('game')); ?>" data-title="<?= esc_attr($g['title']); ?>" data-shot="<?= esc_url($g['shot']); ?>"<?= function_exists('kmpr_gfb_on') && kmpr_gfb_on() ? ' data-fb="1"' : ''; ?><?php if (!empty($g['next'])) : ?> data-next="<?= esc_attr(wp_json_encode($g['next'])); ?>"<?php endif; ?> style="--accent: <?= esc_attr($g['accent_hex']); ?>">
     <div class="game-shell__frame" data-frame>
         <div class="game-shell__bar">
             <div class="game-shell__stats">
                 <div class="hud-pill hud-pill--score"><span>امتیاز</span><b data-hud="score">۰</b></div>
-                <div class="hud-pill"><span>رکورد شما</span><b data-hud="best">۰</b></div>
+                <div class="hud-pill hud-pill--best"><span>رکورد تو</span><b data-hud="best">۰</b></div>
                 <div class="hud-pill" data-hud-wrap="level" hidden><span data-hud="level-label">مرحله</span><b data-hud="level"></b></div>
-                <div class="hud-pill hidden sm:flex" data-hud-wrap="lives" hidden><span>جان</span><b data-hud="lives"></b></div>
-                <div class="hud-pill hidden md:flex" data-hud-wrap="extra" hidden><span data-hud="extra-label"></span><b data-hud="extra"></b></div>
+                <div class="hud-pill hud-pill--lives" data-hud-wrap="lives" hidden><span>جان</span><b data-hud="lives"></b></div>
+                <div class="hud-pill hud-pill--extra" data-hud-wrap="extra" hidden><span data-hud="extra-label"></span><b data-hud="extra"></b></div>
             </div>
             <div class="game-shell__actions">
                 <button type="button" class="game-icon-btn game-icon-btn--text" data-act="mode" hidden aria-label="تغییر حالت بازی">
@@ -46,16 +45,15 @@ $cover    = $g['cover'];
         </div>
         <div class="game-shell__viewport">
             <div class="game-shell__stage" data-stage tabindex="-1" aria-label="<?= esc_attr('صفحه بازی ' . $g['title']); ?>"></div>
-            <div class="game-shell__overlay" data-overlay>
+            <?php if ($g['shot']) : ?><img class="game-shell__poster" src="<?= esc_url($g['shot']); ?>" width="800" height="500" alt="" fetchpriority="high" decoding="async"><?php endif; ?>
+            <div class="game-shell__overlay game-shell__overlay--start" data-overlay>
                 <div class="game-screen">
-                    <?php if ($cover) : ?>
-                        <img src="<?= esc_url($cover['url']); ?>" width="<?= (int) $cover['width']; ?>" height="<?= (int) $cover['height']; ?>" alt="<?= esc_attr($cover['alt']); ?>" class="game-screen__cover hidden sm:block" fetchpriority="high" decoding="async">
-                    <?php endif; ?>
                     <p class="game-screen__kicker"><?= esc_html($g['genre'] ?: 'بازی'); ?> · <?= esc_html($g['diff_label']); ?></p>
                     <p class="game-screen__title"><?= esc_html($g['title']); ?></p>
                     <?php if ($g['tagline']) : ?>
                         <p class="game-screen__text"><?= esc_html($g['tagline']); ?></p>
                     <?php endif; ?>
+                    <div data-challenge></div>
                     <div class="game-screen__actions">
                         <button type="button" class="game-btn game-btn--primary game-btn--lg" data-act="play">
                             <svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 7 5.5Z"/></svg>
@@ -67,7 +65,10 @@ $cover    = $g['cover'];
                     if ($gstats && $gstats['plays'] >= 50) : // small counts read as «nobody plays this» ?>
                         <p class="game-screen__stats"><span><?= esc_html(kmpr_game_num($gstats['plays'])); ?> دست بازی‌شده</span><span><?= esc_html(kmpr_game_num($gstats['players'])); ?> بازیکن</span><?php if (!empty($gstats['top'])) : ?><span>قهرمان: <?= esc_html($gstats['top']['nickname']); ?></span><?php endif; ?></p>
                     <?php endif; ?>
-                    <p class="game-screen__hint"><?= $is_match ? (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'مقابل هوش مصنوعی، دو نفره یا آنلاین با دوستان' : 'مقابل هوش مصنوعی یا دو نفره روی یک دستگاه') : 'صدا پیش‌فرض خاموش است · Esc برای توقف'; ?></p>
+                    <?php $desk = array_slice($g['controls'] ?? array(), 0, 3); $mob = $g['mobile'][0] ?? ''; ?>
+                    <?php if ($desk) : ?><p class="game-screen__hint game-screen__keys gs-only-mouse"><?php foreach ($desk as $k) : ?><span><kbd dir="auto"><?= esc_html($k['key']); ?></kbd> <?= esc_html($k['action']); ?></span><?php endforeach; ?></p><?php endif; ?>
+                    <?php if ($mob) : ?><p class="game-screen__hint gs-only-touch"><?= esc_html($mob); ?></p><?php endif; ?>
+                    <?php if ($is_match) : ?><p class="game-screen__hint"><?= $g['engine'] === 'hokm' ? 'با یار هوشمند، مقابل دو ربات' : ($g['engine'] === 'dor' ? '۴ تا ۸ نفر با یک گوشی' : (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'با ربات، دو نفره یا آنلاین با دوستان' : 'با ربات یا دو نفره روی یک گوشی')); ?></p><?php endif; ?>
                     <div data-kmpr-slot="game-intro"></div>
                     <noscript><p class="game-screen__status" data-tone="warn">برای بازی، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
                 </div>

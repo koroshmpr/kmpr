@@ -18,7 +18,7 @@
 .pn__btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 9999px; font-weight: 800; font-size: 0.82rem; white-space: nowrap; color: #f1f5f9;
 	background: rgb(255 255 255 / 0.08); border: 1.5px solid rgb(255 255 255 / 0.18); touch-action: manipulation; }
 .pn__btn--go { background: #f5a524; color: #1a1204; border: 0; font-weight: 900; }
-.pn__btn--sm { min-height: 2.75rem; padding: 0.3rem 0.8rem; font-size: 0.75rem; }
+.pn__btn--sm { min-height: 2.75rem; padding: 0.3rem 0.8rem; font-size: 0.75rem; background: rgb(10 17 32 / 0.8); }
 
 .pn__mid { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .pn__cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -37,6 +37,13 @@
 	background: #16223a; border: 1px solid rgb(255 255 255 / 0.12); box-shadow: 0 0 0 4px rgb(245 165 36 / 0.25), 0 16px 40px rgb(0 0 0 / 0.5); }
 .pn__mute-ic { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 0.85rem; background: rgb(245 165 36 / 0.12); color: #f5a524; }
 .pn__mute p { margin: 0; font-weight: 900; font-size: 0.92rem; }
+/* over the song list: a slim strip at the bottom instead of a card on top of the songs */
+.pn.is-menu .pn__mute { top: auto; bottom: 0.5rem; transform: none; flex-flow: row wrap; justify-content: center; width: max-content; max-width: 96%; padding: 0.4rem 0.6rem; }
+.pn.is-menu .pn__mute-ic { display: none; }
+.pn.is-menu:has(.pn__mute:not([hidden])) .pn__panel { padding-bottom: 5rem; }
+/* short stage: everything on one or two rows so the notes stay visible */
+.pn.is-short .pn__mute { flex-flow: row wrap; justify-content: center; width: max-content; max-width: 96%; padding: 0.5rem 0.75rem; }
+.pn.is-short .pn__mute-ic { display: none; }
 .pn__mute.is-pulse { animation: pn-pulse 0.5s ease; }
 @keyframes pn-pulse { 40% { box-shadow: 0 0 0 9px rgb(245 165 36 / 0.6), 0 16px 40px rgb(0 0 0 / 0.5); } }
 
@@ -60,13 +67,14 @@
 	padding: 0.45rem 0.75rem; border-radius: 1rem; text-align: start; color: #f8fafc; background: #101a2c; border: 1px solid rgb(255 255 255 / 0.08);
 	touch-action: manipulation; transition: border-color 0.15s, background-color 0.15s; }
 .pn-song:hover { border-color: rgb(245 165 36 / 0.55); background: #16223a; }
+.pn-song.is-up { border-color: rgb(245 165 36 / 0.6); }
 .pn-song.is-done { border-color: rgb(74 222 128 / 0.45); }
 .pn-song__lv { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 3px; }
 .pn-song__lv b { width: 6px; height: 6px; border-radius: 50%; background: #f5a524; }
 .pn-song__lv b.is-off { background: rgb(255 255 255 / 0.15); }
 .pn-stars i { font-style: normal; opacity: 0.25; display: inline-flex; }
 .pn-song__t { min-width: 0; font-weight: 900; font-size: 0.88rem; }
-.pn-song__s { grid-column: 2; min-width: 0; font-size: 0.7rem; color: #8a96ab; }
+.pn-song__s { grid-column: 2; min-width: 0; font-size: 0.75rem; color: #8a96ab; }
 .pn-stars { grid-row: 1 / 3; grid-column: 3; display: inline-flex; color: #f5a524; white-space: nowrap; }
 
 /* keyboard */
@@ -76,16 +84,17 @@
 .pn__kb { transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .pn-k, .pn-k * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
-/* full piano: the toolbar (and, while focused, the shell's top bar) slide away; the keys take the screen */
+/* full piano: the shell's top bar slides away and our bar keeps only what is needed while playing */
 .pn__unfull { display: none; }
-.pn.is-full:not(.is-menu) .pn__bar { display: none; }
-.pn.is-full:not(.is-menu) .pn__kb { height: calc(100% - 3.25rem); }
-.pn.is-full.is-song:not(.is-menu) .pn__kb { height: 58%; }
-.pn.is-full:not(.is-menu) .pn__unfull { position: absolute; z-index: 6; top: 0.45rem; inset-inline-start: 0.5rem; display: inline-flex; align-items: center; gap: 0.3rem;
-	min-height: 2.25rem; padding: 0 0.8rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 900; color: #f1f5f9; touch-action: manipulation;
+.pn.is-full:not(.is-menu) .pn__tools > :is([data-names], [data-vol], [data-ksize], [data-keys]) { display: none; }
+.pn.is-full .pn__tools [data-full] { background: none; color: #f1f5f9; border-color: rgb(245 165 36 / 0.45); }
+.pn.is-full:not(.is-menu) .pn__kb { height: calc(100% - 7rem); max-height: 26rem; }
+.pn.is-full.is-song .pn__bar { display: none; }
+.pn.is-full.is-song .pn__kb { height: 58%; }
+.pn.is-full.is-song .pn__unfull { position: absolute; z-index: 6; top: 0.4rem; inset-inline-start: 0.5rem; display: inline-flex; align-items: center; gap: 0.3rem;
+	min-height: 2.75rem; padding: 0 0.8rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 900; color: #f1f5f9; touch-action: manipulation;
 	background: rgb(10 17 32 / 0.85); border: 1.5px solid rgb(245 165 36 / 0.45); animation: pn-drop 0.3s ease both; }
-.pn.is-full:not(.is-menu) .pn__hint { inset-inline-start: 6.75rem; top: 0.55rem; }
-.pn.is-full:not(.is-menu):not(.is-song) .pn__hint { display: none; }
+.pn.is-full.is-song .pn__hint { inset-inline-start: 6.75rem; }
 /* sound still off: keep room for the «روشن کردن صدا» card */
 .pn.is-full:not(.is-menu):has(.pn__mute:not([hidden])) .pn__kb { height: clamp(7.5rem, 45%, 15rem); }
 html.game-focus .game-shell.is-focus .game-shell__frame.pn-full .game-shell__bar { display: none; }
@@ -103,27 +112,25 @@ html.game-focus .game-shell.is-focus .game-shell__frame.pn-full .game-shell__bar
 .pn-k--b.is-down { background: linear-gradient(#35507e, #4a6aa0); }
 .pn-k.is-next { box-shadow: inset 0 -5px 0 #d98a0b, 0 0 0 3px #f5a524; }
 .pn-k--w.is-next { background: linear-gradient(#fef3c7, #fde68a); color: #16120f; }
-.pn-k--b.is-next { background: linear-gradient(#b45309, #f59e0b); color: #16120f; }
+.pn-k--b.is-next { background: linear-gradient(#0369a1, #38bdf8); color: #16120f; box-shadow: inset 0 -5px 0 #0284c7, 0 0 0 3px #7dd3fc; }
 .pn-k.is-sel { outline: 3px solid #38bdf8; outline-offset: -3px; }
 .pn-k.is-bad { animation: pn-bad 0.3s ease; }
 @keyframes pn-bad { 30% { background: #f87171; } }
 
 .pn-credit { margin: 0.25rem 0 0; font-size: 0.68rem; color: #64748b; text-align: center; }
-.pn-credit a { color: #94a3b8; text-decoration: underline; text-underline-offset: 2px; }
+.pn-credit a { color: #94a3b8; text-decoration: underline; text-underline-offset: 2px; display: inline-block; padding: 0.8rem 0.25rem; margin-block: -0.4rem; }
 @media (max-width: 480px) {
 	.pn__tab { padding: 0 0.65rem; font-size: 0.76rem; }
 	.pn__octl { min-width: 3rem; font-size: 0.7rem; }
 	.pn__bar { padding: 0.3rem; gap: 0.3rem; }
 }
-@media (max-height: 460px) {
-	.pn__bar { padding-block: 0.2rem; }
-	.pn__kb { height: clamp(7rem, 46%, 12rem); }
-	/* short landscape phones: song list without the keyboard, song without the toolbar */
-	.pn.is-menu .pn__kb { display: none; }
-	.pn.is-song .pn__bar { display: none; }
-	.pn-learn__tip { display: none; }
-	.pn-learn { gap: 0.35rem; }
-}
+/* short stage (landscape phones, also a portrait phone rotated by the shell): song list without the keyboard,
+   song without the toolbar. A class, not a media query: a rotated stage keeps the portrait viewport. */
+.pn.is-short .pn__bar { flex-wrap: nowrap; padding-block: 0.2rem; }
+.pn.is-short:not(.is-full) .pn__kb { height: clamp(7rem, 46%, 12rem); }
+.pn.is-short.is-menu .pn__kb { display: none; }
+.pn.is-short.is-song .pn__bar, .pn.is-short .pn-learn__tip { display: none; }
+.pn.is-short .pn-learn { gap: 0.35rem; }
 @media (prefers-reduced-motion: reduce) {
 	.pn__mute.is-pulse, .pn-k.is-bad, .pn__unfull { animation: none !important; }
 	.pn__kb { transition: none; }

@@ -30,7 +30,11 @@ function kmpr_arcade_assets()
     }
     $dir   = get_template_directory();
     $uri   = get_template_directory_uri();
-    $files = array('/public/js/games/index.js', '/public/css/style.css', '/public/js/arcade-sw.js');
+    $ver   = array('/public/js/games/index.js', '/public/css/style.css', '/public/css/games.css');
+    foreach ((array) glob($dir . '/public/css/games/*.css') as $f) {
+        $ver[] = '/public/css/games/' . basename($f); // one small file per engine: a new game opens offline too
+    }
+    $files = array_merge($ver, array('/public/js/arcade-sw.js'));
     foreach ((array) glob($dir . '/public/js/games/chunks/*.js') as $f) {
         $files[] = '/public/js/games/chunks/' . basename($f);
     }
@@ -44,8 +48,8 @@ function kmpr_arcade_assets()
     $sig  = '';
     foreach ($files as $f) {
         if (file_exists($dir . $f)) {
-            // Same URL the page enqueues (style.css / index.js carry ?ver=filemtime).
-            $urls[] = $uri . $f . (in_array($f, array('/public/js/games/index.js', '/public/css/style.css'), true) ? '?ver=' . filemtime($dir . $f) : '');
+            // Same URL the page enqueues (css files and index.js carry ?ver=filemtime).
+            $urls[] = $uri . $f . (in_array($f, $ver, true) ? '?ver=' . filemtime($dir . $f) : '');
             $sig   .= $f . filemtime($dir . $f);
         }
     }

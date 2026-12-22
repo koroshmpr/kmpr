@@ -1,36 +1,152 @@
-/* games: stack-memory */
-.sm-card { perspective: 900px; touch-action: manipulation; outline: none; }
-.sm-card:focus-visible .sm-back, .sm-card:focus-visible .sm-front { box-shadow: 0 0 0 3px #f59e0b; }
-.sm-inner { transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+/* games: stack-memory («حافظه استک») — navy cards, one violet accent; the colour lives in the logos. */
+.sm {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 0.75rem;
+	container-type: size;
+	overflow: hidden;
+	color: #e8edf5;
+	background: #0a1120;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+}
+/* HUD: goal + clock on one line, pairs + bar below; a single line on short landscape screens */
+.sm-head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.35rem 0.75rem;
+	width: 100%;
+	max-width: 58rem;
+	margin: 0 auto;
+}
+.sm-head p { margin: 0; line-height: 1.6; }
+.sm-goal { grid-column: 1 / 3; font-size: 0.9rem; font-weight: 700; color: #c3cee0; }
+.sm-time { grid-area: 1 / 3; min-width: 2.2ch; font-size: 1.5rem; font-weight: 900; line-height: 1.2 !important; text-align: end; font-variant-numeric: tabular-nums; }
+.sm-found { font-size: 0.8rem; font-weight: 700; color: #93a3bd; white-space: nowrap; }
+.sm-bar { grid-column: 2 / 4; height: 6px; border-radius: 9px; background: #1a2740; overflow: hidden; }
+.sm-bar i { display: block; height: 100%; border-radius: inherit; background: #a78bfa; transform-origin: right; }
+.sm.is-peek .sm-goal { color: #fff; }
+.sm.is-peek .sm-bar i { background: #e8edf5; }
+.sm.is-low .sm-bar i { background: #fb7185; }
+.sm.is-low .sm-time { color: #fb7185; }
+.sm-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.sm-grid { display: grid; }
+.sm.is-paused .sm-area { visibility: hidden; }
+
+/* Cards: --w / --m (cell width / smaller side) come from the engine's layout() */
+.sm-card {
+	position: relative;
+	padding: 0;
+	border: 0;
+	border-radius: calc(var(--m) * 0.13);
+	background: none;
+	perspective: 700px;
+	outline: none;
+	cursor: pointer;
+	touch-action: manipulation;
+	animation: sm-deal 0.32s calc(var(--i) * 14ms) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.sm-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.3, 1); }
 .sm-card.is-open .sm-inner { transform: rotateY(180deg); }
-.sm-back, .sm-front { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.sm-back {
-	background:
-		radial-gradient(circle at 30% 20%, rgba(99, 102, 241, .22), transparent 60%),
-		repeating-linear-gradient(45deg, rgba(255, 255, 255, .025) 0 6px, transparent 6px 12px),
-		#0f172a;
-	transition: border-color .2s ease, transform .2s ease;
+.sm-face {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--m) * 0.07);
+	padding: 3px;
+	border-radius: inherit;
+	border: 1.5px solid #2a3a58;
+	border-radius: calc(var(--m) * 0.13);
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
 }
-.sm-card:hover .sm-back { border-color: rgba(217, 119, 6, .45); }
-.sm-front {
-	transform: rotateY(180deg);
-	background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, #0f172a), #0b1222 70%);
-	border-color: color-mix(in srgb, var(--c) 40%, transparent);
+.sm-back { background: #17233b; color: #6f62ad; box-shadow: inset 0 0 0 calc(var(--m) * 0.055) #17233b, inset 0 0 0 calc(var(--m) * 0.055 + 1px) #26365a; transition: border-color 0.15s, background-color 0.15s; }
+.sm-back .sm-ic { width: calc(var(--m) * 0.34); height: calc(var(--m) * 0.34); }
+.sm-front { transform: rotateY(180deg); background: color-mix(in srgb, var(--c) 9%, #111c31); border-color: color-mix(in srgb, var(--c) 45%, #111c31); }
+.sm-ic { display: block; flex: none; width: calc(var(--m) * 0.5); height: calc(var(--m) * 0.5); direction: ltr; font-family: Arial, Helvetica, sans-serif; }
+.sm-name, .sm-code { max-width: 100%; font-weight: 800; line-height: 1.2; color: #f4f7fb; text-align: center; }
+.sm-name { font-size: clamp(0.62rem, min(calc((var(--w) - 9px) / var(--n) / 0.66), calc(var(--w) * 0.13)), 1.15rem); }
+.sm-code { font: 700 clamp(0.62rem, min(calc((var(--w) - 9px) / var(--n) / 0.61), calc(var(--w) * 0.13)), 1.05rem)/1.2 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+@media (hover: hover) {
+	.sm-card:not(.is-open):hover .sm-back { border-color: #a78bfa; background-color: #1c2a47; }
 }
-.sm-mono { width: 2.6rem; height: 2.6rem; }
-.sm-grid.is-dense .sm-mono { width: 2rem; height: 2rem; font-size: .8rem; }
-.sm-card.is-done .sm-front { box-shadow: 0 0 0 2px #34d399, 0 0 24px -6px #34d399; animation: sm-done .5s ease; }
-.sm-card.is-done { pointer-events: none; }
-.sm-card.is-wrong .sm-front { box-shadow: 0 0 0 2px #fb7185; animation: sm-wrong .3s linear; }
-.sm-ext { line-height: 1.3; }
-@keyframes sm-done { 50% { transform: rotateY(180deg) scale(1.08); } }
-@keyframes sm-wrong { 25% { transform: rotateY(180deg) translateX(-4px); } 75% { transform: rotateY(180deg) translateX(4px); } }
-/* Reduced motion: no 3D, faces swap with a fade */
-.sm-reduced .sm-inner, .sm-reduced .sm-card.is-open .sm-inner { transform: none; transition: none; }
-.sm-reduced .sm-front { transform: none; opacity: 0; transition: opacity .15s; }
-.sm-reduced .sm-card.is-open .sm-front { opacity: 1; }
-.sm-reduced .sm-card.is-open .sm-back { opacity: 0; }
-.sm-reduced .sm-card.is-done .sm-front, .sm-reduced .sm-card.is-wrong .sm-front { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-	.sm-inner { transition: none; }
+.sm-card:not(.is-open):active .sm-back { border-color: #a78bfa; }
+.sm-card:focus-visible { box-shadow: 0 0 0 2px #0a1120, 0 0 0 5px #fff; z-index: 1; }
+/* Found pairs step back so the eye stays on what is left */
+.sm-card.is-done { cursor: default; }
+.sm-card.is-done .sm-inner { animation: sm-pop 0.4s ease-out; }
+.sm-card.is-done .sm-front { border-color: var(--b); opacity: 0.5; transition: opacity 0.4s 0.5s; }
+.sm-card.is-wrong .sm-front { border-color: #fb7185; background: #2a1a2b; }
+.sm-card.is-wrong .sm-inner { animation: sm-wrong 0.3s linear; }
+.sm-card.is-missed .sm-front { border-color: #fb7185; }
+
+/* Effects */
+.sm-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.sm-fx span { position: absolute; }
+.sm-link { height: 4px; margin-top: -2px; border-radius: 4px; transform-origin: 0 50%; animation: sm-link 0.5s ease-out forwards; }
+.sm-bit { width: 7px; height: 7px; margin: -3px; border-radius: 2px; animation: sm-bit 0.6s cubic-bezier(0.1, 0.7, 0.4, 1) forwards; }
+.sm-pts { font-size: 1.5rem; font-weight: 900; line-height: 1.2; color: #fff; white-space: nowrap; text-shadow: 0 0 6px #0a1120, 0 2px 4px #0a1120, 0 0 14px #0a1120; animation: sm-pts 0.95s ease-out forwards; }
+.sm-pts:not(.is-combo), .sm-banner dd { direction: ltr; }
+.sm-pts.is-combo { font-size: 0.95rem; color: #c9b8ff; }
+.sm-banner {
+	position: absolute;
+	inset: 50% auto auto 50%;
+	z-index: 3;
+	width: min(20rem, calc(100% - 2rem));
+	padding: 1.1rem 1.25rem;
+	border: 1px solid #3b3a72;
+	border-radius: 1.25rem;
+	background: #131f38;
+	box-shadow: 0 24px 60px -12px #000;
+	text-align: center;
+	transform: translate(-50%, -50%);
+	animation: sm-banner 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
+.sm-banner[hidden] { display: none; }
+.sm-banner b { font-size: 1.25rem; font-weight: 900; color: #fff; }
+.sm-banner dl { margin: 0.6rem 0; }
+.sm-banner dl div { display: flex; justify-content: space-between; padding: 0.15rem 0; font-weight: 700; color: #c3cee0; }
+.sm-banner dd { margin: 0; font-weight: 900; color: #c9b8ff; }
+.sm-banner p { margin: 0; padding-top: 0.6rem; border-top: 1px solid #26365a; font-size: 0.875rem; line-height: 1.7; color: #c3cee0; }
+
+@container (max-height: 420px) {
+	.sm-head { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+	.sm-goal, .sm-bar { grid-column: auto; }
+	.sm-time { grid-area: 1 / 4; }
+	.sm-area { margin-top: -0.25rem; }
+	.sm-banner { inset-block: auto 0.6rem; transform: translate(-50%, 0); animation-name: sm-banner-low; padding-block: 0.7rem; }
+}
+@container (min-width: 640px) and (min-height: 421px) {
+	.sm-goal { font-size: 1.05rem; }
+	.sm-time { font-size: 1.9rem; }
+	.sm-found { font-size: 0.95rem; }
+	.sm-bar { height: 8px; }
+}
+
+@keyframes sm-deal { from { opacity: 0; transform: translateY(18px) scale(0.92); } }
+@keyframes sm-pop { 45% { transform: rotateY(180deg) scale(1.09); } }
+@keyframes sm-wrong { 25% { transform: rotateY(180deg) translateX(-5px); } 75% { transform: rotateY(180deg) translateX(5px); } }
+@keyframes sm-link { 0% { transform: rotate(var(--a)) scaleX(0); } 45% { transform: rotate(var(--a)) scaleX(1); opacity: 1; } 100% { transform: rotate(var(--a)) scaleX(1); opacity: 0; } }
+@keyframes sm-bit { to { transform: translate(var(--x), var(--y)) scale(0.3); opacity: 0; } }
+@keyframes sm-pts { 0% { transform: translate(-50%, -20%) scale(0.7); opacity: 0; } 18% { transform: translate(-50%, -60%) scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -150%); opacity: 0; } }
+@keyframes sm-banner { from { opacity: 0; transform: translate(-50%, -40%) scale(0.94); } }
+@keyframes sm-banner-low { from { opacity: 0; transform: translate(-50%, 12px); } }
+@keyframes sm-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Reduced motion: no 3D, no shake; faces swap with a fade, points appear in place */
+.sm.is-calm .sm-card, .sm.is-calm .sm-inner, .sm.is-calm .sm-banner { animation: none !important; }
+.sm.is-calm .sm-inner, .sm.is-calm .sm-card.is-open .sm-inner { transform: none; transition: none; }
+.sm.is-calm .sm-front { transform: none; opacity: 0; transition: opacity 0.15s; }
+.sm.is-calm .sm-card.is-open .sm-front { opacity: 1; }
+.sm.is-calm .sm-card.is-done .sm-front { opacity: 0.55; }
+.sm.is-calm .sm-card.is-open .sm-back { opacity: 0; }
+.sm.is-calm .sm-pts { transform: translate(-50%, -60%); animation-name: sm-fade; }

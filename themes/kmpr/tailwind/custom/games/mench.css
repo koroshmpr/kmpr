@@ -1,4 +1,4 @@
-/* games: mench («منچ») — board, pieces, dice, player chips */
+/* games: mench («منچ») — board, pieces, dice, player cards */
 .mn-stage,
 .mn-stage .mx {
 	touch-action: manipulation;
@@ -7,214 +7,312 @@
 	user-select: none;
 	-webkit-user-select: none;
 }
+.mn-stage .mx-bar {
+	display: none; /* player cards sit beside their own yard instead */
+}
 .mn-stage .mx-board {
 	container-type: size;
 	padding: 0.5rem;
 }
+.mn-stage .mx-foot [data-status] {
+	white-space: normal;
+	line-height: 1.5;
+}
+/* portrait: cards above and below the board */
 .mn {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 100%;
-	height: 100%;
+	--chip: clamp(3.5rem, (100cqh - 100cqw) / 5, 4.25rem);
+	--gap: 0.5rem;
+	--b: min(100cqw, 100cqh - 2 * var(--chip) - 2 * var(--gap), 46rem);
+	display: grid;
+	direction: ltr;
+	grid-template: 'tl tr' var(--chip) 'bd bd' var(--b) 'bl br' var(--chip) / 1fr 1fr;
+	gap: var(--gap);
+	width: var(--b);
+}
+/* wide: cards in the side columns, next to their yard */
+@container (min-aspect-ratio: 11 / 10) {
+	.mn {
+		--b: min(100cqh, 100cqw - 21rem, 46rem);
+		--side: clamp(10rem, (100cqw - var(--b)) / 2 - var(--gap), 15rem);
+		grid-template: 'tl bd tr' 1fr 'bl bd br' 1fr / var(--side) var(--b) var(--side);
+		width: auto;
+		height: var(--b);
+	}
+	.mn .mn-chip {
+		width: 100%;
+		height: var(--chip);
+	}
+	.mn .mn-chip[data-at='0'],
+	.mn .mn-chip[data-at='3'] {
+		align-self: end;
+	}
 }
 .mn-board {
+	grid-area: bd;
 	position: relative;
-	width: min(100cqw, 100cqh, 40rem);
-	aspect-ratio: 1;
-	flex: none;
-	direction: ltr;
+	width: var(--b);
+	height: var(--b);
 	isolation: isolate; /* keep pieces/dice (z-index) under the match menu layer */
 	touch-action: manipulation;
-	border-radius: 12px;
-	box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.8);
+	border-radius: 5%;
+	background: #0f1830;
+	box-shadow: 0 0 0 1px rgb(255 255 255 / 0.09), 0 24px 50px -24px rgb(0 0 0 / 0.9);
+	container-type: size;
 }
 .mn-bg,
-.mn-toks {
+.mn-toks,
+.mn-fx {
 	position: absolute;
 	inset: 0;
 }
 .mn-bg svg {
 	display: block;
 }
-.mn-toks {
+.mn-yard {
+	opacity: 0.72;
+	transition: opacity 0.25s;
+}
+.mn-yard.is-on {
+	opacity: 1;
+}
+.mn-yard.is-on > rect:first-child {
+	fill-opacity: 0.34;
+	stroke-opacity: 1;
+}
+.mn-toks,
+.mn-fx {
 	pointer-events: none;
 }
-.mn-tok {
-	position: absolute;
-	left: var(--x);
-	top: var(--y);
-	width: 5.2%;
-	aspect-ratio: 1;
-	translate: -50% -50%;
-	border-radius: 50% 50% 46% 46%;
-	background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55), transparent 40%), var(--tc);
-	border: 2px solid #16120f;
-	box-shadow: 0 2px 0 var(--td), 0 3px 6px rgb(0 0 0 / 0.35);
-	transition: left 0.13s ease-out, top 0.13s ease-out, scale 0.15s, opacity 0.2s;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 10%;
-	pointer-events: auto;
+.mn-fx {
+	z-index: 80;
 }
-.mn-tok__eye {
-	width: 18%;
-	aspect-ratio: 1;
-	margin-top: -12%;
-	border-radius: 50%;
-	background: #16120f;
-	box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.7);
+/* pieces, landing marks and particles are placed with transforms only (--x / --y = % of the board) */
+.mn-tok,
+.mn-aim,
+.mn-pop,
+.mn-bit {
+	position: absolute;
+	left: 0;
+	top: 0;
+	translate: calc(var(--x) * 1cqw - 50%) calc(var(--y) * 1cqh - 50%);
+}
+.mn-tok {
+	width: 6cqw;
+	height: 7.5cqw;
+	translate: calc(var(--x) * 1cqw - 50%) calc(var(--y) * 1cqh - 66%);
+	transform-origin: 50% 80%;
+	transition: translate 0.13s ease-out, scale 0.18s, opacity 0.2s;
+}
+.mn-tok svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.mn-tok .mn-medal {
+	display: none;
+}
+.mn-tok.is-small {
+	scale: 0.8;
+}
+.mn-tok.is-enter {
+	scale: 0.2;
+	opacity: 0;
+	transition-duration: 0.24s;
+}
+.mn-tok.is-home {
+	translate: calc(var(--x) * 1cqw - 50%) calc(var(--y) * 1cqh - 50%);
+	transition: none;
+}
+.mn-tok.is-home svg:first-child {
+	display: none;
+}
+.mn-tok.is-home .mn-medal {
+	display: block;
+}
+/* knocked out: a longer flight back to the yard */
+.mn-tok.is-hit {
+	z-index: 65 !important;
+	transition: translate 0.5s cubic-bezier(0.5, -0.2, 0.4, 1);
+}
+.mn-tok.is-can {
+	z-index: 60 !important;
+	scale: 1.16;
+	animation: mn-bob 0.6s ease-in-out infinite alternate;
+}
+.mn-tok.is-can svg:first-child {
+	filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px var(--pc));
+}
+.mn-tok.is-sel {
+	scale: 1.4;
 }
 .mn-tok__n {
 	position: absolute;
-	inset-inline-end: -22%;
-	top: -26%;
-	min-width: 52%;
-	padding-inline: 2px;
+	left: 50%;
+	top: 46%;
+	translate: -50% 0;
+	min-width: 1.5em;
 	border-radius: 999px;
-	background: #16120f;
-	color: #fff;
-	font-size: clamp(8px, 1.6cqmin, 12px);
-	line-height: 1.35;
+	background: #fff;
+	color: #0f1830;
+	font-size: clamp(9px, 2.5cqw, 14px);
+	line-height: 1.5;
 	font-weight: 900;
 	text-align: center;
 	display: none;
 }
-.mn-tok.is-small {
-	scale: 0.78;
-}
-.mn-tok.is-home {
-	opacity: 0.55;
-	scale: 0.8;
-}
-.mn-tok.is-home::after {
-	content: '✓';
-	position: absolute;
-	inset: 0;
-	display: grid;
-	place-items: center;
-	color: #fff;
-	font-weight: 900;
-	font-size: clamp(9px, 2cqmin, 15px);
-	text-shadow: 0 1px 0 #16120f;
-}
-.mn-tok.is-home .mn-tok__eye {
-	display: none;
-}
-.mn-tok.is-can {
-	z-index: 60 !important;
-	scale: 1.18;
-	animation: mn-bob 0.7s ease-in-out infinite alternate;
-	outline: 3px solid #fff;
-	outline-offset: 2px;
-}
 .mn-tok.is-can .mn-tok__n {
 	display: block;
 }
-.mn-tok.is-hit {
-	animation: mn-hit 0.5s ease-out;
-}
 @keyframes mn-bob {
 	to {
-		translate: -50% -66%;
+		transform: translateY(-14%);
 	}
 }
-@keyframes mn-hit {
-	0% {
-		scale: 1.6;
-		filter: brightness(2);
-	}
-	100% {
-		scale: 1;
-	}
+.mn-aim {
+	z-index: 9;
+	width: 6cqw;
+	height: 6cqw;
+	border-radius: 28%;
+	border: max(2px, 0.5cqw) dashed #fff;
+	background: color-mix(in srgb, var(--pc) 45%, transparent);
+	display: grid;
+	place-items: center;
+	color: #fff;
+	font-size: clamp(9px, 2.6cqw, 15px);
+	font-weight: 900;
+	line-height: 1;
 }
+.mn-aim.is-hit {
+	z-index: 58;
+	border-style: solid;
+	background: none;
+	box-shadow: 0 0 0 max(2px, 0.5cqw) var(--pc), 0 0 14px #fff;
+}
+.mn-aim.is-sel {
+	background: var(--pc);
+}
+.mn-bit {
+	width: 1.7cqw;
+	height: 1.7cqw;
+	border-radius: 30%;
+	background: var(--pc);
+}
+.mn-pop {
+	padding: 0.15em 0.7em;
+	border-radius: 999px;
+	background: var(--pc);
+	color: #0b1226;
+	font-size: clamp(13px, 3.6cqw, 20px);
+	font-weight: 900;
+	line-height: 1.7;
+	white-space: nowrap;
+	direction: rtl;
+}
+/* dice */
 .mn-dice {
 	position: absolute;
 	left: 50%;
 	top: 50%;
 	translate: -50% -50%;
-	width: max(44px, 17%);
-	aspect-ratio: 1;
-	padding: 2%;
-	border-radius: 18%;
-	background: #fff;
-	border: 3px solid #16120f;
-	box-shadow: 0 0 0 4px var(--dc, #64748b), 0 8px 18px rgb(0 0 0 / 0.45);
+	width: max(48px, 16cqw);
+	height: max(48px, 16cqw);
+	padding: 2.2%;
+	border-radius: 26%;
+	background: linear-gradient(145deg, #fff, #dfe5f3);
+	box-shadow: inset 0 -0.6cqw 0 rgb(15 24 48 / 0.16), 0 0 0 max(3px, 0.8cqw) var(--dc, #64748b), 0 10px 22px rgb(0 0 0 / 0.5);
 	z-index: 70;
 	cursor: pointer;
 	touch-action: manipulation;
 	-webkit-tap-highlight-color: transparent;
-	transition: scale 0.15s, box-shadow 0.2s;
 }
 .mn-dice:disabled {
-	cursor: default;
+	pointer-events: none; /* taps beside it (last home squares) go to the pieces */
 }
-.mn-dice.is-ready {
-	animation: mn-pulse 1s ease-in-out infinite;
+.mn-dice.is-ready::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: 0 0 0 max(3px, 0.8cqw) var(--dc);
+	animation: mn-pulse 1.3s ease-out infinite;
+}
+.mn-dice.is-ready:active {
+	scale: 0.93;
 }
 .mn-dice.is-rolling {
-	animation: mn-roll 0.18s linear infinite;
+	animation: mn-roll 0.37s cubic-bezier(0.3, 0.6, 0.4, 1);
 }
 .mn-dice:focus-visible {
-	outline: 3px solid #fbbf24;
-	outline-offset: 4px;
+	outline: 3px solid #fff;
+	outline-offset: 6px;
 }
 .mn-dice__face {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	grid-template-rows: repeat(3, 1fr);
+	grid-template: repeat(3, 1fr) / repeat(3, 1fr);
 	width: 100%;
 	height: 100%;
 	place-items: center;
 }
 .mn-dice__face i {
-	width: 62%;
+	width: 66%;
 	aspect-ratio: 1;
 	border-radius: 50%;
 }
 .mn-dice__face i.on {
-	background: #16120f;
+	background: #17213c;
 }
-.mn-dice[data-v='6'] .mn-dice__face i.on,
-.mn-dice[data-v='1'] .mn-dice__face i.on {
-	background: #dc2626;
+.mn-dice[data-v='6'] i.on,
+.mn-dice[data-v='1'] i.on {
+	background: #dc2646;
 }
 @keyframes mn-pulse {
-	50% {
-		scale: 1.08;
-		box-shadow: 0 0 0 6px var(--dc, #64748b), 0 0 26px var(--dc, #64748b);
+	from {
+		opacity: 0.9;
+	}
+	to {
+		scale: 1.35;
+		opacity: 0;
 	}
 }
 @keyframes mn-roll {
-	0% { rotate: 0deg; }
-	50% { rotate: 14deg; }
-	100% { rotate: -10deg; }
+	from {
+		rotate: 0deg;
+	}
+	50% {
+		scale: 1.16;
+	}
+	to {
+		rotate: 360deg;
+	}
 }
-/* player chips (2 or 4) */
-.mn-chips {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.4rem;
-	width: 100%;
-}
-.mn-chips--4 {
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-}
+/* player cards */
 .mn-chip {
+	direction: rtl;
 	display: flex;
 	align-items: center;
-	gap: 0.4rem;
+	gap: 0.55rem;
 	min-width: 0;
-	padding: 0.3rem 0.45rem;
-	border-radius: 0.9rem;
-	border: 1px solid rgb(255 255 255 / 0.1);
-	background: rgb(255 255 255 / 0.03);
-	border-inline-start: 4px solid var(--pc);
+	padding: 0.4rem 0.65rem;
+	border-radius: 1rem;
+	border: 1px solid rgb(255 255 255 / 0.09);
+	background: rgb(255 255 255 / 0.035);
 	transition: background-color 0.2s, border-color 0.2s;
 }
+.mn-chip[data-at='0'] {
+	grid-area: bl;
+}
+.mn-chip[data-at='1'] {
+	grid-area: tl;
+}
+.mn-chip[data-at='2'] {
+	grid-area: tr;
+}
+.mn-chip[data-at='3'] {
+	grid-area: br;
+}
 .mn-chip.is-on {
-	background: color-mix(in srgb, var(--pc) 22%, transparent);
+	background: color-mix(in srgb, var(--pc) 20%, transparent);
 	border-color: var(--pc);
 }
 .mn-chip__av {
@@ -222,90 +320,87 @@
 	display: flex;
 }
 .mn-chip__av svg {
-	width: 30px;
-	height: 30px;
+	width: 34px;
+	height: 34px;
 }
 .mn-chip__txt {
 	min-width: 0;
+	flex: 1;
 	display: flex;
 	flex-direction: column;
-	line-height: 1.3;
+	gap: 0.2rem;
 }
 .mn-chip__txt b {
-	font-size: 0.82rem;
+	font-size: 0.85rem;
+	line-height: 1.4;
 	font-weight: 900;
 	color: #fff;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-.mn-chip__txt small {
-	font-size: 0.7rem;
+.mn-chip__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.4rem;
+}
+.mn-chip__row small {
+	font-size: 0.72rem;
+	line-height: 1;
 	color: #cbd5e1;
 	white-space: nowrap;
 }
-.mn-chips--4 .mn-chip__av {
-	display: none;
+.mn-pips {
+	display: flex;
+	gap: 0.22rem;
 }
-@media (max-width: 420px) {
-	.mn-chips--4 .mn-chip__txt b {
-		font-size: 0.72rem;
-	}
-	.mn-chips--4 .mn-chip {
-		padding-inline: 0.3rem;
-	}
+.mn-pips i {
+	flex: none;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	border: 1.5px solid var(--pc);
+	opacity: 0.6;
 }
-/* short landscape phones: chips + status beside the board */
+.mn-pips i.on {
+	background: var(--pc);
+	opacity: 1;
+}
+/* short landscape phones: the board takes the full height, status and menu sit between the side cards */
 @media (orientation: landscape) and (max-height: 520px) {
-	.mn-stage .mx {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-		grid-template-rows: 1fr;
-		align-items: center;
-	}
-	.mn-stage .mx-bar {
-		grid-column: 1;
-		grid-row: 1;
-		padding: 0.5rem;
-		align-self: center;
-	}
 	.mn-stage .mx-board {
-		grid-column: 2;
-		grid-row: 1;
-		height: 100%;
-		aspect-ratio: 1;
-		padding: 0.35rem;
+		padding: 0.35rem 0.5rem;
 	}
 	.mn-stage .mx-foot {
-		grid-column: 3;
-		grid-row: 1;
-		flex-direction: column;
-		align-items: stretch;
-		padding: 0.5rem;
+		position: absolute;
+		inset-inline: 0;
+		top: 50%;
+		translate: 0 -50%;
+		padding: 0 0.75rem;
+		pointer-events: none;
 	}
 	.mn-stage .mx-foot [data-status] {
-		white-space: normal;
+		width: 10rem;
 		text-align: center;
 	}
-	.mn-stage .mn-chips,
-	.mn-stage .mn-chips--4 {
-		grid-template-columns: 1fr;
-	}
-	.mn-stage .mn-chips--4 .mn-chip__av {
-		display: flex;
-	}
-	.mn-stage .mx-layer {
-		grid-column: 1 / -1;
+	.mn-stage .mx-foot button {
+		pointer-events: auto;
+		margin-inline-end: 2rem;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
 	.mn-tok,
-	.mn-dice {
+	.mn-tok.is-hit,
+	.mn-yard {
 		transition: none;
 	}
 	.mn-tok.is-can,
-	.mn-dice.is-ready,
+	.mn-dice.is-ready::after,
 	.mn-dice.is-rolling {
 		animation: none;
+	}
+	.mn-dice.is-ready::after {
+		display: none;
 	}
 }

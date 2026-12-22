@@ -1,0 +1,90 @@
+/* ایران‌گرد — live map of Iran + question panel (engines/iran-quiz.js) */
+.iq {
+	--iq: #34d399;
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+	gap: 0.6rem;
+	padding: 0.85rem 0.85rem max(0.85rem, env(safe-area-inset-bottom));
+	color: #e2e8f0;
+	background: #0b1224;
+}
+.iq__top { display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
+.iq__time { min-width: 2.2ch; font-size: 1.6rem; line-height: 1; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+.iq__bar { flex: 1; height: 8px; border-radius: 99px; background: #1b2742; overflow: hidden; }
+.iq__bar i { display: block; height: 100%; border-radius: inherit; background: var(--iq); transform-origin: right; }
+.iq__combo { font-size: 0.85rem; font-weight: 800; color: #a7f3d0; white-space: nowrap; }
+.iq__combo:empty { display: none; }
+.iq__combo.is-max { color: #fbbf24; }
+.iq.is-low .iq__time { color: #fb7185; }
+.iq.is-low .iq__bar i { background: #fb7185; }
+
+.iq__map { position: relative; min-height: 0; }
+.iq__map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.iq__map path { fill: #1a2743; stroke: #35476e; stroke-width: 0.9; stroke-linejoin: round; transition: fill 0.35s; }
+.iq__map path.is-lit { fill: #14735c; stroke: #3fae90; }
+.iq__map path.is-ask { fill: #fbbf24; stroke: #fde68a; animation: iq-ask 1.1s ease-in-out infinite alternate; }
+.iq__map path.is-miss { fill: #be3455; stroke: #fda4af; animation: none; }
+.iq__map text { text-anchor: middle; direction: rtl; }
+.iq__sea { font-size: 14px; font-weight: 700; fill: #7393c9; }
+.iq__trip { fill: none; stroke: #a7f3d0; stroke-width: 1.6; stroke-dasharray: 5 4; stroke-linecap: round; opacity: 0.75; }
+.iq__dot { fill: #fff; stroke: #0b1224; stroke-width: 1.5; }
+.iq__ring { fill: none; stroke: #fff; stroke-width: 2; opacity: 0; }
+.iq__city { font-size: 17px; font-weight: 900; fill: #fff; stroke: #0b1224; stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; }
+.iq__seen { position: absolute; bottom: 0; left: 0; padding: 0.3rem 0.7rem; border-radius: 99px; background: #16213a; font-size: 0.8rem; color: #b6c3dc; }
+.iq__seen b { color: #6ee7b7; font-weight: 900; }
+.iq__float { position: absolute; left: 50%; bottom: 0.4rem; opacity: 0; padding: 0.35rem 0.9rem; border-radius: 99px; background: #0f5f4c; color: #fff; font-size: 0.9rem; font-weight: 800; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.iq__float.is-bad { background: #9f2443; }
+
+.iq__panel { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.iq__tag { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.15rem 0.4rem; margin: 0; font-size: 0.85rem; font-weight: 800; color: #6ee7b7; }
+.iq__tag svg { width: 18px; height: 18px; }
+.iq__tag em { font-style: normal; color: #fcd34d; }
+.iq__q { display: flex; align-items: center; justify-content: center; min-height: 3.7rem; margin: 0; text-align: center; text-wrap: balance; font-size: 1.15rem; line-height: 1.6; font-weight: 900; color: #fff; }
+.iq__q.is-bad { color: #fecdd3; }
+.iq__opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.iq__opt { min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.4rem 0.6rem; border-radius: 1rem; border: 1px solid #35476e; background: #1a2743; color: #f1f5f9; font-size: 1.02rem; line-height: 1.45; font-weight: 800; text-align: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background 0.12s, border-color 0.12s, opacity 0.12s, transform 0.1s; }
+.iq__opt:active { transform: scale(0.97); }
+.iq__opt:focus-visible { outline: 3px solid #a7f3d0; outline-offset: 2px; }
+.iq__opt kbd { display: none; font: inherit; font-size: 0.8rem; min-width: 1.7rem; padding: 0.1rem 0.4rem; border-radius: 0.45rem; color: #b6c3dc; background: #0b1224; }
+.iq__opt.is-ok { background: #0f7a5f; border-color: #6ee7b7; }
+.iq__opt.is-bad { background: #9f2443; border-color: #fda4af; }
+.iq__opt.is-off { opacity: 0.45; }
+.iq__hist { display: flex; justify-content: center; gap: 0.35rem; height: 8px; margin-top: 0.7rem; }
+.iq__hist i { width: 8px; height: 8px; border-radius: 99px; }
+.iq__hist .is-ok { background: var(--iq); }
+.iq__hist .is-bad { background: #fb7185; }
+@media (hover: hover) and (pointer: fine) {
+	.iq__opt kbd { display: inline-block; }
+	.iq__opt:not(.is-ok, .is-bad, .is-off):hover { background: #233457; border-color: #6ee7b7; }
+}
+@media (min-width: 700px) {
+	.iq { padding: 1.25rem 1.5rem; gap: 1rem; }
+	.iq__q { font-size: 1.5rem; min-height: 5rem; }
+	.iq__opt { min-height: 68px; font-size: 1.15rem; }
+	.iq__city { font-size: 14px; }
+}
+@media (min-width: 1100px) {
+	.iq__q { font-size: 1.85rem; min-height: 6.2rem; }
+	.iq__opt { min-height: 78px; font-size: 1.25rem; }
+}
+/* map beside the questions on wide stages */
+@media (min-width: 640px) and (orientation: landscape) {
+	.iq { grid-template: auto minmax(0, 1fr) / minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 1.75rem; }
+	.iq__top { grid-column: 1 / -1; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+	.iq { padding: 0.6rem 1rem; gap: 0.4rem 1rem; }
+	.iq__q { font-size: 1.1rem; min-height: 3.6rem; }
+	.iq__opt { min-height: 52px; font-size: 1rem; }
+	.iq__city { font-size: 19px; }
+	.iq__sea { font-size: 15px; }
+}
+@keyframes iq-ask {
+	from { fill: #fbbf24; }
+	to { fill: #d97706; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.iq__map path, .iq__opt { animation: none; transition: none; }
+}

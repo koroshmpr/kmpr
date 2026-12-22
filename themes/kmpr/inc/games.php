@@ -24,6 +24,9 @@ require_once __DIR__ . '/games-online.php';
 require_once __DIR__ . '/games-admin-players.php';
 require_once __DIR__ . '/games-pwa.php';
 require_once __DIR__ . '/games-dice.php';
+require_once __DIR__ . '/games-film-duel.php';
+require_once __DIR__ . '/games-texts.php'; // guide/controls text updates for existing game posts
+require_once __DIR__ . '/games-feedback.php'; // «چطور بود؟» + messages to the maker (switch gs_feedback_on)
 if (file_exists(__DIR__ . '/games-rooms-extra.php')) {
     require_once __DIR__ . '/games-rooms-extra.php';
 }
@@ -57,13 +60,13 @@ function kmpr_game_engines()
         'penalty'      => array('label' => 'ضربات پنالتی (دو نفره)', 'max' => 10000, 'pps' => 300, 'min_ms' => 8000),
         'basket'       => array('label' => 'پرتاب سه‌امتیازی (چند نفره)', 'max' => 20000, 'pps' => 300, 'min_ms' => 5000),
         'slide-puzzle' => array('label' => 'پازل کشویی', 'max' => 60000, 'pps' => 200, 'min_ms' => 6000),
-        'sudoku'       => array('label' => 'سودوکو ۶×۶', 'max' => 100000, 'pps' => 150, 'min_ms' => 15000),
+        'sudoku'       => array('label' => 'سودوکو ۶×۶', 'max' => 100000, 'pps' => 150, 'min_ms' => 4000),
         'hanoi'        => array('label' => 'برج‌های هانوی', 'max' => 60000, 'pps' => 300, 'min_ms' => 5000),
         'tehran-metro' => array('label' => 'کوروش در مترو تهران', 'max' => 200000, 'pps' => 400, 'min_ms' => 3000),
         'qahvechi'     => array('label' => 'قهوه‌چی', 'max' => 150000, 'pps' => 300, 'min_ms' => 5000),
         'debugger'     => array('label' => 'دیباگر', 'max' => 100000, 'pps' => 300, 'min_ms' => 5000),
         'foosball'     => array('label' => 'فوتبال دستی (دو نفره)', 'max' => 20000, 'pps' => 400, 'min_ms' => 8000),
-        'esm-famil'    => array('label' => 'اسم‌فامیل سریع', 'max' => 100000, 'pps' => 300, 'min_ms' => 5000),
+        'esm-famil'    => array('label' => 'اسم‌فامیل سریع', 'max' => 100000, 'pps' => 400, 'min_ms' => 5000),
         'rhythm-code'  => array('label' => 'ریتم کد', 'max' => 300000, 'pps' => 3000, 'min_ms' => 8000),
         'math-sprint'  => array('label' => 'درست یا غلط', 'max' => 120000, 'pps' => 600, 'min_ms' => 5000),
         'tehran-taxi'  => array('label' => 'تاکسی تهران', 'max' => 200000, 'pps' => 400, 'min_ms' => 3000),
@@ -72,10 +75,18 @@ function kmpr_game_engines()
         'naqqash'      => array('label' => 'نقاش‌باشی (نقاشی و حدس آنلاین)', 'max' => 20000, 'pps' => 300, 'min_ms' => 5000, 'online' => true),
         'server-ping'  => array('label' => 'پینگ سرور', 'max' => 200000, 'pps' => 600, 'min_ms' => 1500),
         'bits'         => array('label' => 'صفر و یک', 'max' => 30000, 'pps' => 150, 'min_ms' => 8000),
-        'cinema-quiz'  => array('label' => 'فیلم‌باز', 'max' => 6000, 'pps' => 300, 'min_ms' => 10000),
+        'cinema-quiz'  => array('label' => 'فیلم‌باز', 'max' => 6000, 'pps' => 300, 'min_ms' => 8000),
         'piano'        => array('label' => 'پیانو', 'max' => 30000, 'pps' => 1500, 'min_ms' => 5000),
         'dice-poker'   => array('label' => 'پوکر تاس (آنلاین)', 'max' => 5000, 'pps' => 400, 'min_ms' => 8000, 'online' => true),
         'bug-breaker'  => array('label' => 'باگ‌شکن', 'max' => 400000, 'pps' => 900, 'min_ms' => 4000),
+        'dor' => array('label' => 'دور (دورهمی)', 'max' => 1000, 'pps' => 20, 'min_ms' => 30000),
+        'film-duel' => array('label' => 'دوئل فیلم (آنلاین)', 'max' => 6000, 'pps' => 200, 'min_ms' => 8000, 'online' => true),
+        'hokm' => array('label' => 'حکم', 'max' => 8000, 'pps' => 60, 'min_ms' => 20000),
+        'takhte' => array('label' => 'تخته‌نرد', 'max' => 8000, 'pps' => 60, 'min_ms' => 40000),
+        'vazhe' => array('label' => 'واژه روز', 'max' => 20000, 'pps' => 200, 'min_ms' => 4000),
+        'merge' => array('label' => 'مرج', 'max' => 400000, 'pps' => 900, 'min_ms' => 4000),
+        'haft-sang' => array('label' => 'هفت‌سنگ', 'max' => 100000, 'pps' => 400, 'min_ms' => 6000),
+        'kashi' => array('label' => 'کاشی‌کار', 'max' => 60000, 'pps' => 300, 'min_ms' => 5000),
     );
 }
 
@@ -347,6 +358,7 @@ add_action('acf/include_fields', function () {
             $o('gs_tech_title', 'تیتر بخش فنی'),
             $o('gs_more_title', 'تیتر بازی‌های دیگر'),
             $o('gs_privacy', 'یادداشت حریم خصوصی زیر جدول', 'textarea', array('rows' => 2, 'new_lines' => '')),
+            $o('gs_feedback_on', 'ارتباط با سازنده (نظر و گزارش مشکل)', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'کارت «حرفی با سازنده داری؟» در صفحه هر بازی و «چطور بود؟» بعد از بازی. پیام‌ها در «بازی‌ها › پیام بازیکن‌ها» ذخیره و به تلگرام فرستاده می‌شوند.')),
             array('key' => 'field_kmpr_game_opt_tab4', 'label' => 'ذخیره‌سازی', 'type' => 'tab'),
             array('key' => 'field_kmpr_game_opt_gs_storage', 'name' => 'gs_storage', 'label' => 'حالت ذخیره‌سازی', 'type' => 'radio', 'layout' => 'vertical', 'default_value' => 'light', 'choices' => array(
                 'light' => 'سبک (پیش‌فرض): فقط رکوردها و جدول برترین‌ها روی سرور',
@@ -463,6 +475,31 @@ function kmpr_is_games_page()
 /* =========================================================================
  * Assets: games bundle only on game pages
  * ====================================================================== */
+/** Engine → its CSS file in public/css/games/ ('' = canvas only, nothing to load). Built by games-css.js. */
+function kmpr_games_css_file($engine)
+{
+    $shared = array('slide-puzzle' => 'puzzles', 'sudoku' => 'puzzles', 'hanoi' => 'puzzles');
+    $file   = '/public/css/games/' . sanitize_file_name($shared[$engine] ?? $engine) . '.css';
+    return file_exists(get_template_directory() . $file) ? $file : '';
+}
+
+// Before style.css (priority 10): Tailwind utilities keep the last word over the games' own classes.
+add_action('wp_enqueue_scripts', function () {
+    if (!kmpr_is_games_page()) {
+        return;
+    }
+    $files = array('kmpr-games' => '/public/css/games.css');
+    if (is_singular('game')) {
+        $files['kmpr-game-engine'] = kmpr_games_css_file((string) kmpr_game_meta(get_queried_object_id(), 'game_engine', 'jota'));
+    }
+    foreach (array_filter($files) as $handle => $f) {
+        $path = get_template_directory() . $f;
+        if (file_exists($path)) {
+            wp_enqueue_style($handle, get_template_directory_uri() . $f, array(), (string) filemtime($path));
+        }
+    }
+}, 5);
+
 add_action('wp_enqueue_scripts', function () {
     if (!kmpr_is_games_page()) {
         return;
@@ -728,13 +765,6 @@ function kmpr_game_rest_score(WP_REST_Request $req)
     if ($score <= 0) {
         return kmpr_game_error('امتیاز صفر ثبت نمی‌شود.', 400, 'zero');
     }
-    if ($duration < $conf['min_ms'] || $duration > 6 * HOUR_IN_SECONDS * 1000) {
-        return kmpr_game_error('مدت بازی معتبر نیست.', 400, 'duration');
-    }
-    // Impossibly fast runs (points per second over the engine's ceiling, small slack).
-    if ($score > ($conf['pps'] * ($duration / 1000)) + 50) {
-        return kmpr_game_error('این امتیاز با این سرعت ممکن نیست!', 400, 'too_fast');
-    }
     $score = min($score, (int) $conf['max']);
 
     // Run token: signed by /start, single use, must be at least as old as the run.
@@ -748,8 +778,18 @@ function kmpr_game_rest_score(WP_REST_Request $req)
         return kmpr_game_error('توکن بازی معتبر نیست.', 400, 'token');
     }
     $age_ms = (time() - (int) $t_time) * 1000;
-    if ($age_ms > 6 * HOUR_IN_SECONDS * 1000 || $age_ms + 2500 < $duration) {
+    if ($age_ms > 6 * HOUR_IN_SECONDS * 1000) {
         return kmpr_game_error('زمان بازی با توکن هم‌خوانی ندارد.', 400, 'token_time');
+    }
+    // The token can reach a slow phone well after the run began: count only the time the token vouches for
+    // (its age + slack) instead of refusing an honest run; the speed check below uses that shorter time.
+    $duration = min($duration, $age_ms + 15000);
+    if ($duration < $conf['min_ms'] || $duration > 6 * HOUR_IN_SECONDS * 1000) {
+        return kmpr_game_error('مدت بازی معتبر نیست.', 400, 'duration');
+    }
+    // Impossibly fast runs (points per second over the engine's ceiling, small slack).
+    if ($score > ($conf['pps'] * ($duration / 1000)) + 50) {
+        return kmpr_game_error('این امتیاز با این سرعت ممکن نیست!', 400, 'too_fast');
     }
     // No per-run "used token" rows: a replayed token can only re-submit a score already within
     // its own signed time window and the per-engine caps, and the table keeps only the best per player.
@@ -1068,7 +1108,7 @@ add_filter('body_class', function ($classes) {
  * Skips an engine when any post (any status) already uses it, so deleting/drafting is respected.
  */
 add_action('admin_init', function () {
-    $ver = 12;
+    $ver = 14;
     if ((int) get_option('kmpr_games_seed', 0) >= $ver || !current_user_can('manage_options')) {
         return;
     }
@@ -1207,6 +1247,14 @@ add_action('admin_init', function () {
     $seed['dice-poker'] = array('title' => 'پوکر تاس', 'slug' => 'dice-poker', 'content' => 'یک دست تاس در قهوه‌خانه: پنج تاس داری و سه بار می‌توانی بریزی؛ بین هر بار تاس‌های خوب را نگه دار و بهترین دست را بساز، از جفت و دو جفت تا ردیف، فول و پنج‌تایی. مقابل هوش مصنوعی، دو نفره روی یک گوشی یا آنلاین با دوستانت؛ در بازی آنلاین تاس‌ها روی سرور ریخته می‌شوند.', 'tagline' => 'پنج تاس، سه بار ریختن، بهترین دست می‌برد', 'how' => "تاس بریز؛ روی تاس‌های خوب بزن تا نگه داشته شوند و دوباره بریز (حداکثر ۳ بار)\nدست‌ها از ضعیف به قوی: جفت، دو جفت، سه‌تایی، ردیف، فول، چهارتایی، پنج‌تایی\nهر دست دست بهتر می‌برد؛ اکثریت دست‌ها = برنده مسابقه", 'desk' => "Space / Enter | ریختن تاس\n۱ تا ۵ | نگه‌داشتن تاس\nS | بایست", 'mob' => 'روی تاس‌ها بزن تا نگه داشته شوند؛ دکمه‌ها برای ریختن و ایستادن', 'accent' => 'amber', 'diff' => 'easy', 'cat' => 'casual');
     $seed['bug-breaker'] = array('title' => 'باگ‌شکن', 'slug' => 'bug-breaker', 'content' => 'ویرایشگر کد پر از باگ شده! با لپ‌تاپ توپ کد «{ }» را برگردان و باگ‌ها را بشکن. باگ‌های سرسخت دو ضربه می‌خواهند و دیوار فایروال نمی‌شکند. قهوه لپ‌تاپ را پهن می‌کند، مالتی‌ترد توپ را سه تا می‌کند و هات‌فیکس یک بار نجاتت می‌دهد.', 'tagline' => 'توپ کد را برگردان، همه باگ‌ها را بشکن', 'how' => "با لپ‌تاپ توپ را برگردان تا به باگ‌ها بخورد\nهرچه ضربه‌های پشت‌سرهم بیشتر، ضریب امتیاز بیشتر\nپاورآپ‌ها را بگیر؛ اگر توپ از پایین بیفتد یک جان کم می‌شود", 'desk' => "← → / موس | حرکت لپ‌تاپ\nSpace / کلیک | پرتاب توپ", 'mob' => 'انگشتت را بکش تا لپ‌تاپ حرکت کند؛ ضربه = پرتاب', 'accent' => 'emerald', 'diff' => 'easy', 'cat' => 'arcade');
     $seed['piano'] = array('title' => 'پیانو', 'slug' => 'piano', 'content' => 'یک پیانوی واقعی روی گوشی و کامپیوتر: آزاد بنواز، با چند انگشت آکورد بگیر و با پدال صدا را نگه دار. در بخش یادگیری نت‌ها روی کلیدها پایین می‌آیند؛ قدم‌به‌قدم یاد بگیر، گوش بده یا با ریتم بزن و ستاره جمع کن. از «چشمک بزن ستاره کوچولو» و «سرود شادی» تا «تولدت مبارک» و دو آهنگ ایرانی ساخته گیم‌سنتر.', 'tagline' => 'بنواز، یاد بگیر، ستاره جمع کن', 'how' => "در «نواختن آزاد» هر کلیدی را بزن؛ چند انگشت = آکورد\nدر «یادگیری» یک آهنگ و روش را انتخاب کن؛ کلید روشن را بزن\nحالت «با ریتم» دقت را می‌سنجد و امتیاز و ستاره می‌دهد", 'desk' => "Z تا M و Q تا ] | کلیدهای پیانو (قابل تنظیم با «کلیدها»)\nSpace | پدال\n← → | اکتاو", 'mob' => 'روی کلیدها بزن؛ چند انگشت با هم = آکورد. گوشی را افقی کنی کلیدها بیشتر می‌شود', 'accent' => 'amber', 'diff' => 'easy', 'cat' => 'skill');
+    $seed['dor'] = array('title' => 'دور', 'slug' => 'dor', 'content' => 'بازی دورهمی حدس کلمه با یک گوشی: ۴، ۶ یا ۸ نفر دور هم می‌نشینید و هر کس با نفر روبه‌رویش هم‌تیم است. کلمه را بدون گفتن خودش به هم‌تیمی‌ات برسان؛ تا وقتی حدس نزده زمان تیم شما خرج می‌شود و بعد گوشی به نفر کناری می‌رسد. آخر بازی، تیمی که کمترین زمان را خرج کرده برنده است.', 'tagline' => 'کلمه را نگو، فقط برسان؛ زمان تیمت دارد می‌رود', 'how' => "از ۴ تا ۸ نفر دور هم بنشینید؛ هر کس با نفر روبه‌رویش هم‌تیم است\nکلمه را ببین و بدون گفتن خود کلمه یا هم‌خانواده‌اش به هم‌تیمی‌ات برسان\nتا نگوید، زمان تیم شما خرج می‌شود؛ آخر بازی تیمی برنده است که زمان کمتری خرج کرده", 'desk' => "Space / Enter | درست گفت\nS | رد کردن\nF | خطا", 'mob' => 'گوشی را دست‌به‌دست کنید؛ دکمه بزرگ یعنی هم‌تیمی درست گفت', 'accent' => 'amber', 'diff' => 'easy', 'cat' => 'casual');
+    $seed['film-duel'] = array('title' => 'دوئل فیلم', 'slug' => 'film-duel', 'content' => 'مسابقه دو نفره اطلاعات سینمایی با سؤال‌های چهارگزینه‌ای: موضوع را انتخاب کن، هم‌زمان با حریفت آنلاین جواب بده یا کنار هم یک گوشی را دست‌به‌دست کنید. سینمای ایران، سینمای جهان، انیمیشن، کارگردان‌ها، شخصیت‌ها و چند موضوع دیگر.', 'tagline' => 'دو نفر، یک موضوع؛ کی بیشتر فیلم دیده؟', 'how' => "با دوستت آنلاین بازی کن یا یک گوشی را دست‌به‌دست کنید\nهر دور یک موضوع سینمایی و چند سؤال چهارگزینه‌ای\nجواب درست بیشتر می‌برد؛ در تساوی، هر کس زودتر تمام کرده برنده است", 'desk' => "۱ تا ۴ | انتخاب گزینه\nEnter | ادامه", 'mob' => 'روی گزینه درست بزن؛ سریع‌تر = امتیاز بیشتر', 'accent' => 'rose', 'diff' => 'medium', 'cat' => 'puzzle');
+    $seed['hokm'] = array('title' => 'حکم', 'slug' => 'hokm', 'content' => 'محبوب‌ترین بازی ورق ایرانی، بدون نیاز به سه نفر دیگر: تو و یار هوشمندت مقابل دو حریف. حاکم خال حکم را انتخاب می‌کند، بازیکن‌ها باید از خال زمین پیروی کنند و تیمی که زودتر به هفت دست برسد امتیاز می‌گیرد.', 'tagline' => 'یار داری، حکم داری؛ هفت دست را زودتر بگیر', 'how' => "حاکم از روی پنج برگ اول، خال حکم را انتخاب می‌کند\nباید هم‌خال زمین بازی کنی؛ اگر نداشتی می‌توانی با حکم ببُری\nتیمی که زودتر هفت دست بگیرد امتیاز آن دور را می‌برد", 'desk' => "موس | انتخاب برگ\n← → | جابه‌جایی بین برگ‌ها\nEnter | بازی کردن برگ", 'mob' => 'روی برگ بزن تا بازی شود؛ برگ‌های مجاز روشن‌اند', 'accent' => 'rose', 'diff' => 'medium', 'cat' => 'iranian');
+    $seed['takhte'] = array('title' => 'تخته‌نرد', 'slug' => 'takhte', 'content' => 'تخته‌نرد کلاسیک با میز چوبی و قانون‌های آشنا: تاس بریز، مهره‌ها را به خانه برسان، مهره تک حریف را بزن و زودتر همه را بیرون ببر. مقابل ربات در سه سطح یا دو نفره روی یک گوشی.', 'tagline' => 'تاس بریز، بزن، زودتر از همه بیرون ببر', 'how' => "مهره‌ها را با عدد تاس‌ها به سمت خانه خودت ببر؛ جفت یعنی چهار حرکت\nمهره تک حریف را می‌توانی بزنی؛ باید از اول وارد شود\nوقتی همه مهره‌ها در خانه‌اند، آن‌ها را بیرون ببر؛ اولین نفر برنده است", 'desk' => "موس | انتخاب مهره و مقصد\nSpace | ریختن تاس\nU | برگرداندن حرکت\nجهت‌ها و Enter | بازی با کیبورد", 'mob' => 'روی مهره بزن و بعد خانه روشن را لمس کن، یا مهره را بکش', 'accent' => 'amber', 'diff' => 'medium', 'cat' => 'iranian');
+    $seed['vazhe'] = array('title' => 'واژه روز', 'slug' => 'vazhe', 'content' => 'هر روز یک واژه پنج‌حرفی فارسی برای همه: با شش حدس پیدایش کن. بعد از هر حدس می‌فهمی کدام حرف‌ها درست و کدام جابه‌جا هستند. نتیجه را بدون لو دادن جواب برای دوستانت بفرست و زنجیره روزهایت را نگه دار؛ در تمرین آزاد هم هر چقدر خواستی بازی کن.', 'tagline' => 'هر روز یک واژه، شش حدس، همه با هم', 'how' => "یک واژه پنج‌حرفی بنویس و ثبت کن\nسبز یعنی حرف سر جایش است؛ زرد یعنی هست ولی جای دیگر\nشش حدس داری؛ فردا واژه تازه می‌آید", 'desk' => "کیبورد فارسی | نوشتن حرف\nEnter | ثبت حدس\nBackspace | پاک کردن", 'mob' => 'با کیبورد روی صفحه بنویس و «ثبت» را بزن', 'accent' => 'emerald', 'diff' => 'medium', 'cat' => 'puzzle');
+    $seed['merge'] = array('title' => 'مرج', 'slug' => 'merge', 'content' => 'شاخه‌های هم‌اندازه را روی هم بکش تا مرج شوند: ۱ بایت، ۲ بایت، ۴ بایت… تا کیلوبایت و بالاتر. گاهی «کانفلیکت» راه را می‌بندد و باید کنارش مرج کنی تا باز شود. ساده شروع می‌شود و دست برداشتن از آن سخت است.', 'tagline' => 'بایت‌ها را مرج کن تا به کیلوبایت برسی', 'how' => "به هر طرف بکش؛ همه کاشی‌ها به همان سمت می‌روند\nدو کاشی هم‌اندازه یکی می‌شوند و دو برابر می‌شوند\nکانفلیکت با دو مرج کنارش باز می‌شود و کپی همان مرج می‌شود؛ صفحه پر شود بازی تمام است", 'desk' => "جهت‌نماها | حرکت کاشی‌ها\nU | برگشت", 'mob' => 'به چهار طرف بکش؛ دکمه برگشت پایین صفحه است', 'accent' => 'sky', 'diff' => 'easy', 'cat' => 'puzzle');
+    $seed['haft-sang'] = array('title' => 'هفت‌سنگ', 'slug' => 'haft-sang', 'content' => 'بازی کوچه‌های بچگی: با توپ برج هفت سنگ را بریز، بعد زیر پرتاب‌های تیم حریف بدو، سنگ‌ها را یکی‌یکی جمع کن و دوباره بچین. دور به دور حریف‌ها تندتر می‌شوند.', 'tagline' => 'بریز، بدو، دوباره بچین!', 'how' => "نشانه بگیر و توپ را به برج سنگ‌ها بزن\nسنگ‌های ریخته را جمع کن و به وسط برگردان\nحواست به توپ حریف باشد؛ سه جان داری و سه پرتاب خطا هم یک جان کم می‌کند", 'desk' => "موس | نشانه و پرتاب\nجهت‌نماها / WASD | دویدن\nSpace | جاخالی", 'mob' => 'بکش و رها کن برای پرتاب؛ بعد با انگشت بدو و دکمه جاخالی را بزن', 'accent' => 'amber', 'diff' => 'medium', 'cat' => 'iranian');
+    $seed['kashi'] = array('title' => 'کاشی‌کار', 'slug' => 'kashi', 'content' => 'یک پازل آرام از دل کاشی‌کاری ایرانی: کاشی‌ها را بچرخان تا خط‌های اسلیمی و ستاره‌های هشت‌پر به هم برسند و نقش متقارن کامل شود. هر نقش رنگ و هندسه خودش را دارد و مرحله‌به‌مرحله بزرگ‌تر می‌شود.', 'tagline' => 'کاشی‌ها را بچرخان تا نقش کامل شود', 'how' => "روی هر کاشی بزن تا یک‌چهارم دور بچرخد\nخط‌های هر کاشی باید به کاشی کناری برسند\nنقش که کامل شد، کاشی‌ها روشن می‌شوند و نقش بعدی می‌آید", 'desk' => "موس | چرخاندن کاشی\nجهت‌نماها | جابه‌جایی\nSpace | چرخاندن\nH | راهنما", 'mob' => 'روی کاشی ضربه بزن تا بچرخد', 'accent' => 'sky', 'diff' => 'medium', 'cat' => 'iranian');
     $cats = array('arcade' => 'آرکید', 'skill' => 'مهارتی', 'casual' => 'کژوال و آرامش', 'adventure' => 'ماجراجویی و سرعت', 'sport' => 'ورزشی', 'puzzle' => 'فکری و معمایی', 'iranian' => 'ایرانی', 'board' => 'دونفره / رومیزی');
     $term = function ($slug) use ($cats) {
         $t = get_term_by('slug', $slug, 'game_category');

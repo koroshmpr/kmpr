@@ -1445,3 +1445,8 @@ html.game-focus body {
 .game-acct > div { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; }
 /* One ask per screen: when the account offer shows, the sponsor/support cards wait for the next game. */
 .game-acct ~ [data-kmpr-slot='game-over'] { display: none; }
+
+/* match kit (lib/match.js): engines size their board from this box (cqw / cqh) */
+.mx-board {
+	container-type: size;
+}

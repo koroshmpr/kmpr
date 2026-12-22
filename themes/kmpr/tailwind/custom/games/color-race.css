@@ -1,29 +1,54 @@
-/* games: color-race */
-.cr { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; --ca: #f59e0b; --cb: #2dd4bf; }
-.cr__hud { display: flex; align-items: center; gap: 12px; width: min(100%, 520px); }
-.cr__count { min-width: 3.2rem; padding: 6px 10px; border-radius: 14px; text-align: center; font-size: 1.35rem; font-weight: 900; color: #020617; font-variant-numeric: tabular-nums; }
-.cr__count--a { background: var(--ca); box-shadow: 0 8px 24px -8px var(--ca); }
-.cr__count--b { background: var(--cb); box-shadow: 0 8px 24px -8px var(--cb); }
-.cr__mid { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.cr__tug { position: relative; width: 100%; height: 10px; border-radius: 9999px; background: var(--cb); overflow: hidden; }
-.cr__tug i { position: absolute; inset-block: 0; inset-inline-start: 0; width: calc(var(--p, 0.5) * 100%); background: var(--ca); transition: width 0.25s ease; }
-.cr__timer { font-size: 1.15rem; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
-.cr__timer.is-low { color: #fb7185; animation: cr-pulse 0.6s ease-in-out infinite alternate; }
-.cr__grids { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.cr__grids.is-row { flex-direction: row; gap: 24px; }
-.cr__grid { box-sizing: border-box; display: grid; grid-template-columns: repeat(var(--cols), var(--cell, 44px)); grid-auto-rows: var(--cell, 44px); gap: 4px; padding: 6px; border-radius: 18px; background: rgb(255 255 255 / 0.03); border: 1px solid rgb(255 255 255 / 0.1); touch-action: none; user-select: none; -webkit-user-select: none; }
-.cr__grids.is-local:not(.is-row) .cr__grid--p1 { transform: rotate(180deg); order: -1; }
-.cr__grid--p0 { box-shadow: inset 0 0 0 2px rgb(245 158 11 / 0.35); }
-.cr__grid--p1 { box-shadow: inset 0 0 0 2px rgb(45 212 191 / 0.35); }
-.cr__cell { border-radius: calc(var(--cell, 44px) * 0.22); background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.08); transition: background-color 0.18s ease, box-shadow 0.18s ease; cursor: pointer; }
-.cr__cell:hover { background: rgb(255 255 255 / 0.1); }
-.cr__cell.is-a { background: var(--ca); border-color: transparent; box-shadow: 0 0 14px -4px var(--ca); }
-.cr__cell.is-b { background: var(--cb); border-color: transparent; box-shadow: 0 0 14px -4px var(--cb); }
-.cr__cell.pop { animation: cr-pop 0.28s cubic-bezier(.34,1.56,.64,1); }
-.cr__cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(4rem, 14vw, 8rem); font-weight: 900; color: #fff; text-shadow: 0 10px 40px rgb(217 119 6 / 0.6); pointer-events: none; z-index: 4; }
+/* games: color-race («رنگ‌بازی») — canvas board, DOM HUD + countdown */
+.cr-stage, .cr-stage .mx { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.cr-stage .mx-board { padding: 0.5rem 0.6rem; }
+.cr-stage .mx-foot [data-mx='menu'] { min-height: 2.75rem !important; }
+.cr { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: 100%; height: 100%; --ca: #f5a524; --cb: #2dd4bf; }
+.cr__field { position: relative; flex: 1; min-height: 0; width: 100%; }
+.cr__field canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+/* score strip: the bar behind is the share of each colour */
+.cr__hud { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; width: min(100%, max(var(--bw, 20rem), 18rem)); height: 3rem; }
+.cr__tug { position: absolute; inset: 0.35rem 0; border-radius: 0.9rem; background: var(--cb); overflow: hidden; }
+.cr__tug i { position: absolute; inset: 0; background: var(--ca); transform-origin: 100% 50%; transform: scaleX(var(--p, 0.5)); transition: transform 0.2s ease-out; }
+.cr__count { position: relative; z-index: 1; min-width: 3.4rem; padding-inline: 0.8rem; font-size: 1.5rem; line-height: 1; font-weight: 900; color: #0a1120; font-variant-numeric: tabular-nums; }
+.cr__count--b { text-align: end; }
+.cr__timer { position: relative; z-index: 1; order: 1; display: grid; place-items: center; width: 3.4rem; height: 3rem; border-radius: 1rem; background: #0a1120; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.14); font-size: 1.4rem; line-height: 1; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+.cr__count--b { order: 2; }
+.cr__timer.is-low { background: #be123c; animation: cr-pulse 0.5s ease-in-out infinite alternate; }
+/* two players on a portrait phone: the strip sits between the two boards */
+.cr.is-split .cr__hud { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); }
+.cr.is-split.is-counting .cr__hud { visibility: hidden; }
+.cr__cd { position: absolute; inset: -0.5rem -0.6rem; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; text-align: center; background: rgb(10 17 32 / 0.78); pointer-events: none; }
 .cr__cd[hidden] { display: none; }
-.cr__cd.pop { animation: cr-cd 0.7s ease-out; }
-@keyframes cr-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
-@keyframes cr-cd { 0% { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-@keyframes cr-pulse { to { transform: scale(1.12); } }
-@media (prefers-reduced-motion: reduce) { .cr__cell.pop, .cr__cd.pop, .cr__timer.is-low { animation: none; } }
+.cr__cd.is-go { background: none; }
+.cr__cd.is-go .cr__tip { display: none; }
+.cr__cd b { font-size: clamp(4.5rem, 16vw, 7rem); line-height: 1.1; font-weight: 900; color: #fff; text-shadow: 0 4px 0 #0a1120, 0 0 24px #0a1120; }
+.cr__cd b.is-text { font-size: clamp(2.2rem, 9vw, 3.6rem); }
+.cr__cd b.pop { animation: cr-cd 0.35s ease-out; }
+.cr__tip { display: grid; gap: 0.6rem; justify-items: center; font-size: 0.95rem; font-weight: 700; line-height: 1.7; color: #e8edf5; }
+.cr__you { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--c); font-weight: 900; font-size: 1.1rem; }
+.cr__you i { width: 1.1rem; height: 1.1rem; border-radius: 0.35rem; background: var(--c); }
+.cr__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1rem; color: #b8c3d6; font-size: 0.85rem; }
+.cr__legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.cr__legend svg { width: 1.75rem; height: 1.75rem; padding: 0.42rem; border-radius: 9999px; background: #fff; color: #16213a; }
+/* short landscape phones: names + status on one side, score column, board takes the full height */
+@media (orientation: landscape) and (max-height: 520px) {
+	.cr-stage .mx { display: grid; grid-template: minmax(0, 1fr) auto / 9.25rem minmax(0, 1fr); }
+	.cr-stage .mx-bar { flex-direction: column; justify-content: center; align-items: stretch; padding: 0.4rem 0.5rem 0; }
+	.cr-stage .mx-bar > div { max-width: none !important; flex-direction: row; text-align: start; }
+	.cr-stage .mx-bar > span { text-align: center; }
+	.cr-stage .mx-bar > div > span:last-child > span { font-size: 0.8rem; }
+	.cr-stage .mx-foot { grid-area: 2 / 1; flex-direction: column; align-items: stretch; padding: 0.4rem 0.5rem; }
+	.cr-stage .mx-foot [data-status] { white-space: normal; text-align: center; font-size: 13px; line-height: 1.6; }
+	.cr-stage .mx-board { grid-area: 1 / 2 / 3 / 3; padding: 0.35rem 0.5rem; }
+	.cr { flex-direction: row; }
+	.cr__field { height: 100%; width: auto; }
+	.cr__hud { flex-direction: column; justify-content: center; gap: 0.6rem; width: 4rem; height: 100%; }
+	.cr__tug { display: none; }
+	.cr__count { display: grid; place-items: center; width: 4rem; min-width: 0; height: 3.2rem; padding: 0; border-radius: 0.9rem; background: var(--ca); }
+	.cr__count--b { background: var(--cb); }
+	.cr__cd { gap: 0.3rem; }
+	.cr__cd b { font-size: 4rem; }
+}
+@keyframes cr-cd { from { transform: scale(1.5); opacity: 0; } }
+@keyframes cr-pulse { to { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .cr__cd b.pop, .cr__timer.is-low { animation: none; } .cr__tug i { transition: none; } }

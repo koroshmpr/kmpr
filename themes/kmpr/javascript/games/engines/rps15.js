@@ -5,16 +5,18 @@
  * local 2P with hidden picks, and ONLINE (simultaneous hidden pick, server reveals — protocol unchanged:
  * room.move({ pick }) and state { best_of, need, round, picks, score, history[{p,w,r}], over, winner }).
  *
- * Presentation: fighting-game HUD (HP + round pips + combo), ritual countdown, 3D flip reveal,
- * clash with a per-gesture attack (WAAPI on transform/opacity + a canvas that only runs while
- * particles are alive), synthesized SFX via api.sfx(voices), haptics, AI taunts, end screen
- * and a "who beats who" wheel sheet that also lists the verb for every pair.
+ * Presentation: real hands (./rps15-hands.js, poses of the published RPS-15 chart). Two arms come from the sides, pump
+ * three times on «سنگ، کاغذ، قیچی» and open into the sign together, then clash with a per-gesture attack (WAAPI on
+ * transform/opacity + a canvas that only runs while particles are alive). HUD (HP + round pips + combo), own small
+ * WebAudio synth (filtered noise + tones, silent while the arcade sound is off), haptics, AI taunts, end screen and
+ * the «یاد بگیر» sheet: how to make every sign with your own hand and what it beats.
  */
 import { CATALOG } from '../catalog.js';
 import { createMatchUI, playerAvatar, BTN_PRIMARY, BTN_GHOST } from '../lib/match.js';
 import { avatarSvg } from '../lib/avatar.js';
 import { store } from '../lib/store.js';
 import { fa, listeners, esc } from '../lib/util.js';
+import { signSvg } from './rps15-hands.js';
 
 export const achievements = CATALOG.rps15.achievements;
 
@@ -43,6 +45,27 @@ export const beats = (a, b) => {
 };
 const victims = (i) => Array.from({ length: 7 }, (_, k) => (i + 1 + k) % N);
 const killers = (i) => Array.from({ length: 7 }, (_, k) => (i - 1 - k + N) % N);
+/** How to make the sign with your hand + the picture behind it (same order as GESTURES). */
+const HOW = [
+	['همه انگشت‌هایت را مشت کن و شستت را روی آن‌ها بگذار.', 'یک تکه سنگ سفت'],
+	['انگشت اشاره، وسط و حلقه را بالا بگیر و انگشت کوچک را با شست نگه دار.', 'سه انگشت، سه شعله‌اند'],
+	['انگشت اشاره و وسط را رو به جلو از هم باز کن و بقیه را ببند.', 'دو تیغه قیچی'],
+	['ساعدت را بالا بگیر، چهار انگشت را چسبیده به هم رو به جلو خم کن و شست را زیرشان نگه دار.', 'سر مار با دهان نیمه‌باز'],
+	['دستت را رو به پایین بگیر؛ فقط انگشت اشاره و وسط باز باشند.', 'دو پای آدمی که راه می‌رود'],
+	['مشت کن و شستت را صاف رو به پایین بگیر.', 'شست تنه درخت است و مشت، شاخ و برگش'],
+	['انگشت کوچک را بالا، اشاره را رو به جلو و شست را زیر آن بگیر؛ وسط و حلقه را خم کن.', 'گوش، پوزه و فک گرگ'],
+	['کف دستت را باز نگه دار و هر پنج انگشت را نیمه‌خم کن.', 'انگار اسفنجی را می‌چلانی'],
+	['دستت را صاف و کف آن را رو به پایین بگیر؛ انگشت‌ها کنار هم.', 'یک برگ کاغذ روی میز'],
+	['سر انگشت‌هایت را به سر شست برسان تا یک حلقه بسازی.', 'وسط حلقه فقط هواست'],
+	['دستت را از مچ آویزان کن؛ انگشت‌ها شل و رو به پایین.', 'آبشاری که پایین می‌ریزد'],
+	['شست را بالا بگیر و اشاره را خم کن؛ وسط را از حلقه و کوچک جدا کن.', 'شاخ، چشم و دهان باز اژدها'],
+	['انگشت اشاره و کوچک را بالا بگیر و وسط و حلقه را با شست نگه دار.', 'دو شاخ شیطان'],
+	['مشت کن و فقط انگشت کوچک را رو به جلو دراز کن.', 'رعدی که از ابر بیرون می‌زند'],
+	['اشاره را رو به جلو و شست را بالا بگیر؛ سه انگشت دیگر بسته.', 'لوله و چکاندن ماشه'],
+];
+/** Skin tones [skin, shade, nail]; the player picks one in the learning sheet. */
+const TONES = [['#fbd9b8', '#e2a57f', '#fff0e2'], ['#f3bd92', '#d9946a', '#ffdcc2'], ['#c98a5b', '#a5673d', '#e9b58c'], ['#8d5a3b', '#6b4029', '#bb8462']];
+const TONE_NAMES = ['روشن', 'گندمی', 'سبزه', 'تیره'];
 const icon = (i, size = 40) => `<svg width="${size}" height="${size}" class="shrink-0" viewBox="0 0 48 48" aria-hidden="true" style="color:${GESTURES[i].hue}">${GESTURES[i].svg}</svg>`;
 
 /**
@@ -77,36 +100,104 @@ export const verbFor = (w, l) => {
 /* Attack style per winning gesture. */
 const KIND = ['smash', 'burn', 'snip', 'bite', 'punch', 'roots', 'claw', 'absorb', 'wrap', 'gust', 'splash', 'breath', 'curse', 'bolt', 'shoot'];
 
-/* Synth voices: [type, f1, f2, dur, vol, delay] (played through the shell's sound toggle). */
+/**
+ * Sounds. Noise: ['n', filter, from Hz, to Hz, Q, seconds, volume, delay, attack]; tone: ['t', wave, from Hz, to Hz, seconds, volume, delay, attack].
+ */
+const slap = (v, d = 0) => [['n', 'bandpass', 1900, 900, 0.7, 0.07, v, d, 0.002], ['n', 'lowpass', 900, 200, 0.6, 0.12, v * 0.9, d, 0.002], ['t', 'sine', 170, 62, 0.14, v * 0.8, d, 0.002]];
+const chord = (notes, gap, dur, v, wave = 'triangle') => notes.flatMap((f, i) => [['t', wave, f, f, dur, v, i * gap, 0.008], ['t', 'sine', f * 2, f * 2, dur * 0.6, v * 0.25, i * gap, 0.004]]);
 const SFX = {
-	tick: [['square', 1800, 1650, 0.025, 0.03]],
-	beat: [['sine', 150, 48, 0.22, 0.24], ['noise', 0, 0, 0.05, 0.05]],
-	go: [['sine', 220, 55, 0.3, 0.26], ['triangle', 880, 440, 0.12, 0.05]],
-	pick: [['triangle', 520, 780, 0.07, 0.06]],
-	lock: [['square', 420, 420, 0.04, 0.04], ['square', 640, 640, 0.06, 0.04, 0.05]],
-	flip: [['triangle', 380, 920, 0.09, 0.05], ['noise', 0, 0, 0.06, 0.03]],
-	whoosh: [['noise', 0, 0, 0.22, 0.05], ['sine', 260, 820, 0.2, 0.04]],
-	impact: [['noise', 0, 0, 0.3, 0.14], ['sine', 120, 34, 0.38, 0.28], ['square', 90, 40, 0.12, 0.05]],
-	win: [['triangle', 523, 523, 0.09, 0.08], ['triangle', 659, 659, 0.09, 0.08, 0.09], ['triangle', 784, 784, 0.09, 0.08, 0.18], ['triangle', 1047, 1047, 0.32, 0.08, 0.27]],
-	lose: [['sawtooth', 330, 300, 0.15, 0.04], ['sawtooth', 262, 240, 0.15, 0.04, 0.15], ['sawtooth', 196, 100, 0.45, 0.05, 0.3]],
-	tie: [['square', 700, 700, 0.06, 0.04], ['square', 700, 700, 0.06, 0.04, 0.11]],
-	fanfare: [['triangle', 523, 523, 0.12, 0.08], ['triangle', 659, 659, 0.12, 0.08, 0.12], ['triangle', 784, 784, 0.12, 0.08, 0.24], ['triangle', 1047, 1047, 0.2, 0.08, 0.36], ['triangle', 784, 784, 0.1, 0.07, 0.56], ['triangle', 1047, 1047, 0.5, 0.09, 0.66], ['sine', 262, 262, 0.7, 0.06, 0.66]],
-	defeat: [['triangle', 392, 370, 0.25, 0.07], ['triangle', 330, 311, 0.25, 0.07, 0.25], ['triangle', 262, 130, 0.8, 0.08, 0.5]],
-	smash: [['noise', 0, 0, 0.35, 0.18], ['sine', 90, 30, 0.4, 0.3]],
-	burn: [['noise', 0, 0, 0.4, 0.07], ['sawtooth', 80, 55, 0.5, 0.05]],
-	snip: [['square', 3200, 2600, 0.03, 0.06], ['noise', 0, 0, 0.03, 0.06], ['square', 3200, 2600, 0.03, 0.06, 0.1], ['noise', 0, 0, 0.03, 0.06, 0.1]],
-	bite: [['square', 900, 260, 0.06, 0.07], ['square', 900, 260, 0.06, 0.07, 0.13]],
-	punch: [['noise', 0, 0, 0.08, 0.16], ['sine', 190, 60, 0.15, 0.2], ['noise', 0, 0, 0.08, 0.16, 0.24], ['sine', 190, 60, 0.15, 0.2, 0.24]],
-	roots: [['triangle', 80, 150, 0.45, 0.1], ['noise', 0, 0, 0.2, 0.03, 0.1]],
-	claw: [['noise', 0, 0, 0.06, 0.12], ['noise', 0, 0, 0.06, 0.12, 0.09], ['noise', 0, 0, 0.06, 0.12, 0.18]],
-	absorb: [['sine', 700, 140, 0.45, 0.08]],
-	wrap: [['noise', 0, 0, 0.14, 0.06], ['triangle', 300, 520, 0.14, 0.05]],
-	gust: [['noise', 0, 0, 0.4, 0.07], ['sine', 200, 620, 0.5, 0.03]],
-	splash: [['sine', 820, 180, 0.25, 0.09], ['noise', 0, 0, 0.25, 0.06, 0.05]],
-	breath: [['noise', 0, 0, 0.4, 0.12], ['sawtooth', 70, 48, 0.7, 0.07]],
-	curse: [['sawtooth', 110, 52, 0.7, 0.06], ['sine', 233, 220, 0.7, 0.05]],
-	bolt: [['sawtooth', 1700, 60, 0.35, 0.08], ['noise', 0, 0, 0.4, 0.16]],
-	shoot: [['noise', 0, 0, 0.14, 0.28], ['square', 220, 50, 0.1, 0.1]],
+	tick: [['t', 'sine', 1250, 1150, 0.05, 0.1], ['n', 'highpass', 4000, 4000, 0.5, 0.02, 0.05]],
+	up: [['n', 'bandpass', 260, 900, 0.9, 0.2, 0.22, 0, 0.1]],
+	beat: [['n', 'bandpass', 1100, 240, 0.9, 0.13, 0.25, 0, 0.05], ...slap(0.26, 0.11)],
+	reveal: [['n', 'bandpass', 500, 2600, 0.8, 0.14, 0.3, 0, 0.07], ...slap(0.5, 0.1), ['t', 'triangle', 392, 392, 0.2, 0.06, 0.12], ['t', 'triangle', 587, 587, 0.26, 0.06, 0.15]],
+	pick: [['t', 'sine', 330, 495, 0.08, 0.16, 0, 0.004], ['n', 'bandpass', 1500, 900, 1, 0.04, 0.08]],
+	lock: [...slap(0.16), ['t', 'sine', 440, 440, 0.09, 0.08, 0.06]],
+	whoosh: [['n', 'bandpass', 300, 1700, 0.8, 0.26, 0.34, 0, 0.16]],
+	impact: [...slap(0.55), ['t', 'sine', 95, 36, 0.34, 0.5, 0, 0.003]],
+	win: chord([523, 659, 784], 0.075, 0.34, 0.11),
+	lose: [['t', 'triangle', 330, 311, 0.2, 0.13, 0, 0.01], ['t', 'triangle', 262, 196, 0.42, 0.13, 0.17, 0.01]],
+	tie: [...slap(0.2), ['t', 'triangle', 440, 440, 0.12, 0.09, 0.04], ['t', 'triangle', 440, 440, 0.16, 0.09, 0.2]],
+	fanfare: [...chord([392, 523, 659, 784], 0.11, 0.4, 0.11), ...[523, 659, 784, 1047].map((f) => ['t', 'triangle', f, f, 1.1, 0.075, 0.5, 0.02]), ['t', 'sine', 131, 131, 1, 0.16, 0.5, 0.02]],
+	defeat: [['t', 'triangle', 392, 392, 0.32, 0.12, 0, 0.02], ['t', 'triangle', 311, 311, 0.32, 0.12, 0.26, 0.02], ['t', 'triangle', 262, 247, 0.9, 0.12, 0.52, 0.02], ['t', 'sine', 131, 123, 0.9, 0.14, 0.52, 0.02]],
+	smash: [['n', 'lowpass', 1400, 120, 0.7, 0.4, 0.6, 0.42, 0.002], ['t', 'sine', 120, 34, 0.42, 0.6, 0.42, 0.002], ['n', 'bandpass', 2600, 1400, 2, 0.06, 0.2, 0.5], ['n', 'bandpass', 2100, 1200, 2, 0.05, 0.16, 0.58]],
+	burn: [['n', 'lowpass', 300, 1500, 0.6, 0.8, 0.32, 0.05, 0.25], ...[0.2, 0.31, 0.38, 0.52, 0.6].map((d) => ['n', 'highpass', 3000, 3000, 1, 0.02, 0.22, d])],
+	snip: [0.1, 0.26].flatMap((d) => [['n', 'highpass', 3200, 6500, 1.5, 0.08, 0.26, d, 0.03], ['t', 'triangle', 3100, 2900, 0.06, 0.07, d + 0.06]]),
+	bite: [['n', 'highpass', 3500, 6000, 0.8, 0.26, 0.16, 0, 0.14], ['n', 'bandpass', 1800, 700, 2, 0.05, 0.4, 0.3], ['n', 'bandpass', 1500, 500, 2, 0.06, 0.4, 0.42]],
+	punch: [...slap(0.55, 0.1), ...slap(0.65, 0.4)],
+	roots: [['n', 'bandpass', 240, 620, 5, 0.5, 0.5, 0.05, 0.2], ...[0.1, 0.2, 0.33, 0.44].map((d) => ['n', 'bandpass', 1300, 800, 3, 0.04, 0.3, d])],
+	claw: [0.12, 0.21, 0.3].map((d) => ['n', 'bandpass', 3000, 1100, 1.2, 0.1, 0.36, d, 0.015]).concat([['t', 'sawtooth', 95, 70, 0.4, 0.07, 0, 0.1]]),
+	absorb: [['n', 'lowpass', 1600, 200, 3, 0.55, 0.34, 0.05, 0.25], ['t', 'sine', 420, 120, 0.5, 0.12, 0.1, 0.1]],
+	wrap: [0.05, 0.15, 0.22, 0.34].map((d, i) => ['n', 'highpass', 1700 + i * 500, 3400, 0.7, 0.09, 0.2, d, 0.02]),
+	gust: [['n', 'bandpass', 250, 1100, 1.6, 0.85, 0.5, 0, 0.35]],
+	splash: [['n', 'lowpass', 3200, 380, 0.6, 0.55, 0.42, 0.2, 0.02], ...[0.42, 0.52, 0.64].map((d, i) => ['t', 'sine', 420 + i * 130, 900 + i * 160, 0.07, 0.12, d, 0.01])],
+	breath: [['n', 'lowpass', 260, 1900, 0.8, 0.95, 0.5, 0, 0.3], ['t', 'sawtooth', 78, 48, 0.8, 0.1, 0, 0.15]],
+	curse: [['t', 'sine', 220, 208, 0.8, 0.12, 0, 0.1], ['t', 'sine', 311, 294, 0.8, 0.1, 0.05, 0.1], ['t', 'triangle', 110, 55, 0.8, 0.12, 0, 0.1]],
+	bolt: [['n', 'highpass', 5200, 1500, 0.8, 0.16, 0.42, 0.1, 0.002], ['n', 'lowpass', 1300, 90, 0.6, 0.8, 0.55, 0.16, 0.01]],
+	shoot: [['n', 'lowpass', 5200, 260, 0.6, 0.2, 0.6, 0.1, 0.001], ['t', 'sine', 180, 45, 0.18, 0.5, 0.1, 0.001], ['n', 'bandpass', 900, 500, 0.7, 0.4, 0.09, 0.2, 0.05]],
+};
+const createSfx = () => {
+	let ctx = null;
+	let out = null;
+	let noise = null;
+	const ready = () => {
+		if (!store.player.sound) return false;
+		if (!ctx) {
+			const AC = window.AudioContext || window.webkitAudioContext;
+			if (!AC) return false;
+			ctx = new AC();
+			out = ctx.createDynamicsCompressor();
+			out.threshold.value = -14;
+			out.connect(ctx.destination);
+			noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+			const d = noise.getChannelData(0);
+			for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+		}
+		if (ctx.state === 'suspended') ctx.resume();
+		return true;
+	};
+	const voice = (v) => {
+		const isN = v[0] === 'n';
+		const [, type, f1, f2] = v;
+		const [dur, vol, delay = 0, att = 0.004] = v.slice(isN ? 5 : 4);
+		const t = ctx.currentTime + delay + 0.005;
+		const g = ctx.createGain();
+		g.gain.setValueAtTime(0.0001, t);
+		g.gain.linearRampToValueAtTime(vol, t + att);
+		g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, att + 0.02));
+		g.connect(out);
+		const src = isN ? ctx.createBufferSource() : ctx.createOscillator();
+		let fr = src.frequency;
+		if (isN) {
+			const f = ctx.createBiquadFilter();
+			src.buffer = noise;
+			f.type = type;
+			f.Q.value = v[4];
+			fr = f.frequency;
+			src.connect(f).connect(g);
+		} else {
+			src.type = type;
+			src.connect(g);
+		}
+		fr.setValueAtTime(f1, t);
+		fr.exponentialRampToValueAtTime(f2, t + dur);
+		src.start(t, ...(isN ? [Math.random() * 0.1] : []));
+		src.stop(t + dur + 0.05);
+	};
+	return {
+		ready,
+		play(k) {
+			try {
+				if (ready()) SFX[k].forEach(voice);
+			} catch (e) {
+				/* audio is best-effort */
+			}
+		},
+		mute: () => ctx && !store.player.sound && ctx.suspend(),
+		close() {
+			ctx && ctx.close().catch(() => {});
+			ctx = null;
+		},
+	};
 };
 
 const TAUNT = {
@@ -159,11 +250,11 @@ class Brain {
 	}
 }
 
-/* ---------- attack overlays (viewBox 0 0 100 133, drawn over the losing card) ---------- */
+/* ---------- attack overlays (viewBox 0 0 100 133, drawn over the losing hand) ---------- */
 const FLAME = '<path d="M15 60C3 60-2 48 4 38c4-8 8-12 8-26 8 10 18 18 18 32 0 10-6 16-15 16Z" fill="#f97316"/><path d="M15 60c-6 0-8-6-6-12 2-4 5-7 5-14 5 6 9 11 9 16 0 6-3 10-8 10Z" fill="#fde047"/>';
 const OVER = {
 	smash: '<g class="ov-a" stroke="#e2e8f0" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M50 66 30 30M50 66 78 36M50 66 88 80M50 66 62 112M50 66 20 98M50 66 12 62"/><circle cx="50" cy="66" r="9" fill="#020617" stroke="#94a3b8"/></g>',
-	burn: `<rect class="ov-char" width="100" height="133" rx="10" fill="#1c0a00"/><g transform="translate(6 70)"><g class="ov-a">${FLAME}</g></g><g transform="translate(34 52) scale(1.3)"><g class="ov-a">${FLAME}</g></g><g transform="translate(64 72)"><g class="ov-a">${FLAME}</g></g>`,
+	burn: `<g transform="translate(6 70)"><g class="ov-a">${FLAME}</g></g><g transform="translate(34 52) scale(1.3)"><g class="ov-a">${FLAME}</g></g><g transform="translate(64 72)"><g class="ov-a">${FLAME}</g></g>`,
 	snip: '<g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path class="ov-d" pathLength="1" d="M8 18 92 116"/><path class="ov-d" pathLength="1" d="M92 18 8 116"/></g>',
 	bite: '<path class="ov-up" d="M8 10h84v14l-8 22-8-20-9 26-9-26-9 26-9-26-8 20-8-22Z" fill="#f8fafc" stroke="#4ade80" stroke-width="1.5"/><path class="ov-dn" d="M8 123H92v-14l-8-22-8 20-9-26-9 26-9-26-9 26-8-20-8 22Z" fill="#f8fafc" stroke="#4ade80" stroke-width="1.5"/><g class="ov-b" fill="#be123c"><circle cx="34" cy="58" r="3.4"/><circle cx="66" cy="58" r="3.4"/><circle cx="40" cy="80" r="2.6"/><circle cx="60" cy="80" r="2.6"/></g>',
 	punch: '<g class="ov-a"><path d="M50 34l8 17 19-5-11 16 17 10-20 2 3 20-16-12-16 12 3-20-20-2 17-10-11-16 19 5Z" fill="#fde047" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/></g>',
@@ -173,7 +264,7 @@ const OVER = {
 	wrap: '<g class="ov-a"><rect x="3" y="3" width="94" height="127" rx="8" fill="#f8fafc"/><path d="M16 30h68M16 46h68M16 62h68M16 78h48" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M70 3 97 30H70Z" fill="#cbd5e1"/></g>',
 	gust: '<g fill="none" stroke="#bae6fd" stroke-width="3.5" stroke-linecap="round"><path class="ov-a" d="M-10 40c30-12 50 12 80-2 14-6 14-20 2-20"/><path class="ov-a" d="M-10 70c34-10 60 10 110-4"/><path class="ov-a" d="M-10 100c30 10 50-8 74 2 12 6 10 20-2 18"/></g>',
 	splash: '<g class="ov-a"><path d="M0 0h100v46c-14 14-28-8-48 6-20 14-34-6-52 10Z" fill="#38bdf8" fill-opacity=".85"/><path d="M0 0h100v26c-16 10-30-6-50 4S16 26 0 34Z" fill="#bae6fd" fill-opacity=".7"/></g>',
-	breath: `<rect class="ov-char" width="100" height="133" rx="10" fill="#1c0a00"/><g transform="translate(4 66)"><g class="ov-a">${FLAME}</g></g><g transform="translate(34 48) scale(1.35)"><g class="ov-a">${FLAME}</g></g><g transform="translate(66 68)"><g class="ov-a">${FLAME}</g></g>`,
+	breath: `<g transform="translate(4 66)"><g class="ov-a">${FLAME}</g></g><g transform="translate(34 48) scale(1.35)"><g class="ov-a">${FLAME}</g></g><g transform="translate(66 68)"><g class="ov-a">${FLAME}</g></g>`,
 	curse: '<g class="ov-a" fill="none" stroke-linecap="round"><circle cx="50" cy="66" r="40" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="3 8"/><path d="M50 66c0-8 12-8 12 0 0 14-24 14-24 0 0-20 36-20 36 0 0 26-48 26-48 0" stroke="#c084fc" stroke-width="3"/></g>',
 	bolt: '<g class="ov-a"><path d="M60 0 30 62h20L34 133l46-84H58L72 0Z" fill="#fde047" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></g>',
 	shoot: '<g class="ov-a"><g stroke="#e2e8f0" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M50 60 34 44M50 60l20-12M50 60l22 14M50 60 40 82M50 60 26 64"/></g><circle cx="50" cy="60" r="7" fill="#020617" stroke="#a78bfa" stroke-width="2.5"/></g>',
@@ -215,13 +306,19 @@ export function mount(stage, api) {
 	let round = 1;
 	let brain = new Brain();
 	let localPicks = [null, null];
-	let lastHist = 0;
+	let lastDone = 0; // online: rounds already shown
 	let series = [0, 0];
 	let st = freshStats();
+	let moment = null; // [winner gesture, loser gesture] of my best round, for the summary
+	let skip = null; // ends the current reading pause early (tap / Enter)
+	let sending = false; // online pick on its way to the server
+	let lastV = 0; // newest room version seen, and its room code
+	let lastCode = '';
+	let kb = false; // the player is using the keyboard → give the focus back every round
 	let fighters = [];
 	let hover = -1;
 	let focusIdx = 0;
-	let wheelSel = 0;
+	let learnSel = 0;
 	let lastOpener = null;
 	let matchT0 = performance.now();
 	const timers = new Set();
@@ -233,6 +330,7 @@ export function mount(stage, api) {
 		options: [{ key: 'best_of', label: 'تعداد دست (بهترین از)', value: 5, choices: [[3, '۳'], [5, '۵'], [7, '۷']] }],
 		activeSeat: () => null,
 		// Online: hold match.js's result screen until the final clash + callout has played.
+		summary: () => `دست ${fa(round)} · ${fa(score[0])} بر ${fa(score[1])}`,
 		onRoundResolved: () => lastOnlineRun,
 		onStart: (m) => {
 			mode = m;
@@ -241,7 +339,10 @@ export function mount(stage, api) {
 				const s = m.view.state || {};
 				bestOf = s.best_of || 5;
 				need = s.need || Math.ceil(bestOf / 2);
-				lastHist = (s.history || []).length;
+				lastDone = (s.round || 1) - 1;
+				lastV = 0;
+				lastCode = m.view.code;
+				sending = false;
 				const me = m.view.seat;
 				score = s.score ? [s.score[me], s.score[1 - me]] : [0, 0];
 				round = s.round || 1;
@@ -271,7 +372,7 @@ export function mount(stage, api) {
 		},
 	});
 
-	const meFighter = () => ({ name: store.player.nickname || 'شما', avatar: playerAvatar('me', 40) });
+	const meFighter = () => ({ name: store.player.nickname || 'تو', avatar: playerAvatar('me', 40) });
 	const aiFighter = () => ({ name: 'هوش یادگیرنده', avatar: playerAvatar({ player: 'rps-brain', avatar: { style: 'orbit', hue: 265 } }, 40) });
 
 	/* ---------- DOM ---------- */
@@ -283,16 +384,15 @@ export function mount(stage, api) {
 			<div class="rps-pl__row"><span class="rps-pips" data-pips></span><span class="rps-combo" data-combo hidden></span></div>
 		</div>
 	</div>`;
-	const card = (side) => `<div class="rps-fighter" data-side="${side}">
-		<div class="rps-card" data-card>
-			<div class="rps-card__inner">
-				<div class="rps-card__back"><span class="rps-card__emblem"><span class="rps-card__q">؟</span><svg class="rps-card__ok shrink-0" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="rps-card__tag" data-tag></span></div>
-				<div class="rps-card__front" data-front></div>
+	const arm = (side) => `<div class="rps-fighter" data-side="${side}">
+		<div class="rps-arm" data-arm>
+			<div class="rps-arm__pump" data-pump>
+				<div class="rps-arm__pose rps-arm__fist">${signSvg(0)}</div>
+				<div class="rps-arm__pose rps-arm__sign" data-front></div>
 			</div>
-			<div class="rps-card__fx" data-fx></div>
-			<svg class="rps-card__crack" width="100%" height="100%" viewBox="0 0 100 133" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0 46 30l12 18-18 22 12 22-8 41M46 30 18 42M58 48l28-4M40 70 14 92M52 92l28 18" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-linejoin="round"/></svg>
+			<div class="rps-arm__fx" data-fx></div>
 		</div>
-		${side === 1 ? '<div class="rps-bubble" data-bubble hidden></div>' : ''}
+		<span class="rps-tag" data-tag></span>
 	</div>`;
 
 	const wrap = document.createElement('div');
@@ -310,9 +410,9 @@ export function mount(stage, api) {
 		</div>
 		<div class="rps-arena" data-arena>
 			<div class="rps-edge" data-edge aria-hidden="true"></div>
-			${card(1)}
-			<div class="rps-vs" data-vs aria-hidden="true"><span>VS</span></div>
-			${card(0)}
+			${arm(1)}
+			${arm(0)}
+			<div class="rps-bubble" data-bubble hidden></div>
 			<div class="rps-count" aria-hidden="true"><span data-count></span></div>
 			<i class="rps-tracer" data-tracer aria-hidden="true"></i>
 			<div class="rps-flash" data-flash aria-hidden="true"></div>
@@ -320,10 +420,10 @@ export function mount(stage, api) {
 		</div>
 		<div class="rps-handbar">
 			<p class="rps-prompt" data-prompt></p>
-			<button type="button" class="${BTN_GHOST} !min-h-11 !px-3.5 !py-2 !text-xs" data-wheel-open aria-haspopup="dialog"><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg> چه کسی چه کسی را می‌برد؟</button>
+			<button type="button" class="${BTN_GHOST} !min-h-11 !px-3.5 !py-2 !text-xs" data-learn aria-haspopup="dialog"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5ZM12 6.5v13"/></svg> یاد بگیر</button>
 		</div>
-		<div class="rps-hand" role="group" aria-label="انتخاب حرکت" data-hand>
-			${GESTURES.map((g, i) => `<button type="button" class="rps-hcard" data-pick="${i}" tabindex="${i === 0 ? 0 : -1}" style="--hue:${g.hue};--o:${i - 7};--o2:${(i - 7) * (i - 7)}" aria-label="${g.name}">${icon(i, 32)}<span>${g.name}</span></button>`).join('')}
+		<div class="rps-hand" role="group" aria-label="انتخاب نشان دست" data-hand>
+			${GESTURES.map((g, i) => `<button type="button" class="rps-pick" data-pick="${i}" tabindex="${i === 0 ? 0 : -1}" aria-label="${g.name}">${signSvg(i, 'is-me')}<span>${icon(i, 14)}${g.name}</span></button>`).join('')}
 		</div>`;
 	ui.board.appendChild(wrap);
 
@@ -332,16 +432,17 @@ export function mount(stage, api) {
 	sheet.hidden = true;
 	sheet.setAttribute('role', 'dialog');
 	sheet.setAttribute('aria-modal', 'true');
-	sheet.setAttribute('aria-label', 'چرخه برد و باخت');
-	sheet.innerHTML = `<div class="rps-sheet__scrim" data-wheel-close></div>
+	sheet.setAttribute('aria-label', 'یاد گرفتن ۱۵ نشان دست');
+	sheet.innerHTML = `<div class="rps-sheet__scrim" data-learn-close></div>
 		<div class="rps-sheet__panel">
 			<div class="rps-sheet__head">
-				<div><p class="rps-sheet__kicker">راهنمای ۱۵ حرکت</p><p class="rps-sheet__title">چه کسی چه کسی را می‌برد؟</p></div>
-				<button type="button" class="rps-sheet__x" data-wheel-close aria-label="بستن"><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+				<div><p class="rps-sheet__title">۱۵ نشان را با دست خودت یاد بگیر</p><p class="rps-sheet__sub">با صدای «سنگ، کاغذ، قیچی» سه بار مشتت را تکان بده، بعد نشان را نشان بده.</p></div>
+				<button type="button" class="rps-sheet__x" data-learn-close aria-label="بستن"><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 			</div>
-			<div class="rps-sheet__body">
-				<svg class="rps-wheel shrink-0" width="100%" height="100%" viewBox="0 0 400 400" role="img" aria-label="چرخه ۱۵ حرکت"></svg>
-				<div class="rps-sheet__info" data-wheel-text></div>
+			<div class="rps-sheet__body" data-learn-body>
+				<div class="rps-learn" data-learn-card></div>
+				<div class="rps-index" role="group" aria-label="همه نشان‌ها">${GESTURES.map((g, i) => `<button type="button" class="rps-idx" data-node="${i}" aria-label="${g.name}">${signSvg(i, 'is-me')}<span>${g.name}</span></button>`).join('')}</div>
+				<div class="rps-tones" role="group" aria-label="رنگ دست"><span>رنگ دستت</span>${TONES.map((t, i) => `<button type="button" data-tone="${i}" aria-label="${TONE_NAMES[i]}"><i style="background:${t[0]}"></i></button>`).join('')}</div>
 			</div>
 		</div>`;
 	const endEl = document.createElement('div');
@@ -355,14 +456,15 @@ export function mount(stage, api) {
 	const $ = (s, r = wrap) => r.querySelector(s);
 	const arena = $('[data-arena]');
 	const fEls = [...wrap.querySelectorAll('.rps-fighter')].sort((a, b) => a.dataset.side - b.dataset.side);
-	const cards = fEls.map((f) => $('[data-card]', f));
+	const arms = fEls.map((f) => $('[data-arm]', f));
+	const pumps = fEls.map((f) => $('[data-pump]', f));
 	const fronts = fEls.map((f) => $('[data-front]', f));
 	const fxEls = fEls.map((f) => $('[data-fx]', f));
 	const tags = fEls.map((f) => $('[data-tag]', f));
 	const bubble = $('[data-bubble]');
 	const plEls = [0, 1].map((s) => $(`[data-pl="${s}"]`));
 	const hand = $('[data-hand]');
-	const hcards = [...hand.querySelectorAll('[data-pick]')];
+	const picks = [...hand.querySelectorAll('[data-pick]')];
 	const promptEl = $('[data-prompt]');
 	const roundEl = $('[data-round]');
 	const boEl = $('[data-bo]');
@@ -374,9 +476,9 @@ export function mount(stage, api) {
 	const edge = $('[data-edge]');
 	const flash = $('[data-flash]');
 	const tracer = $('[data-tracer]');
-	const vsEl = $('[data-vs]');
-	const wheelSvg = $('.rps-wheel', sheet);
-	const wheelText = $('[data-wheel-text]', sheet);
+	const learnBody = $('[data-learn-body]', sheet);
+	const learnCard = $('[data-learn-card]', sheet);
+	const idx = [...sheet.querySelectorAll('[data-node]')];
 
 	/* ---------- helpers ---------- */
 	const later = (fn, ms) => {
@@ -388,11 +490,25 @@ export function mount(stage, api) {
 		return t;
 	};
 	const wait = (ms) => new Promise((r) => later(r, RM ? Math.min(ms, 160) : ms));
+	/** Time to read a result: never shortened by reduced motion; a tap or Enter ends it. */
+	const hold = (ms) =>
+		new Promise((r) => {
+			const done = () => {
+				clearTimeout(t);
+				timers.delete(t);
+				skip = null;
+				r();
+			};
+			const t = later(done, ms);
+			skip = done;
+		});
 	const anim = (el, kf, { d = 300, e = 'ease', f = 'none', delay = 0 } = {}) => {
 		if (RM || !el || !el.animate) return Promise.resolve();
 		return el.animate(kf, { duration: d, easing: e, fill: f, delay }).finished.catch(() => {});
 	};
-	const sfx = (k) => api.sfx(SFX[k]);
+	const audio = createSfx();
+	const sfx = audio.play;
+	L.on(window, 'kmpr:sound-changed', () => audio.mute());
 	const buzz = (p) => {
 		if (api.touch && navigator.vibrate) {
 			try {
@@ -406,7 +522,7 @@ export function mount(stage, api) {
 		phase = p;
 		wrap.dataset.phase = p;
 		const on = p === 'pick';
-		hcards.forEach((b) => (b.disabled = !on));
+		picks.forEach((b) => (b.disabled = !on));
 	};
 	const relRect = (el) => {
 		const r = el.getBoundingClientRect();
@@ -533,7 +649,7 @@ export function mount(stage, api) {
 		const mk = (seat) => {
 			const p = (view.players || []).find((x) => x.seat === seat);
 			if (!p) return { name: 'در انتظار…', avatar: '<span class="rps-pl__ph"></span>', online: false };
-			return { name: p.nick + (seat === me ? ' (شما)' : ''), avatar: avatarSvg(p.player, p.avatar, 40), online: !!(p.online && !p.left) };
+			return { name: p.nick + (seat === me ? ' (تو)' : ''), avatar: avatarSvg(p.player, p.avatar, 40), online: !!(p.online && !p.left) };
 		};
 		setFighters([mk(me), mk(1 - me)]);
 	};
@@ -572,12 +688,14 @@ export function mount(stage, api) {
 		if (bubble) bubble.hidden = true;
 	};
 
-	/* ---------- cards ---------- */
-	const setFront = (s, g) => {
-		fronts[s].style.setProperty('--hue', GESTURES[g].hue);
-		fronts[s].innerHTML = `<span class="rps-card__glow" aria-hidden="true"></span><span class="rps-card__art">${icon(g, 120)}</span><span class="rps-card__name">${GESTURES[g].name}</span>`;
+	/* ---------- hands ---------- */
+	const setFront = (s, g) => (fronts[s].innerHTML = signSvg(g));
+	const setTone = (t) => {
+		const v = TONES[t] ? t : 1;
+		ui.root.style.cssText += `;--sk:${TONES[v][0]};--sd:${TONES[v][1]};--nl:${TONES[v][2]}`;
+		sheet.querySelectorAll('[data-tone]').forEach((b, k) => b.setAttribute('aria-pressed', String(k === v)));
 	};
-	const lockCard = (s, on, label = '') => {
+	const lockHand = (s, on, label = '') => {
 		fEls[s].classList.toggle('is-locked', !!on);
 		tags[s].textContent = label;
 	};
@@ -591,7 +709,8 @@ export function mount(stage, api) {
 		countEl.textContent = '';
 		callout.classList.remove('is-show');
 		wrap.classList.remove('is-tense');
-		hcards.forEach((b) => b.classList.remove('is-chosen'));
+		skip = null;
+		picks.forEach((b) => b.classList.remove('is-chosen'));
 	};
 	const hardReset = () => {
 		gen++;
@@ -600,13 +719,14 @@ export function mount(stage, api) {
 		stopTimer();
 		stopParticles();
 		hideEnd();
-		closeWheel();
+		closeLearn();
 		hush();
 		resetVisual();
 		score = [0, 0];
 		round = 1;
 		localPicks = [null, null];
 		st = freshStats();
+		moment = null;
 		matchT0 = performance.now();
 		setPhase('idle');
 		promptEl.textContent = '';
@@ -614,7 +734,7 @@ export function mount(stage, api) {
 	};
 
 	/* ---------- round timer (AI only) ---------- */
-	const TURN = 6000;
+	const turnMs = () => (st.rounds ? 8000 : 12000); // 15 signs: a newcomer needs time to look around
 	let tLeft = 0;
 	let tEnd = 0;
 	let tInt = 0;
@@ -628,15 +748,16 @@ export function mount(stage, api) {
 			return;
 		}
 		timerEl.hidden = false;
-		tLeft = TURN;
-		tSec = 7;
-		tnum.textContent = fa(6);
+		tLeft = turnMs();
+		tSec = tLeft / 1000;
+		tnum.textContent = fa(tSec);
 		tFlip = !tFlip;
-		tbar.style.animation = `${tFlip ? 'rps-timer-a' : 'rps-timer-b'} ${TURN}ms linear forwards`;
+		tbar.style.animation = `${tFlip ? 'rps-timer-a' : 'rps-timer-b'} ${tLeft}ms linear forwards`;
+		tbar.style.animationPlayState = 'paused'; // resumeTimer() may decline (sheet or menu open)
 		resumeTimer();
 	};
 	const resumeTimer = () => {
-		if (tRun || tLeft <= 0 || phase !== 'pick' || !mode || mode.type !== 'ai' || !sheet.hidden || document.hidden) return;
+		if (tRun || tLeft <= 0 || phase !== 'pick' || !mode || mode.type !== 'ai' || !sheet.hidden || ui.layerOpen || document.hidden || !api.running) return;
 		tRun = true;
 		tEnd = performance.now() + tLeft;
 		tbar.style.animationPlayState = 'running';
@@ -677,27 +798,27 @@ export function mount(stage, api) {
 	/* ---------- round flow ---------- */
 	const promptText = () => {
 		if (!mode) return '';
-		if (mode.type === 'local') return localPicks[0] === null ? 'بازیکن ۱ انتخاب کند — بازیکن ۲ نگاه نکند!' : 'نوبت بازیکن ۲ — بازیکن ۱ نگاه نکند!';
-		return 'حرکتت را انتخاب کن';
+		if (mode.type === 'local') return localPicks[0] === null ? 'بازیکن ۱، انتخاب کن — بازیکن ۲ نگاه نکند!' : 'نوبت بازیکن ۲ — بازیکن ۱ نگاه نکند!';
+		return 'نشان دستت را انتخاب کن';
 	};
 	const promptPick = () => {
 		if (!mode) return;
 		setPhase('pick');
 		renderHud();
 		promptEl.textContent = promptText();
-		ui.status(mode.type === 'ai' ? `دست ${fa(round)} — ${fa(6)} ثانیه وقت داری` : promptText(), 'turn');
 		if (mode.type === 'ai') {
 			startTimer();
-			lockCard(1, false);
+			lockHand(1, false);
 			say('در حال فکر', { think: true, ms: 0 });
 			const g = gen;
 			later(() => {
 				if (g !== gen || phase !== 'pick') return;
-				lockCard(1, true, 'آماده');
+				lockHand(1, true, 'آماده');
 				say('انتخاب کردم!', { ms: 1400 });
 			}, 700 + Math.random() * 700);
 		} else timerEl.hidden = true;
-		if (!api.touch && stage.contains(document.activeElement) && sheet.hidden) hcards[focusIdx].focus({ preventScroll: true });
+		if (!api.touch && (kb || stage.contains(document.activeElement)) && sheet.hidden && !ui.layerOpen) picks[focusIdx].focus({ preventScroll: true });
+		ui.status('هر نشان، ۷ نشانِ بعدی را می‌برد', 'turn');
 	};
 	const newRound = () => {
 		resetVisual();
@@ -718,7 +839,7 @@ export function mount(stage, api) {
 		sfx('pick');
 		buzz(10);
 		trackUse(i);
-		hcards.forEach((b, k) => b.classList.toggle('is-chosen', k === i));
+		picks.forEach((b, k) => b.classList.toggle('is-chosen', k === i));
 		if (mode.type === 'ai') {
 			stopTimer();
 			setPhase('anim');
@@ -726,13 +847,14 @@ export function mount(stage, api) {
 			const prev = brain.last;
 			const ai = brain.pick();
 			brain.learn(i);
-			lockCard(0, true);
-			lockCard(1, true);
+			lockHand(0, true);
+			lockHand(1, true);
 			hush();
 			const g = gen;
 			const r = await playRound(i, ai);
 			if (r === null || g !== gen) return;
 			if (r === 1 && i === 11) api.unlock('dragon');
+			if (guess === i) st.reads++;
 			// taunts
 			if (score[0] < need && score[1] < need) {
 				let t = '';
@@ -744,22 +866,25 @@ export function mount(stage, api) {
 				} else if (r === 1) t = st.streak[0] >= 3 ? rnd(TAUNT.streak) : rnd(TAUNT.lose);
 				else t = rnd(TAUNT.tie);
 				say(t, { ms: 1700 });
-				if (r === -1 && guess === i) st.reads++;
 			}
 			afterRound(g, auto ? 300 : 0);
 		} else if (mode.type === 'local') {
 			if (localPicks[0] === null) {
 				localPicks[0] = i;
 				sfx('lock');
-				lockCard(0, true, 'بازیکن ۱ آماده');
-				hcards.forEach((b) => b.classList.remove('is-chosen'));
+				lockHand(0, true, 'بازیکن ۱ آماده');
+				picks.forEach((b) => b.classList.remove('is-chosen'));
+				// Leave no trace of the secret pick: focus ring, hint dots.
+				if (hand.contains(document.activeElement)) document.activeElement.blur();
+				focusIdx = 0;
+				hint(-1);
 				promptPick();
 				return;
 			}
 			localPicks[1] = i;
 			setPhase('anim');
-			lockCard(1, true, 'بازیکن ۲ آماده');
-			hcards.forEach((b) => b.classList.remove('is-chosen'));
+			lockHand(1, true, 'بازیکن ۲ آماده');
+			picks.forEach((b) => b.classList.remove('is-chosen'));
 			const [a, b] = localPicks;
 			localPicks = [null, null];
 			const g = gen;
@@ -770,8 +895,9 @@ export function mount(stage, api) {
 			const room = ui.room;
 			if (!room || !room.view || room.view.state.over) return;
 			setPhase('wait');
+			sending = true;
 			sfx('lock');
-			lockCard(0, true, 'قفل شد');
+			lockHand(0, true, 'قفل شد');
 			promptEl.textContent = 'منتظر انتخاب حریف…';
 			ui.status('منتظر انتخاب حریف…');
 			let res;
@@ -780,9 +906,10 @@ export function mount(stage, api) {
 			} catch (e) {
 				res = null;
 			}
+			sending = false;
 			if ((!res || !res.ok) && phase === 'wait') {
-				lockCard(0, false);
-				hcards.forEach((b) => b.classList.remove('is-chosen'));
+				lockHand(0, false);
+				picks.forEach((b) => b.classList.remove('is-chosen'));
 				promptPick();
 			}
 		}
@@ -790,12 +917,13 @@ export function mount(stage, api) {
 
 	const afterRound = async (g, extra = 0) => {
 		if (score[0] >= need || score[1] >= need) {
-			await wait(650);
+			await hold(1300);
 			if (g !== gen) return;
 			matchOver(score[0] >= need);
 			return;
 		}
-		await wait(900 + extra);
+		promptEl.textContent = api.touch ? 'برای ادامه ضربه بزن' : 'ادامه: کلیک یا Enter';
+		await hold(1700 + extra);
 		if (g !== gen) return;
 		round++;
 		newRound();
@@ -803,29 +931,37 @@ export function mount(stage, api) {
 	};
 
 	/* ---------- the show: ritual → flip → clash → attack ---------- */
-	const WORDS = ['سنگ…', 'کاغذ…', 'قیچی…'];
+	const WORDS = ['سنگ', 'کاغذ', 'قیچی'];
+	/** One swing from the elbow: up, then down. `to` is the angle where it stops. */
+	const swing = (d, high = 15) =>
+		pumps.forEach((c, s) => {
+			const m = s === 0 ? 1 : -1;
+			anim(c, [{ transform: 'none', easing: 'cubic-bezier(.3,0,.4,1)' }, { transform: `rotate(${high * m}deg)`, offset: 0.5, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: `rotate(${-6 * m}deg)`, offset: 0.82, easing: 'ease-out' }, { transform: 'none' }], { d });
+		});
 	const ritual = async (g, fast) => {
-		const beat = fast ? 330 : 440;
+		let beat = fast ? 380 : 520;
 		wrap.classList.add('is-tense');
 		hush();
+		skip = () => (beat = 120); // a tap hurries the pumps
 		for (let k = 0; k < 3; k++) {
 			countEl.textContent = WORDS[k];
+			swing(beat);
+			sfx('up');
+			anim(countEl, [{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.35 }, { transform: 'scale(.94)', opacity: 0.9 }], { d: beat, e: 'cubic-bezier(.2,.9,.3,1)', f: 'forwards' });
+			await wait(beat * 0.6);
+			if (g !== gen) return false;
 			sfx('beat');
 			buzz(12);
-			anim(countEl, [{ transform: 'scale(1.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.35 }, { transform: 'scale(.92)', opacity: 0.9 }], { d: beat, e: 'cubic-bezier(.2,.9,.3,1)', f: 'forwards' });
-			anim(edge, [{ opacity: 0.25 + k * 0.25 }, { opacity: 0.1 + k * 0.12 }], { d: beat, e: 'ease-out', f: 'forwards' });
-			cards.forEach((c, s) => {
-				const m = s === 0 ? 1 : -1;
-				anim(c, [{ transform: 'none' }, { transform: `translateY(-14%) rotate(${-7 * m}deg)`, offset: 0.4 }, { transform: 'translateY(3%) rotate(0)', offset: 0.78 }, { transform: 'none' }], { d: beat * 0.92, e: 'ease-in-out' });
-			});
-			await wait(beat);
+			await wait(beat * 0.4);
 			if (g !== gen) return false;
 		}
-		countEl.textContent = '!';
-		anim(countEl, [{ transform: 'scale(2.4)', opacity: 1 }, { transform: 'scale(3)', opacity: 0 }], { d: 380, e: 'ease-out', f: 'forwards' });
-		anim(edge, [{ opacity: 1 }, { opacity: 0 }], { d: 500, f: 'forwards' });
+		skip = null;
+		// last swing: the hand opens on the way down
+		swing(420, 12);
+		await wait(210);
+		if (g !== gen) return false;
+		countEl.textContent = '';
 		wrap.classList.remove('is-tense');
-		sfx('go');
 		return true;
 	};
 
@@ -847,25 +983,29 @@ export function mount(stage, api) {
 		promptEl.textContent = '';
 		setFront(0, a);
 		setFront(1, b);
-		vsEl.classList.add('is-dim');
 		if (!skipRitual) {
 			const ok = await ritual(g, fast);
 			if (!ok || g !== gen) return null;
 		}
-		// flip
+		// open the fists into the signs
 		fEls.forEach((f) => f.classList.add('is-open'));
-		lockCard(0, false);
-		lockCard(1, false);
-		sfx('flip');
-		await wait(fast ? 420 : 520);
+		lockHand(0, false);
+		lockHand(1, false);
+				sfx('reveal');
+		buzz(20);
+		fronts.forEach((f, s) => {
+			const m = s === 0 ? 1 : -1;
+			anim(f, [{ transform: `rotate(${-14 * m}deg) scale(.72)` }, { transform: `rotate(${4 * m}deg) scale(1.1)`, offset: 0.55 }, { transform: 'none' }], { d: 300, e: 'ease-out' });
+		});
+		await wait(fast ? 750 : 950); // time to read both signs
 		if (g !== gen) return null;
 		const r = beats(a, b);
 		// measure once (rest positions), then only write transforms
 		const ar = arena.getBoundingClientRect();
-		const cr = cards.map((c) => c.getBoundingClientRect());
+		const cr = arms.map((c) => c.getBoundingClientRect());
 		const mid = ar.left + ar.width / 2;
-		const dx = [mid + cr[0].width * 0.47 - (cr[0].left + cr[0].width / 2), mid - cr[1].width * 0.47 - (cr[1].left + cr[1].width / 2)];
-		const rest = cards.map(relRect);
+		const dx = [mid + cr[0].width * 0.4 - (cr[0].left + cr[0].width / 2), mid - cr[1].width * 0.4 - (cr[1].left + cr[1].width / 2)];
+		const rest = arms.map(relRect);
 		const center = { x: (rest[0].cx + rest[1].cx) / 2, y: (rest[0].cy + rest[1].cy) / 2 };
 		// charge
 		sfx('whoosh');
@@ -896,7 +1036,10 @@ export function mount(stage, api) {
 			score[w]++;
 			st.streak[w]++;
 			st.streak[l] = 0;
-			st.best[w] = Math.max(st.best[w], st.streak[w]);
+			if (st.streak[w] >= st.best[w]) {
+				st.best[w] = st.streak[w];
+				if (w === 0) moment = [a, b];
+			}
 			if (w === 1) st.lost++;
 			const gw = w === 0 ? a : b;
 			const gl = w === 0 ? b : a;
@@ -911,7 +1054,6 @@ export function mount(stage, api) {
 			sfx(nm || w === 0 ? 'win' : 'lose');
 			ui.status(sentence, nm ? 'win' : w === 0 ? 'win' : 'loss');
 		}
-		vsEl.classList.remove('is-dim');
 		return r;
 	};
 
@@ -923,8 +1065,8 @@ export function mount(stage, api) {
 		const knock = dirW * Math.min(26, rest[l].w * 0.09);
 		const fw = fEls[w];
 		const fl = fEls[l];
-		const cwEl = cards[w];
-		const clEl = cards[l];
+		const cwEl = arms[w];
+		const clEl = arms[l];
 		const lc = { x: rest[l].cx + knock, y: rest[l].cy };
 		const wEdge = { x: rest[w].cx + holdW + (dirW * rest[w].w) / 2, y: rest[w].cy - rest[w].h * 0.08 };
 		anim(fw, [{ transform: `translateX(${dx[w]}px) scale(1.04)` }, { transform: `translateX(${holdW}px) scale(1.06)` }], { d: 260, e: 'cubic-bezier(.2,.8,.3,1)', f: 'forwards' });
@@ -969,7 +1111,6 @@ export function mount(stage, api) {
 					for (let k = 0; k < 9; k++) later(() => emit(wEdge.x, wEdge.y, { n: 9, c: pc, sp: 760, life: 0.5, size: 6, g: -80, a: angAway, s: 0.42, drag: 0.6 }), 60 + k * 50);
 				}
 				const d0 = kind === 'breath' ? 300 : 80;
-				q('.ov-char').forEach((el) => anim(el, [{ opacity: 0 }, { opacity: 0.55 }], { d: 600, delay: d0, f: 'both' }));
 				q('.ov-a').forEach((el, k) => anim(el, [{ opacity: 0, transform: 'translateY(30px) scale(.3)' }, { opacity: 1, transform: 'translateY(0) scale(1.1)', offset: 0.35 }, { opacity: 0.95, transform: 'translateY(-4px) scale(.95)', offset: 0.7 }, { opacity: 0, transform: 'translateY(-16px) scale(.6)' }], { d: 900, delay: d0 + k * 110, f: 'both' }));
 				later(() => burst(18, { x: lc.x, y: rest[l].y + rest[l].h * 0.8 }, { s: 1.2 }), d0 + 80);
 				later(() => burst(14, { x: lc.x, y: rest[l].y + rest[l].h * 0.7 }, { s: 1.4 }), d0 + 320);
@@ -1089,13 +1230,12 @@ export function mount(stage, api) {
 	};
 
 	/* ---------- match end ---------- */
+	const mini = (i) => `<i class="rps-mini">${signSvg(i, 'is-me')}</i>`;
 	const favorite = (arr) => {
 		const m = Math.max(...arr);
-		return m > 0 ? arr.indexOf(m) : -1;
+		return m > 1 ? arr.indexOf(m) : -1; // one use is not a favourite
 	};
-	let endTimer = 0;
 	const hideEnd = () => {
-		clearInterval(endTimer);
 		endEl.hidden = true;
 		endEl.innerHTML = '';
 	};
@@ -1145,10 +1285,10 @@ export function mount(stage, api) {
 		timerEl.hidden = true;
 		promptEl.textContent = '';
 		const fav = favorite(st.used);
-		const favHtml = fav >= 0 ? `${icon(fav, 22)} ` : '';
+		const favHtml = fav >= 0 ? `${mini(fav)}` : '';
 		const base = [statTile('تعداد دست', fa(st.rounds)), statTile('بهترین برد پیاپی', fa(st.best[0]))];
 		if (mode.type === 'ai') {
-			const stats = [...base, statTile('حرکت محبوب شما', fav >= 0 ? GESTURES[fav].name : '—', favHtml), statTile('ذهن‌خوانی هوش', `${fa(st.rounds ? Math.round((st.reads / st.rounds) * 100) : 0)}٪`)];
+			const stats = [...base, statTile('نشان محبوب تو', fav >= 0 ? GESTURES[fav].name : '—', favHtml), statTile('ذهن‌خوانی هوش', `${fa(st.rounds ? Math.round((st.reads / st.rounds) * 100) : 0)}٪`)];
 			if (myWin) {
 				api.unlock('first_win');
 				if (st.lost === 0) api.unlock('sweep');
@@ -1157,39 +1297,23 @@ export function mount(stage, api) {
 				sfx('fanfare');
 				buzz([40, 60, 40, 60, 120]);
 				confetti();
-				const submit = () => {
-					hideEnd();
-					api.over({ score: pts, meta: { mode: 'ai', result: 'win', round, summary: `هوش یادگیرنده را ${fa(score[0])} بر ${fa(score[1])} در بهترین از ${fa(bestOf)} بردید.` } });
-				};
-				let left = 6;
-				showEnd({
-					kicker: 'پایان مسابقه',
-					title: 'پیروزی!',
-					tone: 'win',
-					sub: `هوش یادگیرنده را شکست دادی — +${fa(pts)} امتیاز`,
-					stats,
-					actions: `<button type="button" class="${BTN_PRIMARY} rps-end__main" data-end="submit" data-autofocus>ثبت امتیاز و ادامه <span class="rps-end__cd" data-cd>${fa(left)}</span></button>`,
+				const best = moment ? ` بهترین لحظه: ${verbFor(...moment)}.` : '';
+				const tip = bestOf < 7 ? `دست بعد «بهترین از ${fa(bestOf + 2)}» را امتحان کن؛ امتیازش بیشتر است.` : st.lost ? 'دست بعد بدون باخت ببر تا امتیازت بیشتر شود.' : 'بی‌نقص بود!';
+				showCallout('پیروزی!', `${fa(score[0])} بر ${fa(score[1])}`, 'win');
+				const g = gen;
+				hold(1900).then(() => {
+					if (g !== gen) return;
+					api.over({ score: pts, meta: { mode: 'ai', result: 'win', round, summary: `${fa(score[0])} بر ${fa(score[1])} بردی.${best} ${tip}` } });
 				});
-				endEl.querySelector('[data-end="submit"]').addEventListener('click', submit, { once: true });
-				endTimer = setInterval(() => {
-					left--;
-					const cd = endEl.querySelector('[data-cd]');
-					if (cd) cd.textContent = fa(Math.max(0, left));
-					if (left <= 0) {
-						clearInterval(endTimer);
-						if (!endEl.hidden) submit();
-					}
-				}, 1000);
 			} else {
 				sfx('defeat');
 				buzz(160);
 				emitOver(false);
-				say('بازی تمومه. الگوت رو یاد گرفتم!', { ms: 2600 });
 				showEnd({
 					kicker: 'پایان مسابقه',
 					title: 'هوش یادگیرنده برد',
 					tone: 'loss',
-					sub: 'الگوی شما را یاد گرفت! غیرقابل‌پیش‌بینی‌تر بازی کنید.',
+					sub: (moment ? `بهترین لحظه‌ات: ${verbFor(...moment)}. ` : '') + (st.used[fav] > 1 ? `«${GESTURES[fav].name}» را ${fa(st.used[fav])} بار زدی و لو رفت؛ دفعه بعد بیشتر عوضش کن.` : 'نشان بعدی را از جای دیگر بردار تا دستت خوانده نشود.'),
 					stats,
 					actions: `<button type="button" class="${BTN_PRIMARY}" data-end="again" data-autofocus>انتقام! بازی دوباره</button><button type="button" class="${BTN_GHOST}" data-end="menu">منوی بازی</button>${backLink}`,
 				});
@@ -1206,7 +1330,7 @@ export function mount(stage, api) {
 				title: `بازیکن ${fa(w + 1)} برد!`,
 				tone: 'win',
 				sub: `بهترین از ${fa(bestOf)}`,
-				stats: [statTile('تعداد دست', fa(st.rounds)), statTile('بهترین برد پیاپی', fa(st.best[w])), statTile('حرکت محبوب برنده', favW >= 0 ? GESTURES[favW].name : '—', favW >= 0 ? `${icon(favW, 22)} ` : ''), statTile('مساوی‌ها', fa(st.ties))],
+				stats: [statTile('تعداد دست', fa(st.rounds)), statTile('بهترین برد پیاپی', fa(st.best[w])), statTile('نشان محبوب برنده', favW >= 0 ? GESTURES[favW].name : '—', favW >= 0 ? `${mini(favW)}` : ''), statTile('مساوی‌ها', fa(st.ties))],
 				actions: `<button type="button" class="${BTN_PRIMARY}" data-end="again" data-autofocus>بازی دوباره</button><button type="button" class="${BTN_GHOST}" data-end="menu">منوی بازی</button>${backLink}`,
 			});
 		}
@@ -1221,6 +1345,7 @@ export function mount(stage, api) {
 		round = 1;
 		localPicks = [null, null];
 		st = freshStats();
+		moment = null;
 		matchT0 = performance.now();
 		renderHud();
 		newRound();
@@ -1242,48 +1367,61 @@ export function mount(stage, api) {
 		} else {
 			setPhase('wait');
 			renderHud();
-			hcards.forEach((b, k) => b.classList.toggle('is-chosen', k === mine));
-			lockCard(0, true, 'قفل شد');
+			picks.forEach((b, k) => b.classList.toggle('is-chosen', k === mine));
+			lockHand(0, true, 'قفل شد');
 			promptEl.textContent = 'منتظر انتخاب حریف…';
 			ui.status('منتظر انتخاب حریف…');
 		}
-		lockCard(1, oppLocked, oppLocked ? 'حریف آماده' : '');
+		lockHand(1, oppLocked, oppLocked ? 'حریف آماده' : '');
 		if (oppLocked && bubble && bubble.hidden) say('انتخاب کردم!', { ms: 1400 });
 	};
 	let lastOnlineRun = null;
 	const onlineState = (view) => {
 		const s = view.state;
 		if (!s || !s.score) return;
+		// A slow poll can land after a newer move reply: never step back to an older version.
+		if (view.code === lastCode && view.v < lastV) return;
+		lastCode = view.code;
+		lastV = view.v;
 		const me = view.seat;
 		const opp = 1 - me;
 		bestOf = s.best_of;
 		need = s.need;
 		setOnlineFighters(view);
 		const hist = s.history || [];
-		if (hist.length < lastHist) {
+		const done = (s.round || 1) - 1; // not history.length: the server keeps only the last 30
+		if (done < lastDone) {
 			// rematch started
-			lastHist = hist.length;
+			lastDone = done;
 			gen++;
 			timers.forEach((t) => clearTimeout(t));
 			timers.clear();
 			stopParticles();
 			st = freshStats();
+			moment = null;
 			setPhase('idle');
 		}
-		if (hist.length > lastHist) {
+		if (done > lastDone && hist.length) {
 			const h = hist[hist.length - 1];
-			lastHist = hist.length;
+			lastDone = done;
 			const r0 = h.w === 'draw' ? 0 : h.w === me ? 1 : -1;
 			score = [s.score[me] - (r0 === 1 ? 1 : 0), s.score[opp] - (r0 === -1 ? 1 : 0)];
 			round = h.r || round;
 			stopTimer();
-			lastOnlineRun = runOnline(h.p[me], h.p[opp], !!s.over, s.winner === me);
+			lastOnlineRun = runOnline(h.p[me], h.p[opp], !!s.over, s.winner === me, s.score[opp] === 0);
 			return;
 		}
-		if (phase === 'anim' || phase === 'end') return;
+		if (phase === 'anim' || phase === 'end' || sending) return;
+		if (s.over) {
+			// forfeit: close the hand behind the result screen
+			setPhase('end');
+			hush();
+			promptEl.textContent = '';
+			return;
+		}
 		onlineIdle(view);
 	};
-	const runOnline = async (a, b, over, iWon) => {
+	const runOnline = async (a, b, over, iWon, clean) => {
 		const g = gen;
 		const r = await playRound(a, b, { fast: true, skipRitual: over });
 		if (r === null || g !== gen) return;
@@ -1292,12 +1430,13 @@ export function mount(stage, api) {
 			setPhase('end');
 			if (iWon) {
 				api.unlock('first_win');
-				if (st.lost === 0 && bestOf >= 3) api.unlock('sweep');
+				if (clean && bestOf >= 3) api.unlock('sweep');
 				confetti();
 			}
+			await hold(900);
 			return;
 		}
-		await wait(700);
+		await hold(1500);
 		if (g !== gen) return;
 		setPhase('idle');
 		const v = ui.room && ui.room.view;
@@ -1309,53 +1448,43 @@ export function mount(stage, api) {
 		if (mode && mode.type === 'online' && ui.room && ui.room.view) setOnlineFighters(ui.room.view);
 	});
 	if (barEl) mo.observe(barEl, { childList: true });
+	// The clock must not run (and pick for the player) behind the mode menu.
+	const layerMo = new MutationObserver(() => (ui.layerOpen ? pauseTimer() : resumeTimer()));
+	layerMo.observe(ui.root.querySelector('[data-layer]'), { attributes: true, attributeFilter: ['hidden'] });
 
-	/* ---------- wheel sheet ---------- */
-	const drawWheel = (sel) => {
-		wheelSel = sel;
-		const cx = 200;
-		const cy = 200;
-		const R = 158;
-		const pos = (i) => {
-			const a = (i / N) * Math.PI * 2 - Math.PI / 2;
-			return [cx + Math.cos(a) * R, cy + Math.sin(a) * R];
-		};
-		const [sx, sy] = pos(sel);
-		const vs = victims(sel);
-		let lines = '';
-		killers(sel).forEach((v) => {
-			const [x, y] = pos(v);
-			lines += `<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}" stroke="#fb7185" stroke-width="1.6" stroke-opacity=".5" stroke-dasharray="5 6"/>`;
+	/* ---------- learning sheet ---------- */
+	const drawLearn = (sel) => {
+		learnSel = sel;
+		const g = GESTURES[sel];
+		const list = (arr, f) => `<ul>${arr.map((v) => `<li><i class="rps-mini">${signSvg(v, 'is-me')}</i><span>${esc(f(v))}</span></li>`).join('')}</ul>`;
+		learnCard.innerHTML = `<div class="rps-learn__hand">${signSvg(sel, 'is-me')}</div>
+			<div class="rps-learn__text" aria-live="polite">
+				<p class="rps-learn__name">${icon(sel, 24)}${g.name}</p>
+				<p class="rps-learn__how">${HOW[sel][0]}</p>
+				<p class="rps-learn__why">${HOW[sel][1]}</p>
+			</div>
+			<div class="rps-learn__lists">
+				<details open><summary>این ۷ نشان را می‌برد</summary>${list(victims(sel), (v) => verbFor(sel, v))}</details>
+				<details${matchMedia('(min-width: 640px)').matches ? ' open' : ''}><summary class="is-lose">به این ۷ نشان می‌بازد</summary>${list(killers(sel), (v) => verbFor(v, sel))}</details>
+			</div>`;
+		idx.forEach((b, k) => {
+			b.classList.toggle('is-sel', k === sel);
+			b.classList.toggle('is-prey', beats(sel, k) === 1);
+			b.classList.toggle('is-threat', beats(sel, k) === -1);
+			b.setAttribute('aria-pressed', String(k === sel));
 		});
-		vs.forEach((v) => {
-			const [x, y] = pos(v);
-			lines += `<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}" stroke="#34d399" stroke-width="2.6" stroke-opacity=".85"/>`;
-		});
-		const nodes = GESTURES.map((g, i) => {
-			const [x, y] = pos(i);
-			const role = i === sel ? 'sel' : vs.includes(i) ? 'win' : 'lose';
-			const ring = role === 'sel' ? '#f59e0b' : role === 'win' ? '#34d399' : '#fb7185';
-			return `<g class="rps-node${role === 'sel' ? ' is-sel' : ''}" data-node="${i}" tabindex="0" role="button" aria-label="${g.name}" transform="translate(${x - 24} ${y - 24})">
-				<circle cx="24" cy="24" r="24" fill="#0b1220" stroke="${ring}" stroke-width="${role === 'sel' ? 4 : 2.2}"/>
-				<g transform="translate(7 7) scale(.71)" style="color:${g.hue}">${g.svg}</g>
-			</g>`;
-		}).join('');
-		wheelSvg.innerHTML = `<circle cx="200" cy="200" r="158" fill="none" stroke="rgba(255,255,255,.07)"/>${lines}<circle cx="200" cy="200" r="54" fill="#020617" stroke="rgba(245,158,11,.45)" stroke-width="2"/><g transform="translate(176 160) scale(1)" style="color:${GESTURES[sel].hue}">${GESTURES[sel].svg}</g><text x="200" y="230" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">${GESTURES[sel].name}</text>${nodes}`;
-		wheelText.innerHTML = `<p class="rps-sheet__h rps-sheet__h--win">«${esc(GESTURES[sel].name)}» این ۷ حرکت را می‌برد</p>
-			<ul>${vs.map((v) => `<li>${icon(v, 22)}<span>${esc(verbFor(sel, v))}</span></li>`).join('')}</ul>
-			<p class="rps-sheet__h rps-sheet__h--lose">و به این ۷ حرکت می‌بازد</p>
-			<ul>${killers(sel).map((k) => `<li>${icon(k, 22)}<span>${esc(verbFor(k, sel))}</span></li>`).join('')}</ul>`;
 	};
-	const openWheel = (opener) => {
+	const openLearn = (opener) => {
 		lastOpener = opener || document.activeElement;
 		pauseTimer();
-		drawWheel(hover >= 0 ? hover : focusIdx);
+		drawLearn(hover >= 0 ? hover : focusIdx);
 		sheet.hidden = false;
+		learnBody.scrollTop = 0;
 		anim(sheet.querySelector('.rps-sheet__panel'), [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { d: 300, e: 'cubic-bezier(.2,1.1,.4,1)' });
 		anim(sheet.querySelector('.rps-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], { d: 240 });
 		sheet.querySelector('.rps-sheet__x').focus({ preventScroll: true });
 	};
-	function closeWheel() {
+	function closeLearn() {
 		if (sheet.hidden) return;
 		sheet.hidden = true;
 		if (lastOpener && lastOpener.focus) lastOpener.focus({ preventScroll: true });
@@ -1367,15 +1496,23 @@ export function mount(stage, api) {
 	const onClick = (e) => {
 		const p = e.target.closest('[data-pick]');
 		if (p && !p.disabled) return choose(Number(p.dataset.pick));
-		const o = e.target.closest('[data-wheel-open]');
-		if (o) return openWheel(o);
-		if (e.target.closest('[data-wheel-close]')) return closeWheel();
+		const o = e.target.closest('[data-learn]');
+		if (o) return openLearn(o);
+		if (e.target.closest('[data-learn-close]')) return closeLearn();
 		const n = e.target.closest('[data-node]');
 		if (n) {
-			drawWheel(Number(n.dataset.node));
-			const nn = sheet.querySelector(`[data-node="${wheelSel}"]`);
-			return nn && nn.focus({ preventScroll: true });
+			api.sfx('click');
+			drawLearn(Number(n.dataset.node));
+			learnBody.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' });
+			return;
 		}
+		const tn = e.target.closest('[data-tone]');
+		if (tn && sheet.contains(tn)) {
+			store.game('rps15').tone = Number(tn.dataset.tone);
+			store.save();
+			return setTone(Number(tn.dataset.tone));
+		}
+		if (skip && e.target.closest('[data-arena]')) return skip();
 		const en = e.target.closest('[data-end]');
 		if (en) {
 			api.sfx('click');
@@ -1389,62 +1526,79 @@ export function mount(stage, api) {
 	L.on(ui.root, 'click', onClick);
 	const hint = (i) => {
 		hover = i;
-		hcards.forEach((b, k) => {
+		picks.forEach((b, k) => {
 			b.classList.toggle('is-prey', i >= 0 && beats(i, k) === 1);
 			b.classList.toggle('is-threat', i >= 0 && beats(i, k) === -1);
 		});
-		if (i >= 0 && phase === 'pick' && mode) ui.status(`${GESTURES[i].name} می‌برد از: ${victims(i).map((v) => GESTURES[v].name).join('، ')}`);
+		if (i >= 0 && phase === 'pick' && mode) ui.status(`${GESTURES[i].name}: سبزها را می‌برد، به قرمزها می‌بازد`);
 	};
 	L.on(hand, 'pointerover', (e) => {
 		const p = e.target.closest('[data-pick]');
 		if (p && e.pointerType !== 'touch') hint(Number(p.dataset.pick));
 	});
-	L.on(hand, 'pointerleave', () => hint(-1));
+	// Touch: the dots show while the finger is down; slide off a sign to cancel the pick.
+	L.on(hand, 'pointerdown', (e) => {
+		kb = false;
+		const p = e.target.closest('[data-pick]');
+		if (p && e.pointerType === 'touch') hint(Number(p.dataset.pick));
+	});
+	['pointerleave', 'pointerup', 'pointercancel'].forEach((t) => L.on(hand, t, (e) => (t === 'pointerleave' || e.pointerType === 'touch') && hint(-1)));
 	L.on(hand, 'focusin', (e) => {
 		const p = e.target.closest('[data-pick]');
 		if (!p) return;
 		focusIdx = Number(p.dataset.pick);
-		hcards.forEach((b, k) => (b.tabIndex = k === focusIdx ? 0 : -1));
+		picks.forEach((b, k) => (b.tabIndex = k === focusIdx ? 0 : -1));
 		if (!api.touch) hint(focusIdx);
 	});
 	L.on(hand, 'focusout', (e) => {
 		if (!hand.contains(e.relatedTarget)) hint(-1);
 	});
 	const cols = () => {
-		const top = hcards[0].offsetTop;
+		const top = picks[0].offsetTop;
 		let c = 0;
-		while (c < hcards.length && hcards[c].offsetTop === top) c++;
+		while (c < picks.length && picks[c].offsetTop === top) c++;
 		return Math.max(1, c);
 	};
-	L.on(stage, 'keydown', (e) => {
+	L.on(document, 'keydown', (e) => {
+		// Focus falls back to <body> when a sign is disabled: still ours while the game is on screen.
+		const inStage = stage.contains(e.target);
+		if (!inStage && !(e.target === document.body && document.documentElement.classList.contains('game-focus'))) return;
+		if (!api.running || ui.layerOpen || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (!sheet.hidden) {
 			if (e.key === 'Escape') {
 				e.preventDefault();
-				closeWheel();
+				closeLearn();
 			} else if (e.key === 'Tab') {
 				// keep focus inside the sheet
-				const f = [...sheet.querySelectorAll('button,[data-node]')];
+				const f = [...sheet.querySelectorAll('button,summary')];
 				const i = f.indexOf(document.activeElement);
 				e.preventDefault();
 				f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus({ preventScroll: true });
-			} else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-node]')) {
+			} else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
 				e.preventDefault();
-				drawWheel(Number(e.target.closest('[data-node]').dataset.node));
-				const nn = sheet.querySelector(`[data-node="${wheelSel}"]`);
-				nn && nn.focus({ preventScroll: true });
+				drawLearn((learnSel + (e.key === 'ArrowLeft' ? 1 : N - 1)) % N);
+				if (idx.includes(document.activeElement)) idx[learnSel].focus();
 			}
 			return;
 		}
 		if ((e.key === '?' || e.key === '؟') && mode) {
 			e.preventDefault();
-			openWheel();
+			openLearn();
+			return;
+		}
+		if (skip && (e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button:not(:disabled),a'))) {
+			e.preventDefault();
+			kb = true;
+			skip();
 			return;
 		}
 		if (phase !== 'pick' || !endEl.hidden) return;
+		if (hand.contains(e.target) && (e.key === 'Enter' || e.key === ' ')) kb = true;
 		const inHand = hand.contains(document.activeElement);
 		const keys = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: 'up', ArrowDown: 'down', Home: 'home', End: 'end' };
 		if (!(e.key in keys)) return;
 		e.preventDefault();
+		kb = true;
 		let i = focusIdx;
 		const k = keys[e.key];
 		if (inHand) {
@@ -1453,7 +1607,7 @@ export function mount(stage, api) {
 			else if (k === 'up' || k === 'down') i = Math.min(N - 1, Math.max(0, i + (k === 'up' ? -1 : 1) * cols()));
 			else i = (i + k + N) % N;
 		}
-		hcards[i].focus({ preventScroll: true });
+		picks[i].focus({ preventScroll: true });
 	});
 	// Esc closes the sheet before the shell's document-level Esc (which would leave focus mode).
 	L.on(
@@ -1463,18 +1617,23 @@ export function mount(stage, api) {
 			if (e.key !== 'Escape' || sheet.hidden) return;
 			e.preventDefault();
 			e.stopPropagation();
-			closeWheel();
+			closeLearn();
 		},
 		true
 	);
 	L.on(document, 'visibilitychange', () => (document.hidden ? pauseTimer() : resumeTimer()));
 
+	setTone(store.game('rps15').tone ?? 1);
 	setFighters([meFighter(), aiFighter()]);
 	renderHud();
 	setPhase('idle');
 
 	const inst = {
 		noAutoPause: true,
+		/** QC hook (read-only). */
+		get _dbg() {
+			return { phase, round, score, need, bestOf, st, tLeft, tRun, timers: timers.size, raf, parts: parts.length, sending, lastV };
+		},
 		/** Shell resume hook — AI / local match snapshot (online resumes by re-joining the room). */
 		serialize() {
 			if (!mode || mode.type === 'online' || phase === 'end' || phase === 'idle') return null;
@@ -1508,6 +1667,7 @@ export function mount(stage, api) {
 			newRound();
 		},
 		start(opts = {}) {
+			audio.ready();
 			hardReset();
 			ui.start(opts);
 		},
@@ -1522,15 +1682,17 @@ export function mount(stage, api) {
 			timers.forEach((t) => clearTimeout(t));
 			timers.clear();
 			clearInterval(tInt);
-			clearInterval(endTimer);
+			layerMo.disconnect();
 			clearTimeout(bubbleT);
 			stopParticles();
 			ro.disconnect();
 			mo.disconnect();
 			L.off();
+			audio.close();
 			ui.destroy();
 		},
 	};
+	stage.kmprDebug = inst;
 	current = inst;
 	return inst;
 }

@@ -45,13 +45,13 @@ const SONGS = [
 		n: 'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2' },
 	{ id: 'ode', t: 'سرود شادی', s: 'بتهوون، سمفونی ۹', bpm: 108, bar: 4, lv: 2,
 		n: 'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:0.5 C4:2' },
-	{ id: 'bahar', t: 'بهار آمد', s: 'ساخته گیم‌سنتر · حال‌وهوای ماهور', bpm: 104, bar: 2, lv: 2,
+	{ id: 'bahar', t: 'بهار آمد', s: 'ساخته ما، در حال ماهور', bpm: 104, bar: 2, lv: 2,
 		n: 'C4 E4 G4 G4 A4:0.5 G4:0.5 F4 E4:2 D4 F4 A4 A4 B4:0.5 A4:0.5 G4 G4:2 C5 B4 A4 G4 F4:0.5 E4:0.5 D4 E4:2 G4 F4:0.5 E4:0.5 D4 C4 D4 E4 C4:2' },
 	{ id: 'jingle', t: 'زنگوله‌ها (جینگل بلز)', s: 'ترانه قدیمی ۱۸۵۷', bpm: 120, bar: 4, lv: 2,
 		n: 'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4 F4 F4 E4 E4 E4:0.5 E4:0.5 G4 G4 F4 D4 C4:4' },
-	{ id: 'birthday', t: 'تولدت مبارک', s: 'ملودی قدیمی ۱۸۹۳', bpm: 96, bar: 3, lv: 3,
+	{ id: 'birthday', t: 'تولدت مبارک', s: 'ملودی قدیمی ۱۸۹۳', bpm: 96, bar: 3, pu: 1, lv: 3,
 		n: 'G4:0.75 G4:0.25 A4 G4 C5 B4:2 G4:0.75 G4:0.25 A4 G4 D5 C5:2 G4:0.75 G4:0.25 G5 E5 C5 B4 A4:2 F5:0.75 F5:0.25 E5 C5 D5 C5:3' },
-	{ id: 'lalayi', t: 'لالایی ماه', s: 'ساخته گیم‌سنتر · حال‌وهوای اصفهان', bpm: 84, bar: 3, lv: 3,
+	{ id: 'lalayi', t: 'لالایی ماه', s: 'ساخته ما، در حال اصفهان', bpm: 84, bar: 3, lv: 3,
 		n: 'D4 Eb4 F#4 G4:2 F#4 Eb4 F#4 G4 A4:3 Bb4 A4 G4 F#4:2 G4 F#4 Eb4 F#4 D4:3 A4 Bb4 C5 D5:2 C5 Bb4 A4 G4 A4:3 G4 F#4 Eb4 F#4:2 G4 F#4 Eb4 Eb4 D4:3' },
 ];
 const NOTE_RE = /^([A-G])(#|b)?(\d)$/;
@@ -297,7 +297,7 @@ export function mount(stage, api) {
 				<button type="button" class="pn__ib pn__ib--txt" data-names title="نام نت‌ها"></button>
 				<button type="button" class="pn__ib" data-vol title="بلندی صدا"></button>
 				<button type="button" class="pn__ib pn__ib--txt" data-ksize title="پهنای کلیدها"></button>
-				<button type="button" class="pn__ib pn__ib--txt" data-full title="فقط پیانو، تمام صفحه">${IC.full}تمام‌صفحه</button>
+				<button type="button" class="pn__ib pn__ib--txt" data-full data-fulltxt title="فقط پیانو، تمام صفحه"></button>
 				${fine ? `<button type="button" class="pn__ib pn__ib--txt" data-keys aria-pressed="false" title="تنظیم کلیدهای کیبورد">${IC.keys}کلیدها</button>` : ''}
 			</div>
 		</div>
@@ -309,6 +309,7 @@ export function mount(stage, api) {
 				<span class="pn__mute-ic">${IC.mute}</span>
 				<p>صدای Karcade خاموش است</p>
 				<button type="button" class="pn__btn pn__btn--go" data-soundon>${IC.vol(2)}روشن کردن صدا</button>
+				<button type="button" class="pn__btn" data-soundskip>بی‌صدا ادامه بده</button>
 			</div>
 		</div>
 		<button type="button" class="pn__unfull" data-full aria-label="نمایش ابزارها">${IC.tools}ابزارها</button>
@@ -324,6 +325,7 @@ export function mount(stage, api) {
 		root.classList.toggle('is-full', on);
 		if (frame) frame.classList.toggle('pn-full', on);
 		root.querySelectorAll('[data-full]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+		$('[data-fulltxt]').innerHTML = on ? `${IC.tools}ابزارها` : `${IC.full}تمام‌صفحه`;
 	};
 	// Long press / double tap on the keys: no loupe, callout, text selection or zoom (pointer events still fire).
 	const noTouch = (e) => e.cancelable && e.preventDefault();
@@ -343,6 +345,9 @@ export function mount(stage, api) {
 	let trails = [];
 	let bind = { open: false, sel: null, msg: '' };
 	let L2 = null; // learn run state
+	let replay = null; // song id that «دوباره» / restart plays again
+	let played = 0; // notes played in this free session
+	let muteOff = false; // player chose to go on without sound
 	let cw = 0, ch = 0, dpr = 1;
 
 	const soundOn = () => !!store.player.sound;
@@ -360,6 +365,8 @@ export function mount(stage, api) {
 	};
 	const layout = () => {
 		const w = kb.clientWidth || stage.clientWidth || 360, hgt = stage.clientHeight || 500;
+		// short stage: phones in landscape, also when the shell rotates a portrait phone (media queries miss that)
+		root.classList.toggle('is-short', hgt < 460);
 		let rowsWant = false, ranges;
 		if (tab === 'learn' && L2) ranges = [learnRange()];
 		else {
@@ -368,7 +375,9 @@ export function mount(stage, api) {
 			if (rowsWant) { const per = Math.max(4, Math.min(10, Math.round(7 / ks))); ranges = [[wIdx(base) + per, wIdx(base) + 2 * per - 1], [wIdx(base), wIdx(base) + per - 1]]; }
 			else {
 				const n = Math.max(5, Math.min(40, Math.floor(w / ((w < 900 ? 50 : 54) * ks))));
-				ranges = [[wIdx(base), wIdx(base) + n - 1]];
+				// a wide keyboard never runs past C8, the last key of a real piano
+				const a = Math.min(wIdx(base), wIdx(108) - n + 1);
+				ranges = [[a, a + n - 1]];
 			}
 		}
 		const sig = JSON.stringify([ranges, P.ksize, P.names, P.labels || bind.open, getMap(), mapBase()]);
@@ -412,7 +421,7 @@ export function mount(stage, api) {
 		geo = new Map();
 		const rot = rotated();
 		keyEls.forEach((el, m) => { const k = el.getBoundingClientRect(); geo.set(m, rot ? { x: k.top - r.top, w: k.height } : { x: k.left - r.left, w: k.width }); });
-		if (started && keyEls.size) { const ks = [...keyEls.keys()]; syn.prefetch(Math.min(...ks), Math.max(...ks)); }
+		if (started && soundOn() && keyEls.size) { const ks = [...keyEls.keys()]; syn.prefetch(Math.min(...ks), Math.max(...ks)); }
 		draw();
 	};
 	const ro = new ResizeObserver(() => layout());
@@ -435,7 +444,7 @@ export function mount(stage, api) {
 		$('[data-vol]').setAttribute('aria-label', `بلندی صدا ${fa(Math.round(P.vol * 100))}٪`);
 		const kbtn = $('[data-keys]');
 		if (kbtn) kbtn.setAttribute('aria-pressed', String(bind.open));
-		mute.hidden = !started || soundOn();
+		mute.hidden = !started || muteOff || soundOn();
 	};
 	const setPedal = () => {
 		if (!(pedal || spaceHeld)) { sustained.forEach((v) => syn.off(v)); sustained.clear(); }
@@ -443,7 +452,7 @@ export function mount(stage, api) {
 	};
 
 	/* ---------- notes in/out ---------- */
-	const press = (src, m, vel = 0.8) => {
+	const press = (src, m, vel = 0.8, slide = false) => {
 		if (held.has(src)) release(src);
 		const v = soundOn() && started ? syn.on(m, vel) : null;
 		if (!soundOn() && started) { mute.classList.remove('is-pulse'); void mute.offsetWidth; mute.classList.add('is-pulse'); }
@@ -454,18 +463,20 @@ export function mount(stage, api) {
 			const g = geo.get(m);
 			if (g) trails.push({ m, x: g.x, w: g.w, y0: ch, born: performance.now(), up: 0 });
 			P.free = (P.free || 0) + 1;
-			if (P.free === 100) api.unlock('free100');
+			if (P.free % 10 === 0) save();
+			if (P.free >= 100 && P.free < 120) api.unlock('free100');
+			api.hud({ extra: fa(++played), extraLabel: 'نت' });
 			if (held.size >= 3 && new Set([...held.values()].map((h) => h.m)).size >= 3) api.unlock('chord');
 		}
 		if (bind.open) { bind.sel = m; bind.msg = ''; kb.dataset.sig = ''; layout(); paintPanel(); }
-		if (started && L2) learnPress(m);
+		if (started && L2 && !slide) learnPress(m); // a finger sliding onto a neighbour key is heard, not judged
 		kick();
 	};
 	const release = (src) => {
 		const hd = held.get(src);
 		if (!hd) return;
 		held.delete(src);
-		if (hd.v) { if (pedal || spaceHeld) sustained.add(hd.v); else syn.off(hd.v); }
+		if (hd.v) { if (pedal || spaceHeld) { sustained.forEach((v) => v.dead && sustained.delete(v)); sustained.add(hd.v); } else syn.off(hd.v); }
 		if (![...held.values()].some((x) => x.m === hd.m)) { const el = keyEls.get(hd.m); if (el) el.classList.remove('is-down'); }
 		trails.forEach((t) => { if (t.m === hd.m && !t.up) t.up = performance.now(); });
 	};
@@ -478,10 +489,16 @@ export function mount(stage, api) {
 
 	/* ---------- pointer ---------- */
 	const ptr = new Map();
+	const NEAR = [[0, 0], [3, 0], [0, 3], [-3, 0], [0, -3], [0, -8], [8, 0]];
 	const keyAt = (x, y) => {
-		const el = document.elementFromPoint(x, y);
-		const k = el && el.closest && el.closest('[data-m]');
-		return k && kb.contains(k) ? k : null;
+		// a tap in the hairline between two keys still belongs to a key
+		for (const [dx, dy] of NEAR) {
+			const el = document.elementFromPoint(x + dx, y + dy);
+			if (!el || !el.closest || !kb.contains(el)) continue;
+			const k = el.closest('[data-m]');
+			if (k) return k;
+		}
+		return null;
 	};
 	// rotate(90deg): the key's local "down" runs right → left on screen
 	const velOf = (k, e) => { const r = k.getBoundingClientRect(); const t = rotated() ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; return Math.max(0.5, Math.min(1, 0.5 + t * 0.55)); };
@@ -501,7 +518,7 @@ export function mount(stage, api) {
 		if (m === ptr.get(e.pointerId)) return;
 		release('p' + e.pointerId);
 		ptr.set(e.pointerId, m);
-		if (m !== null) press('p' + e.pointerId, m, velOf(k, e) * 0.9);
+		if (m !== null) press('p' + e.pointerId, m, velOf(k, e) * 0.9, true);
 	});
 	const pUp = (e) => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); release('p' + e.pointerId); };
 	L.on(kb, 'pointerup', pUp);
@@ -514,6 +531,7 @@ export function mount(stage, api) {
 	L.on(window, 'keydown', (e) => {
 		if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		if (bind.open && !api.running) return; // paused: the keys belong to the pause screen
 		if (bind.open && bind.sel !== null && e.code !== 'Escape') {
 			e.preventDefault(); e.stopPropagation();
 			if (RESERVED.has(e.code)) { bind.msg = `کلید «${esc(e.code)}» برای کار دیگری رزرو است.`; return paintPanel(); }
@@ -529,6 +547,7 @@ export function mount(stage, api) {
 		}
 		if (bind.open && e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); return closeBind(); }
 		if (!started || !api.running) return;
+		if (e.code === 'Space' && tab === 'learn' && !L2 && e.target.closest && e.target.closest('button')) return; // Space presses the focused song
 		if (e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!spaceHeld) { spaceHeld = true; paintTools(); } return; }
 		if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && tab === 'free') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) shiftOct(e.code === 'ArrowLeft' ? -1 : 1); return; }
 		const off = getMap()[e.code];
@@ -560,10 +579,11 @@ export function mount(stage, api) {
 		window.dispatchEvent(new CustomEvent('kmpr:sound', { detail: true }));
 		window.dispatchEvent(new CustomEvent('kmpr:sound-changed'));
 		syn.ensure();
+		measure(); // loads the recordings for the keys on screen
 		paintTools();
 		api.toast('<span>صدا روشن شد؛ بزن ببینیم!</span>');
 	};
-	const onSound = () => { if (!soundOn()) releaseAll(); else if (started) syn.ensure(); paintTools(); };
+	const onSound = () => { if (!soundOn()) releaseAll(); else if (started) { syn.ensure(); measure(); } paintTools(); };
 	L.on(window, 'kmpr:sound-changed', onSound);
 	L.on(window, 'kmpr:sound', () => setTimeout(onSound, 0));
 
@@ -603,7 +623,8 @@ export function mount(stage, api) {
 	const MODES = { wait: 'قدم‌به‌قدم', rhythm: 'با ریتم (امتیازی)', demo: 'گوش بده' };
 	const stars = (n) => `<span class="pn-stars" aria-label="${fa(n)} ستاره">${STAR.repeat(n)}<i>${STAR.repeat(3 - n)}</i></span>`;
 	const learnMenu = () => {
-		const done = SONGS.filter((s) => P.songs[s.id] && P.songs[s.id].done).length;
+		const done = doneCount();
+		const nextUp = SONGS.find((s) => !(P.songs[s.id] && P.songs[s.id].done));
 		return `<div class="pn-learn">
 			<div class="pn-learn__head">
 				<div class="pn-seg" role="radiogroup" aria-label="روش تمرین">${Object.entries(MODES).map(([k, v]) => `<button type="button" role="radio" aria-checked="${P.lmode === k}" data-lmode="${k}">${v}</button>`).join('')}</div>
@@ -612,7 +633,7 @@ export function mount(stage, api) {
 			<p class="pn-learn__tip">${P.lmode === 'wait' ? 'نت‌ها پایین می‌آیند و منتظر می‌مانند تا کلید روشن را بزنی.' : P.lmode === 'rhythm' ? 'درست وقتی نت به کلید رسید بزن؛ دقت = امتیاز و ستاره.' : 'آهنگ خودش نواخته می‌شود؛ گوش بده و کلیدها را ببین.'} · ${fa(done)} از ${fa(SONGS.length)} آهنگ کامل شده</p>
 			<ul class="pn-songs">${SONGS.map((s) => {
 				const pr = P.songs[s.id] || {};
-				return `<li><button type="button" class="pn-song${pr.done ? ' is-done' : ''}" data-song="${s.id}">
+				return `<li><button type="button" class="pn-song${pr.done ? ' is-done' : s === nextUp ? ' is-up' : ''}" data-song="${s.id}">
 					<span class="pn-song__lv" aria-label="سطح ${fa(s.lv)}">${'<b></b>'.repeat(s.lv)}${'<b class="is-off"></b>'.repeat(3 - s.lv)}</span>
 					<span class="pn-song__t">${esc(s.t)}</span><span class="pn-song__s">${esc(s.s)}</span>
 					${stars(pr.stars || 0)}</button></li>`;
@@ -632,7 +653,9 @@ export function mount(stage, api) {
 			end: beats * spb + 0.8,
 			s: mode === 'rhythm' ? -song.bar * spb : -1.2,
 			idx: 0, score: 0, combo: 0, maxCombo: 0, perfect: 0, good: 0, miss: 0, wrong: 0, wrongSince: 0, lastTick: -99, fx: [],
+			el: 0, endAt: 0, catchUp: -9, bias: 0, hits: 0,
 		};
+		replay = id;
 		api.setScore(0);
 		api.hud({ extra: mode === 'demo' ? 'نمایش' : `۰ از ${fa(notes.length)}`, extraLabel: 'نت' });
 		if (soundOn()) syn.ensure();
@@ -648,10 +671,14 @@ export function mount(stage, api) {
 		hint.innerHTML = `<span class="pn-prog"><i style="width:${pct}%"></i></span><span>${esc(L2.song.t)}</span>${n && L2.mode === 'wait' && P.names !== 'off' ? `<b class="pn-next">بعدی: ${esc(name(n.m))}</b>` : ''}${L2.mode === 'rhythm' && L2.combo > 2 ? `<b class="pn-next">کمبو ${fa(L2.combo)}</b>` : ''} <button type="button" class="pn__btn pn__btn--sm" data-lexit>${IC.back}آهنگ‌ها</button>`;
 	};
 	const tf = () => (P.tempo >= 1 ? 1 : P.tempo >= 0.8 ? 0.85 : 0.7);
-	const fx = (txt, c, m) => { const g = geo.get(m); L2.fx.push({ txt, c, x: g ? g.x + g.w / 2 : cw / 2, life: 0.6 }); };
+	const fx = (txt, c, m) => { const g = geo.get(m); L2.fx.push({ txt, c, x: g ? g.x + g.w / 2 : cw / 2, life: 0.6, m }); };
+	const doneCount = () => SONGS.filter((s) => P.songs[s.id] && P.songs[s.id].done).length;
+	const hudIdle = () => api.hud(tab === 'learn' ? { extra: `${fa(doneCount())} از ${fa(SONGS.length)}`, extraLabel: 'آهنگ' } : { extra: fa(played), extraLabel: 'نت' });
+	const leaveSong = () => { L2 = null; replay = null; releaseAll(); api.setScore(0); hudIdle(); };
+	const flashBad = (m) => { const el = keyEls.get(m); if (el) { el.classList.remove('is-bad'); void el.offsetWidth; el.classList.add('is-bad'); } };
 	const learnPress = (m) => {
 		const R = L2;
-		if (!R || R.mode === 'demo') return;
+		if (!R || R.mode === 'demo' || !mute.hidden) return;
 		if (R.mode === 'wait') {
 			const n = R.notes[R.idx];
 			if (!n) return;
@@ -660,12 +687,12 @@ export function mount(stage, api) {
 				R.score += R.wrongSince ? 10 : 30;
 				R.wrongSince = 0;
 				R.idx++;
-				if (R.s < n.t) R.s = n.t;
+				R.catchUp = n.t; // pressed early: the notes glide down quickly instead of jumping
+				R.hits++;
 				fx('درست', '#86efac', m);
 			} else {
 				R.wrong++; R.wrongSince++;
-				const el = keyEls.get(m);
-				if (el) { el.classList.remove('is-bad'); void el.offsetWidth; el.classList.add('is-bad'); }
+				flashBad(m);
 			}
 		} else {
 			const s = R.s + (performance.now() - lastT) / 1000;
@@ -678,29 +705,33 @@ export function mount(stage, api) {
 			if (best) {
 				const p = Math.abs(best.t - s) <= 0.07;
 				best.st = 1;
+				R.hits++; R.bias += s - best.t;
 				R.combo++; R.maxCombo = Math.max(R.maxCombo, R.combo);
 				p ? R.perfect++ : R.good++;
 				R.score += Math.round((p ? 100 : 60) * (1 + Math.min(R.combo, 20) / 20) * tf());
 				fx(p ? 'عالی!' : 'خوب', p ? '#fde047' : '#86efac', m);
-			} else {
+			} else if (s > R.notes[0].t - 0.5) { // before that it is just warming up
 				R.wrong++;
 				if (R.notes.some((n) => !n.st && Math.abs(n.t - s) < 0.3)) R.combo = 0;
-				const el = keyEls.get(m);
-				if (el) { el.classList.remove('is-bad'); void el.offsetWidth; el.classList.add('is-bad'); }
+				flashBad(m);
 			}
 			while (R.idx < R.notes.length && R.notes[R.idx].st) R.idx++;
 		}
 		api.setScore(R.score);
-		api.hud({ extra: `${fa(R.notes.filter((n) => n.st === 1).length)} از ${fa(R.notes.length)}` });
+		api.hud({ extra: `${fa(R.hits)} از ${fa(R.notes.length)}` });
 		paintNext();
 	};
 	const learnStep = (dt) => {
 		const R = L2;
+		if (!mute.hidden) return; // the song waits until the player picks sound or silence
+		R.el += dt;
 		if (R.mode === 'wait') {
 			const n = R.notes[R.idx];
-			R.s = Math.min(R.s + dt, n ? n.t : R.s + dt);
-			if (!n && !R.doneAt) R.doneAt = performance.now();
-			if (R.doneAt && performance.now() - R.doneAt > 700) return finishSong();
+			const to = R.s + dt * (R.s < R.catchUp ? 6 : 1);
+			R.s = n ? Math.min(to, n.t) : to;
+			// runs shorter than 5 s are refused by the score server: a very fast player waits a breath
+			if (!n && !R.endAt) R.endAt = Math.max(R.el + 0.7, 5.2);
+			if (R.endAt && R.el >= R.endAt) return finishSong();
 		} else {
 			R.s += dt;
 			if (R.mode === 'rhythm' && R.s < 0 && soundOn()) {
@@ -727,6 +758,7 @@ export function mount(stage, api) {
 		L2 = null;
 		releaseAll();
 		if (R.mode === 'demo') {
+			replay = null; hudIdle();
 			kb.dataset.sig = ''; layout(); paintPanel(); paintNext();
 			api.toast('<span>حالا نوبت توست! «قدم‌به‌قدم» را امتحان کن.</span>');
 			return;
@@ -743,75 +775,124 @@ export function mount(stage, api) {
 		const bonus = st * (R.mode === 'rhythm' ? 200 : 100);
 		const score = R.score + bonus;
 		const pr = P.songs[R.song.id] || {};
-		pr.done = 1; pr.stars = Math.max(pr.stars || 0, st); pr.best = Math.max(pr.best || 0, score);
+		if (st) pr.done = 1; // letting the notes fall past is not playing the song
+		pr.stars = Math.max(pr.stars || 0, st); pr.best = Math.max(pr.best || 0, score);
 		P.songs[R.song.id] = pr; save();
-		api.unlock('first_song');
-		if (R.song.id === 'lalayi') api.unlock('black');
+		if (st) api.unlock('first_song');
+		if (st && R.song.id === 'lalayi') api.unlock('black');
 		if (R.mode === 'rhythm' && st === 3) api.unlock('stars3');
 		if (R.mode === 'rhythm' && R.miss === 0 && R.wrong === 0) api.unlock('perfect');
 		if (SONGS.every((s) => P.songs[s.id] && P.songs[s.id].done)) api.unlock('all_songs');
 		kb.dataset.sig = ''; layout(); paintPanel(); paintNext();
-		const sum = R.mode === 'wait'
-			? `«${R.song.t}» · قدم‌به‌قدم · ${st ? fa(st) + ' ستاره' : 'بدون ستاره'} · ${fa(R.wrong)} کلید اشتباه`
-			: `«${R.song.t}» · با ریتم ${fa(P.tempo * 100)}٪ · ${st ? fa(st) + ' ستاره' : 'بدون ستاره'} · دقت ${fa(Math.round(acc * 100))}٪ · بیشترین کمبو ${fa(R.maxCombo)}`;
+		const starTxt = st ? `${fa(st)} ستاره` : 'بدون ستاره';
+		const bias = R.hits ? R.bias / R.hits : 0;
+		const at = SONGS.indexOf(R.song);
+		const nx = SONGS.slice(at + 1).concat(SONGS.slice(0, at)).find((x) => !(P.songs[x.id] && P.songs[x.id].done));
+		const onward = nx ? `آهنگ بعدی: «${nx.t}».` : 'همه آهنگ‌ها را زده‌ای؛ سه‌ستاره‌شان کن.';
+		let sum;
+		if (R.mode === 'wait') {
+			sum = `«${R.song.t}» را کامل زدی: ${starTxt}، ${R.wrong ? `${fa(R.wrong)} کلید اشتباه` : 'بدون اشتباه'}. `
+				+ (st === 3 ? 'حالا همین آهنگ را «با ریتم» بزن؛ امتیازش خیلی بیشتر است.' : 'یک بار دیگر آرام‌تر بزن و کلید روشن را دنبال کن.');
+		} else {
+			sum = `«${R.song.t}» با سرعت ${fa(P.tempo * 100)}٪: ${starTxt}، دقت ${fa(Math.round(acc * 100))}٪، ${fa(R.maxCombo)} نت پشت هم. `
+				+ (st === 0 ? 'اول «قدم‌به‌قدم» یادش بگیر یا سرعت را ۶۰٪ بگذار.'
+					: st === 3 ? (P.tempo < 1 ? `حالا سرعت را ${P.tempo < 0.8 ? '۸۰' : '۱۰۰'}٪ کن.` : onward)
+					: bias < -0.025 ? 'کمی زود می‌زنی؛ صبر کن نت به خط برسد.'
+					: bias > 0.025 ? 'کمی دیر می‌زنی؛ چشمت به نت بعدی باشد.'
+					: 'ضربت خوب است؛ فقط نت‌های کمتری جا بینداز.');
+		}
 		api.over({ score, meta: { summary: sum, result: st > 0 ? 'win' : 'lose', song: R.song.id, mode: R.mode } });
 	};
 
 	/* ---------- drawing ---------- */
-	const hue = (m) => `hsl(${(m % 12) * 30} 85% 62%)`;
+	// one accent: amber = white key, sky = black key
+	const INK = '#1a1204', COL = ['#f5a524', '#38bdf8'], TOP = ['#ffd27a', '#a5e3ff'];
 	const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
-	const draw = () => {
-		if (!cw || !ch) return;
-		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		ctx.clearRect(0, 0, cw, ch);
-		// faint key lanes
-		ctx.fillStyle = 'rgba(255,255,255,.025)';
-		geo.forEach((g, m) => { if (!BLACK[m % 12] && wIdx(m) % 2) ctx.fillRect(g.x, 0, g.w, ch); });
-		if (L2) {
-			const R = L2, pps = ch / (R.mode === 'rhythm' ? 2.2 : 2.6);
-			const lineY = ch - 2;
-			ctx.fillStyle = 'rgba(251,191,36,.5)'; ctx.fillRect(0, lineY - 1, cw, 3);
-			ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-			for (const n of R.notes) {
-				const g = geo.get(n.m);
-				if (!g) continue;
-				const yb = lineY - (n.t - R.s) * pps, yt = yb - Math.max(16, n.d * pps - 3);
-				if (yb < -4 || yt > ch + 40) continue;
-				if (n.st && R.mode !== 'demo' && yb > lineY + 30) continue;
-				const blk = BLACK[n.m % 12], pad = blk ? 1 : 3;
-				ctx.globalAlpha = n.st === 2 ? 0.35 : n.st === 1 && R.mode !== 'demo' ? 0.45 : 1;
-				ctx.fillStyle = n.st === 2 ? '#f87171' : n.st === 1 && R.mode !== 'demo' ? '#4ade80' : hue(n.m);
-				rr(g.x + pad, yt, g.w - pad * 2, yb - yt, 7); ctx.fill();
-				ctx.lineWidth = 2; ctx.strokeStyle = '#16120f'; ctx.stroke();
-				if (P.names !== 'off' && yb - yt > 18 && g.w > 18) { ctx.fillStyle = '#16120f'; ctx.font = `900 ${Math.min(14, g.w * 0.42)}px yekanBakh, Tahoma`; ctx.fillText(name(n.m), g.x + g.w / 2, yb - 11); }
+	const font = (px, w = 900) => (ctx.font = `${w} ${px}px yekanBakh, Tahoma`);
+	// vertical fades, painted once and stretched (no gradient objects per frame)
+	const fade = COL.map((c) => {
+		const f = document.createElement('canvas');
+		f.width = 1; f.height = 64;
+		const x = f.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64);
+		g.addColorStop(0, c + '00'); g.addColorStop(1, c);
+		x.fillStyle = g; x.fillRect(0, 0, 1, 64);
+		return f;
+	});
+	const drawSong = (R) => {
+		const pps = ch / (R.mode === 'rhythm' ? 2.2 : 2.6), lineY = ch - 2;
+		// bar lines fall with the music
+		const bar = R.song.bar * R.spb, first = (R.song.pu || 0) * R.spb;
+		ctx.fillStyle = 'rgba(255,255,255,.07)';
+		for (let t = first + Math.ceil((R.s - first) / bar) * bar, y; (y = lineY - (t - R.s) * pps) > 0; t += bar) if (t >= 0 && t < R.end) ctx.fillRect(0, y - 1, cw, 1);
+		ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+		// the lane of the next key glows softly
+		const nx = R.mode === 'demo' ? null : R.notes[R.idx], ng = nx && geo.get(nx.m);
+		if (ng) { ctx.globalAlpha = 0.16; ctx.drawImage(fade[BLACK[nx.m % 12]], ng.x, 0, ng.w, ch); ctx.globalAlpha = 1; }
+		for (const n of R.notes) {
+			const g = geo.get(n.m);
+			if (!g) continue;
+			const yb = lineY - (n.t - R.s) * pps, yt = yb - Math.max(16, n.d * pps - 4);
+			if (yb < -4 || yt > ch) continue;
+			const b = BLACK[n.m % 12], x = g.x + (b ? 1 : 3), w = g.w - (b ? 2 : 6), hit = n.st === 1 || n.st === 3, miss = n.st === 2;
+			ctx.globalAlpha = miss ? 0.4 : hit ? 0.55 : 1;
+			ctx.fillStyle = miss ? '#f87171' : hit && R.mode !== 'demo' ? '#4ade80' : COL[b];
+			rr(x, yt, w, yb - yt, 8); ctx.fill();
+			if (!miss && !hit) {
+				ctx.fillStyle = TOP[b]; rr(x + 3, yb - 6, w - 6, 3, 1.5); ctx.fill(); // the edge that meets the line
+				if (n === nx) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; rr(x, yt, w, yb - yt, 8); ctx.stroke(); }
 			}
-			ctx.globalAlpha = 1;
-			for (const f of R.fx) { ctx.globalAlpha = Math.min(1, f.life * 2.5); ctx.fillStyle = f.c; ctx.font = '900 15px yekanBakh, Tahoma'; ctx.fillText(f.txt, f.x, lineY - 26 - (0.6 - f.life) * 40); }
-			ctx.globalAlpha = 1;
-			if (R.mode === 'rhythm' && R.s < 0) { ctx.fillStyle = 'rgba(7,5,15,.75)'; ctx.beginPath(); ctx.arc(cw / 2, ch * 0.4, 30, 0, 7); ctx.fill(); ctx.fillStyle = '#fde68a'; ctx.font = '900 34px yekanBakh, Tahoma'; ctx.fillText(fa(Math.ceil(-R.s / R.spb)), cw / 2, ch * 0.4 + 2); }
-			if (R.mode === 'wait' && R.s < 0) { ctx.fillStyle = '#e2e8f0'; ctx.font = '800 14px yekanBakh, Tahoma'; ctx.fillText('کلیدی که روشن می‌شود را بزن', cw / 2, ch * 0.3); }
-			return;
-		}
-		// free play: light bars rising from the keys
-		const now = performance.now();
-		const sp = ch / 1.6;
-		for (const t of trails) {
-			const end = t.up || now;
-			const len = Math.max(6, ((end - t.born) / 1000) * sp);
-			const off = t.up ? ((now - t.up) / 1000) * sp : 0;
-			const yb = ch - off, yt = yb - len;
-			if (yb < 0) { t.gone = true; continue; }
-			const g = ctx.createLinearGradient(0, yt, 0, yb);
-			g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, hue(t.m));
-			ctx.fillStyle = g; ctx.globalAlpha = api.reducedMotion ? 0.5 : 0.85;
-			rr(t.x + 3, Math.max(0, yt), t.w - 6, yb - Math.max(0, yt), 5); ctx.fill();
+			if (P.names !== 'off' && yb - yt > 24 && g.w > 18) { ctx.fillStyle = INK; font(Math.min(15, g.w * 0.42)); ctx.fillText(name(n.m), g.x + g.w / 2, yb - 17); }
 		}
 		ctx.globalAlpha = 1;
-		trails = trails.filter((t) => !t.gone);
-		if (!trails.length && !held.size) {
-			ctx.fillStyle = 'rgba(226,232,240,.55)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-			ctx.font = '800 14px yekanBakh, Tahoma';
-			ctx.fillText(api.touch ? 'با چند انگشت آکورد بزن؛ انگشتت را روی کلیدها بکش' : 'با موس یا کیبورد بزن · Space = پدال · ← → = اکتاو', cw / 2, ch / 2);
+		for (const f of R.fx) {
+			const k = 1 - f.life / 0.6, good = f.c !== '#fca5a5';
+			ctx.fillStyle = f.c;
+			if (good && !api.reducedMotion) {
+				// light column + sparks from the key; everything comes from `life`, nothing is allocated
+				const g = geo.get(f.m), h = Math.min(ch, 110) * (1 - k * 0.5);
+				if (g) { ctx.globalAlpha = (1 - k) * 0.5; ctx.drawImage(fade[BLACK[f.m % 12]], g.x, ch - h, g.w, h); }
+				ctx.globalAlpha = 1 - k;
+				for (let i = 0; i < 6; i++) { const a = -0.35 - i * 0.49, d = 12 + 46 * k * (1 + (i % 3) * 0.25); ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * d, lineY + Math.sin(a) * d, 2.6 * (1 - k * 0.6), 0, 7); ctx.fill(); }
+			}
+			ctx.globalAlpha = Math.min(1, f.life * 3);
+			font(16); ctx.lineWidth = 4; ctx.strokeStyle = '#0a1120'; ctx.lineJoin = 'round';
+			const y = lineY - 34 - (api.reducedMotion ? 0 : k * 26), x = Math.max(34, Math.min(cw - 34, f.x));
+			ctx.strokeText(f.txt, x, y); ctx.fillText(f.txt, x, y);
+		}
+		ctx.globalAlpha = 1;
+		if (R.s < 0 && R.mode !== 'demo') {
+			const y = Math.max(74, ch * 0.42);
+			if (R.mode === 'rhythm') {
+				ctx.fillStyle = 'rgba(10,17,32,.85)'; ctx.beginPath(); ctx.arc(cw / 2, y, 30, 0, 7); ctx.fill();
+				ctx.lineWidth = 2; ctx.strokeStyle = COL[0]; ctx.stroke();
+				ctx.fillStyle = '#ffd27a'; font(32); ctx.fillText(fa(Math.ceil(-R.s / R.spb)), cw / 2, y + 2);
+			} else { ctx.fillStyle = '#e2e8f0'; font(15, 800); ctx.fillText('کلیدی که روشن است را بزن', cw / 2, y); }
+		}
+	};
+	const draw = () => {
+		if (!cw || !ch) { trails.length = 0; return; }
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.clearRect(0, 0, cw, ch);
+		// faint lanes: one line at every «دو»
+		ctx.fillStyle = 'rgba(255,255,255,.06)';
+		geo.forEach((g, m) => { if (m % 12 === 0) ctx.fillRect(Math.round(g.x) - 1, 0, 1, ch); });
+		if (L2) return drawSong(L2);
+		// free play: light rises from the keys
+		const now = performance.now(), sp = Math.max(120, ch / 1.6);
+		for (const t of trails) {
+			const yb = ch - (t.up ? ((now - t.up) / 1000) * sp : 0);
+			if (yb < 0) { t.gone = true; continue; }
+			const yt = Math.max(0, yb - Math.max(8, (((t.up || now) - t.born) / 1000) * sp)), b = BLACK[t.m % 12];
+			ctx.globalAlpha = t.up ? 0.65 : 0.9;
+			ctx.drawImage(fade[b], t.x + 3, yt, t.w - 6, yb - yt);
+			ctx.fillStyle = TOP[b]; ctx.fillRect(t.x + 3, yb - 3, t.w - 6, 3);
+		}
+		ctx.globalAlpha = 1;
+		if (trails.length) trails = trails.filter((t) => !t.gone);
+		if (!trails.length && !held.size && ch > 60) {
+			ctx.fillStyle = 'rgba(226,232,240,.6)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			font(15, 800);
+			ctx.fillText(api.touch ? 'با چند انگشت آکورد بزن؛ انگشتت را روی کلیدها بکش' : 'با موس یا کیبورد بزن · Space پدال · جهت‌نماها اکتاو', cw / 2, ch / 2);
 		}
 	};
 	const loop = (t) => {
@@ -832,7 +913,7 @@ export function mount(stage, api) {
 		if (b.dataset.tab) {
 			if (b.dataset.tab === tab && !L2) return;
 			tab = b.dataset.tab; P.tab = tab; save();
-			L2 = null; releaseAll(); if (bind.open && tab === 'learn') bind = { open: false, sel: null, msg: '' };
+			leaveSong(); if (bind.open && tab === 'learn') bind = { open: false, sel: null, msg: '' };
 			kb.dataset.sig = ''; layout(); paintPanel(); paintNext(); paintTools(); kick();
 		} else if (b.dataset.oct) shiftOct(+b.dataset.oct);
 		else if (b.hasAttribute('data-ksize')) { const i = KSIZES.indexOf(ksOf(P.ksize)); P.ksize = KSIZES[(i + 1) % KSIZES.length][0]; save(); kb.dataset.sig = ''; layout(); paintTools(); }
@@ -840,8 +921,9 @@ export function mount(stage, api) {
 		else if (b.hasAttribute('data-pedal')) { pedal = !pedal; setPedal(); }
 		else if (b.hasAttribute('data-names')) { P.names = P.names === 'fa' ? 'en' : P.names === 'en' ? 'off' : 'fa'; save(); layout(); paintTools(); paintNext(); }
 		else if (b.hasAttribute('data-vol')) { const i = VOLS.indexOf(P.vol); P.vol = VOLS[(i + 1) % VOLS.length]; save(); syn.setVol(P.vol); paintTools(); if (soundOn() && started) { const v = syn.on(60 + 7, 0.7); setTimeout(() => syn.off(v), 250); } }
-		else if (b.hasAttribute('data-keys')) { if (tab !== 'free') { tab = 'free'; P.tab = tab; L2 = null; paintTools(); } bind.open ? closeBind() : openBind(); }
+		else if (b.hasAttribute('data-keys')) { if (tab !== 'free') { tab = 'free'; P.tab = tab; leaveSong(); paintTools(); } bind.open ? closeBind() : openBind(); }
 		else if (b.hasAttribute('data-soundon')) turnSoundOn();
+		else if (b.hasAttribute('data-soundskip')) { muteOff = true; paintTools(); }
 		else if (b.hasAttribute('data-bdone')) closeBind();
 		else if (b.hasAttribute('data-breset')) { P.map = null; save(); bind.msg = 'کلیدها به حالت پیش‌فرض برگشت.'; kb.dataset.sig = ''; layout(); paintPanel(); }
 		else if (b.hasAttribute('data-blabels')) { P.labels = !P.labels; save(); kb.dataset.sig = ''; layout(); paintPanel(); }
@@ -852,7 +934,7 @@ export function mount(stage, api) {
 		} else if (b.dataset.lmode) { P.lmode = b.dataset.lmode; save(); paintPanel(); }
 		else if (b.dataset.tempo) { P.tempo = +b.dataset.tempo; save(); paintPanel(); }
 		else if (b.dataset.song) startSong(b.dataset.song);
-		else if (b.hasAttribute('data-lexit')) { L2 = null; releaseAll(); kb.dataset.sig = ''; layout(); paintPanel(); paintNext(); api.setScore(0); }
+		else if (b.hasAttribute('data-lexit')) { leaveSong(); kb.dataset.sig = ''; layout(); paintPanel(); paintNext(); }
 	});
 
 	base = P.base && P.base >= 24 && P.base <= 84 ? P.base : (stage.clientWidth >= 1000 ? 48 : 60);
@@ -868,14 +950,16 @@ export function mount(stage, api) {
 			if (soundOn()) syn.ensure(); // inside the «شروع» click → unlocks audio on iOS/Android
 			api.setScore(0);
 			setFull(P.full === undefined ? !!api.touch : !!P.full);
-			if (tab === 'learn') api.hud({ extra: '—', extraLabel: 'نت' });
+			played = 0;
+			hudIdle();
 			kb.dataset.sig = '';
 			layout(); paintPanel(); paintNext(); paintTools();
+			if (replay && tab === 'learn') startSong(replay); // «دوباره» = the same song again
 			kick(); draw();
 		},
-		pause() { paused = true; releaseAll(); cancelAnimationFrame(raf); raf = 0; syn.suspend(); },
+		pause() { paused = true; save(); codeDown.clear(); ptr.clear(); if (spaceHeld) { spaceHeld = false; paintTools(); } releaseAll(); cancelAnimationFrame(raf); raf = 0; syn.suspend(); },
 		resume() { paused = false; if (soundOn()) syn.ensure(); kick(); },
-		destroy() { started = false; if (frame) frame.classList.remove('pn-full'); cancelAnimationFrame(raf); ro.disconnect(); L.off(); syn.close(); root.remove(); },
+		destroy() { started = false; save(); if (frame) frame.classList.remove('pn-full'); cancelAnimationFrame(raf); ro.disconnect(); L.off(); syn.close(); root.remove(); },
 	};
 	// read-only QC hook
 	inst._dbg = { syn, get tab() { return tab; }, get learn() { return L2; }, get base() { return base; }, keys: () => [...keyEls.keys()], P, press: (m) => press('dbg', m), release: () => release('dbg') };

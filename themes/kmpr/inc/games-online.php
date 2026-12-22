@@ -458,9 +458,10 @@ function kmpr_room_housekeep($room)
         });
     }
     if ($room['status'] === 'playing' && empty($room['state']['over'])) {
+        $away = (int) (kmpr_game_room_handlers()[$room['engine']]['away'] ?? 45); // seconds without a heartbeat = forfeit
         foreach (array(0, 1) as $seat) {
             $seen = (int) $room['seen' . $seat];
-            if ($seen && $now - $seen > 45) {
+            if ($seen && $now - $seen > $away) {
                 return kmpr_room_mutate($room['code'], function ($r) use ($seat) {
                     if ($r['status'] !== 'playing' || !empty($r['state']['over'])) {
                         return false;
@@ -487,6 +488,9 @@ function kmpr_room_view($room, $seat)
     $state    = $room['state'];
     if ($state && isset($state['over']) && $h && !empty($h['view']) && $seat !== null) {
         $state = call_user_func($h['view'], $state, $seat);
+    } elseif ($state && $h && !empty($h['view'])) {
+        // No seat token: games with hidden state (picks, answers) only show the public result.
+        $state = array_intersect_key($state, array_flip(array('over', 'winner', 'score', 'series', 'round', 'best_of', 'need', 'opts', 'forfeit')));
     }
     $now     = time();
     $players = array();
@@ -515,7 +519,7 @@ function kmpr_room_view($room, $seat)
         'players' => $players,
         'state'   => $state,
         'share'   => add_query_arg('room', $room['code'], get_permalink((int) $room['game_id'])),
-        'now'     => $now,
+        'now'     => round(microtime(true), 3), // sub-second: both clients count down to the same moment
     );
 }
 
@@ -617,7 +621,7 @@ function kmpr_room_join($code, $me)
         $r['status']    = 'playing';
         $r['state']     = call_user_func($handlers[$r['engine']]['init'], $opts, null);
         $r['state']['opts'] = $opts;
-        $r['state']['started_at'] = time();
+        $r['state']['started_at'] = round(microtime(true), 3);
         return $r;
     });
     if (is_wp_error($room)) {
@@ -802,6 +806,9 @@ add_action('rest_api_init', function () {
             }
             $seat = kmpr_room_seat_by_token($room, (string) $req->get_header('x-room-token') ?: (string) $req->get_param('token'));
             kmpr_room_touch($room, $seat);
+            if ($seat !== null) {
+                $room['seen' . (int) $seat] = time(); // the player who came back must not be judged by the old value
+            }
             $room = kmpr_room_housekeep($room);
             if (is_wp_error($room)) {
                 $room = kmpr_room_get($req['code']);
@@ -882,7 +889,7 @@ add_action('rest_api_init', function () {
                         $opts       = $r['state']['opts'] ?? array();
                         $r['state'] = call_user_func($h['init'], $opts, $r['state']);
                         $r['state']['opts']       = $opts;
-                        $r['state']['started_at'] = time();
+                        $r['state']['started_at'] = round(microtime(true), 3);
                         $r['status'] = 'playing';
                         foreach ($r['players'] as $i => $p) {
                             $r['players'][$i]['rematch'] = false;

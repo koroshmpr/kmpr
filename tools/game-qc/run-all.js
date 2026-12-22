@@ -2,7 +2,7 @@
 /**
  * Game Center QC — plays every game from catalog.js at several viewport sizes in headless Chrome.
  *
- *   node tools/game-qc/run-all.js [--only=snake,xo] [--sizes=390,1280] [--jobs=4] [--base=http://localhost:10039] [--no-shots] [--quick]
+ *   node tools/game-qc/run-all.js [--only=snake,xo] [--sizes=390,1280] [--jobs=4] [--base=http://localhost:10039] [--no-shots] [--quick] [--dev = build that engine from source, public/ untouched] [--out=dir]
  *
  * Exit code: 0 = all pass, 1 = at least one FAIL, 2 = runner error.
  * Screenshots: tools/game-qc/out/shots/<slug>-<size>-<step>.png, raw results: out/results.json.
@@ -29,7 +29,7 @@ const SHOTS = !ARGS['no-shots'];
 const QUICK = !!ARGS.quick;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const THEME = path.resolve(__dirname, '../../themes/kmpr');
-const OUT = path.join(__dirname, 'out');
+const OUT = ARGS.out ? path.resolve(String(ARGS.out)) : path.join(__dirname, 'out');
 const SHOT_DIR = path.join(OUT, 'shots');
 
 const SIZES = [
@@ -239,6 +239,7 @@ async function runCombo(browser, game, size) {
 				if (a && !a.getAttribute('href').startsWith('#')) e.preventDefault();
 			}, true);
 		}, ad.seed || {});
+		if (game.build) await require('./dev-build').attach(page, game.build);
 		await page.goto(game.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
 		await page.waitForSelector('[data-game-shell][data-state="idle"], [data-game-shell][data-state="error"]', { timeout: 45000 });
 		if ((await state(page)).s === 'error') throw new Error('RUNNER engine chunk failed to load (build in progress?)');
@@ -253,7 +254,7 @@ async function runCombo(browser, game, size) {
 			if (ad.matchStart) await ad.matchStart(H);
 			else {
 				const mode = (await center(page, '[data-mx-card="ai"]')) ? 'ai' : 'local';
-				await tapSel(`[data-mx-card="${mode}"]`);
+				if (await page.$(`[data-mx-card="${mode}"]`) && !(await page.$(`.mxm-card[data-card="${mode}"][data-open="true"]`))) await tapSel(`[data-mx-card="${mode}"]`);
 				await sleep(450);
 				if (!(await tapSel(`[data-mx="${mode}"]`))) res.fail.push('START match mode button not found');
 				await sleep(700);
@@ -394,7 +395,9 @@ process.on('unhandledRejection', (e) => console.error('[runner] ' + String(e && 
 	let games = readCatalog().map((g) => ({ ...g, url: urls[g.engine] }));
 	if (ARGS.only) games = games.filter((g) => String(ARGS.only).split(',').includes(g.engine));
 	const missing = games.filter((g) => !g.url);
+	if (ARGS.dev) for (const g of games) if (g.url) { g.build = await require('./dev-build').build(g.engine); console.log(`dev build ${g.engine}: chunk ${(g.build.bytes / 1024).toFixed(1)} KB`); }
 	games = games.filter((g) => g.url);
+	await require('./slots')('browser', 3);
 	const browser = await pp.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 120000, args: ['--disable-features=Prerender2', '--autoplay-policy=no-user-gesture-required', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 	const queue = [];
 	for (const g of games) for (const s of SIZES) queue.push([g, s]);
