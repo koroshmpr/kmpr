@@ -17,6 +17,10 @@
 - Product roadmap (`inc/shop-roadmap.php`): each product has `sp_rm_key`; product repos call the reusable `.github/workflows/product-roadmap.yml` (script `tools/product-roadmap/report.mjs`, HMAC secret `KMPR_ROADMAP_SECRET`, optional Claude summaries) → `kmpr/v1/roadmap/hook` → `shop_change` inbox → decided in owner panel «نقشه راه» (publish to `sp_changelog` + version bump, paid add-on in `sp_addons`, backlog). Weekly Telegram digest cron `kmpr_rm_digest`. Setup page: فروشگاه › نقشه راه و اتصال.
 - Telegram settings/transport helpers (relay, delivery log, e-mail copy mode): `inc/requests-settings.php`; `kmpr_tg_send()` stays in `inc/project-requests.php`.
 
+## Client services playbooks
+- `docs/services/` = one playbook per service sold on kmpr.ir/services/ (intake, reusable code, steps, traps, acceptance tests). When the owner brings a client job, read `docs/services/README.md` + that service's file first; work happens in the client's own project, not here.
+- This repo is PUBLIC: never write client names, filled briefs, tokens or agreed prices in it. Update the playbook when a job teaches something new or the service page changes.
+
 ## Build / deploy
 - `cd themes/kmpr && npm run production` → `public/css/style.css`, `public/js/*` (games bundle: `public/js/games/`, hashed chunks are rebuilt — commit deletions too).
 - Separate IIFE bundles: `arcade-monetize.js`, `arcade-sub.js`, `owner-panel.js` (scripts `*:monetize`, `*:panel` in package.json).
