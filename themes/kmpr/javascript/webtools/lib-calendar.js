@@ -105,7 +105,8 @@ export function hUmmToD(y, m, d) {
   }
   return null;
 }
-export let hOff = parseInt(localStorage.getItem('kmpr_dc_hoff') || '0', 10) || 0; // Iran calendar = Umm al-Qura of (jdn + hOff)
+const savedOff = () => { try { return localStorage.getItem('kmpr_dc_hoff'); } catch (e) { return ''; } }; // storage may be blocked
+export let hOff = parseInt(savedOff() || '0', 10) || 0; // Iran calendar = Umm al-Qura of (jdn + hOff)
 export const d2h = (jdn) => dToHUmm(jdn + hOff);
 export const h2d = (y, m, d) => { const r = hUmmToD(y, m, d); return r === null ? null : r - hOff; };
 export const hMonthLen = (y, m) => { const a = h2d(y, m, 1); const b = m === 12 ? h2d(y + 1, 1, 1) : h2d(y, m + 1, 1); return a !== null && b !== null ? b - a : 30; };

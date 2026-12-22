@@ -31,6 +31,17 @@ get_header();
             <div class="mt-6"><?php include $wfile; ?></div>
         <?php endif; ?>
 
+        <?php $cta = kmpr_webtools_cta($widget); // the owner's own related service (settings: wt_cta_on / wt_cta) ?>
+        <?php if ($cta) : ?>
+            <aside class="mt-6 flex flex-col gap-4 rounded-2xl border border-white/10 bg-slate-900 p-5 sm:flex-row sm:items-center sm:justify-between print:hidden" aria-label="خدمات مرتبط">
+                <div class="min-w-0">
+                    <p class="font-black text-slate-100"><?= esc_html($cta[0]); ?></p>
+                    <p class="mt-1 text-sm leading-7 text-slate-300"><?= esc_html($cta[1]); ?></p>
+                </div>
+                <a href="<?= esc_url($cta[3]); ?>" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 px-5 text-sm font-bold text-amber-300 transition-colors hover:bg-amber-400/10"><?= esc_html($cta[2]); ?></a>
+            </aside>
+        <?php endif; ?>
+
         <div class="mt-14 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div class="min-w-0">
                 <?php if (trim($t['body']) !== '') : ?>

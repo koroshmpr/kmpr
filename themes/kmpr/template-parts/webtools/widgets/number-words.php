@@ -32,5 +32,5 @@ $seg = 'min-h-12 rounded-xl px-3 text-base font-black text-slate-300 transition-
             <ul class="divide-y divide-white/10 rounded-2xl border border-white/10 px-4 empty:hidden" data-nw-extra></ul>
         </div>
     </div>
-    <div class="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4" aria-live="polite"><span class="min-w-0 max-w-sm translate-y-4 truncate rounded-full bg-slate-100 px-5 py-2.5 text-sm font-bold text-slate-950 opacity-0 shadow-lg transition duration-200" data-nw-toast></span></div>
+    <div class="pointer-events-none fixed inset-x-0 bottom-28 z-50 lg:bottom-6 flex justify-center px-4" aria-live="polite"><span class="min-w-0 max-w-sm translate-y-4 truncate rounded-full bg-slate-100 px-5 py-2.5 text-sm font-bold text-slate-950 opacity-0 shadow-lg transition duration-200" data-nw-toast></span></div>
 </section>

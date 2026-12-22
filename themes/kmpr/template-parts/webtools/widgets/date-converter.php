@@ -118,5 +118,5 @@ $plus  = '<svg width="18" height="18" class="shrink-0 text-slate-400 transition-
         <div class="rounded-2xl border border-white/10 bg-slate-950/50 p-3 lg:col-start-1" data-dc-cal-grid data-dc-js hidden aria-label="تقویم ماه"></div>
     </div>
 
-    <div class="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4" aria-live="polite"><span class="min-w-0 max-w-sm translate-y-4 truncate rounded-full bg-slate-100 px-5 py-2.5 text-sm font-bold text-slate-950 opacity-0 shadow-lg transition duration-200" data-dc-toast></span></div>
+    <div class="pointer-events-none fixed inset-x-0 bottom-28 z-50 lg:bottom-6 flex justify-center px-4" aria-live="polite"><span class="min-w-0 max-w-sm translate-y-4 truncate rounded-full bg-slate-100 px-5 py-2.5 text-sm font-bold text-slate-950 opacity-0 shadow-lg transition duration-200" data-dc-toast></span></div>
 </section>
