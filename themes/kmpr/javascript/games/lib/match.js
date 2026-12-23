@@ -11,6 +11,10 @@
  *   onRoomState(view)    // every online state change (view.state = engine state, view.seat = my seat)
  *   resultText(view)     // optional → { title, text } for an online result
  *   onMenu()             // back to menu (engine should reset its board)
+ *   face: true | 'sides' | 'plain'   // local 2-player on a touch device: each player gets a strip on their own edge, turned
+ *                        // towards them (see «face to face» below). 'sides' = the board's players sit left / right in portrait
+ *                        // (backgammon); 'plain' = class only, the engine turns its own pieces (mench).
+ *   faceActs: [[selector, shared?]]  // the engine's own buttons to mirror into both strips (engine code stays the same)
  * });
  */
 import { Room } from './rooms.js';
@@ -21,7 +25,7 @@ import { esc, fa, h } from './util.js';
 
 const BTN = 'inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded-2xl font-black text-sm whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 export const BTN_PRIMARY = `${BTN} bg-secondary hover:bg-amber-500 text-slate-950`;
-export const BTN_GHOST = `${BTN} bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-slate-100`;
+export const BTN_GHOST = `${BTN} bg-white/[0.07] hover:bg-white/[0.12] text-slate-100`;
 
 export function playerAvatar(seedOrPlayer, size = 36) {
 	const p = store.player;
@@ -110,6 +114,92 @@ export function createMatchUI(stage, api, cfg) {
 			/* ignore */
 		}
 	};
+	/* ---------------- face to face (local mode, touch): two strips, one per player ---------------- */
+	// Strip buttons are clones of the engine's real (hidden) buttons: a tap is passed on, state is copied back.
+	const seats = [0, 1].map((i) => {
+		const el = h(`<div class="mx-seat" data-seat="${i}" hidden><div class="mx-seat__in"><div class="mx-seat__who"><b data-n></b><span data-s></span></div><p class="mx-seat__st" data-t aria-live="polite"></p><div class="mx-seat__act" data-a></div></div></div>`);
+		root.insertBefore(el, layer);
+		return el;
+	});
+	let turnSeat = null;
+	let lastStatus = ['', ''];
+	let sideList = [];
+	let series2 = null;
+	const facePref = () => lastRead().face !== 0;
+	const acts = () => (cfg.faceActs || []).map(([sel, shared]) => [root.querySelector(sel), shared]).filter((x) => x[0]);
+	const paintFace = () => {
+		if (!root.classList.contains('is-face') || cfg.face === 'plain') return;
+		seats.forEach((el, i) => {
+			const p = sideList.find((x) => x.seat === i) || {};
+			const mine = turnSeat === null || turnSeat === i;
+			el.classList.toggle('is-turn', turnSeat === i);
+			el.querySelector('[data-n]').textContent = p.name || '';
+			el.querySelector('[data-s]').innerHTML = [p.sub, series2 ? `<i>${fa(series2[i] || 0)}</i> برد` : ''].filter(Boolean).join(' · ');
+			const t = el.querySelector('[data-t]');
+			t.textContent = mine ? lastStatus[0] : '';
+			t.dataset.tone = lastStatus[1];
+			const box = el.querySelector('[data-a]');
+			const list = acts();
+			if (box.childElementCount !== list.length) {
+				box.replaceChildren(
+					...list.map(([b], k) => {
+						const c = b.cloneNode(true);
+						[...c.attributes].forEach((a) => /^(data-|id$)/.test(a.name) && c.removeAttribute(a.name));
+						c.dataset.face = k;
+						return c;
+					})
+				);
+			}
+			list.forEach(([b, shared], k) => {
+				const c = box.children[k];
+				if (c.innerHTML !== b.innerHTML) c.innerHTML = b.innerHTML;
+				if (c.className !== b.className) c.className = b.className;
+				c.disabled = b.disabled || b.getAttribute('aria-disabled') === 'true' || !(mine || shared);
+				c.removeAttribute('aria-disabled');
+				if (c.disabled) c.classList.remove('is-ready');
+				if (b.hasAttribute('aria-pressed')) c.setAttribute('aria-pressed', b.getAttribute('aria-pressed'));
+			});
+		});
+	};
+	const syncFace = () => {
+		const { clientWidth: W, clientHeight: H } = root;
+		const on = !!(cfg.face && mode && mode.type === 'local' && api.touch && facePref() && (cfg.face !== true || H > W * 1.02));
+		const side = on && cfg.face === 'sides' && W < H;
+		if (root.classList.contains('is-face') !== on || root.classList.contains('is-face--side') !== side) {
+			root.classList.toggle('is-face', on);
+			root.classList.toggle('is-face--side', side);
+			seats.forEach((el) => (el.hidden = !on || cfg.face === 'plain'));
+			cfg.onFace && cfg.onFace(on);
+		}
+		paintFace();
+	};
+	const faceObs = [];
+	if (cfg.face) {
+		const ro = new ResizeObserver(syncFace);
+		ro.observe(root);
+		faceObs.push(ro);
+		seats.forEach((el, i) =>
+			el.addEventListener('click', (e) => {
+				const b = e.target.closest('[data-face]');
+				if (!b || b.disabled) return;
+				const [real] = acts()[Number(b.dataset.face)] || [];
+				real && real.click();
+			})
+		);
+		if (cfg.faceActs) {
+			// Engines add their buttons after this call.
+			queueMicrotask(() => {
+				const mo = new MutationObserver(paintFace);
+				acts().forEach(([b]) => mo.observe(b, { attributes: true, childList: true, characterData: true, subtree: true }));
+				faceObs.push(mo);
+			});
+		}
+	}
+	const faceSeg = () =>
+		cfg.face && api.touch
+			? `<div class="mxm-seg" role="radiogroup" aria-label="جای نشستن">${[[1, 'روبه‌روی هم'], [0, 'کنار هم']].map(([v, l]) => `<button type="button" role="radio" class="mxm-seg__opt" data-mx-face="${v}" aria-checked="${String(facePref() === !!v)}">${l}</button>`).join('')}</div><p class="mxm-hint">روبه‌روی هم: گوشی وسط، دکمه‌های هر نفر جلوی خودش</p>`
+			: '';
+
 	let pending = null; // action waiting for "replace current game?" confirmation
 
 	const modeLabel = (m) => (m.type === 'ai' ? 'مقابل هوش مصنوعی' : m.type === 'local' ? cfg.localTitle || 'دو نفره روی همین گوشی' : 'آنلاین با دوستان');
@@ -149,7 +239,7 @@ export function createMatchUI(stage, api, cfg) {
 			);
 		}
 		if (cfg.local) {
-			cards.push(card('local', cfg.localTitle || 'دو نفره روی همین گوشی', cfg.localDesc || 'نوبتی، روی یک دستگاه با دوستت', '#f59e0b', `<button type="button" class="mxm-go" data-mx="local">${ICONS.play}<span>${cfg.localGo || 'شروع بازی دو نفره'}</span></button>`));
+			cards.push(card('local', cfg.localTitle || 'دو نفره روی همین گوشی', cfg.localDesc || 'نوبتی، روی یک دستگاه با دوستت', '#f59e0b', `${faceSeg()}<button type="button" class="mxm-go" data-mx="local">${ICONS.play}<span>${cfg.localGo || 'شروع بازی دو نفره'}</span></button>`));
 		}
 		if (cfg.online) {
 			cards.push(
@@ -255,6 +345,7 @@ export function createMatchUI(stage, api, cfg) {
 		started = false;
 		lastOver = false;
 		mode = null;
+		if (cfg.face) syncFace();
 		cfg.onMenu && cfg.onMenu();
 		api.setMode && api.setMode(null);
 	};
@@ -450,10 +541,15 @@ export function createMatchUI(stage, api, cfg) {
 
 	/* ---------------- players bar ---------------- */
 	const players = (list, active = null, series = null) => {
+		turnSeat = active;
+		sideList = list;
+		series2 = series;
+		root.dataset.turn = active === null ? '' : active;
+		if (cfg.face) paintFace();
 		bar.innerHTML = list
 			.map((p, i) => {
 				const on = active === p.seat;
-				return `<div class="flex items-center gap-2 min-w-0 ${i === 1 ? 'flex-row-reverse text-end' : ''} px-2.5 py-1.5 rounded-2xl border transition-colors ${on ? 'border-secondary/60 bg-secondary/10' : 'border-white/10 bg-white/[0.03]'}" style="max-width:46%">
+				return `<div class="mx-pl${i === 1 ? ' mx-pl--2' : ''}${on ? ' is-on' : ''}">
 					<span class="relative shrink-0">${p.avatar}${p.online !== undefined ? `<span class="absolute -bottom-0.5 -end-0.5 size-2.5 rounded-full ring-2 ring-slate-950 ${p.online ? 'bg-emerald-400' : 'bg-slate-600'}"></span>` : ''}</span>
 					<span class="min-w-0">
 						<span class="block text-sm font-black text-white truncate">${esc(p.name)}</span>
@@ -461,7 +557,7 @@ export function createMatchUI(stage, api, cfg) {
 					</span>
 				</div>`;
 			})
-			.join(series ? `<span class="text-base sm:text-lg font-black text-slate-200 tabular-nums shrink-0">${fa(series[0] || 0)} <span class="text-slate-500">:</span> ${fa(series[1] || 0)}</span>` : '<span class="text-xs font-black text-slate-500 shrink-0">VS</span>');
+			.join(series ? `<span class="text-base sm:text-lg font-black text-slate-200 tabular-nums shrink-0">${fa(series[0] || 0)} <span class="text-slate-500">:</span> ${fa(series[1] || 0)}</span>` : '');
 	};
 
 	/* ---------------- result (AI / local) ---------------- */
@@ -499,6 +595,7 @@ export function createMatchUI(stage, api, cfg) {
 		mode = { type: m.type, level: m.level, options: { ...options, ...(m.options || {}) } };
 		if (mode.type === 'ai') api.begin();
 		api.setMode && api.setMode({ type: mode.type, level: mode.level, options: mode.options });
+		if (cfg.face) syncFace();
 		cfg.onStart(mode);
 	};
 
@@ -521,6 +618,14 @@ export function createMatchUI(stage, api, cfg) {
 		if (cardBtn) {
 			api.sfx('click');
 			openCard(cardBtn.dataset.mxCard);
+			return;
+		}
+		const fc = e.target.closest('[data-mx-face]');
+		if (fc) {
+			api.sfx('click');
+			lastWrite({ face: Number(fc.dataset.mxFace) });
+			layer.querySelectorAll('[data-mx-face]').forEach((x) => x.setAttribute('aria-checked', String(x === fc)));
+			syncFace();
 			return;
 		}
 		const lv = e.target.closest('[data-mx-level]');
@@ -643,7 +748,13 @@ export function createMatchUI(stage, api, cfg) {
 		get layerOpen() {
 			return !layer.hidden;
 		},
+		/** True while the two-strip «face to face» layout is on. */
+		get face() {
+			return root.classList.contains('is-face');
+		},
 		status(text, tone = '') {
+			lastStatus = [text, tone];
+			if (cfg.face) paintFace();
 			statusEl.textContent = text;
 			statusEl.className = `text-sm sm:text-base font-bold min-h-6 truncate ${tone === 'win' ? 'text-emerald-300' : tone === 'loss' ? 'text-rose-300' : tone === 'turn' ? 'text-amber-300' : 'text-slate-200'}`;
 		},
@@ -672,6 +783,7 @@ export function createMatchUI(stage, api, cfg) {
 			if (room && room.view) renderOnlinePlayers(room.view);
 		},
 		destroy() {
+			faceObs.forEach((o) => o.disconnect());
 			window.removeEventListener('pagehide', onHide);
 			window.removeEventListener('keydown', onEsc, true);
 			if (room) {

@@ -33,29 +33,33 @@ const SOUND_OFF = '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 
 
 function headerBar() {
 	const p = store.player;
-	const av = $('[data-gh-avatar]');
-	if (av) av.innerHTML = avatarSvg(p.hash || p.id, p.avatar || {}, 36);
+	$$('[data-gh-avatar]').forEach((av) => (av.innerHTML = avatarSvg(p.hash || p.id, p.avatar || {}, 36)));
 	const n = $('[data-gh-name]');
 	if (n) n.textContent = p.nickname || 'بازیکن مهمان';
-	const l = $('[data-gh-level]');
-	if (l) l.textContent = `سطح ${fa(serverProfile ? serverProfile.level : p.level || 1)}`;
-	const b = $('[data-gh-sound]');
-	if (b && !b.dataset.bound) {
-		b.dataset.bound = '1';
-		const paint = () => {
-			const on = !!store.player.sound;
+	const list = $$('[data-gh-sound]');
+	const paint = () => {
+		const on = !!store.player.sound;
+		list.forEach((b) => {
 			b.setAttribute('aria-pressed', String(on));
 			b.setAttribute('aria-label', on ? 'قطع صدای بازی‌ها' : 'روشن کردن صدای بازی‌ها');
-			b.innerHTML = on ? SOUND_ON : SOUND_OFF;
-		};
-		paint();
-		b.addEventListener('click', () => {
-			store.set('sound', !store.player.sound);
-			paint();
-			window.dispatchEvent(new CustomEvent('kmpr:sound', { detail: !!store.player.sound }));
+			const ic = b.querySelector('[data-ic]');
+			if (ic) ic.innerHTML = on ? SOUND_ON : SOUND_OFF;
+			const t = b.querySelector('[data-t]');
+			if (t) t.textContent = on ? 'صدا: روشن' : 'صدا: خاموش';
 		});
+	};
+	if (list.length && !list[0].dataset.bound) {
+		list[0].dataset.bound = '1';
+		list.forEach((b) =>
+			b.addEventListener('click', () => {
+				store.set('sound', !store.player.sound);
+				paint();
+				window.dispatchEvent(new CustomEvent('kmpr:sound', { detail: !!store.player.sound }));
+			})
+		);
 		window.addEventListener('kmpr:sound-changed', paint);
 	}
+	paint();
 }
 
 /* ---------- spotlight carousel ---------- */

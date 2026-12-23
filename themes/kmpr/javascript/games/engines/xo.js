@@ -136,6 +136,7 @@ export function mount(stage, api) {
 			{ id: 'hard', label: LEVEL.hard, hint: 'هیچ اشتباهی نمی‌کند؛ مساوی گرفتن خودش برد است' },
 		],
 		local: true,
+		face: true,
 		online: true,
 		seatLabel: (seat) => (seat === 0 ? 'ایکس (X)' : 'او (O)'),
 		// Shown on «ادامه بازی فعلی» in the chooser.

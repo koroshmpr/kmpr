@@ -11,8 +11,8 @@ $blog      = get_term_by('slug', 'web-game-development', 'category');
         <div class="gfoot__in">
             <div class="gfoot__brand">
                 <a href="<?= esc_url($games_url); ?>" class="gh__brand" aria-label="Karcade، خانه گیم‌سنتر">
-                    <span class="gh__logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M17 4l-7.5 8L17 20"/></svg></span>
-                    <span class="gh__word"><b>K</b>arcade</span>
+                    <?= kmpr_karcade_mark(34); // phpcs:ignore ?>
+                    <span class="gh__word" aria-hidden="true">arcade</span>
                 </a>
                 <p>گیم‌سنتر کوروش محمدپور. همه بازی‌ها را از صفر با جاوااسکریپت ساخته‌ام و بدون نصب در مرورگر اجرا می‌شوند.</p>
                 <a href="<?= esc_url(kmpr_request_url()); ?>" class="gfoot__b2b">برای کسب‌وکارتان بازی یا ابزار تعاملی می‌خواهید؟</a>

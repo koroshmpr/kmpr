@@ -516,6 +516,9 @@ export function mount(stage, api) {
 			},
 		],
 		local: true,
+		face: true,
+		faceActs: [['[data-tool="undo"]'], ['[data-tool="hint"]']],
+		onFace: () => fit(),
 		online: true,
 		resultDelay: 1300,
 		seatLabel: (seat) => {
@@ -610,7 +613,7 @@ export function mount(stage, api) {
 		if (w < 60 || hh < 60) return;
 		const side = w > hh * 1.25 && w > 460;
 		wrap.classList.toggle('is-side', side);
-		const size = Math.max(176, Math.floor(Math.min(side ? w - 210 : w, side ? hh : hh - 156) / 8) * 8);
+		const size = Math.max(176, Math.floor(Math.min(side ? w - 210 : w, side ? hh : hh - (ui.face ? 60 : 156)) / 8) * 8);
 		cell = size / 8;
 		wrap.style.setProperty('--board', size + 'px');
 		dropDrag();

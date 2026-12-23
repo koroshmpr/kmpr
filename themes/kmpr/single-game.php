@@ -10,7 +10,6 @@ while (have_posts()) :
     $g        = kmpr_game_data(get_the_ID(), 'large');
     $stats    = kmpr_games_stats();
     $plays    = $stats['games'][$g['id']]['plays'] ?? 0;
-    $players  = $stats['games'][$g['id']]['players'] ?? 0;
     $is_online = !empty(kmpr_game_engines()[$g['engine']]['online']);
     // Related = same genre first (also feeds «بازی بعدی» on the game-over screen), then fill from the rest.
     $terms    = get_the_terms($g['id'], 'game_category');
@@ -33,7 +32,7 @@ while (have_posts()) :
             <?php endif; ?>
         </div>
 
-        <!-- Arcade-cabinet marquee: back to hub, neon title, live stats, how-to popover — then the stage -->
+        <!-- One quiet title line (buttons live in the header, the dock and the shell's bottom bar) + the how-to popover -->
         <header class="gs-head container mx-auto px-3 sm:px-6 order-1">
             <nav aria-label="مسیر صفحه" class="sr-only">
                 <ol>
@@ -42,34 +41,16 @@ while (have_posts()) :
                     <li aria-current="page"><?= esc_html($g['title']); ?></li>
                 </ol>
             </nav>
-            <div class="gs-mq max-w-6xl mx-auto">
-                <a href="<?= esc_url(get_post_type_archive_link('game')); ?>" class="gs-mq__back" aria-label="بازگشت به گیم‌سنتر">
-                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-                    <span class="hidden sm:inline">گیم‌سنتر</span>
-                </a>
-                <span class="gs-mq__art">
-                    <?php // The engine's own icon: a 16:10 screenshot is unreadable at 48px.
-                    echo kmpr_game_art_html($g, 'gc-art--sm'); // phpcs:ignore ?>
-                </span>
-                <div class="min-w-0 flex-1">
-                    <h1 class="gs-mq__title"><?= esc_html($g['title']); ?></h1>
-                    <p class="gs-mq__meta">
-                        <?php if ($g['genre']) : ?><a href="<?= esc_url($g['genre_url']); ?>"><?= esc_html($g['genre']); ?></a> · <?php endif; ?>
-                        <?= esc_html($g['diff_label']); ?><?= $is_online ? ' · <span class="text-emerald-300">آنلاین</span>' : ''; ?>
-                    </p>
-                </div>
-                <dl class="gs-mq__stats">
-                    <div class="gs-mq__here" data-here-wrap hidden><dt>الان اینجا</dt><dd><span class="gs-mq__dot" aria-hidden="true"></span><b data-here>۰</b></dd></div>
-                    <?php if ($proof) : ?>
-                        <div><dt>دست</dt><dd><?= esc_html(kmpr_game_num($plays)); ?></dd></div>
-                        <div class="hidden sm:block"><dt>بازیکن</dt><dd><?= esc_html(kmpr_game_num($players)); ?></dd></div>
-                    <?php endif; ?>
-                </dl>
+            <div class="gs-top max-w-6xl mx-auto">
+                <h1 class="gs-top__title"><?= esc_html($g['title']); ?></h1>
+                <p class="gs-top__meta">
+                    <?php if ($g['genre']) : ?><a href="<?= esc_url($g['genre_url']); ?>"><?= esc_html($g['genre']); ?></a><?php endif; ?>
+                    <span><?= esc_html($g['diff_label']); ?></span>
+                    <?php if ($is_online) : ?><span class="gs-top__on">آنلاین</span><?php endif; ?>
+                    <?php if ($proof) : ?><span class="gs-top__more"><?= esc_html(kmpr_game_num($plays)); ?> دست بازی‌شده</span><?php endif; ?>
+                    <span class="gs-top__here" data-here-wrap hidden><b data-here>۰</b> نفر اینجا</span>
+                </p>
                 <?php if ($g['how'] || $g['controls']) : ?>
-                    <button type="button" class="gs-mq__how" popovertarget="gs-how" aria-label="راهنمای بازی">
-                        <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>
-                        <span class="hidden sm:inline">راهنما</span>
-                    </button>
                     <div id="gs-how" popover class="gs-pop">
                         <p class="gs-pop__t">چطور بازی کنم؟</p>
                         <?php if ($g['how']) : ?><ol class="gs-pop__how"><?php foreach ($g['how'] as $i => $step) : ?><li><b><?= esc_html(kmpr_fa_num($i + 1)); ?></b><span><?= esc_html($step); ?></span></li><?php endforeach; ?></ol><?php endif; ?>

@@ -471,6 +471,14 @@ function kmpr_game_data($post_id = null, $cover_size = 'large')
     );
 }
 
+/** Karcade mark: an arcade joystick is the stem of the «K»; next to the word «arcade» the two read as one name. */
+function kmpr_karcade_mark($size = 34) {
+    $n = (int) $size;
+    return '<svg width="' . $n . '" height="' . $n . '" class="gh__mark shrink-0" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<path d="M14 15v21M6 41h16" stroke="#e8edf5" stroke-width="6"/><path d="M38 12 25 25l13 13" stroke="#f5a524" stroke-width="8"/>'
+        . '<circle cx="14" cy="11" r="8" fill="#f0483e"/><circle cx="11.300" cy="8.300" r="2" fill="#fff" opacity=".8"/></svg>';
+}
+
 /**
  * Is a page a games page (enqueue gate)?
  */

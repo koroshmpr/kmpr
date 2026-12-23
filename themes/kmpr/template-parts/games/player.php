@@ -12,36 +12,12 @@ $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', '
 ?>
 <div class="game-shell" data-game-shell data-game-id="<?= (int) $g['id']; ?>" data-engine="<?= esc_attr($g['engine']); ?>" data-url="<?= esc_url($g['url']); ?>" data-hub="<?= esc_url(get_post_type_archive_link('game')); ?>" data-title="<?= esc_attr($g['title']); ?>" data-shot="<?= esc_url($g['shot']); ?>"<?= function_exists('kmpr_gfb_on') && kmpr_gfb_on() ? ' data-fb="1"' : ''; ?><?php if (!empty($g['next'])) : ?> data-next="<?= esc_attr(wp_json_encode($g['next'])); ?>"<?php endif; ?> style="--accent: <?= esc_attr($g['accent_hex']); ?>">
     <div class="game-shell__frame" data-frame>
-        <div class="game-shell__bar">
-            <div class="game-shell__stats">
-                <div class="hud-pill hud-pill--score"><span>امتیاز</span><b data-hud="score">۰</b></div>
-                <div class="hud-pill hud-pill--best"><span>رکورد تو</span><b data-hud="best">۰</b></div>
-                <div class="hud-pill" data-hud-wrap="level" hidden><span data-hud="level-label">مرحله</span><b data-hud="level"></b></div>
-                <div class="hud-pill hud-pill--lives" data-hud-wrap="lives" hidden><span>جان</span><b data-hud="lives"></b></div>
-                <div class="hud-pill hud-pill--extra" data-hud-wrap="extra" hidden><span data-hud="extra-label"></span><b data-hud="extra"></b></div>
-            </div>
-            <div class="game-shell__actions">
-                <button type="button" class="game-icon-btn game-icon-btn--text" data-act="mode" hidden aria-label="تغییر حالت بازی">
-                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                    <span class="hidden md:inline">تغییر حالت</span>
-                </button>
-                <button type="button" class="game-icon-btn" data-act="pause" aria-label="توقف بازی" disabled hidden>
-                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-                </button>
-                <button type="button" class="game-icon-btn" data-act="restart" aria-label="شروع دوباره">
-                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-                </button>
-                <button type="button" class="game-icon-btn" data-act="sound" aria-pressed="false" aria-label="روشن کردن صدا">
-                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/><path d="m22 9-6 6M16 9l6 6"/></svg>
-                </button>
-                <button type="button" class="game-icon-btn game-icon-btn--exit" data-act="exit" hidden aria-label="خروج از حالت بازی">
-                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-                    <span>خروج</span>
-                </button>
-                <button type="button" class="game-icon-btn" data-act="fullscreen" aria-label="تمام صفحه">
-                    <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-                </button>
-            </div>
+        <div class="game-shell__hud">
+            <div class="hud-pill hud-pill--score"><span>امتیاز</span><b data-hud="score">۰</b></div>
+            <div class="hud-pill hud-pill--best"><span>رکورد تو</span><b data-hud="best">۰</b></div>
+            <div class="hud-pill" data-hud-wrap="level" hidden><span data-hud="level-label">مرحله</span><b data-hud="level"></b></div>
+            <div class="hud-pill hud-pill--lives" data-hud-wrap="lives" hidden><span>جان</span><b data-hud="lives"></b></div>
+            <div class="hud-pill hud-pill--extra" data-hud-wrap="extra" hidden><span data-hud="extra-label"></span><b data-hud="extra"></b></div>
         </div>
         <div class="game-shell__viewport">
             <div class="game-shell__stage" data-stage tabindex="-1" aria-label="<?= esc_attr('صفحه بازی ' . $g['title']); ?>"></div>
@@ -74,6 +50,17 @@ $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', '
                 </div>
             </div>
             <div class="game-shell__toasts" data-toasts aria-live="polite"></div>
+        </div>
+        <?php // One bottom bar for phones and desktop (a slim side rail on landscape phones). On phones it only shows while playing: before that the dock has the same jobs. ?>
+        <div class="game-shell__bar" role="toolbar" aria-label="کنترل‌های بازی">
+            <button type="button" class="gnav" data-act="exit" hidden aria-label="خروج از حالت بازی"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h9"/></svg></span><span class="gnav__t">خروج</span></button>
+            <button type="button" class="gnav" data-act="pause" disabled hidden aria-label="توقف بازی"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span><span class="gnav__t">توقف</span></button>
+            <button type="button" class="gnav" data-act="mode" hidden aria-label="تغییر حالت بازی"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><span class="gnav__t">حالت</span></button>
+            <button type="button" class="gnav" data-act="restart" aria-label="شروع دوباره"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/></svg></span><span class="gnav__t">از نو</span></button>
+            <button type="button" class="gnav" data-gh-switch aria-haspopup="dialog" aria-label="انتخاب بازی دیگر"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="gnav__t">بازی‌ها</span></button>
+            <button type="button" class="gnav" data-gh-how aria-label="راهنمای بازی"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.500 2.300c-.6.3-1 .9-1 1.600v.6M12 17h.01"/></svg></span><span class="gnav__t">راهنما</span></button>
+            <button type="button" class="gnav" data-act="sound" aria-pressed="false" aria-label="روشن کردن صدا"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/><path d="m22 9-6 6M16 9l6 6"/></svg></span><span class="gnav__t">صدا</span></button>
+            <button type="button" class="gnav" data-act="fullscreen" aria-label="تمام صفحه"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="gnav__t">تمام صفحه</span></button>
         </div>
     </div>
 </div>

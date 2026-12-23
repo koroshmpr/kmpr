@@ -31,7 +31,7 @@ api: `setRatio(desk, mobile)`, `setScore`, `hud({level,lives,extra})`, `sfx(name
 - Device nickname: `pwa.js devicePlayer()` asks once (dialog `.gc-hello`), stores in `kmpr_arcade_v1`, then presence heartbeat every 25s → `POST kmpr/v1/games/presence` (`inc/games-lobby.php`, transient, 70s TTL) → event `kmpr:presence`.
 - Lobby «ساخت اتاق» → `game-url?create=1` → shell calls `api._matchUI.create()`.
 - No cover image → `kmpr_game_art_html()` generated 2D art (glyph per engine in `kmpr_game_glyph()`).
-- Single game header = arcade marquee `.gs-mq` (chasing bulbs, neon title, «الان اینجا», how-to popover `#gs-how`).
+- Single game header = one text line `.gs-top` (title, genre, «الان اینجا»); how-to popover `#gs-how`. See «2026-12-23 — chrome».
 - Speed: `games-pwa.php` speculation rules (prerender moderate) + view transitions + modulepreload; `index.js` loads engine chunk in parallel; 2D loaders `lib/loader.js` (only after 150ms).
 - New games: sport `air-hockey` `penalty` (match.js, AI/local) `basket` (1–4 players); puzzle `slide-puzzle` `sudoku` `hanoi`. Seeder `$ver = 2`.
 
@@ -149,3 +149,18 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `shell.js` shows one toast at a time (queue, cleared at the end screen); `backToMenu()` serves «تغییر حالت» / M. `lib/match.js` accepts `cfg.localTitle/localDesc/localGo`.
 - Online rooms: a view without a seat token hides hidden state; per-engine `away` time (default 45 s, chess 180 s).
 - QC: `node tools/game-qc/run-all.js [--jobs=3]` (every game × 5 sizes; per-game steps in `adapters.js`; result `tools/game-qc/out/results.json`), plus `tools/game-qc/new-games/*.test.js`. Browsers share the slots of `slots.js`; keep to 3 on an 8 GB machine.
+
+## 2026-12-23 — chrome (header, dock, bottom bar, picker): minimal, one place per job
+- All of it lives in `tailwind/custom/games/chrome.css`, last in the SHARED list of `games-css.js`. Engine CSS still loads after it: overrides of in-game controls need `.game-shell` in front.
+- Rule: a border or box never decorates; surfaces only group things, colour marks the one thing to press now. Hub overrides are at the end of chrome.css.
+- Phones: header = back · logo (centre, goes to the hub) · ⋮. The round avatar is in the dock only. While playing, the dock is replaced by `.game-shell__bar` (`.gnav`: exit, pause, mode, restart, games, guide, sound, fullscreen on desktop); landscape phones and `html.game-rotate` get it as a side rail.
+- Game picker (`#gh-switcher`, every `[data-gh-switch]`): 3 posters a row (right square of `images/arcade/posters/*.webp`, name included), stands on the bottom navigation (`--nav` set by the script in header-bar.php); a tap on another tab closes it and does that tab's job. Not in ⋮ and not linked twice.
+- Safe areas: header `env(safe-area-inset-top)`; focus mode pads the frame; in `game-rotate` the frame's left edge is the physical top, so left = inset-top.
+- Logo: `kmpr_karcade_mark()` (joystick K); the PWA icons are the same mark on navy.
+- Face to face (`lib/match.js`, local 2-player on touch): `cfg.face` true | 'sides' (portrait backgammon) | 'plain', `cfg.faceActs` = engine buttons cloned into each player's strip, `cfg.onFace`. Players choose «روبه‌روی هم / کنار هم». New two-player engines should set it.
+- Piano: all 88 keys on one track, `P.pos` = first visible white key (12..63, any key), mini keyboard `[data-map]` is the slider.
+
+## 2026-12-23 — «دور»: speed mode + word bank
+- `cfg.mode` calm | speed. Speed = rounds (`sr`, default 3) of `sm` minutes (default 3; 4 with 8 players); bank per team = playing time / teams × `sf`. A right answer stops nothing: hand-over screen `spass`, 3 s grace, then the receiver's bank runs. Foul −10 s, skip −5 s (3 per round). Round clock 0 = `bell` (−10 s for the team in turn). Bank 0 = `burn`: round pauses, names the next living neighbour, their tap resumes it. Ranking: alive by time left, then last burned first.
+- Words: `dor-words.js`, 22 topics × easy / medium / hard, about 6000. `st.drawn` = no word twice in a game; `cfg.seen` (6000, localStorage) = unseen words first across games.
+- Tests: `tools/game-qc/new-games/dor.test.js` (`--words` for the bank), `dor-speed.test.js`.

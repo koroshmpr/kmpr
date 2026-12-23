@@ -117,8 +117,6 @@ const installable = () => !isStandalone() && !read().installed && (deferred || i
 
 function syncButtons() {
 	const can = installable();
-	const hub = !!document.querySelector('[data-arcade-hub]');
-	document.querySelectorAll('[data-gh-install]').forEach((b) => (b.hidden = !(can && hub)));
 	document.querySelectorAll('[data-gh-install-menu]').forEach((b) => (b.hidden = !can));
 }
 
@@ -138,7 +136,7 @@ function maybeEncourage() {
 	shownThisSession = true;
 	// Quiet hint: never auto-open the sheet; just make the small header install button glow for a moment.
 	setTimeout(() => {
-		document.querySelectorAll('[data-gh-install]:not([hidden]), [data-gh-install-menu]:not([hidden])').forEach((b) => {
+		document.querySelectorAll('[data-gh-install-menu]:not([hidden])').forEach((b) => {
 			b.classList.add('is-hint');
 			setTimeout(() => b.classList.remove('is-hint'), 4200);
 		});
@@ -208,8 +206,16 @@ function appNav() {
 	if (more) {
 		document.addEventListener('click', (e) => more.open && !more.contains(e.target) && (more.open = false));
 		document.addEventListener('keydown', (e) => e.key === 'Escape' && (more.open = false));
+		// Any choice closes the menu (sound stays open: it shows its new state).
+		more.addEventListener('click', (e) => e.target.closest('.gh__menu a, .gh__menu button') && !e.target.closest('[data-keep]') && (more.open = false));
 	}
-	document.querySelectorAll('[data-gh-install], [data-gh-install-menu]').forEach((b) =>
+	// Guide popover (single game page): opened from the dock, the ⋮ menu and the shell's bottom bar.
+	const how = document.getElementById('gs-how');
+	document.querySelectorAll('[data-gh-how]').forEach((b) => {
+		if (!how || !how.showPopover) b.hidden = true;
+		else b.addEventListener('click', () => how.showPopover());
+	});
+	document.querySelectorAll('[data-gh-install-menu]').forEach((b) =>
 		b.addEventListener('click', () => {
 			if (more) more.open = false;
 			openInstall();

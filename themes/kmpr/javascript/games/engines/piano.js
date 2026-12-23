@@ -1,7 +1,7 @@
 /**
  * «پیانو» — a real playable piano + guided lessons.
  * Free play: on-screen keys (multi-touch chords, glissando), mouse and computer keyboard (user-mappable with
- * KeyboardEvent.code, saved in localStorage), sustain pedal, octave shift, volume, Persian solfège / letter names.
+ * KeyboardEvent.code, saved in localStorage), sustain pedal, mini piano (drag the bright window anywhere), volume, Persian solfège / letter names.
  * Learn: falling notes onto the keys — «قدم‌به‌قدم» waits for the right key, «با ریتم» is scored on timing,
  * «گوش بده» plays the song by itself. Tempo 60/80/100 %. Per-song stars in localStorage; scores via api.over().
  * Sound: synthesized with WebAudio (custom harmonic wave × 2 detuned oscillators, brightness-decaying low-pass,
@@ -24,6 +24,7 @@ const W_PC = [0, 2, 4, 5, 7, 9, 11];
 const wIdx = (m) => Math.floor(m / 12) * 7 + W_OF[m % 12];
 const wMidi = (i) => Math.floor(i / 7) * 12 + W_PC[((i % 7) + 7) % 7];
 const octOf = (m) => Math.floor(m / 12) - 1;
+const LOW = 12, HIGH = 63; // white-key index of A0 and C8: the 88 keys of a real piano
 const RESERVED = new Set(['Escape', 'Tab', 'Space', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 // Default layout (offsets from the lowest C on screen): Z-row + home row = lower octave, Q-row + digits = upper.
 const DEF_MAP = {
@@ -267,8 +268,6 @@ export function mount(stage, api) {
 	const IC = {
 		piano: svg('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v9M12 4v9M16 4v9M8 13v7M12 13v7M16 13v7"/>', 16),
 		learn: svg('<path d="M3 9l9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>', 16),
-		prev: svg('<path d="M15 6l-6 6 6 6"/>'),
-		next: svg('<path d="M9 6l6 6-6 6"/>'),
 		keys: svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>', 16),
 		mute: svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>', 20),
 		vol: (n) => svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/>' + (n > 0 ? '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>' : '') + (n > 1 ? '<path d="M18.5 6.5a8 8 0 0 1 0 11"/>' : '')),
@@ -279,6 +278,17 @@ export function mount(stage, api) {
 	};
 	const STAR = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9Z"/></svg>';
 
+	// The whole piano, drawn once: 52 white keys (10 units each) and the black ones between them.
+	const MINI = (() => {
+		let b = '', l = '';
+		for (let i = LOW; i <= HIGH; i++) {
+			const x = (i - LOW) * 10;
+			if (i > LOW) l += `M${x} 0V40`;
+			if (i < HIGH && BLACK[(wMidi(i) + 1) % 12]) b += `M${x + 7} 0h6v24h-6z`;
+		}
+		return `<svg viewBox="0 0 520 40" preserveAspectRatio="none" aria-hidden="true"><path fill="#eef2f8" d="M0 0h520v40H0z"/><path stroke="#5f6b80" d="${l}"/><path fill="#0a1120" d="${b}"/></svg>`;
+	})();
+
 	const root = document.createElement('div');
 	root.className = 'pn';
 	root.innerHTML = `
@@ -287,12 +297,8 @@ export function mount(stage, api) {
 				<button type="button" role="tab" class="pn__tab" data-tab="free">${IC.piano}نواختن آزاد</button>
 				<button type="button" role="tab" class="pn__tab" data-tab="learn">${IC.learn}یادگیری</button>
 			</div>
+			<div class="pn__map" data-map dir="ltr" role="slider" tabindex="0" aria-label="جای صفحه روی پیانو" aria-valuemin="1">${MINI}<span class="pn__map-on">${MINI}</span><i></i></div>
 			<div class="pn__tools">
-				<div class="pn__oct" data-octwrap dir="ltr">
-					<button type="button" class="pn__ib" data-oct="-1" aria-label="اکتاو پایین‌تر">${IC.prev}</button>
-					<span class="pn__octl" data-octl></span>
-					<button type="button" class="pn__ib" data-oct="1" aria-label="اکتاو بالاتر">${IC.next}</button>
-				</div>
 				<button type="button" class="pn__ib pn__ib--txt" data-pedal aria-pressed="false" title="پدال (نگه‌داشتن Space)">پدال</button>
 				<button type="button" class="pn__ib pn__ib--txt" data-names title="نام نت‌ها"></button>
 				<button type="button" class="pn__ib" data-vol title="بلندی صدا"></button>
@@ -335,7 +341,9 @@ export function mount(stage, api) {
 
 	let tab = P.tab === 'learn' ? 'learn' : 'free';
 	let started = false, paused = false, raf = 0, lastT = 0;
-	let base = 48; // lowest C on screen (free mode)
+	let pos = 28; // free mode: white-key index of the left edge (a fraction while the mini piano is dragged)
+	let span = 14; // white keys on screen
+	const lowC = () => Math.min(84, wMidi(Math.ceil(Math.round(pos) / 7) * 7)); // the computer keyboard starts here
 	let rows = false;
 	let keyEls = new Map(); // midi -> element
 	let geo = new Map(); // midi -> {x, w}
@@ -367,20 +375,22 @@ export function mount(stage, api) {
 		const w = kb.clientWidth || stage.clientWidth || 360, hgt = stage.clientHeight || 500;
 		// short stage: phones in landscape, also when the shell rotates a portrait phone (media queries miss that)
 		root.classList.toggle('is-short', hgt < 460);
-		let rowsWant = false, ranges;
+		let rowsWant = false, ranges, free = false;
 		if (tab === 'learn' && L2) ranges = [learnRange()];
 		else {
 			rowsWant = w < 560 && hgt > w * 1.15;
 			const ks = ksOf(P.ksize)[2];
-			if (rowsWant) { const per = Math.max(4, Math.min(10, Math.round(7 / ks))); ranges = [[wIdx(base) + per, wIdx(base) + 2 * per - 1], [wIdx(base), wIdx(base) + per - 1]]; }
-			else {
-				const n = Math.max(5, Math.min(40, Math.floor(w / ((w < 900 ? 50 : 54) * ks))));
-				// a wide keyboard never runs past C8, the last key of a real piano
-				const a = Math.min(wIdx(base), wIdx(108) - n + 1);
-				ranges = [[a, a + n - 1]];
-			}
+			const per = rowsWant ? Math.max(4, Math.min(10, Math.round(7 / ks))) : Math.max(5, Math.min(40, Math.floor(w / ((w < 900 ? 50 : 54) * ks))));
+			span = rowsWant ? per * 2 : per;
+			pos = clampPos(pos);
+			const a = Math.round(pos);
+			free = !rowsWant;
+			// one row: all 88 keys on a track that slides under the window; two rows: only the keys on screen
+			ranges = rowsWant ? [[a + per, a + 2 * per - 1], [a, a + per - 1]] : [[LOW, HIGH]];
 		}
-		const sig = JSON.stringify([ranges, P.ksize, P.names, P.labels || bind.open, getMap(), mapBase()]);
+		paintMap();
+		if (free) kb.style.setProperty('--x', `${((LOW - pos) / (HIGH - LOW + 1)) * 100}%`);
+		const sig = JSON.stringify([ranges, free && span, P.ksize, P.names, P.labels || bind.open, getMap(), P.labels || bind.open ? mapBase() : 0]);
 		if (sig === kb.dataset.sig) return measure();
 		kb.dataset.sig = sig;
 		rows = rowsWant;
@@ -389,7 +399,7 @@ export function mount(stage, api) {
 		const labels = labelMap();
 		kb.innerHTML = ranges.map(([a, b]) => {
 			const nW = b - a + 1;
-			let html = `<div class="pn__row" style="--nw:${nW}">`;
+			let html = `<div class="pn__row${free ? ' pn__row--all' : ''}" style="--nw:${nW}${free ? `;width:${(nW / span) * 100}%` : ''}">`;
 			for (let i = a; i <= b; i++) {
 				const m = wMidi(i);
 				html += keyHtml(m, 'w', labels, '');
@@ -398,7 +408,6 @@ export function mount(stage, api) {
 			return html + '</div>';
 		}).join('');
 		kb.querySelectorAll('[data-m]').forEach((el) => keyEls.set(+el.dataset.m, el));
-		$('[data-octl]').textContent = `اکتاو ${fa(octOf(base))}`;
 		paintNext();
 		measure();
 	};
@@ -407,12 +416,70 @@ export function mount(stage, api) {
 		const nm = k === 'w' || P.names !== 'off' ? name(m, k === 'w' && m % 12 === 0) : '';
 		return `<div class="pn-k pn-k--${k}${bind.sel === m ? ' is-sel' : ''}" data-m="${m}"${style ? ` style="${style}"` : ''}>${lab}<span class="pn-k__n">${k === 'b' ? '' : nm}</span></div>`;
 	};
-	const mapBase = () => (tab === 'learn' && L2 ? 12 * Math.floor(Math.min(...L2.notes.map((n) => n.m)) / 12) : base);
+	const mapBase = () => (tab === 'learn' && L2 ? 12 * Math.floor(Math.min(...L2.notes.map((n) => n.m)) / 12) : lowC());
 	const labelMap = () => {
 		const out = {}, mb = mapBase();
 		Object.entries(getMap()).forEach(([code, off]) => { const m = mb + off; if (!out[m]) out[m] = keyLabel(code); });
 		return out;
 	};
+	const clampPos = (p) => Math.max(LOW, Math.min(HIGH - span + 1, p));
+	/** Notes on screen, low to high. */
+	const visible = () => {
+		const ks = [...keyEls.keys()].sort((a, b) => a - b);
+		if (tab === 'learn' && L2) return ks;
+		const a = wMidi(Math.round(pos)), b = wMidi(Math.round(pos) + span - 1);
+		return ks.filter((m) => m >= a && m <= b);
+	};
+	/* ---------- mini piano: the bright part is what is on screen ---------- */
+	const map = $('[data-map]');
+	let drag = null; // { id, off } while a finger moves the window
+	const paintMap = () => {
+		const n = HIGH - LOW + 1;
+		map.style.setProperty('--a', `${((pos - LOW) / n) * 100}%`);
+		map.style.setProperty('--b', `${((HIGH + 1 - pos - span) / n) * 100}%`);
+		const p = Math.round(pos);
+		map.setAttribute('aria-valuemax', n - span + 1);
+		map.setAttribute('aria-valuenow', p - LOW + 1);
+		map.setAttribute('aria-valuetext', `از ${FA_N[wMidi(p) % 12]} اکتاو ${fa(octOf(wMidi(p)))} تا ${FA_N[wMidi(p + span - 1) % 12]} اکتاو ${fa(octOf(wMidi(p + span - 1)))}`);
+	};
+	const moveTo = (p, done = true) => {
+		p = clampPos(p);
+		if (done) p = Math.round(p);
+		if (held.size) releaseAll();
+		trails = [];
+		pos = p;
+		layout();
+		if (done) { P.pos = pos; save(); }
+	};
+	/** White-key index under the pointer (the shell may have turned the frame 90°). */
+	const mapAt = (e) => { const r = map.getBoundingClientRect(); return LOW + (rotated() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * (HIGH - LOW + 1); };
+	L.on(map, 'pointerdown', (e) => {
+		if (drag || e.button > 0) return;
+		e.preventDefault();
+		try { map.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+		const at = mapAt(e);
+		const inside = at >= pos && at <= pos + span;
+		drag = { id: e.pointerId, off: inside ? at - pos : span / 2 };
+		map.classList.add('is-drag');
+		if (!inside) moveTo(at - drag.off, false);
+	});
+	let mapRaf = 0;
+	L.on(map, 'pointermove', (e) => {
+		if (!drag || e.pointerId !== drag.id) return;
+		const to = mapAt(e) - drag.off;
+		cancelAnimationFrame(mapRaf);
+		mapRaf = requestAnimationFrame(() => drag && moveTo(to, false));
+	});
+	const mapUp = (e) => {
+		if (!drag || e.pointerId !== drag.id) return;
+		cancelAnimationFrame(mapRaf);
+		const to = e.type === 'pointerup' ? mapAt(e) - drag.off : pos;
+		drag = null;
+		map.classList.remove('is-drag');
+		moveTo(to);
+	};
+	['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => L.on(map, t, mapUp));
+
 	const measure = () => {
 		const r = cv.getBoundingClientRect();
 		dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -421,7 +488,7 @@ export function mount(stage, api) {
 		geo = new Map();
 		const rot = rotated();
 		keyEls.forEach((el, m) => { const k = el.getBoundingClientRect(); geo.set(m, rot ? { x: k.top - r.top, w: k.height } : { x: k.left - r.left, w: k.width }); });
-		if (started && soundOn() && keyEls.size) { const ks = [...keyEls.keys()]; syn.prefetch(Math.min(...ks), Math.max(...ks)); }
+		if (started && soundOn() && keyEls.size && !drag) { const ks = visible(); syn.prefetch(ks[0], ks[ks.length - 1]); }
 		draw();
 	};
 	const ro = new ResizeObserver(() => layout());
@@ -433,7 +500,7 @@ export function mount(stage, api) {
 	const paintTools = () => {
 		root.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
 		root.dataset.tab = tab;
-		$('[data-octwrap]').hidden = tab === 'learn';
+		map.hidden = tab === 'learn';
 		const pb = $('[data-pedal]');
 		pb.setAttribute('aria-pressed', String(pedal || spaceHeld));
 		$('[data-names]').textContent = P.names === 'fa' ? 'دو ر می' : P.names === 'en' ? 'C D E' : 'بی‌نام';
@@ -536,7 +603,7 @@ export function mount(stage, api) {
 			e.preventDefault(); e.stopPropagation();
 			if (RESERVED.has(e.code)) { bind.msg = `کلید «${esc(e.code)}» برای کار دیگری رزرو است.`; return paintPanel(); }
 			const off = bind.sel - mapBase();
-			if (off < -12 || off > 48) { bind.msg = 'این نت از محدوده کیبورد دور است؛ اکتاو را جابه‌جا کن.'; return paintPanel(); }
+			if (off < -12 || off > 48) { bind.msg = 'این نت از محدوده کیبورد دور است؛ پیانوی کوچک بالا را جابه‌جا کن.'; return paintPanel(); }
 			const map = { ...getMap() };
 			const prev = map[e.code];
 			bind.msg = prev !== undefined && prev !== off ? `«${esc(keyLabel(e.code))}» قبلاً برای ${esc(name(mapBase() + prev, true) || 'نت دیگری')} بود؛ حالا برای این نت است.` : `«${esc(keyLabel(e.code))}» برای ${esc(name(bind.sel, true))} ذخیره شد.`;
@@ -565,13 +632,7 @@ export function mount(stage, api) {
 	}, true);
 	L.on(window, 'blur', () => { codeDown.clear(); spaceHeld = false; releaseAll(); paintTools(); });
 
-	const shiftOct = (d) => {
-		const nb = Math.max(24, Math.min(84, base + d * 12));
-		if (nb === base) return;
-		releaseAll();
-		base = nb; P.base = base; save();
-		layout(); paintTools();
-	};
+	const shiftOct = (d) => moveTo(Math.round(pos) + d * 7);
 
 	/* ---------- sound prompt ---------- */
 	const turnSoundOn = () => {
@@ -915,8 +976,7 @@ export function mount(stage, api) {
 			tab = b.dataset.tab; P.tab = tab; save();
 			leaveSong(); if (bind.open && tab === 'learn') bind = { open: false, sel: null, msg: '' };
 			kb.dataset.sig = ''; layout(); paintPanel(); paintNext(); paintTools(); kick();
-		} else if (b.dataset.oct) shiftOct(+b.dataset.oct);
-		else if (b.hasAttribute('data-ksize')) { const i = KSIZES.indexOf(ksOf(P.ksize)); P.ksize = KSIZES[(i + 1) % KSIZES.length][0]; save(); kb.dataset.sig = ''; layout(); paintTools(); }
+		} else if (b.hasAttribute('data-ksize')) { const i = KSIZES.indexOf(ksOf(P.ksize)); P.ksize = KSIZES[(i + 1) % KSIZES.length][0]; save(); kb.dataset.sig = ''; layout(); paintTools(); }
 		else if (b.hasAttribute('data-full')) { P.full = !root.classList.contains('is-full'); save(); setFull(P.full); }
 		else if (b.hasAttribute('data-pedal')) { pedal = !pedal; setPedal(); }
 		else if (b.hasAttribute('data-names')) { P.names = P.names === 'fa' ? 'en' : P.names === 'en' ? 'off' : 'fa'; save(); layout(); paintTools(); paintNext(); }
@@ -937,7 +997,8 @@ export function mount(stage, api) {
 		else if (b.hasAttribute('data-lexit')) { leaveSong(); kb.dataset.sig = ''; layout(); paintPanel(); paintNext(); }
 	});
 
-	base = P.base && P.base >= 24 && P.base <= 84 ? P.base : (stage.clientWidth >= 1000 ? 48 : 60);
+	// P.base = the octave saved by older versions
+	pos = P.pos >= LOW && P.pos <= HIGH ? P.pos : wIdx(P.base >= 24 && P.base <= 84 ? P.base : stage.clientWidth >= 1000 ? 48 : 60);
 	paintTools();
 	paintPanel();
 	layout();
@@ -962,7 +1023,7 @@ export function mount(stage, api) {
 		destroy() { started = false; save(); if (frame) frame.classList.remove('pn-full'); cancelAnimationFrame(raf); ro.disconnect(); L.off(); syn.close(); root.remove(); },
 	};
 	// read-only QC hook
-	inst._dbg = { syn, get tab() { return tab; }, get learn() { return L2; }, get base() { return base; }, keys: () => [...keyEls.keys()], P, press: (m) => press('dbg', m), release: () => release('dbg') };
+	inst._dbg = { syn, get tab() { return tab; }, get learn() { return L2; }, get base() { return lowC(); }, get pos() { return pos; }, get span() { return span; }, keys: visible, P, press: (m) => press('dbg', m), release: () => release('dbg') };
 	stage.kmprDebug = inst;
 	return inst;
 }

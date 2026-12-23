@@ -1,22 +1,27 @@
 /* games: piano «پیانو» — toolbar, falling-notes area, keyboard (engine: javascript/games/engines/piano.js) */
 .pn { position: absolute; inset: 0; display: flex; flex-direction: column; color: #f8fafc; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 	background: radial-gradient(ellipse at 50% -20%, #1d2c4a 0%, #101a2c 45%, #0a1120 100%); }
-.pn__bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; padding: 0.4rem 0.5rem;
-	background: rgb(0 0 0 / 0.35); border-bottom: 1px solid rgb(255 255 255 / 0.08); }
-.pn__tabs { display: flex; gap: 0.25rem; padding: 0.2rem; border-radius: 9999px; background: rgb(255 255 255 / 0.06); }
+.pn__bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; padding: 0.3rem 0.5rem; }
+.pn__tabs { display: flex; }
 .pn__tab { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0 0.9rem; border-radius: 9999px; font-weight: 900; font-size: 0.82rem; white-space: nowrap; color: #cbd5e1; touch-action: manipulation; }
-.pn__tab[aria-selected='true'] { background: #f5a524; color: #1a1204; }
+.pn__tab[aria-selected='true'] { color: #f5a524; }
 .pn__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
-.pn__oct { display: flex; align-items: center; gap: 0.15rem; }
-.pn__oct[hidden] { display: none; }
-.pn__octl { min-width: 3.6rem; text-align: center; font-size: 0.75rem; font-weight: 800; color: #c4ccda; white-space: nowrap; }
+/* mini piano: whole keyboard dimmed, the part on screen bright; drag it anywhere */
+.pn__map { position: relative; flex: 1 1 13rem; min-width: 12rem; max-width: 52rem; height: 2.75rem; padding-block: 0.4rem; cursor: grab; touch-action: none; outline: none; }
+.pn__map[hidden] { display: none; }
+.pn__map.is-drag { cursor: grabbing; }
+.pn__map svg { display: block; width: 100%; height: 100%; border-radius: 4px; }
+.pn__map > svg { opacity: 0.24; }
+.pn__map-on { position: absolute; inset: 0.4rem 0; clip-path: inset(0 var(--b, 0%) 0 var(--a, 0%)); }
+.pn__map i { position: absolute; inset-block: 0.25rem; left: var(--a, 0%); right: var(--b, 0%); border-radius: 6px; box-shadow: 0 0 0 2px #f5a524; }
+.pn__map:is(.is-drag, :focus-visible) i { box-shadow: 0 0 0 3px #ffc457; }
 .pn__ib { min-width: 2.75rem; min-height: 2.75rem; display: inline-grid; place-items: center; padding: 0 0.5rem; border-radius: 0.9rem; font-size: 0.95rem; font-weight: 800;
-	color: #f1f5f9; background: rgb(255 255 255 / 0.07); border: 1.5px solid rgb(255 255 255 / 0.14); touch-action: manipulation; white-space: nowrap; }
+	color: #f1f5f9; touch-action: manipulation; white-space: nowrap; }
 .pn__ib--txt { display: inline-flex; gap: 0.35rem; font-size: 0.78rem; }
-.pn__ib[aria-pressed='true'] { background: #f5a524; color: #1a1204; border-color: #f5a524; }
-.pn__ib:hover { border-color: rgb(245 165 36 / 0.6); }
+.pn__ib[aria-pressed='true'] { color: #f5a524; }
+@media (hover: hover) { .pn__ib:hover { background: rgb(255 255 255 / 0.06); } }
 .pn__btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 9999px; font-weight: 800; font-size: 0.82rem; white-space: nowrap; color: #f1f5f9;
-	background: rgb(255 255 255 / 0.08); border: 1.5px solid rgb(255 255 255 / 0.18); touch-action: manipulation; }
+	background: rgb(255 255 255 / 0.08); touch-action: manipulation; }
 .pn__btn--go { background: #f5a524; color: #1a1204; border: 0; font-weight: 900; }
 .pn__btn--sm { min-height: 2.75rem; padding: 0.3rem 0.8rem; font-size: 0.75rem; background: rgb(10 17 32 / 0.8); }
 
@@ -79,7 +84,7 @@
 
 /* keyboard */
 .pn__kb { flex: 0 0 auto; height: clamp(7.5rem, 40%, 15rem); display: flex; flex-direction: column; gap: 0.35rem; padding: 0 0.25rem 0.3rem;
-	background: linear-gradient(#101a2c, #0a1120); border-top: 3px solid #f5a524; touch-action: none; }
+	background: linear-gradient(#101a2c, #0a1120); border-top: 3px solid #f5a524; touch-action: none; overflow: hidden; }
 .pn.is-rows .pn__kb { height: clamp(14rem, 50%, 26rem); }
 .pn__kb { transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .pn-k, .pn-k * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -87,18 +92,20 @@
 /* full piano: the shell's top bar slides away and our bar keeps only what is needed while playing */
 .pn__unfull { display: none; }
 .pn.is-full:not(.is-menu) .pn__tools > :is([data-names], [data-vol], [data-ksize], [data-keys]) { display: none; }
-.pn.is-full .pn__tools [data-full] { background: none; color: #f1f5f9; border-color: rgb(245 165 36 / 0.45); }
+.pn.is-full .pn__tools [data-full] { color: #f1f5f9; }
 .pn.is-full:not(.is-menu) .pn__kb { height: calc(100% - 7rem); max-height: 26rem; }
 .pn.is-full.is-song .pn__bar { display: none; }
 .pn.is-full.is-song .pn__kb { height: 58%; }
 .pn.is-full.is-song .pn__unfull { position: absolute; z-index: 6; top: 0.4rem; inset-inline-start: 0.5rem; display: inline-flex; align-items: center; gap: 0.3rem;
 	min-height: 2.75rem; padding: 0 0.8rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 900; color: #f1f5f9; touch-action: manipulation;
-	background: rgb(10 17 32 / 0.85); border: 1.5px solid rgb(245 165 36 / 0.45); animation: pn-drop 0.3s ease both; }
+	background: rgb(10 17 32 / 0.85); animation: pn-drop 0.3s ease both; }
 .pn.is-full.is-song .pn__hint { inset-inline-start: 6.75rem; }
 /* sound still off: keep room for the «روشن کردن صدا» card */
 .pn.is-full:not(.is-menu):has(.pn__mute:not([hidden])) .pn__kb { height: clamp(7.5rem, 45%, 15rem); }
-html.game-focus .game-shell.is-focus .game-shell__frame.pn-full .game-shell__bar { display: none; }
+html.game-focus .game-shell.is-focus .game-shell__frame.pn-full :is(.game-shell__bar, .game-shell__hud) { display: none; }
+html.game-focus:not(.game-rotate) .game-shell.is-focus .game-shell__frame.pn-full { padding-bottom: env(safe-area-inset-bottom); }
 @keyframes pn-drop { from { opacity: 0; transform: translateY(-0.6rem); } }
+.pn__row--all { transform: translateX(var(--x, 0)); will-change: transform; }
 .pn__row { position: relative; flex: 1; min-height: 0; display: flex; }
 .pn-k { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.15rem; touch-action: none; cursor: pointer; }
 .pn-k--w { flex: 1 1 0; min-width: 0; margin: 0 1px; padding-bottom: 0.45rem; border-radius: 0 0 0.6rem 0.6rem; color: #475569;
@@ -121,7 +128,7 @@ html.game-focus .game-shell.is-focus .game-shell__frame.pn-full .game-shell__bar
 .pn-credit a { color: #94a3b8; text-decoration: underline; text-underline-offset: 2px; display: inline-block; padding: 0.8rem 0.25rem; margin-block: -0.4rem; }
 @media (max-width: 480px) {
 	.pn__tab { padding: 0 0.65rem; font-size: 0.76rem; }
-	.pn__octl { min-width: 3rem; font-size: 0.7rem; }
+	.pn.is-rows .pn__map { order: 9; flex-basis: 100%; }
 	.pn__bar { padding: 0.3rem; gap: 0.3rem; }
 }
 /* short stage (landscape phones, also a portrait phone rotated by the shell): song list without the keyboard,

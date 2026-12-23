@@ -3,7 +3,7 @@
             <?php
             if (function_exists('kmpr_is_games_page') && kmpr_is_games_page()) {
                 get_template_part('template-parts/games/footer-bar');
-                get_template_part('template-parts/games/dock'); // on single games only visible in the installed app
+                get_template_part('template-parts/games/dock');
             } else {
                 get_template_part('template-parts/layout/footer/index');
             }

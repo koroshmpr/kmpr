@@ -652,152 +652,7 @@
 }
 
 /* ---------- game header / footer ---------- */
-.gh {
-	position: fixed;
-	inset: 0 0 auto 0;
-	z-index: 60;
-	padding-top: env(safe-area-inset-top);
-	background: rgb(2 6 23 / 0.78);
-	backdrop-filter: blur(16px);
-	border-bottom: 1px solid rgb(255 255 255 / 0.08);
-}
-.gh::after {
-	content: '';
-	position: absolute;
-	inset-inline: 0;
-	bottom: -1px;
-	height: 1px;
-	background: linear-gradient(90deg, transparent, #f59e0b 30%, #6366f1 70%, transparent);
-	opacity: 0.7;
-}
-.gh__row {
-	height: 4rem;
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-}
-.gh__back {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
-	min-height: 2.75rem;
-	min-width: 2.75rem;
-	padding: 0 0.85rem;
-	border-radius: 999px;
-	font-size: 0.875rem;
-	font-weight: 800;
-	color: #e2e8f0;
-	white-space: nowrap;
-	background: rgb(255 255 255 / 0.05);
-	border: 1px solid rgb(255 255 255 / 0.12);
-	transition: border-color 0.2s, background-color 0.2s;
-}
-.gh__back:hover {
-	border-color: rgb(245 158 11 / 0.55);
-	background: rgb(245 158 11 / 0.1);
-}
-.gh__brand {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	min-height: 2.75rem;
-	font-weight: 900;
-	color: #fff;
-	white-space: nowrap;
-}
-.gh__logo {
-	width: 2.25rem;
-	height: 2.25rem;
-	border-radius: 0.75rem;
-	display: grid;
-	place-items: center;
-	color: #020617;
-	background: linear-gradient(135deg, #f59e0b, #fbbf24);
-	box-shadow: 0 0 20px -4px rgb(245 158 11 / 0.8);
-	flex-shrink: 0;
-}
-.gh__word {
-	direction: ltr;
-	font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-	letter-spacing: 0.04em;
-	font-size: 1rem;
-	line-height: 1;
-}
-.gh__word b {
-	color: #f59e0b;
-}
-.gh__nav a {
-	display: inline-flex;
-	align-items: center;
-	min-height: 2.75rem;
-	padding: 0 0.9rem;
-	border-radius: 999px;
-	font-size: 0.875rem;
-	font-weight: 800;
-	color: #cbd5e1;
-	white-space: nowrap;
-	transition: color 0.2s, background-color 0.2s;
-}
-.gh__nav a:hover,
-.gh__nav a[aria-current='page'] {
-	color: #fff;
-	background: rgb(255 255 255 / 0.06);
-}
-.gh__icon {
-	width: 2.75rem;
-	height: 2.75rem;
-	display: grid;
-	place-items: center;
-	border-radius: 999px;
-	color: #e2e8f0;
-	background: rgb(255 255 255 / 0.05);
-	border: 1px solid rgb(255 255 255 / 0.1);
-	flex-shrink: 0;
-}
-.gh__icon[aria-pressed='true'] {
-	color: #f59e0b;
-	border-color: rgb(245 158 11 / 0.5);
-}
-.gh__player {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	min-height: 2.75rem;
-	padding: 0.2rem;
-	padding-inline-end: 0.8rem;
-	border-radius: 999px;
-	background: rgb(255 255 255 / 0.05);
-	border: 1px solid rgb(255 255 255 / 0.12);
-	flex-shrink: 0;
-	max-width: 12rem;
-}
-.gh__player-av {
-	width: 2.2rem;
-	height: 2.2rem;
-	border-radius: 999px;
-	overflow: hidden;
-	flex-shrink: 0;
-	display: grid;
-	place-items: center;
-	background: rgb(255 255 255 / 0.06);
-}
-.gh__player-av svg {
-	border-radius: 999px;
-}
-.gh__lvl {
-	font-size: 0.75rem;
-	font-weight: 900;
-	color: #fde68a;
-	white-space: nowrap;
-}
-.gh__name {
-	font-size: 0.8rem;
-	font-weight: 800;
-	color: #fff;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
+
 /* mobile dock — frosted-glass pill like the site tab bar (no opacity/filter/will-change here: it would kill the blur) */
 .gdock {
 	position: fixed;
@@ -938,29 +793,11 @@ html.game-lock .gh {
 .gc-tile__media img {
 	object-position: left center;
 }
-.gh__back {
-	flex-shrink: 0;
-}
-.gh__brand {
-	min-width: 0;
-}
-@media (max-width: 639px) {
-	.gh__icon[data-gh-sound] {
-		display: none;
-	}
-	.gh__word {
-		font-size: 0.9rem;
-	}
-}
-
 
 /* ==========================================================================
    App layer: app bar (mobile + installed), overflow menu, install sheet, update toast,
    view transitions, skeletons
    ========================================================================== */
-.gh {
-	view-transition-name: arcade-bar;
-}
 .gdock {
 	view-transition-name: arcade-dock;
 }
@@ -988,136 +825,14 @@ html.game-lock .gh {
 	}
 }
 
-/* app-bar pieces */
-.gh__appback,
-.gh__title {
-	display: none;
-}
-.gh__title {
-	min-width: 0;
-	margin: 0;
-	font-size: 1rem;
-	font-weight: 900;
-	color: #fff;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-.gh__install {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-	min-height: 2.75rem;
-	padding: 0 0.95rem;
-	border-radius: 999px;
-	font-size: 0.875rem;
-	font-weight: 900;
-	white-space: nowrap;
-	color: #020617;
-	background: linear-gradient(135deg, #fbbf24, #f59e0b);
-	box-shadow: 0 8px 24px -10px #f59e0b;
-}
-.gh__install[hidden] {
-	display: none;
-}
-.gh__more {
-	position: relative;
-}
-.gh__more > summary {
-	list-style: none;
-	cursor: pointer;
-}
-.gh__more > summary::-webkit-details-marker {
-	display: none;
-}
-.gh__menu {
-	position: absolute;
-	top: calc(100% + 0.5rem);
-	inset-inline-end: 0;
-	min-width: 14rem;
-	padding: 0.4rem;
-	border-radius: 1.1rem;
-	background: #0f172a;
-	border: 1px solid rgb(255 255 255 / 0.12);
-	box-shadow: 0 24px 50px -15px rgb(0 0 0 / 0.9);
-	display: flex;
-	flex-direction: column;
-	z-index: 70;
-}
-.gh__menu a,
-.gh__menu button {
-	display: flex;
-	align-items: center;
-	gap: 0.6rem;
-	min-height: 2.75rem;
-	padding: 0 0.8rem;
-	border-radius: 0.8rem;
-	font-size: 0.9rem;
-	font-weight: 700;
-	color: #e2e8f0;
-	text-align: start;
-}
-.gh__menu a:hover,
-.gh__menu button:hover {
-	background: rgb(255 255 255 / 0.06);
-	color: #fff;
-}
-.gh__menu [hidden] {
-	display: none;
-}
-/* mobile app bar: back + title instead of «بازگشت به سایت» (hub: a compact «سایت» button; ⋮ menu has it everywhere) */
-@media (max-width: 1023px) {
-	.gh__site {
-		display: none;
-	}
-	.gh:not(.is-hub) .gh__appback {
-		display: grid;
-	}
-	/* genre screens show their title; single games keep the wordmark (the H1 strip sits right below) */
-	.gh:not(.is-hub):not(.is-single) .gh__word {
-		display: none;
-	}
-	.gh:not(.is-hub):not(.is-single) .gh__title {
-		display: block;
-	}
-	.gh__player .gh__name {
-		display: none;
-	}
-}
-@media (min-width: 1024px) {
-	.gh__more {
-		display: none;
-	}
-}
-/* installed app: «سایت» only in the overflow menu, back button everywhere except the hub */
-html.is-standalone .gh__site {
-	display: none;
-}
-html.is-standalone .gh__more {
-	display: block;
-}
-/* installed app has no browser chrome → show a refresh button */
-.gh__reload { display: none; }
-html.is-standalone .gh__reload { display: grid; }
-.gh__reload.is-spinning svg { animation: gh-spin 0.7s linear infinite; }
 @keyframes gh-spin { to { transform: rotate(360deg); } }
-html.is-standalone .gh:not(.is-hub) .gh__appback {
-	display: grid;
-}
+
 html.is-standalone body {
 	overscroll-behavior-y: none;
 }
-html.is-standalone .gh {
-	padding-top: max(env(safe-area-inset-top), env(titlebar-area-height, 0px));
-}
-/* dock: hidden on single games except inside the installed app */
-.gdock.is-single {
-	display: none;
-}
+
 @media (max-width: 1023px) {
-	html.is-standalone .gdock.is-single {
-		display: grid;
-	}
+	
 	html.is-standalone body.single-game .gfoot {
 		padding-bottom: 7rem;
 	}
@@ -1353,28 +1068,6 @@ html.is-standalone .gh {
 	animation: none;
 	background: #0f172a;
 }
-@media (max-width: 479px) {
-	.gh__install {
-		width: 2.75rem;
-		padding: 0;
-		justify-content: center;
-	}
-	.gh__install span {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-	}
-	.gh__install {
-		position: relative;
-	}
-}
-
-/* Installed app on narrow phones: the extra refresh button needs the room — keep only the logo mark */
-@media (max-width: 479.98px) {
-	html.is-standalone .gh__word { display: none; }
-}
 
 /* ---------- home teaser cards (tile.php 'context' => 'home') ----------
  * Phones: horizontal snap rail of wide cards (next card peeks). ≥768: 2-col grid, ≥1024: 4-col grid.
@@ -1484,104 +1177,16 @@ html.is-standalone .gh {
 	}
 }
 
-/* ---------- game switcher (header modal; bottom sheet on phones) ---------- */
-.gsw { margin: auto; inset: 0; width: min(46rem, calc(100vw - 1.5rem)); max-height: min(42rem, calc(100svh - 2rem)); padding: 0; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 1.75rem; background: #0b1020; color: #e2e8f0; box-shadow: 0 40px 120px -20px rgb(0 0 0 / 0.9); overflow: hidden; }
-.gsw::backdrop { background: rgb(2 6 23 / 0.75); backdrop-filter: blur(4px); }
-.gsw[open] { animation: gsw-in 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
-.gsw.is-closing { animation: gsw-out 0.24s ease-in forwards; }
-.gsw.is-closing::backdrop { animation: gsw-fade 0.24s ease-in forwards; }
-@keyframes gsw-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
-@keyframes gsw-out { to { opacity: 0; transform: translateY(16px) scale(0.98); } }
-@keyframes gsw-fade { to { opacity: 0; } }
-.gsw__panel { display: flex; flex-direction: column; gap: 0.85rem; padding: 1rem 1rem 1.1rem; max-height: inherit; }
-.gsw__handle { display: none; }
-.gsw__head { display: flex; align-items: center; justify-content: space-between; }
-.gsw__head .gh__icon:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
-.gsw__head .gh__icon:focus:not(:focus-visible) { outline: none; }
-.gsw__title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; font-weight: 900; color: #fff; }
-.gsw__count { font-size: 0.72rem; font-weight: 800; color: #fcd34d; padding: 0.15rem 0.55rem; border-radius: 999px; background: rgb(245 158 11 / 0.12); border: 1px solid rgb(245 158 11 / 0.25); }
-.gsw__search { display: flex; align-items: center; gap: 0.6rem; height: 2.9rem; padding: 0 1rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.1); background: rgb(255 255 255 / 0.04); color: #f59e0b; }
-.gsw__search:focus-within { border-color: rgb(245 158 11 / 0.5); }
-.gsw__search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #fff; font-size: 0.95rem; }
-.gsw__search input::placeholder { color: #64748b; }
-.gsw__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; overflow-y: auto; overscroll-behavior: contain; padding: 0.2rem; margin: -0.2rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
-@media (min-width: 640px) { .gsw__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 900px) { .gsw__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.gsw__grid li[hidden] { display: none; }
-/* Card: artwork fills the tile, title on a gradient at the bottom */
-.gsw__card { position: relative; display: block; aspect-ratio: 4 / 3.4; border-radius: 1.1rem; overflow: hidden; isolation: isolate; border: 1px solid rgb(255 255 255 / 0.08); background: #111827; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
-.gsw__card:hover, .gsw__card:focus-visible { border-color: rgb(245 158 11 / 0.55); transform: translateY(-2px); box-shadow: 0 14px 30px -14px rgb(245 158 11 / 0.45); outline: none; }
-.gsw__card:active { transform: scale(0.98); }
-.gsw__card.is-current { border-color: #f59e0b; box-shadow: 0 0 0 2px #f59e0b inset, 0 14px 34px -14px rgb(245 158 11 / 0.6); }
-.gsw__art { position: absolute; inset: 0; z-index: -1; overflow: hidden; direction: ltr; }
-.gsw__art img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: left center; transform-origin: left center; transition: transform 0.5s; }
-.gsw__card:hover .gsw__art img { transform: scale(1.06); }
-.gsw__art .gc-art { position: absolute; inset: 0; }
-.gsw__card::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(2 6 23 / 0.95) 8%, rgb(2 6 23 / 0.55) 42%, transparent 70%); }
-.gsw__meta { position: absolute; inset-inline: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.75rem; }
-.gsw__name { font-size: 0.88rem; font-weight: 900; color: #fff; line-height: 1.45; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
-.gsw__genre { font-size: 0.68rem; font-weight: 800; color: #e2e8f0; padding: 0.15rem 0.55rem; border-radius: 999px; background: rgb(255 255 255 / 0.1); border: 1px solid rgb(255 255 255 / 0.14); backdrop-filter: blur(6px); }
-.gsw__now { position: absolute; top: 0.55rem; inset-inline-start: 0.55rem; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: #f59e0b; color: #1c1102; font-size: 0.68rem; font-weight: 900; }
-.gsw__dot { width: 0.4rem; height: 0.4rem; border-radius: 999px; background: #1c1102; animation: gsw-pulse 1.4s ease-in-out infinite; }
-@keyframes gsw-pulse { 50% { opacity: 0.3; } }
-.gsw__empty { text-align: center; color: #94a3b8; font-size: 0.85rem; padding: 1rem 0; }
-.gsw__all { align-self: center; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 999px; font-size: 0.8rem; font-weight: 800; color: #f59e0b; }
+[data-gh-install-menu].is-hint { animation: pwa-hint 1.4s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) { [data-gh-install-menu].is-hint { animation: none; outline: 2px solid rgb(245 158 11 / 0.6); } }
 
-/* Phones: bottom sheet glued to the bottom edge, slides up, drag-to-dismiss */
-@media (max-width: 639.98px) {
-	.gsw { margin: auto 0 0; inset: auto 0 0 0; width: 100%; max-width: 100%; max-height: 86svh; border-radius: 1.75rem 1.75rem 0 0; border-bottom: 0; transform: translateY(var(--drag, 0)); }
-	.gsw.is-dragging { transition: none; }
-	.gsw:not(.is-dragging) { transition: transform 0.25s ease-out; }
-	.gsw[open] { animation: gsw-up 0.42s cubic-bezier(0.16, 1, 0.3, 1); }
-	.gsw.is-closing { animation: gsw-down 0.24s ease-in forwards; }
-	.gsw__panel { padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
-	.gsw__handle { display: block; align-self: center; width: 2.75rem; height: 0.35rem; border-radius: 999px; background: rgb(255 255 255 / 0.22); margin-bottom: 0.15rem; }
-	.gsw__head { touch-action: none; }
-	/* shorter tiles so the next row always peeks in (signals there is more below) */
-	.gsw__card { aspect-ratio: 4 / 3.15; }
-	.gsw__grid { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent); padding-bottom: 2.5rem; }
-}
-@keyframes gsw-up { from { transform: translateY(100%); } }
-@keyframes gsw-down { to { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .gsw[open], .gsw.is-closing { animation: none; } .gsw__card, .gsw__art img { transition: none; } .gsw__dot { animation: none; } }
-
-/* ---------- compact arcade bar on phones ----------
- * < 480px: logo mark only (no «KMPR Arcade» wordmark) and a slimmer player chip, so nothing overlaps the action buttons. */
-@media (max-width: 479.98px) {
-	.gh__word { display: none; }
-	.gh__logo { width: 2rem; height: 2rem; border-radius: 0.65rem; }
-	.gh__logo svg { width: 17px; height: 17px; }
-	.gh__row { gap: 0.35rem; }
-	.gh__player { gap: 0.35rem; min-height: 2.5rem; padding: 0.15rem; padding-inline-end: 0.55rem; }
-	.gh__player-av { width: 1.75rem; height: 1.75rem; }
-	.gh__player-av > svg, .gh__player-av > img { width: 100%; height: 100%; }
-	.gh__install { width: 2.5rem; height: 2.5rem; min-height: 2.5rem; padding: 0; justify-content: center; }
-	.gh__lvl { font-size: 0.7rem; }
-	.gh__icon { width: 2.5rem; height: 2.5rem; }
-}
-
-/* Install hint: the small header button glows briefly instead of an auto-opening sheet */
-[data-gh-install].is-hint, [data-gh-install-menu].is-hint { animation: pwa-hint 1.4s ease-in-out 3; }
-@keyframes pwa-hint {
-	0%, 100% { box-shadow: 0 0 0 0 rgb(245 158 11 / 0); transform: scale(1); }
-	50% { box-shadow: 0 0 0 6px rgb(245 158 11 / 0.25); transform: scale(1.08); }
-}
-@media (prefers-reduced-motion: reduce) { [data-gh-install].is-hint, [data-gh-install-menu].is-hint { animation: none; outline: 2px solid rgb(245 158 11 / 0.6); } }
-
-/* ---------- phones (< lg), QC 2026-12: one clear row ----------
- * hub: compact «سایت» button (way back to kmpr.ir) · single game: the marquee has its own back, so no app back here
- * install lives in the ⋮ menu · account entry lives in the ⋮ menu (the player chip = profile) · 44px targets */
 @media (max-width: 1023.98px) {
-	.gh__brand { flex-shrink: 0; }
-	.gh.is-hub .gh__site { display: inline-flex; width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; border-radius: 999px; }
-	.gh.is-hub .gh__site span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-	.gh.is-single .gh__appback { display: none; }
-	.gh__install, .ka-hbtn--games { display: none !important; }
-	.gh__icon { width: 2.75rem; height: 2.75rem; }
-	.gh__player { min-height: 2.75rem; }
+	
+	
+	
+	
+	.ka-hbtn--games { display: none !important; }
+	
+	
 }
-@media (min-width: 1024px) {
-	.gh__menu-acct { display: none; }
-}
-html.is-standalone .gh.is-hub .gh__site { display: none; }
 

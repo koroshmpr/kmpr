@@ -258,6 +258,8 @@ export function mount(stage, api) {
 			{ id: 'hard', label: LEVEL.hard },
 		],
 		local: true,
+		face: true,
+		faceActs: [['.dp__actions [data-act="roll"]'], ['.dp__actions [data-act="stand"]']],
 		online: true,
 		options: [{ key: 'best_of', label: 'تعداد دست', choices: [[3, '۳ دست'], [5, '۵ دست'], [7, '۷ دست']], value: 3 }],
 		seatLabel: (seat) => (seat === 0 ? 'تاس سفید' : 'تاس فیروزه‌ای'),

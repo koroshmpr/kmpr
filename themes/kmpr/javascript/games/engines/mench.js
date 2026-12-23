@@ -198,6 +198,7 @@ export function mount(stage, api) {
 		],
 		local: true,
 		localTitle: 'دورهمی روی همین گوشی',
+		face: 'plain',
 		localGo: 'شروع بازی',
 		localDesc: 'نوبتی، دو یا چهار نفر روی یک دستگاه',
 		online: false,

@@ -7708,9 +7708,6 @@ input::placeholder, textarea::placeholder {
 .flex-col-reverse {
   flex-direction: column-reverse;
 }
-.flex-row-reverse {
-  flex-direction: row-reverse;
-}
 .flex-nowrap {
   flex-wrap: nowrap;
 }
@@ -12877,9 +12874,6 @@ input::placeholder, textarea::placeholder {
   }
   .sm\:mx-auto {
     margin-inline: auto;
-  }
-  .sm\:ms-2 {
-    margin-inline-start: calc(var(--spacing) * 2);
   }
   .sm\:ms-auto {
     margin-inline-start: auto;

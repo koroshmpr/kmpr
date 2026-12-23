@@ -351,6 +351,8 @@ export function mount(stage, api) {
 			{ id: 'hard', label: 'حرفه‌ای', hint: 'همه تاس‌های بعدی تو را حساب می‌کند' },
 		],
 		local: true,
+		face: 'sides',
+		faceActs: [['[data-tk-undo]'], ['[data-tk-main]'], ['[data-tk-auto]', true]],
 		online: false,
 		options: [{ key: 'target', label: 'مسابقه تا', choices: [[1, 'یک برد'], [3, '۳ امتیاز'], [5, '۵ امتیاز']], value: 1 }],
 		summary: () => (st && st.target > 1 ? `نتیجه: ${who(0)} ${fa(st.score[0])}، ${who(1)} ${fa(st.score[1])}` : ''),

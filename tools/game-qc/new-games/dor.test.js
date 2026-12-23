@@ -119,7 +119,7 @@ fs.mkdirSync(OUT, { recursive: true });
 			await doit('all');
 			ok((await dbg('cfg.topics.length')) === 1, 'topics: only one');
 			await doit('all');
-			ok((await dbg('cfg.topics.length')) === 12, 'topics: all 12');
+			ok((await dbg('cfg.topics.length')) === (await dbg('topics.length')), 'topics: all');
 			await tap('.dr-opts > [data-do="start"]');
 			await wait('pass');
 			await shot('pass-first');

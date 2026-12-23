@@ -176,6 +176,7 @@ export async function createShell(root) {
 		return null;
 	}
 	root.dataset.state = 'idle';
+	root.classList.toggle('is-match', !!(CATALOG[engine] && CATALOG[engine].kind === 'match'));
 	root.querySelectorAll('.kl').forEach((n) => n.remove());
 
 	const $ = (s) => root.querySelector(s);
@@ -183,7 +184,9 @@ export async function createShell(root) {
 	const stage = $('[data-stage]');
 	const overlay = $('[data-overlay]');
 	const toasts = $('[data-toasts]');
-	const btn = (a) => root.querySelector(`[data-act="${a}"]`);
+	const btn = (a) => root.querySelector(`.game-shell__bar [data-act="${a}"]`);
+	/** Bottom-bar button: swap the icon, keep the small caption. */
+	const setIcon = (b, svg) => (b.querySelector('[data-ic]') || b).replaceChildren(h(svg));
 	const hudEl = (k) => root.querySelector(`[data-hud="${k}"]`);
 	const achievements = (CATALOG[engine] && CATALOG[engine].achievements) || mod.achievements || [];
 	const sound = createSound(!!store.player.sound);
@@ -563,6 +566,7 @@ export async function createShell(root) {
 
 	const resume = () => {
 		if (state !== 'paused') return;
+		if (!focused && api.touch) enterFocus(); // phones have no controls outside focus mode
 		state = 'running';
 		resumedAt = performance.now();
 		hideOverlay();
@@ -893,13 +897,15 @@ export async function createShell(root) {
 		// Hidden until a game is running (a dead ▶ before «شروع» reads as a second start button).
 		b.hidden = !!(inst && inst.noAutoPause) || !(state === 'running' || state === 'paused');
 		b.disabled = b.hidden;
-		b.innerHTML = running ? ICONS.pause : ICONS.play;
+		setIcon(b, running ? ICONS.pause : ICONS.play);
+		const cap = b.querySelector('.gnav__t');
+		if (cap) cap.textContent = running ? 'توقف' : 'ادامه';
 		b.setAttribute('aria-label', running ? 'توقف بازی' : 'ادامه بازی');
 	};
 	const setSoundBtn = () => {
 		const b = btn('sound');
 		if (!b) return;
-		b.innerHTML = sound.on ? ICONS.soundOn : ICONS.soundOff;
+		setIcon(b, sound.on ? ICONS.soundOn : ICONS.soundOff);
 		b.setAttribute('aria-pressed', String(sound.on));
 		b.setAttribute('aria-label', sound.on ? 'قطع صدا' : 'روشن کردن صدا');
 	};
@@ -911,7 +917,7 @@ export async function createShell(root) {
 		const x = btn('exit');
 		if (x) x.hidden = !document.documentElement.classList.contains('game-focus');
 		if (!b) return;
-		b.innerHTML = isFs() ? ICONS.shrink : ICONS.expand;
+		setIcon(b, isFs() ? ICONS.shrink : ICONS.expand);
 		b.setAttribute('aria-label', isFs() ? 'خروج از تمام صفحه' : 'تمام صفحه');
 		root.classList.toggle('is-fullscreen', isFs());
 	};
@@ -1029,6 +1035,9 @@ export async function createShell(root) {
 			{ threshold: 0.25 }
 		).observe(frame);
 	}
+
+	// Game picker / guide open on top of the game: hold an arcade run meanwhile.
+	document.addEventListener('click', (e) => e.target.closest('[data-gh-switch], [data-gh-how]') && autoPause());
 
 	// Global sound toggle in the Game Center header.
 	window.addEventListener('kmpr:sound', (e) => {

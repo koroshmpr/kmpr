@@ -74,10 +74,9 @@
 @media not all and (hover: none) and (pointer: coarse) { .game-shell__overlay--start .game-screen__hint.gs-only-mouse { display: block; } }
 .game-shell__overlay--start .game-screen__keys span { display: inline-block; margin-inline: 0.55rem; }
 
-/* HUD while playing on a phone: lives and extra count beat «record»; restart lives in the pause screen */
-.hud-pill[hidden] { display: none; }
+
 @media (max-width: 639px) {
-	.game-shell:is([data-state='running'], [data-state='paused'], [data-state='over']) .hud-pill--best { display: none; }
+	
 	.game-shell:is([data-state='running'], [data-state='paused']):not(.has-mode) [data-act='restart'] { display: none; }
 }
 
