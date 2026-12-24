@@ -96,12 +96,14 @@ add_action('admin_post_kmpr_gfb_notify', function () {
     if ($do[0] === 'use' && $net && preg_match('/^-?\d{4,20}$/', $do[2] ?? '')) {
         $new[$net]['chat'] = $do[2];
         update_option('kmpr_gfb_notify', $new, false);
-        $r = kmpr_gfb_send_net($net, kmpr_gfb_test_message());
-        kmpr_gfb_admin_done($tab, $r[0], $r[0] ? 'چت ذخیره شد و پیام آزمایشی رسید.' : 'چت ذخیره شد ولی پیام آزمایشی نرسید: ' . $r[1]);
+        $tp = $net === 'telegram' ? ' ' . kmpr_gfb_topics_state()['msg'] : '';
+        $r  = kmpr_gfb_send_net($net, kmpr_gfb_test_message(), array(), array('new', 'new'));
+        kmpr_gfb_admin_done($tab, $r[0], $r[0] ? 'چت ذخیره شد و پیام آزمایشی رسید.' . $tp : 'چت ذخیره شد ولی پیام آزمایشی نرسید: ' . $r[1]);
     }
     if ($do[0] === 'test' && $net) {
-        $r = kmpr_gfb_send_net($net, kmpr_gfb_test_message());
-        kmpr_gfb_admin_done($tab, $r[0], kmpr_gfb_nets()[$net] . ': ' . ($r[0] ? 'پیام آزمایشی رسید.' : $r[1]));
+        $tp = $net === 'telegram' ? ' ' . kmpr_gfb_topics_state()['msg'] : '';
+        $r  = kmpr_gfb_send_net($net, kmpr_gfb_test_message(), array(), array('new', 'new'));
+        kmpr_gfb_admin_done($tab, $r[0], kmpr_gfb_nets()[$net] . ': ' . ($r[0] ? 'پیام آزمایشی رسید.' . $tp : $r[1]));
     }
     kmpr_gfb_admin_done($tab, !$bad, $bad ? 'شناسه چت ' . implode(' و ', $bad) . ' درست نیست؛ عدد یا ‎@username وارد کنید.' : 'ذخیره شد.');
 });
@@ -233,6 +235,9 @@ function kmpr_gfb_tab_notify($extra)
         echo '<p>' . kmpr_ui_switch($net . '[on]', $o[$net]['on'], 'اعلان ' . $label) . '</p><p class="kmpr-ui-help">' . esc_html($who) . '</p>'; // phpcs:ignore
         echo '<p><label class="kmpr-ui-l" for="gfb-chat-' . esc_attr($net) . '">شناسه چت شما</label><span class="kmpr-ui-inline"><input id="gfb-chat-' . esc_attr($net) . '" type="text" class="ltr" style="flex:1;min-width:130px" name="' . esc_attr($net) . '[chat]" value="' . esc_attr($o[$net]['chat']) . '" placeholder="' . esc_attr($t['auto_chat'] ?: '123456789') . '"><button class="button" name="do" value="chats:' . esc_attr($net) . '">پیدا کردن چت</button></span><span class="kmpr-ui-help">' . ($t['auto_chat'] ? 'خالی = همان چتی که سایت الان به آن خبر می‌دهد.' : 'اول در ' . esc_html($label) . ' به ربات «سلام» بدهید، بعد «پیدا کردن چت» را بزنید.') . '</span></p>';
         echo '<details class="kmpr-ui-how"><summary>ربات جداگانه برای بازخوردها</summary><p style="margin-top:8px"><input type="password" class="w-full ltr" autocomplete="new-password" aria-label="توکن ربات" name="' . esc_attr($net) . '[token]" placeholder="' . esc_attr($o[$net]['token'] ? 'ذخیره شده؛ برای تغییر توکن تازه' : '123456789:AA…') . '"></p>' . ($o[$net]['token'] ? '<label><input type="checkbox" name="' . esc_attr($net) . '[clear]" value="1"> حذف و برگشت به ربات سایت</label>' : '') . '</details>';
+        if ($net === 'telegram') {
+            echo '<details class="kmpr-ui-how"><summary>هر بازی در تاپیک خودش</summary><p style="margin-top:8px">در ‎@BotFather ربات را باز کنید و از Bot Settings بخش Threads Settings گزینه Threaded Mode را روشن کنید. از آن به بعد هر بازی با اولین پیامش یک تاپیک می‌گیرد و درخواست بازی‌های تازه در تاپیک «new» می‌آید. اگر خاموش باشد، پیام‌ها پشت سر هم در همان چت می‌رسند.</p></details>';
+        }
         echo '<p style="margin-top:12px"><button class="button" name="do" value="test:' . esc_attr($net) . '">فرستادن پیام آزمایشی</button></p></div>';
     }
     echo '</div>';

@@ -92,7 +92,7 @@ function kmpr_gfb_panel_test()
         if (!kmpr_gfb_target($net)['on']) {
             continue;
         }
-        $r     = kmpr_gfb_send_net($net, kmpr_gfb_test_message());
+        $r     = kmpr_gfb_send_net($net, kmpr_gfb_test_message(), array(), array('new', 'new'));
         $out[] = array('label' => $label, 'ok' => $r[0], 'msg' => $r[0] ? 'رسید' : $r[1]);
     }
     return array('results' => $out);

@@ -268,7 +268,7 @@ function kmpr_ch_send_to($item, $c, $chat = null)
 }
 
 /** Plain text / HTML message to a chat (free-text manual send, owner notices). */
-function kmpr_ch_send_text($net, $chat, $text, $buttons = array(), $html = false, $silent = false, $cfg = null)
+function kmpr_ch_send_text($net, $chat, $text, $buttons = array(), $html = false, $silent = false, $cfg = null, $extra = array())
 {
     if ($html && $net === 'bale') {
         $text = kmpr_ch_bale_markup($text);
@@ -279,7 +279,7 @@ function kmpr_ch_send_text($net, $chat, $text, $buttons = array(), $html = false
         'text'                     => mb_substr((string) $text, 0, 4000),
         'disable_web_page_preview' => true,
         'disable_notification'     => (bool) $silent,
-    );
+    ) + (array) $extra;
     if ($html) {
         $params['parse_mode'] = 'HTML';
     }
