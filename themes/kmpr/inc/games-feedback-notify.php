@@ -61,6 +61,9 @@ function kmpr_gfb_target($net)
     if ($o['token'] !== '') {
         $cfg['token'] = $o['token'];
         $cfg['bot']   = 'own';
+        if (strpos((string) $chat, '-') === 0 || strpos((string) $chat, '@') === 0) {
+            $chat = ''; // the site bot's group: the separate bot is not a member there
+        }
     }
     $cfg['base']      = untrailingslashit($cfg['base']);
     $cfg['auto_chat'] = (string) $chat;
