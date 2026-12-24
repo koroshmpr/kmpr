@@ -1,0 +1,14 @@
+{
+  "layout": "bleed",
+  "b": "#3b1220",
+  "ink": "#ffffff",
+  "shadow": "#16120f",
+  "hl": "#ffd23f",
+  "title": "آخرین\nقطار کویر",
+  "size": 84,
+  "focus": [
+    10,
+    60
+  ],
+  "zoom": 1.2
+}

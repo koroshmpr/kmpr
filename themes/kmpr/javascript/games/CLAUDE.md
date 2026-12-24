@@ -196,3 +196,12 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Server side of the new parts: `inc/owner-panel/games-tools.php`, routes in `rest.php`. A new Karcade on/off option → add it to `kmpr_panel_arcade_switches()`; a new hub text → `kmpr_panel_arcade_texts()`.
 - Deleting a record sets its score to 0 (the row and its play count stay). The payment gateway key is never sent to the panel.
 - Look (`tailwind/custom/owner-panel.css`): no borders around cards; one surface per group (`.op-card`, `.op-list`) with a hairline between rows (`.op-row`, `.op-link-row`, `.op-toggle`); `seg()` for 2–4 choices, `picker()` for longer ones; amber only for the main action, «on» and the current section; extra things go in a sheet or `.op-fold`.
+
+## «فیلم» games on `engines/cine-kit.js`
+- `cine(slug, make, { ratio, label, music })` gives canvas, loop, synth, tips, panels, pads, keys, pointer, save/load and the QC hook (`stage.kmprDebug`: `game`, `k`, `loop`, `step`, `s`); an engine holds only its rules and drawings. Shared CSS: `tailwind/custom/games/cine.css` (list of engines in `kmpr_games_css_file()`).
+- Games: `bi-seda` (stealth), `jump-scene` (bike stunts), `laleh-zar` (detective logic), `desert-train` (roof runner), `simorgh-station` (space repairs), `cheragh` (dark maze), `cut-scene` (spot the change), `ramz-name` (cipher wheel). All stories, characters, drawings and tunes are our own; people come from `cine-people.js`.
+- Test: `node tools/game-qc/new-games/cine.test.js <slug,…> --sizes=p360,p390,l844,t768,d1280` (bots play good + weak; run groups in parallel).
+- `bi-seda`: a guard's round must not end on the only door of a room.
+
+## Bottom dock (`template-parts/games/dock.php`)
+- Hub: phones/tablets only (desktop has the tabs in the header). Single game: every width; «بازی‌ها» opens `#gh-switcher`. Hidden while playing (`game-lock` / `game-focus`).

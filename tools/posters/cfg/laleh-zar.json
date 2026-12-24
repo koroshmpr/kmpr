@@ -1,0 +1,23 @@
+{
+  "a": "#f6b73c",
+  "b": "#8a2c5a",
+  "ink": "#ffffff",
+  "shadow": "#16120f",
+  "hl": "#ffd23f",
+  "pattern": "stripes",
+  "patA": 7,
+  "title": "پرونده\nلاله‌زار",
+  "size": 88,
+  "focus": [
+    60,
+    58
+  ],
+  "zoom": 1.45,
+  "art": {
+    "x": -6,
+    "y": 16,
+    "w": 60,
+    "rot": 5,
+    "ar": 1.35
+  }
+}

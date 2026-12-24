@@ -1,0 +1,94 @@
+/* games: the «فیلم» games built on engines/cine-kit.js (bi-seda, jump-scene, laleh-zar, desert-train, simorgh-station, cheragh, cut-scene, ramz-name) */
+.cn-canvas { touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.cn { position: absolute; inset: 0; pointer-events: none; container-type: size; color: #fff; user-select: none; -webkit-user-select: none; }
+.cn [hidden] { display: none !important; }
+.cn button { font-family: inherit; }
+.cn__tip {
+	position: absolute; z-index: 3; top: 0.75rem; inset-inline: 0; margin: 0 auto; width: fit-content; max-width: min(30rem, 100% - 1.5rem); padding: 0.5rem 1rem;
+	border-radius: 0.9rem; background: rgb(14 16 30 / 0.9); font-size: 0.92rem; font-weight: 700; line-height: 1.75; text-align: center; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); animation: cn-in 0.25s ease-out;
+}
+/* board games: the hint must not cover the note or the witnesses */
+.cn:has(.lz) .cn__tip { top: auto; bottom: 4.4rem; }
+.cn:has(.rz) .cn__tip { top: auto; bottom: 1.5rem; }
+.cn__pads { position: absolute; inset: 0; }
+.cn__panel { position: absolute; z-index: 4; inset: 0; display: grid; overflow-y: auto; overscroll-behavior: contain; padding: 0.85rem; pointer-events: auto; background: rgb(12 14 28 / 0.84); }
+.cn__in { margin: auto; width: 100%; max-width: 26rem; text-align: center; animation: cn-in 0.25s ease-out; }
+.cn__in h3 { margin: 0 0 0.4rem; font-size: 1.45rem; font-weight: 900; }
+.cn__note { margin: 0 0 1rem; font-size: 0.98rem; line-height: 2; color: #d6deee; }
+.cn__note b { color: #ffd23f; }
+.cn__go { width: 100%; max-width: 17rem; min-height: 3rem; border-radius: 1rem; font-size: 1.05rem; font-weight: 900; color: #16120f; background: #ffd23f; border: 2px solid transparent; }
+.cn__go:is(:hover, :focus-visible) { border-color: #fff; outline: none; }
+.cn__go:active { transform: scale(0.98); }
+@keyframes cn-in { from { opacity: 0; transform: translateY(-8px); } }
+
+/* case board («پرونده لاله‌زار») */
+.lz, .rz { position: absolute; inset: 0; box-sizing: border-box; pointer-events: auto; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.lz { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr); gap: 0.55rem; padding: 0.7rem; }
+.lz :is(ul, p), .rz :is(ul, p) { margin: 0; padding: 0; list-style: none; }
+.lz__top p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.75rem; font-size: 0.95rem; line-height: 1.8; }
+.lz__top b { color: #ffd23f; }
+.lz__top em { font-style: normal; font-size: 0.82rem; font-weight: 800; color: #ff9aa8; }
+.lz__time { display: block; height: 0.35rem; margin-top: 0.3rem; border-radius: 1rem; overflow: hidden; background: rgb(255 255 255 / 0.16); }
+.lz__time u { display: block; height: 100%; background: #ffd23f; transform-origin: right; }
+.lz__say { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr)); gap: 0.45rem; }
+.lz__say button { width: 100%; height: 100%; min-height: 3.1rem; padding: 0.35rem 0.6rem; border-radius: 0.8rem; text-align: start; color: #fff; background: #523a63; }
+.lz__say button:hover { background: #64487a; }
+.lz__say small { display: block; font-size: 0.75rem; line-height: 1.6; color: #d9c4e8; }
+.lz__say b { display: block; font-size: 0.92rem; line-height: 1.55; }
+.lz__say .is-open { color: #2b1d18; background: #f6e7c6; }
+.lz__say .is-open small { color: #86603b; }
+.lz__who { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr)); gap: 0.45rem; align-content: center; }
+.lz__who li, .rz__who li { display: grid; justify-items: center; }
+.lz__who button, .rz__who button { position: relative; width: 100%; max-width: 7.6rem; padding: 0.25rem 0.25rem 0.1rem; border-radius: 0.85rem; background: #fbf4e4; color: #2b1d18; transition: transform 0.15s; }
+.lz__who canvas, .rz__who canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 0.65rem; }
+.lz__who b, .rz__who b { display: block; font-size: 0.85rem; line-height: 1.75; text-align: center; }
+.lz__who .is-sel { box-shadow: 0 0 0 4px #ffd23f; transform: translateY(-2px); }
+.lz__who .is-out, .rz__who .is-out { opacity: 0.42; }
+.lz__who .is-out::after, .rz__who .is-out::after { content: ""; position: absolute; inset: 12%; background: linear-gradient(45deg, transparent 47%, #e11d48 47% 53%, transparent 53%), linear-gradient(-45deg, transparent 47%, #e11d48 47% 53%, transparent 53%); }
+.lz__act { display: flex; justify-content: center; gap: 0.6rem; min-height: 3rem; }
+.lz__act span { align-self: center; font-size: 0.9rem; color: #d9c4e8; }
+.lz__act button { flex: 1; max-width: 15rem; min-height: 3rem; border-radius: 0.9rem; font-weight: 900; color: #fff; background: #523a63; }
+.lz__act .is-main { color: #16120f; background: #ffd23f; }
+.lz button:focus-visible, .rz button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.lz__face { width: 6.5rem; height: 6.5rem; margin: 0 auto 0.6rem; border-radius: 1.2rem; }
+
+/* cipher desk («رمزنامه») */
+.rz { display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 0.6rem; padding: 0.7rem; }
+.rz__note { padding: 0.7rem 0.9rem; border-radius: 1rem; background: #f6e7c6; color: #2b1d18; text-align: center; }
+.rz__code { font-size: 0.85rem; line-height: 1.7; color: #96704a; overflow-wrap: anywhere; }
+.rz .rz__plain { font-size: 1.25rem; font-weight: 900; line-height: 1.8; min-height: 2.25rem; overflow-wrap: anywhere; }
+.rz__tools { display: grid; grid-template-columns: 3.25rem auto 3.25rem; justify-content: center; align-items: center; gap: 0.4rem 0.9rem; }
+.rz__tools button { min-height: 3.25rem; display: grid; place-items: center; border-radius: 1rem; color: #16120f; background: #ffd23f; font-weight: 900; }
+.rz__tools button:active { transform: scale(0.96); }
+.rz__dial { width: 10rem; height: 10rem; touch-action: none; cursor: grab; }
+.rz__tools input { grid-column: 1 / -1; width: 100%; height: 2.75rem; accent-color: #ffd23f; touch-action: none; }
+.rz__tools .rz__mir { grid-column: 1 / -1; min-height: 2.75rem; color: #fff; background: #6b4d3c; }
+.rz__tools .rz__mir[aria-pressed="true"] { color: #16120f; background: #9fe3ff; }
+.rz__ask { text-align: center; font-size: 0.92rem; font-weight: 800; }
+.rz__who { display: grid; grid-template-columns: repeat(3, minmax(0, 7.6rem)); justify-content: center; align-content: start; gap: 0.5rem; }
+@container (min-aspect-ratio: 1/1) {
+	.lz__say { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+	.lz__who { grid-template-columns: repeat(6, minmax(0, 7.6rem)); justify-content: center; }
+	.rz { grid-template: auto auto 1fr auto / minmax(0, 0.85fr) minmax(0, 1fr); column-gap: 1.25rem; }
+	.rz__note { grid-column: 1 / -1; }
+	.rz .rz__plain { font-size: 1.5rem; }
+	.rz__tools { grid-row: 2 / 4; align-content: center; }
+	.rz__dial { width: min(15rem, 44cqh); height: min(15rem, 44cqh); }
+	.rz__ask { align-self: end; }
+	.rz > .lz__time { grid-column: 1 / -1; }
+}
+@container (max-height: 26rem) {
+	.lz { gap: 0.35rem; padding: 0.45rem; }
+	.lz__say button { min-height: 2.75rem; padding-block: 0.15rem; }
+	.lz__say b { font-size: 0.82rem; }
+	.lz__who { grid-template-columns: repeat(auto-fit, minmax(4.1rem, 5rem)); }
+	.lz__who b, .rz__who b { font-size: 0.75rem; }
+	.lz__act, .lz__act button { min-height: 2.75rem; }
+	.rz { gap: 0.35rem; padding: 0.45rem; }
+	.rz__note { padding: 0.3rem 0.7rem; }
+	.rz .rz__plain { font-size: 1.05rem; min-height: 1.9rem; }
+	.rz__who { grid-template-columns: repeat(6, minmax(0, 4.4rem)); gap: 0.35rem; }
+	.rz__dial { width: 7rem; height: 7rem; }
+	.cn__tip { font-size: 0.82rem; padding-block: 0.3rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cn__tip, .cn__in { animation: none; } }

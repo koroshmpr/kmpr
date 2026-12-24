@@ -468,5 +468,85 @@
   "accent": "sky",
   "accent_hex": "#38bdf8",
   "diff": "متوسط"
+ },
+ {
+  "slug": "bi-seda",
+  "title": "بی‌صدا",
+  "engine": "bi-seda",
+  "genre": "فیلم",
+  "tagline": "ماموریت شبانه نیکا: کاسه‌های فیروزه‌ای را برگردان",
+  "accent": "sky",
+  "accent_hex": "#38bdf8",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "jump-scene",
+  "title": "نمای پرش",
+  "engine": "jump-scene",
+  "genre": "فیلم",
+  "tagline": "گاز بده، سبز شد رها کن، وسط تشک فرود بیا",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "laleh-zar",
+  "title": "پرونده لاله‌زار",
+  "engine": "laleh-zar",
+  "genre": "فیلم",
+  "tagline": "حرف شاهدها را بشنو، مقصر را پیدا کن",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "desert-train",
+  "title": "آخرین قطار کویر",
+  "engine": "desert-train",
+  "genre": "فیلم",
+  "tagline": "روی سقف قطار بدو و نامه‌ها را به مقصد برسان",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "simorgh-station",
+  "title": "ایستگاه سیمرغ",
+  "engine": "simorgh-station",
+  "genre": "فیلم",
+  "tagline": "بیست خرابی تا رسیدن سفینه نجات",
+  "accent": "violet",
+  "accent_hex": "#a78bfa",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "cheragh",
+  "title": "چراغ‌قوه",
+  "engine": "cheragh",
+  "genre": "فیلم",
+  "tagline": "سه فیوز، یک چراغ و چند سایه بازیگوش",
+  "accent": "violet",
+  "accent_hex": "#a78bfa",
+  "diff": "متوسط"
+ },
+ {
+  "slug": "cut-scene",
+  "title": "کات!",
+  "engine": "cut-scene",
+  "genre": "فیلم",
+  "tagline": "یک چیز در صحنه عوض شد؛ پیدایش کن!",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "آسان"
+ },
+ {
+  "slug": "ramz-name",
+  "title": "رمزنامه",
+  "engine": "ramz-name",
+  "genre": "فیلم",
+  "tagline": "چرخ رمز را بچرخان و پیک را بشناس",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "متوسط"
  }
 ]

@@ -715,10 +715,13 @@
 	.gdock, .gdock__tab[aria-current='page']::before { animation: none; }
 	.gdock, .gdock__ic { transition: none; }
 }
+/* desktop: the hub has its tabs in the header; a game page keeps the dock (its «بازی‌ها» opens the games dialog) */
 @media (min-width: 1024px) {
-	.gdock {
-		display: none;
-	}
+	.gdock:not(.is-single) { display: none; }
+	.gdock.is-single { max-width: 27rem; bottom: 1rem; }
+	.gdock.is-single .gdock__t { font-size: 0.75rem; }
+	.gdock.is-single .gdock__tab { border-radius: 1rem; cursor: pointer; }
+	.gdock.is-single .gdock__tab:hover { color: var(--kc-tx); background: rgb(255 255 255 / 0.05); }
 }
 html.game-lock .gdock,
 html.game-lock .gh {

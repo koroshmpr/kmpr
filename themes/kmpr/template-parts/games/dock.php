@@ -1,9 +1,9 @@
 <?php
 /**
- * Game Center bottom tab bar (< lg): frosted-glass pill (same language as the site tab bar),
+ * Game Center bottom tab bar (hub: < lg, single game: every width): frosted-glass pill (same language as the site tab bar),
  * auto-hides while scrolling down, comes back on scroll up / near the end of the page.
- * Hub: games / lobby / ranks / profile. Single game: pick a game / guide / sound / profile (the game page has no other
- * place for them on phones). Hidden while a game is played (game-lock / game-focus): the shell has its own bottom bar.
+ * Hub: games / lobby / ranks / profile. Single game: pick a game / guide / sound / profile («بازی‌ها» opens
+ * the games dialog). Hidden while a game is played (game-lock / game-focus): the shell has its own bottom bar.
  * The site's own tab bar is never rendered on game pages (header.php swaps the whole header).
  */
 $games_url = get_post_type_archive_link('game') ?: home_url('/games/');
@@ -19,7 +19,7 @@ $tabs = array(
 );
 $single = is_singular('game');
 ?>
-<nav class="gdock<?= $single ? ' is-single' : ''; ?>" aria-label="ناوبری گیم‌سنتر (موبایل)" data-gdock>
+<nav class="gdock<?= $single ? ' is-single' : ''; ?>" aria-label="ناوبری پایین گیم‌سنتر" data-gdock>
     <?php if ($single) : ?>
         <button type="button" class="gdock__tab" data-gh-switch aria-haspopup="dialog"><?= $svg($tabs['games'][1]); // phpcs:ignore ?><span class="gdock__t">بازی‌ها</span></button>
         <button type="button" class="gdock__tab" data-gh-how><?= $svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.600v.6M12 17h.01"/>'); // phpcs:ignore ?><span class="gdock__t">راهنما</span></button>
