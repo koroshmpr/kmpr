@@ -1,6 +1,6 @@
 /**
  * Records the tracks of «بادیگارد بیبو» (javascript/games/secret/tracks.js) into public/audio/bibo/*.m4a and writes
- * secret/playlist.js. Needs Chrome and ffmpeg.   node render.js [1 2 … 7]   (NODE_PATH=../korosh-qc/node_modules)
+ * secret/playlist.js. Needs Chrome and ffmpeg.   node render.js [1 2 … 8]   (NODE_PATH=../korosh-qc/node_modules)
  * A file is: 0.2 s of the end of the loop, the loop, 0.4 s of its beginning again, so the seam is never heard.
  * Prints loudness, true peak and the energy above 5 kHz (harshness) of every recording.
  */
@@ -63,7 +63,7 @@ const sh = (c) => { const r = spawnSync('sh', ['-c', c], { maxBuffer: 1e8 }); re
 	}
 	const LIST = path.join(THEME, 'javascript/games/secret/playlist.js'), was = fs.existsSync(LIST) && /VER = (\d+)/.exec(fs.readFileSync(LIST, 'utf8'));
 	const ver = was && want.length && want.every((k) => k > meta.filter((q) => q.plus).length) ? was[1] : Math.floor(Date.now() / 60000) % 1000000; // a new song leaves the address of the old ones alone
-	fs.writeFileSync(LIST, `/** Written by tools/bibo-music/render.js from tracks.js: files are public/audio/bibo/<number>.m4a and <number>-plus.m4a. */\nexport const HEAD = ${HEAD}; // seconds before the first beat\nexport const VER = ${ver};\nexport const SONGS = ${JSON.stringify(meta.map(({ bpm, beats, plus }) => ({ bpm, beats, plus })))};\nexport const ENDLESS = 5;\nexport const DREAM = 6;\n`);
+	fs.writeFileSync(LIST, `/** Written by tools/bibo-music/render.js from tracks.js: files are public/audio/bibo/<number>.m4a and <number>-plus.m4a. */\nexport const HEAD = ${HEAD}; // seconds before the first beat\nexport const VER = ${ver};\nexport const SONGS = ${JSON.stringify(meta.map(({ bpm, beats, plus }) => ({ bpm, beats, plus })))};\nexport const ENDLESS = 5;\nexport const DREAM = 6;\nexport const VERSUS = 7;\n`);
 	b.process().kill('SIGKILL');
 	process.exit();
 })().catch((x) => { console.error(x); process.exit(1); });

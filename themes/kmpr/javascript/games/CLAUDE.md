@@ -251,6 +251,14 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - A new room: a `<section class="bw-room is-x" id="x" data-room>` plus a link in `[data-lift]`, same order; he walks there by himself. Every room has its own layout and colours: do not copy the one above.
 - A new act in `gapo.js` also needs its name in `FACES` (`bibo-world.js`), the museum.
 
+### «بیبو علیه تو» (`secret/gapo-versus.js` + `secret/versus/`, id `versus`)
+- Found in his house: one locked door has an eye in its keyhole (`data-peep`, `bibo-world.js`); the third knock opens it. Taps only, no hover.
+- Three lanes, one strike every 4 beats (3 later) of its own song (track 8, `VERSUS`). `look` = he strikes where he looks · `lie` = he smirks, the lane he looks at is the safe one · `mask` = face hidden, he strikes where he expects the player. Never break these three: the whole game is reading them.
+- `versus/mind.js` is pure: habits in small fading tables, `guess` / `learn` / `tell` (the sentence on the card), decks and hands. He keeps what he knows between visits (`kmpr_gapo_versus_p`.mem). He must stay at chance (1 in 3) against a random player; the test checks it.
+- Tricks: `swap` crosses the wires (lane = 2 − pad), `run` lets the pads change places. Lanes can be tapped too, except while pads run.
+- Report: stage 1–5 = hands won, 6 = endless played; score = most turns in the endless hand (`kmpr_gapo_versus`).
+- Test: `gapo-versus.test.js [size] [--shots]`.
+
 ### «خواب بیبو» (`secret/gapo-dream.js` + `secret/dream/`, id `dream`)
 - `gapo-dream.js` = screens, input, waking, ending · `dream/rules.js` = the rules, pure and deterministic (`load`, `turn`, `solve`) · `dream/levels.js` = 12 levels · `dream/make.js` = level of the day · `dream/view.js` = drawing. Styles: `gapo-dream.css` (raise `V` in `shell.js`). `shell.js` = parts every secret game shares (page, base styles, storage, mute): use it, do not copy it.
 - A turn = the world turns 90°, everything loose falls. One more turn is remembered while he moves. The snake makes one step per turn. Waking starts the level again.

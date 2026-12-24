@@ -49,6 +49,18 @@ export const LIST = [
 		story: true, // no box, no score: its place is his own house
 		load: () => import('../secret/gapo-origin.js'),
 		art: `<svg class="kc-secret__art" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true"><path fill="#081410" d="M0 0h160v100H0z"/><path fill="#0d2018" d="M0 0h10v10H0zM20 0h10v10H20zM40 0h10v10H40zM10 10h10v10H10zM30 10h10v10H30zM50 10h10v10H50zM0 20h10v10H0zM20 20h10v10H20zM40 20h10v10H40zM10 30h10v10H10zM30 30h10v10H30zM0 40h10v10H0zM20 40h10v10H20zM40 40h10v10H40zM10 70h10v10H10zM30 70h10v10H30zM50 70h10v10H50zM0 80h10v10H0zM20 80h10v10H20zM40 80h10v10H40zM60 80h10v10H60z"/><path fill="#44b858" d="M0 54h10v12H0z"/><path fill="#58d66a" d="M10 54h12v12H10z"/><path fill="#8cf59a" d="M22 54h12v12H22z"/><path fill="#05070f" d="M30 56h2v2h-2zM30 62h2v2h-2z"/><svg x="46" y="44" width="24" height="24" viewBox="0 0 10 10"><path fill="#38e0c8" d="M4 0h2v2H4z"/><path fill="#ff4d5a" d="M0 2h10v6H0z"/><path fill="#b3202f" d="M0 8h10v1H0z"/></svg></svg>`,
+	}, {
+		id: 'versus',
+		title: 'بیبو علیه تو',
+		line: 'جاها عوض شده: حالا او بازی‌ات می‌دهد',
+		ach: 'مزاحم شبانه',
+		why: 'سه بار به دری زدی که یکی از سوراخ کلیدش نگاهت می‌کرد. در باز شد، دستت را کشید تو و خودش نشست پشت دستگاه.',
+		go: 'بازی می‌کنم',
+		best: 'kmpr_gapo_versus',
+		face: 'd',
+		load: () => import('../secret/gapo-versus.js'),
+		// his face behind the glass, and a finger in the screen under it
+		art: `<svg class="kc-secret__art" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true"><path fill="#5a2415" d="M0 0h160v50H0z"/><path fill="#6d2f1b" d="M12 0h12v50H12zM36 0h12v50H36zM60 0h12v50H60zM84 0h12v50H84zM108 0h12v50h-12zM132 0h12v50h-12z"/><svg x="48" y="8" width="36" height="36" viewBox="0 0 10 10"><use href="#kc-gapo-d"/></svg><path fill="#05070f" d="M0 44h160v56H0z"/><path fill="#04161a" d="M0 48h160v52H0z"/><path fill="#0d3a3f" d="M8 88h26v7H8zM37 88h26v7H37zM66 88h26v7H66z"/><path fill="#38e0c8" d="M19 90h4v3h-4z"/><path fill="#f5a524" d="M48 90h4v3h-4z"/><path fill="#c08cff" d="M77 90h4v3h-4z"/><path fill="#fff" d="M43 58h5v12h-5zM48 64h12v14H46v-6h-6v-5h8z"/><path fill="#f5a524" d="M47 78h12v10H47z"/></svg>`,
 	}] : []),
 ];
 const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };

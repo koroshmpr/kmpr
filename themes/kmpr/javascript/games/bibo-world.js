@@ -9,7 +9,7 @@ import { ARMS } from './lib/gapo-acts.js';
 import { dancer, music } from './lib/gapo-dance.js';
 import { letter } from './lib/gapo-tongue.js';
 import { hubMusic } from './lib/hub-music.js';
-import { freed, has, LIST, play } from './lib/secrets.js';
+import { freed, has, LIST, play, unlock } from './lib/secrets.js';
 import { FONT, fa, h, loadFont, reducedMotion } from './lib/util.js';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -116,20 +116,28 @@ export function initWorld() {
 
 	/* ---------- doors ---------- */
 	const doors = $('[data-doors]'), COLOR = ['#c9862b', '#6b4fc0', '#2f8f83', '#b3404f', '#3f74c9', '#7a8f2f'];
-	const HINT = ['از پشت در صدای خنده می‌آید.', 'یکی آن طرف دارد تند می‌دود.', 'بوی سیب می‌آید.', 'هیس… کلید هنوز پیدا نشده.', 'یک نفر از سوراخ کلید نگاهت می‌کند.'];
+	const HINT = ['از پشت در صدای خنده می‌آید.', 'یکی آن طرف دارد تند می‌دود.', 'بوی سیب می‌آید.', 'هیس… کلید هنوز پیدا نشده.'];
+	const PEEP = ['یک نفر از سوراخ کلید نگاهت می‌کند.', 'پلک زد! دوباره بزن.'];
+	let knocks = 0;
 	const hang = () => {
 		const mine = LIST.filter((g) => !g.story && has(g.id)), shut = Math.max(3, 6 - mine.length);
 		doors.innerHTML = '';
 		mine.forEach((g, i) => {
 			const best = g.best && Number(read(g.best));
-			const li = h(`<li><button type="button" class="bw-door" style="--d:${COLOR[i % 6]}"><span class="bw-door__w">${g.art}</span><b>${g.title}</b><small>${g.line}</small><em>${best ? `${g.unit || 'رکورد تو'}: ${fa(best)}` : 'هنوز بازی نکرده‌ای'}</em><i aria-hidden="true"></i></button></li>`);
+			const li = h(`<li><button type="button" class="bw-door" style="--d:${COLOR[i % 6]}"><span class="bw-door__w">${g.art}</span><b>${g.title}</b><small>${g.line}</small><em>${best ? `${g.unit || 'رکورد تو'}: ${fa(best)}` : 'در باز است، برو تو'}</em><i aria-hidden="true"></i></button></li>`);
 			li.firstChild.addEventListener('click', () => play(g.id).then(hang));
 			doors.append(li);
 		});
 		for (let i = 0; i < shut; i++) {
-			const li = h(`<li><button type="button" class="bw-door is-locked" style="--d:${COLOR[(mine.length + i) % 6]}" aria-label="در قفل"><span class="bw-door__w"><svg viewBox="0 0 11 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#05070f" d="M3 0h5v1h1v4h2v8H0V5h2V1h1z"/><path fill="#ffd98a" d="M1 6h9v6H1z"/><path fill="#05070f" d="M4 2h3v3H4zM5 8h1v2H5z"/></svg></span><b>قفل</b><small></small><i aria-hidden="true"></i></button></li>`), b = li.firstChild;
+			const peep = i === 1 && !has('versus'); // three knocks at this one and he opens (secret/gapo-versus.js)
+			const li = h(`<li><button type="button" class="bw-door is-locked${peep ? ' is-peep' : ''}" style="--d:${COLOR[(mine.length + i) % 6]}" aria-label="در قفل"${peep ? ' data-peep' : ''}><span class="bw-door__w"><svg viewBox="0 0 11 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#05070f" d="M3 0h5v1h1v4h2v8H0V5h2V1h1z"/><path fill="#ffd98a" d="M1 6h9v6H1z"/><path fill="#05070f" d="M4 2h3v3H4zM5 8h1v2H5z"/>${peep ? '<path fill="#05070f" d="M3 7h5v4H3z"/><path fill="#fff" d="M4 8h3v2H4z"/><path class="bw-eye" fill="#05070f" d="M5 8h1v2H5z"/>' : ''}</svg></span><b>قفل</b><small></small><i aria-hidden="true"></i></button></li>`), b = li.firstChild;
 			b.addEventListener('click', () => {
-				b.querySelector('small').textContent = HINT[(i + mine.length) % HINT.length];
+				if (peep) {
+					knocks++;
+					if (knocks >= 3) { knocks = 0; voice((f) => f.play('n_wood', { vol: 0.16, rate: 0.5 })); return void unlock('versus').then(hang); }
+					b.classList.add('is-awake');
+				}
+				b.querySelector('small').textContent = peep ? PEEP[knocks - 1] : HINT[(i + mine.length) % HINT.length];
 				voice((f) => f.play('n_wood', { vol: 0.14, rate: 0.6 }));
 				if (!calm) b.animate([0, -5, 5, -4, 4, 0].map((v) => ({ transform: `translateX(${v}px)` })), 320);
 			});

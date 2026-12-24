@@ -93,6 +93,11 @@ body.is-bibo { margin: 0; background: #0b1033; overflow-x: hidden; }
 .bw-door.is-locked { filter: saturate(0.45) brightness(0.82); }
 .bw-door.is-locked svg { width: 55px; height: 65px; }
 
+.bw-door.is-peep { filter: saturate(0.75) brightness(0.95); }
+.bw-eye { animation: bw-peep 3.2s steps(1) infinite; }
+.is-awake .bw-eye { animation-duration: 0.9s; }
+@keyframes bw-peep { 0% { transform: translateX(-1px); } 30% { transform: translateX(1px); } 60% { transform: none; } 92% { transform: scaleY(0); } }
+
 /* class: a blackboard */
 .is-talk { background: linear-gradient(transparent calc(100% - 8.5rem), #8a5a34 calc(100% - 8.5rem) calc(100% - 8rem), #a56d42 0), #d9b47c; color: #241a14; }
 .bw-board { display: grid; gap: 1rem; justify-items: center; padding: 1.75rem 1rem 1.5rem; border: 12px solid #5b3a22; outline: 4px solid #05070f; background: #1f4a36; color: #fff; text-align: center; }
