@@ -45,6 +45,8 @@ function kmpr_webtools_widgets()
         'invoice-maker' => 'فاکتورساز',
         'qr-maker' => 'کد QR',
         'image-resizer' => 'کم کردن حجم عکس',
+        'length-converter' => 'تبدیل قد و اندازه',
+        'size-guide' => 'راهنمای سایز کفش، لباس و انگشتر',
     );
 }
 
@@ -64,6 +66,8 @@ function kmpr_webtools_icon($key, $size = 22)
         'invoice'  => '<path d="M6 3h12v18l-2.4-1.6L13.2 21 12 20l-1.2 1-2.4-1.6L6 21Z"/><path d="M9 8h6M9 11.5h6M9 15h3"/>',
         'qr'       => '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5M20.5 14v3M14 20.5h2.5M20.5 20.5h-.01"/>',
         'image'    => '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/>',
+        'ruler'    => '<rect x="8" y="2.5" width="8" height="19" rx="1.8"/><path d="M8 6.5h3.5M8 10h2.5M8 13.5h3.5M8 17h2.5"/>',
+        'shirt'    => '<path d="M8.5 3.5 3 6.5l2 5 2.5-1V20.5h9V10.5l2.5 1 2-5-5.5-3a3.5 3.5 0 0 1-7 0Z"/>',
         'code'     => '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
         'grid'     => '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',
         'chat'     => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4"/>',
@@ -94,6 +98,8 @@ function kmpr_webtools_sample($widget)
         'invoice-maker' => array('۲ لیوان، هر کدام ۲۵۰٬۰۰۰', 'فاکتور ۵۰۰٬۰۰۰ تومانی'),
         'qr-maker' => array('kmpr.ir', 'کد QR لینک سایت'),
         'image-resizer' => array('عکس ۴ مگابایتی', 'زیر ۲۰۰ کیلوبایت'),
+        'length-converter' => array('قد ۱۷۵ سانت', '۵ فوت و ۹ اینچ'),
+        'size-guide' => array('پای ۲۶٫۵ سانتی', 'کفش سایز ۴۲'),
     );
     return $map[$widget] ?? null;
 }
@@ -102,7 +108,7 @@ function kmpr_webtools_seo()
 {
     return array(
         'title' => 'ابزارهای آنلاین رایگان',
-        'desc'  => 'ابزارهای آنلاین رایگان و فارسی، بدون تبلیغ و ثبت‌نام: تبدیل تاریخ شمسی و میلادی، محاسبه سن، قسط وام، درصد و تخفیف، فاکتورساز، کد QR و کم کردن حجم عکس.',
+        'desc'  => 'ابزارهای آنلاین رایگان و فارسی، بدون تبلیغ و ثبت‌نام: تبدیل تاریخ شمسی و میلادی، محاسبه سن، قسط وام، درصد و تخفیف، فاکتورساز، کد QR، تبدیل قد و راهنمای سایز.',
     );
 }
 
@@ -128,6 +134,7 @@ function kmpr_webtools_cta($widget)
         'qr-maker'           => array('QR به کدام صفحه می‌رسد؟', 'یک صفحه فرود سریع و ساده برای منو، کارت ویزیت یا کمپینت می‌سازم.', 'ساخت صفحه فرود', '/services/landing-page/'),
         'image-resizer'      => array('عکس‌های سنگین سایتت را کند کرده؟', 'همه تصویرها و صفحه‌ها را یک‌جا سبک می‌کنم تا سایت زیر چند ثانیه باز شود.', 'افزایش سرعت سایت', '/services/speed-optimization/'),
         'loan-calculator'    => array('همین ماشین‌حساب را روی سایت خودت می‌خواهی؟', 'ابزار محاسبه اختصاصی برای فروش قسطی یا مشاوره، با رنگ و قانون‌های خودت.', 'سفارش ابزار اختصاصی', '/services/web-app-development/'),
+        'size-guide'         => array('مشتری‌هایت سایز را اشتباه می‌گیرند؟', 'راهنمای سایز را کنار هر محصول فروشگاهت می‌گذارم تا مرجوعی کمتر شود.', 'ساخت فروشگاه', '/services/online-store/'),
         'id-check'           => array('بررسی خودکار اطلاعات مشتری می‌خواهی؟', 'فرم‌های سایتت را به بررسی کد ملی، پیامک و درگاه وصل می‌کنم.', 'اتصال سرویس‌ها', '/services/api-integration/'),
     );
     foreach (explode("\n", (string) (function_exists('get_field') ? get_field('wt_cta', 'option') : '')) as $line) {
@@ -218,7 +225,7 @@ kmpr_tool_register(array(
         }
         return array('cats' => $d['cats'], 'items' => $items);
     },
-    'seed_ver'    => 4,
+    'seed_ver'    => 5,
 ));
 
 /* ---------- content refresh: when web-tools.json "rev" goes up, existing tool pages get the new text ----------
@@ -269,7 +276,7 @@ add_action('acf/init', function () {
         'title'    => 'تنظیمات ابزار',
         'fields'   => array(
             array('key' => 'field_kmpr_wt_widget', 'name' => 'wt_widget', 'label' => 'ابزار تعاملی', 'type' => 'select', 'choices' => kmpr_webtools_widgets(), 'allow_null' => 0, 'instructions' => 'کد هر ابزار داخل قالب است؛ اینجا فقط انتخاب می‌کنی کدام در این صفحه نمایش داده شود.'),
-            array('key' => 'field_kmpr_wt_icon', 'name' => 'wt_icon', 'label' => 'آیکن کارت', 'type' => 'select', 'choices' => array('calendar' => 'تقویم', 'person' => 'آدم', 'hash' => 'عدد', 'clock' => 'ساعت', 'text' => 'متن', 'code' => 'کد', 'loan' => 'وام', 'percent' => 'درصد', 'card' => 'کارت', 'invoice' => 'فاکتور', 'qr' => 'QR', 'image' => 'عکس', 'grid' => 'عمومی'), 'default_value' => 'grid'),
+            array('key' => 'field_kmpr_wt_icon', 'name' => 'wt_icon', 'label' => 'آیکن کارت', 'type' => 'select', 'choices' => array('calendar' => 'تقویم', 'person' => 'آدم', 'hash' => 'عدد', 'clock' => 'ساعت', 'text' => 'متن', 'code' => 'کد', 'loan' => 'وام', 'percent' => 'درصد', 'card' => 'کارت', 'invoice' => 'فاکتور', 'qr' => 'QR', 'image' => 'عکس', 'ruler' => 'خط‌کش', 'shirt' => 'لباس', 'grid' => 'عمومی'), 'default_value' => 'grid'),
             array('key' => 'field_kmpr_wt_short', 'name' => 'wt_short', 'label' => 'نام کوتاه', 'type' => 'text', 'instructions' => 'برای منو، کارت‌های کوچک و مسیر صفحه؛ مثل «تبدیل تاریخ».'),
             array('key' => 'field_kmpr_wt_seo_title', 'name' => 'wt_seo_title', 'label' => 'عنوان سئو (اگر باکس Yoast خالی بود)', 'type' => 'text', 'instructions' => 'حداکثر ۶۰ کاراکتر. باکس Yoast همیشه اولویت دارد.'),
             array('key' => 'field_kmpr_wt_faq', 'name' => 'wt_faq', 'label' => 'سؤال‌های متداول', 'type' => 'textarea', 'rows' => 12, 'new_lines' => '', 'instructions' => 'خط اول سؤال، خط بعد جواب؛ بین هر جفت یک خط خالی. در صفحه به‌صورت آکاردئون و اسکیمای FAQ نمایش داده می‌شود.'),

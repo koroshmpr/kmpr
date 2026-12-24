@@ -7863,11 +7863,17 @@ input::placeholder, textarea::placeholder {
 .grid-cols-\[5\.5rem_minmax\(0\,1fr\)\] {
   grid-template-columns: 5.5rem minmax(0,1fr);
 }
+.grid-cols-\[6\.5rem_minmax\(0\,1fr\)\] {
+  grid-template-columns: 6.5rem minmax(0,1fr);
+}
 .grid-cols-\[auto_1fr\] {
   grid-template-columns: auto 1fr;
 }
 .grid-cols-\[minmax\(0\,1fr\)\] {
   grid-template-columns: minmax(0,1fr);
+}
+.grid-cols-\[minmax\(0\,1fr\)_3rem_minmax\(0\,1fr\)\] {
+  grid-template-columns: minmax(0,1fr) 3rem minmax(0,1fr);
 }
 .grid-cols-\[minmax\(0\,1fr\)_7rem\] {
   grid-template-columns: minmax(0,1fr) 7rem;
@@ -11792,6 +11798,34 @@ input::placeholder, textarea::placeholder {
 .marker\:font-black::-webkit-details-marker {
   --tw-font-weight: var(--font-weight-black);
   font-weight: var(--font-weight-black);
+}
+.marker\:font-bold ::marker {
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+}
+.marker\:font-bold::marker {
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+}
+.marker\:font-bold ::-webkit-details-marker {
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+}
+.marker\:font-bold::-webkit-details-marker {
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+}
+.marker\:text-amber-300 ::marker {
+  color: var(--color-amber-300);
+}
+.marker\:text-amber-300::marker {
+  color: var(--color-amber-300);
+}
+.marker\:text-amber-300 ::-webkit-details-marker {
+  color: var(--color-amber-300);
+}
+.marker\:text-amber-300::-webkit-details-marker {
+  color: var(--color-amber-300);
 }
 .marker\:text-amber-400 ::marker {
   color: var(--color-amber-400);

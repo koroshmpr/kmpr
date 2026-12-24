@@ -21,6 +21,8 @@ return array(
         'web_tool:invoice-maker'      => 'فاکتور، پیش فاکتور، صورتحساب، رسید، فاکتور فروش، invoice',
         'web_tool:qr-maker'           => 'کیو آر، کیوآر، بارکد، qr code، qrcode، منوی دیجیتال، وای فای',
         'web_tool:image-resizer'      => 'فشرده سازی عکس، کاهش حجم، تغییر اندازه عکس، تغییر سایز، کم حجم، تصویر، resize، compress، jpg، png، webp',
+        'web_tool:length-converter'   => 'قد، سانت، سانتی متر، سانتیمتر، متر، میلی متر، میلیمتر، کیلومتر، اینچ، فوت، یارد، مایل، واحد طول، تبدیل واحد، قد به فوت، سایز تلویزیون، مانیتور، cm، inch، feet، height، length',
+        'web_tool:size-guide'         => 'سایز، سایز کفش، سایز پا، شماره کفش، سایز لباس، سایز مانتو، سایز شلوار، سایز پیراهن، سایز انگشتر، حلقه، دور کمر، دور سینه، دور باسن، لباس بچه، لباس نوزاد، لارج، مدیوم، size، shoe، ring، xl',
         'section:tools'      => 'ابزار، ابزارها، ماشین حساب، محاسبه، آنلاین، رایگان، tools، calculator',
         'section:uikit'      => 'کامپوننت، کد آماده، قالب آماده، tailwind، تیلویند، ui kit، html',
         'section:prompts'    => 'پرامپت، هوش مصنوعی، chatgpt، چت جی پی تی، claude، gemini، prompt، ai',
