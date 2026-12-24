@@ -124,16 +124,17 @@ export function dancer({ el, px, face, get, set, room }) {
 		},
 	};
 	return {
+		names: Object.keys(MOVE),
 		part, parts: { armL, armR, footL, footR },
 		/** One move; resolves when it is over or cut short by stop(). */
-		async move() {
+		async move(name) {
 			const me = ++go, off = (((performance.now() - music.at) % BEAT) + BEAT) % BEAT;
 			joy = Math.random() < 0.5; // eyes closed with pleasure
 			px.toggleAttribute('data-lips', joy || Math.random() < 0.4);
 			await run(el, [{ opacity: 1 }, { opacity: 1 }], { duration: BEAT - off }); // up to the next beat
 			if (me !== go) return;
 			const names = Object.keys(MOVE);
-			last = bag.next(names);
+			last = MOVE[name] ? name : bag.next(names);
 			el.dataset.move = last;
 			await MOVE[last]();
 			live = [];

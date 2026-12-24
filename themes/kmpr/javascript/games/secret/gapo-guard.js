@@ -9,42 +9,20 @@ import { createLoop } from '../lib/canvas.js';
 import { bibo, SAYS } from './bibo.js';
 import { run } from './run.js';
 import { sound } from './sound.js';
+import { base, ICON, loud, MUTE, page, read, styles, write } from './shell.js';
 import { svg } from './sprites.js';
 import { ENDLESS, NAMES } from './story.js';
 import { view } from './view.js';
 
 const BEST = 'kmpr_gapo_guard'; // one number: the best score of all modes (the hub shows it)
 const STORY = 'kmpr_gapo_story'; // { open: levels unlocked, done, seen: hazards met, far: longest endless walk, walked: endless tried }
-const MUTE = 'kmpr_gapo_mute';
-const V = 2; // raise when gapo-guard.css changes
-const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const write = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
 const best = (n) => { if (n !== undefined) write(BEST, n); return Number(read(BEST)) || 0; };
 const story = () => { let o = {}; try { o = JSON.parse(read(STORY)) || {}; } catch (e) { /* starts anew */ } return { open: Math.min(5, Math.max(1, Number(o.open) || 1)), done: !!o.done, seen: Array.isArray(o.seen) ? o.seen : [], far: Number(o.far) || 0, walked: !!o.walked }; };
-
-const files = () => { const css = document.querySelector('link[href*="/css/games.css"]'), js = document.querySelector('script[src*="/js/games/"]'), at = css ? css.href.replace(/\/css\/games\.css.*$/, '') : js ? js.src.replace(/\/js\/games\/.*$/, '') : ''; return at; };
-/** The game's own stylesheet, fetched only when somebody finds the game. */
-function style() {
-	if (document.querySelector('link[data-gg]')) return Promise.resolve();
-	const at = files();
-	if (!at) return Promise.resolve();
-	const l = document.createElement('link');
-	l.rel = 'stylesheet';
-	l.dataset.gg = '';
-	l.href = `${at}/css/games/gapo-guard.css?gg=${V}`;
-	return new Promise((ok) => { l.onload = l.onerror = ok; setTimeout(ok, 4000); document.head.append(l); });
-}
-const ICON = {
-	x: '<svg viewBox="0 0 7 7" width="21" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h1v1h1V1h1V0h2v2H6v1H5v1h1v1h1v2H5V6H4V5H3v1H2v1H0V5h1V4h1V3H1V2H0z"/></svg>',
-	snd: '<svg viewBox="0 0 11 9" width="27" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 3h2v3H0zM2 2h1v5H2zM3 1h1v7H3zM4 0h1v9H4z"/><path class="is-on" fill="currentColor" d="M6 3h1v3H6zM8 2h1v5H8zM10 1h1v7h-1z"/><path class="is-off" fill="currentColor" d="M6 2h1v1H6zM7 3h1v1H7zM8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM10 2h1v1h-1zM9 3h1v1H9zM7 5h1v1H7zM6 6h1v1H6z"/></svg>',
-	lock: '<svg viewBox="0 0 7 8" width="17" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1h1v2h1v5H0V3h1V1h1zM2 1v2h3V1zM3 5v2h1V5z" fill-rule="evenodd"/></svg>',
-};
 
 let opened = null;
 /** report({ stage, score }): called once for a finished level and once for a run that ended; stage 0…5 levels, 6 once the endless walk was tried. */
 export async function open({ onClose, report } = {}) {
 	if (opened) return opened;
-	const before = document.activeElement, root = document.documentElement;
 	const d = h(`<dialog class="gg is-menu" dir="rtl" aria-label="بادیگارد بیبو">
 		<div class="gg-stage" role="img" aria-label="بیبو با هدفونش راه می‌رود و تو مراقبش هستی" tabindex="0"><div class="gg-bibo"></div></div>
 		<div class="gg-top"><div class="gg-hearts" role="img"></div><p class="gg-num"></p><div class="gg-btns"><button type="button" class="gg-i gg-mute" aria-pressed="false">${ICON.snd}</button><button type="button" class="gg-i gg-x" aria-label="بستن">${ICON.x}</button></div></div>
@@ -55,15 +33,11 @@ export async function open({ onClose, report } = {}) {
 	</dialog>`);
 	const $ = (q) => d.querySelector(q), stage = $('.gg-stage');
 	const fine = matchMedia('(hover: hover) and (pointer: fine)').matches, calm = reducedMotion(), ev = listeners();
-	const mute = read(MUTE), snd = sound(mute === null ? read('kmpr_hub_music') !== '0' : mute !== '1', `${files()}/audio/bibo/`);
+	const snd = sound(loud(), `${base()}/audio/bibo/`);
 	opened = d;
-	await style();
+	await styles('gapo-guard');
 	if (opened !== d) return null;
-	document.body.append(d);
-	const old = [root.style.overflow, root.style.paddingRight], bar = innerWidth - root.clientWidth;
-	root.style.overflow = 'hidden';
-	if (bar > 0) root.style.paddingRight = bar + 'px';
-	d.showModal();
+	const leave = page(d);
 	const him = bibo($('.gg-bibo'), { snd, calm }), scene = view(stage);
 	him.cone(true);
 
@@ -194,10 +168,7 @@ export async function open({ onClose, report } = {}) {
 		him.end();
 		ev.off();
 		ro.disconnect();
-		d.close();
-		d.remove();
-		[root.style.overflow, root.style.paddingRight] = old;
-		if (before && before.isConnected && before.focus) before.focus({ preventScroll: true });
+		leave();
 		if (onClose) onClose();
 	};
 	const label = () => { const b = $('.gg-mute'); b.setAttribute('aria-pressed', String(!snd.on)); b.setAttribute('aria-label', snd.on ? 'بی‌صدا کردن بازی' : 'روشن کردن صدا'); };

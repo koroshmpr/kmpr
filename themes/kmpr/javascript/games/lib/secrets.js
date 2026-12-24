@@ -8,7 +8,9 @@ import { fa, h } from './util.js';
 
 const KEY = 'kmpr_secrets';
 const face = (f) => `<svg viewBox="0 0 10 10" aria-hidden="true"><use href="#kc-gapo-${f}"/></svg>`;
-const LIST = [
+/** His past and his house (/games/bibo/): off until both are published. */
+export const WORLD = true;
+export const LIST = [
 	{
 		id: 'guard',
 		title: 'بادیگارد بیبو',
@@ -22,7 +24,44 @@ const LIST = [
 		// a street at night, rain, and an umbrella over him
 		art: `<svg class="kc-secret__art" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1b2a6b" d="M0 0h160v100H0z"/><path fill="#24378a" d="M0 34h18v50H0zM22 20h20v64H22zM46 42h16v42H46zM66 26h22v58H66zM92 38h18v46H92zM114 16h20v68h-20zM138 32h22v52h-22z"/><path fill="#f5a524" d="M26 26h4v4h-4zM34 34h4v4h-4zM72 32h4v4h-4zM80 48h4v4h-4zM118 24h4v4h-4zM126 40h4v4h-4zM6 42h4v4H6z"/><path fill="#8fb4ff" d="M8 8h1v8H8zM20 58h1v8h-1zM50 12h1v8h-1zM88 10h1v8h-1zM104 24h1v8h-1zM146 10h1v8h-1zM152 60h1v8h-1zM98 62h1v8h-1z"/><path fill="#05070f" d="M0 84h160v16H0z"/><path fill="#38e0c8" d="M0 84h160v2H0z"/><path fill="#05070f" d="M18 40h42v3H18zM22 36h34v4H22zM28 32h22v4H28zM38 28h3v4h-3z"/><path fill="#f5a524" d="M20 38h38v3H20zM24 35h30v3H24zM30 33h18v2H30z"/><path fill="#fff" d="M29 36h4v5h-4zM45 36h4v5h-4z"/><path fill="#05070f" d="M38 41h2v14h-2z"/><svg x="25" y="54" width="30" height="30" viewBox="0 0 10 10"><use href="#kc-gapo-e"/></svg></svg>`,
 	},
+	{
+		id: 'dream',
+		title: 'خواب بیبو',
+		line: 'هیچ‌چیز سر جایش نیست',
+		ach: 'پاورچین',
+		why: 'پنج مرحله مراقبش بودی و بالاخره با خیال راحت خوابش برد. آن‌قدر آرام دست زدی که بیدار نشد؛ حالا توی خوابش هستی.',
+		go: 'برویم تو',
+		best: 'kmpr_gapo_dream',
+		unit: 'ستاره‌هایت',
+		face: 'sleep',
+		load: () => import('../secret/gapo-dream.js'),
+		// a room turned on its side, a moon, and him asleep on the wall
+		art: `<svg class="kc-secret__art" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b1a55" d="M0 0h160v100H0z"/><path fill="#3a2470" d="M0 60h160v40H0z"/><path fill="#fff" d="M14 12h2v2h-2zM52 20h2v2h-2zM96 10h2v2h-2zM144 40h2v2h-2zM22 48h2v2h-2zM84 34h1v1h-1zM66 8h1v1h-1zM8 30h1v1H8zM150 14h1v1h-1z"/><path transform="translate(-66 -2)" fill="#ffe1a0" d="M118 10h14v2h4v2h2v4h2v12h-2v4h-2v2h-4v2h-14v-2h-4v-2h8v-2h4v-4h2V18h-2v-4h-4v-2h-8v-2h4z"/><path fill="#05070f" d="M14 78h62v22H14zM14 40h8v38h-8z"/><path fill="#8f7bff" d="M22 78h54v3H22zM22 44h3v34h-3z"/><path fill="#fff" d="M52 70h20v8H52z"/><path fill="#c9bcff" d="M52 76h20v2H52z"/><svg x="25" y="44" width="30" height="30" viewBox="0 0 10 10"><use href="#kc-gapo-sleep" transform="rotate(90 5 5)"/></svg></svg>`,
+	},
+	...(WORLD ? [{
+		id: 'origin',
+		title: 'شبی که سیب فرار کرد',
+		line: 'همان شبی که همه‌چیز عوض شد',
+		ach: 'یادش آمد',
+		why: 'وقتی از خواب پرید، یک لحظه گذشته‌اش یادش آمد: یک دستگاه بازی قدیمی، یک مار، و یک سیب قرمز. می‌خواهی ببینی؟',
+		go: 'نشانم بده',
+		face: 'c',
+		story: true, // no box, no score: its place is his own house
+		load: () => import('../secret/gapo-origin.js'),
+		art: `<svg class="kc-secret__art" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true"><path fill="#081410" d="M0 0h160v100H0z"/><path fill="#0d2018" d="M0 0h10v10H0zM20 0h10v10H20zM40 0h10v10H40zM10 10h10v10H10zM30 10h10v10H30zM50 10h10v10H50zM0 20h10v10H0zM20 20h10v10H20zM40 20h10v10H40zM10 30h10v10H10zM30 30h10v10H30zM0 40h10v10H0zM20 40h10v10H20zM40 40h10v10H40zM10 70h10v10H10zM30 70h10v10H30zM50 70h10v10H50zM0 80h10v10H0zM20 80h10v10H20zM40 80h10v10H40zM60 80h10v10H60z"/><path fill="#44b858" d="M0 54h10v12H0z"/><path fill="#58d66a" d="M10 54h12v12H10z"/><path fill="#8cf59a" d="M22 54h12v12H22z"/><path fill="#05070f" d="M30 56h2v2h-2zM30 62h2v2h-2z"/><svg x="46" y="44" width="24" height="24" viewBox="0 0 10 10"><path fill="#38e0c8" d="M4 0h2v2H4z"/><path fill="#ff4d5a" d="M0 2h10v6H0z"/><path fill="#b3202f" d="M0 8h10v1H0z"/></svg></svg>`,
+	}] : []),
 ];
+const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+/** When he was freed (ms), 0 before that. From then on his house stands open. */
+const FREE = 'kmpr_bibo_free', DREAMT = 'kmpr_gapo_dreamt';
+export const freed = () => (WORLD && Number(get(FREE))) || 0;
+export const houseUrl = () => new URL('/games/bibo/', location.origin).href;
+/** He was guarded through all five levels and is tired now: he naps on the board until somebody finds the way into his dream. */
+export function tired() {
+	if (has('dream') || !has('guard')) return false;
+	try { return !!JSON.parse(localStorage.getItem('kmpr_gapo_story') || '{}').done; } catch (e) { return false; }
+}
 
 const read = () => {
 	try {
@@ -53,27 +92,51 @@ export async function play(id) {
 	try {
 		const m = await g.load();
 		note(id, 'play');
-		await new Promise((done, no) => m.open({ onClose: done, report: (r) => note(id, 'end', r) }).catch(no));
+		const to = await new Promise((done, no) => m.open({
+			onClose: done,
+			house: g.story && !document.querySelector('[data-bibo-world]'),
+			report: (r) => {
+				note(id, 'end', r);
+				if (id === 'dream' && r.stage >= 12) set(DREAMT, '1');
+				if (id === 'origin' && r.stage >= 2 && !freed()) { set(FREE, String(Date.now())); dispatchEvent(new Event('kmpr:bibo-free')); }
+			},
+		}).catch(no));
+		if (to === 'house') location.href = houseUrl();
 	} catch (e) { /* offline: the card stays, the next click tries again */ }
 	open = false;
 	hush(false);
+	if (WORLD && id === 'dream' && get(DREAMT) && !has('origin')) await unlock('origin'); // the last dream brought it back
 }
 
+/** He is free: one door to his house stands where the boxes of his games were. */
+function house() {
+	const board = document.querySelector('.kc-board');
+	if (!board || !freed() || document.querySelector('[data-house]')) return;
+	document.querySelector('.kc-sboxes')?.remove();
+	board.after(h(`<div class="kc-sboxes"><a class="kc-sbox" data-house href="${houseUrl()}"><span class="kc-sbox__sky" aria-hidden="true"><i></i><i></i></span><span class="kc-sbox__home" aria-hidden="true"><svg viewBox="0 0 24 22" shape-rendering="crispEdges"><path fill="#05070f" d="M10 0h4v2h4v2h3v3h3v3h-2v12H2V10H0V7h3V4h3V2h4z"/><path fill="#b3404f" d="M10 2h4v2h4v2h2v3H4V6h2V4h4z"/><path fill="#5b3a8c" d="M4 10h16v11H4z"/><path fill="#ffd98a" d="M6 12h4v4H6zM14 12h4v4h-4z"/><path fill="#05070f" d="M11 15h2v6h-2z"/></svg></span><span class="kc-sbox__t"><small>خانه‌اش را پیدا کرد</small><b>دنیای بیبو</b><span>بازی‌هایش، گذشته‌اش، زبانش و درهایی که هنوز قفل است</span></span><span class="kc-sbox__go"><span class="kc-btn kc-btn--p">در بزن</span></span></a></div>`));
+}
+addEventListener('kmpr:bibo-free', house);
+const HEADSET = `${face('h')}<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 9h2v1H1zM6 9h2v1H6z"/><path fill="#05070f" d="M1 2h2v2H1zM0 4h4v3H0z"/><path fill="#f5a524" d="M1 4h2v3H1z"/></svg>`;
 /** Its own place under the running board, where he walks: a street at night with him in it. */
 function box(g) {
+	if (g.story || freed()) return house();
 	const board = document.querySelector('.kc-board');
 	if (!board || document.querySelector(`[data-secret-box="${g.id}"]`)) return;
-	const el = h(`<button type="button" class="kc-sbox" data-secret-box="${g.id}"><span class="kc-sbox__sky" aria-hidden="true"><i></i><i></i></span><span class="kc-sbox__me" aria-hidden="true">${face('h')}<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 9h2v1H1zM6 9h2v1H6z"/><path fill="#05070f" d="M1 2h2v2H1zM0 4h4v3H0z"/><path fill="#f5a524" d="M1 4h2v3H1z"/></svg></span><span class="kc-sbox__t"><small>بازی مخفی تو</small><b>${g.title}</b><span>${g.line}</span></span><span class="kc-sbox__go"><em data-best hidden></em><span class="kc-btn kc-btn--p">بازی کن</span></span></button>`);
+	const el = h(`<button type="button" class="kc-sbox" data-secret-box="${g.id}"><span class="kc-sbox__sky" aria-hidden="true"><i></i><i></i></span><span class="kc-sbox__me" aria-hidden="true">${g.id === 'guard' ? HEADSET : face(g.face)}</span><span class="kc-sbox__t"><small>بازی مخفی تو</small><b>${g.title}</b><span data-line></span></span><span class="kc-sbox__go"><em data-best hidden></em><span class="kc-btn kc-btn--p">بازی کن</span></span></button>`);
 	el.addEventListener('click', () => play(g.id).then(score));
 	const score = () => {
 		let n = 0;
 		try { n = Number(localStorage.getItem(g.best)) || 0; } catch (e) { /* private mode */ }
+		el.querySelector('[data-line]').textContent = g.id === 'guard' && tired() ? 'حسابی خسته شده و همان بالا چرتش می‌برد. هیس! فقط آرام دستت را رویش نگه دار.' : g.line;
 		const b = el.querySelector('[data-best]');
 		b.hidden = !n;
-		b.textContent = `رکورد تو: ${fa(n)}`;
+		b.textContent = `${g.unit || 'رکورد تو'}: ${fa(n)}`;
 	};
 	score();
-	board.after(el);
+	addEventListener('kmpr:secret-found', score);
+	let boxes = document.querySelector('.kc-sboxes');
+	if (!boxes) board.after(boxes = h('<div class="kc-sboxes"></div>'));
+	boxes.prepend(el); // the newest first
 }
 
 /** Puts the card of a found game into the wall, and its box under the board. */
@@ -95,8 +158,9 @@ export async function unlock(id) {
 	if (has(id)) return play(id);
 	try { localStorage.setItem(KEY, JSON.stringify([...read(), id])); } catch (e) { /* private mode: open until the page is left */ }
 	card(g);
+	dispatchEvent(new Event('kmpr:secret-found'));
 	note(id, 'open');
-	const d = h(`<dialog class="kc-found" dir="rtl" aria-labelledby="kc-found-t"><div class="kc-found__top"><span class="kc-found__f">${face(g.face)}</span></div><div class="kc-found__b"><p class="kc-found__k">دستاورد مخفی: ${g.ach}</p><h2 id="kc-found-t">${g.title}</h2><p>${g.why}</p><p class="kc-found__n">از حالا بین بقیهٔ بازی‌هاست.</p><div><button type="button" class="kc-btn kc-btn--p" data-go>${g.go}</button><button type="button" class="kc-btn kc-btn--g" data-no>بعداً</button></div></div></dialog>`);
+	const d = h(`<dialog class="kc-found" data-of="${g.id}" dir="rtl" aria-labelledby="kc-found-t"><div class="kc-found__top"><span class="kc-found__f">${face(g.face)}</span></div><div class="kc-found__b"><p class="kc-found__k">دستاورد مخفی: ${g.ach}</p><h2 id="kc-found-t">${g.title}</h2><p>${g.why}</p><p class="kc-found__n">از حالا بین بقیهٔ بازی‌هاست.</p><div><button type="button" class="kc-btn kc-btn--p" data-go>${g.go}</button><button type="button" class="kc-btn kc-btn--g" data-no>بعداً</button></div></div></dialog>`);
 	document.body.append(d);
 	d.showModal();
 	const yes = await new Promise((r) => {
@@ -110,7 +174,10 @@ export async function unlock(id) {
 }
 
 /** Cards of what was found on earlier visits; after the filter, which counts them. */
-export const secrets = () => LIST.filter((g) => has(g.id)).forEach((g) => {
-	card(g);
-	if (!sent().includes(g.id)) note(g.id, 'open');
-});
+export const secrets = () => {
+	if (WORLD && get(DREAMT) && !has('origin')) set(KEY, JSON.stringify([...read(), 'origin'])); // the page was closed before he could tell
+	LIST.filter((g) => has(g.id)).forEach((g) => {
+		card(g);
+		if (!sent().includes(g.id)) note(g.id, 'open');
+	});
+};

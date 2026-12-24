@@ -20,7 +20,7 @@
 .gg-bibo .kc-px { width: 100%; height: 100%; transform-origin: 50% 100%; }
 .gg-bibo .kc-px > svg { visibility: hidden; }
 .gg-bibo .kc-px:is([data-face=''], [data-face='walk']) > .is-a, .gg-bibo .kc-px[data-face='open'] > .is-b, .gg-bibo .kc-px[data-face='front'] > .is-c, .gg-bibo .kc-px[data-face='angry'] > .is-d, .gg-bibo .kc-px[data-face='dizzy'] > .is-e, .gg-bibo .kc-px[data-face='slide'] > .is-f, .gg-bibo .kc-px[data-face='bop'] > .is-g { visibility: visible; }
-.gg-bibo .kc-px[data-face='back'] > .is-back, .gg-bibo .kc-px[data-face='peek'] > .is-peek, .gg-bibo .kc-px[data-face='blush'] > .is-blush, .gg-bibo .kc-px[data-face='hm'] > .is-hm, .gg-bibo .kc-px[data-face='wow'] > .is-wow { visibility: visible; }
+.gg-bibo .kc-px[data-face='sleep'] > .is-sleep, .gg-bibo .kc-px[data-face='back'] > .is-back, .gg-bibo .kc-px[data-face='peek'] > .is-peek, .gg-bibo .kc-px[data-face='blush'] > .is-blush, .gg-bibo .kc-px[data-face='hm'] > .is-hm, .gg-bibo .kc-px[data-face='wow'] > .is-wow { visibility: visible; }
 .gg-bibo .kc-px > .is-wow { display: block; }
 .gg-bibo .kc-px:is([data-wow], [data-joy])[data-face='front'] > .is-c { visibility: hidden; }
 .gg-bibo .kc-px:is([data-wow], [data-joy])[data-face='front'] > .is-g { visibility: visible; }

@@ -233,14 +233,33 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `LIST`: one entry per game (achievement, why it opened, card art, loader), key `kmpr_secrets`. `unlock(key)` shows the achievement; the card joins the wall (tag «مخفی») and the box under the running board. First one: `guard`, 12 taps on Bibo. The next ones open one after another by achievements.
 
 ### «بادیگارد بیبو» (`secret/`, id `guard`)
-- `gapo-guard.js` shell (start screen, cards, saving, `open({ onClose, report })`) · `run.js` rules · `story.js` levels, order of hazards, every line of text · `props.js` hazards · `sprites.js` pixel art · `world.js` 5 places · `view.js` layers · `bibo.js` he himself (hub symbols, dances and acts) · `sound.js`. Styles: `tailwind/custom/games/gapo-guard.css` (raise `V` in `gapo-guard.js` after a change).
+- `gapo-guard.js` shell (start screen, cards, saving, `open({ onClose, report })`) · `run.js` rules · `story.js` levels, order of hazards, every line of text · `props.js` hazards · `sprites.js` pixel art · `world.js` 5 places · `view.js` layers · `bibo.js` he himself (hub symbols, dances and acts) · `sound.js`. Styles: `tailwind/custom/games/gapo-guard.css` (raise `V` in `shell.js` after a change).
 - Time is counted in beats of the song: `s.W` = beats walked, a hazard belongs to beat `n`. While he reacts to a touch or stumbles, `s.hold` stops `W` for whole beats, so nothing can hurt him and the walk stays on the music.
 - Smoothness: places are painted once and only moved by `transform`, in steps of one screen pixel. Never scroll by whole art pixels on a canvas (that was the lag), never paint a place during a walk.
 - Keys: `kmpr_gapo_guard` = one number, best score of all modes (metres + saves; the hub shows it), `kmpr_gapo_story` = { open, done, seen, far, walked }, `kmpr_gapo_mute`.
-- Music: composed in `secret/tracks.js`, recorded by `tools/bibo-music/render.js [1…6]` (needs macOS ffmpeg with `aac_at`) into `public/audio/bibo/` + `secret/playlist.js`. `<n>-plus` is the layer of a streak of 5. Only the song in use is loaded, the next one near a change; never precache them. `sound.js` holds one song: `silence()` ends it, `begin()` starts it, nothing else may.
+- Music: composed in `secret/tracks.js`, recorded by `tools/bibo-music/render.js [1…7]` (needs macOS ffmpeg with `aac_at`) into `public/audio/bibo/` + `secret/playlist.js`. `<n>-plus` is the layer of a streak of 5. Only the song in use is loaded, the next one near a change; never precache them. `sound.js` holds one song: `silence()` ends it, `begin()` starts it, nothing else may.
 - Test: `gapo-guard.test.js [size] [--shots]`; `QC_DEV=1` tests the sources without a build.
 
+- Second one: `dream` («خواب بیبو»). `tired()` = guard's five levels done and dream not found: he then naps on the board (`doze()` in `gapo.js`, also while the music plays); the first tap wakes him; a 650 ms press (touch, mouse, Enter/Space) or a second tap on his next nap unlocks it. The guard box tells how. Next clue: the look at the end of the dream.
 - Who found / played one: `note()` → `POST games/secret` → `inc/games-secrets.php` (table `kmpr_game_secrets`, one row per player and game), shown on top of `/panel/games/`. A new secret game needs a line in `kmpr_secret_games()` too, and calls `report({ stage, score })`.
+
+### His past and his house
+- `WORLD` in `lib/secrets.js` switches both on or off; `false` = nobody is led to them (the address itself still answers, dark, noindex).
+- `origin` («شبی که سیب فرار کرد», `secret/gapo-origin.js`, `story: true` = no box, no door): opens after the 12th dream was seen (`kmpr_gapo_dreamt`). Seen to the end = he is free (`kmpr_bibo_free` = ms): on the hub the boxes of his games give way to one box, his house.
+- «دنیای بیبو» `/games/bibo/`: `inc/games-bibo.php` (route, `kmpr_bw_art()` pixel drawing) · `template-parts/games/bibo-page.php` (rooms) · `bibo-world.js` · `bibo-world.css`. No site header or footer, no nickname dialog. Before he is free the house is dark and shows the three secrets.
+- A new game of his: one entry in `LIST`; it gets its own door in the house by itself, in place of a locked one (always ≥ 3 locked).
+- A new room: a `<section class="bw-room is-x" id="x" data-room>` plus a link in `[data-lift]`, same order; he walks there by himself. Every room has its own layout and colours: do not copy the one above.
+- A new act in `gapo.js` also needs its name in `FACES` (`bibo-world.js`), the museum.
+
+### «خواب بیبو» (`secret/gapo-dream.js` + `secret/dream/`, id `dream`)
+- `gapo-dream.js` = screens, input, waking, ending · `dream/rules.js` = the rules, pure and deterministic (`load`, `turn`, `solve`) · `dream/levels.js` = 12 levels · `dream/make.js` = level of the day · `dream/view.js` = drawing. Styles: `gapo-dream.css` (raise `V` in `shell.js`). `shell.js` = parts every secret game shares (page, base styles, storage, mute): use it, do not copy it.
+- A turn = the world turns 90°, everything loose falls. One more turn is remembered while he moves. The snake makes one step per turn. Waking starts the level again.
+- `par` in `levels.js` is the shortest answer. After any change to rules or maps run the test: it solves all levels and 400 days again. A changed rule or generator also changes today's dream for everybody.
+- Day = Tehran date, no server. It gives no stars and sends no report. Stars: `kmpr_gapo_dream` = one number (0–36), the rest in `kmpr_gapo_dream_p` = { stars, day, run, met }.
+- `report({ stage, score })` is sent when a level is solved, for level 12 before the ending.
+- Music: song 7 (`DREAM` in `playlist.js`, no `plus` layer); `bend(dir)` in `sound.js` = the bend on each turn.
+- The snake is after him and he shivers when its head is within two squares; the ending shows an old snake screen for a second. The game never explains either: keep it so.
+- Test: `gapo-dream.test.js [size] [--shots]`, `QC_DEV=1` as above.
 
 ## Online flow (`lib/match.js`, `shell.js`)
 - Three cards `[data-mx-card]`: robot, friend (link or code), random rival. `?find=1` goes straight to the search. A robot game can run while waiting and switches when a person arrives. `naqqash` has its own menu.

@@ -17,7 +17,7 @@ const beats = (name) => (ACTS[name] > 2100 ? 4 : 3);
 export const HUM = [['glad', 'ti ri ti'], ['glad', 'pa pa ri'], ['glad', 'ru ti ru'], ['calm', 'mi ta mi'], ['glad', 'bi bo bi']];
 
 export function bibo(host, { snd, calm }) {
-	host.innerHTML = `<div class="gg-him"><span class="kc-px" data-face="">${['a', 'b', 'c', 'd', 'e'].map((s) => `<svg class="is-${s}" viewBox="0 0 10 10"><use href="#kc-gapo-${s}"/></svg>`).join('')}${Object.entries(FACE).map(([n, g]) => svg(g, 0, 'is-x is-' + n)).join('')}</span><span class="kc-arm" hidden></span><span class="kc-parade__say" aria-hidden="true" hidden></span><svg class="kc-parade__tok" width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true" hidden><circle r="8" fill="#f5a524" stroke="#05070f" stroke-width="2"/><path d="M-2-3.5V3.5M2.5-3.5-1.8 0 2.5 3.5" fill="none" stroke="#14110f" stroke-width="2"/></svg></div>`;
+	host.innerHTML = `<div class="gg-him"><span class="kc-px" data-face="">${['a', 'b', 'c', 'd', 'e'].map((s) => `<svg class="is-${s}" viewBox="0 0 10 10"><use href="#kc-gapo-${s}"/></svg>`).join('')}${Object.entries(FACE).map(([n, g]) => svg(g, 0, 'is-x is-' + n)).join('')}<svg class="is-x is-sleep" viewBox="0 0 10 10"><use href="#kc-gapo-sleep"/></svg></span><span class="kc-arm" hidden></span><span class="kc-parade__say" aria-hidden="true" hidden></span><svg class="kc-parade__tok" width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true" hidden><circle r="8" fill="#f5a524" stroke="#05070f" stroke-width="2"/><path d="M-2-3.5V3.5M2.5-3.5-1.8 0 2.5 3.5" fill="none" stroke="#14110f" stroke-width="2"/></svg></div>`;
 	const btn = host.firstElementChild, px = btn.querySelector('.kc-px'), arm = btn.querySelector('.kc-arm'), say = btn.querySelector('.kc-parade__say'), tok = btn.querySelector('.kc-parade__tok');
 	const bag = deck('kmpr_gapo_acts_road');
 	let bpm = 124, gen = 0, busy = false, mode = 'stand', x = 0, sayT = [], next = 0;
@@ -42,7 +42,7 @@ export function bibo(host, { snd, calm }) {
 		say.dataset.mood = mood;
 		say.hidden = false;
 		// over his head, but never past the edge of the screen
-		const k = host.getBoundingClientRect().width / 40 || 1, w = say.offsetWidth, left = Math.max((6 - host.getBoundingClientRect().left) / k, 20 - w / 2);
+		const r = host.getBoundingClientRect(), k = r.width / 40 || 1, w = say.offsetWidth, left = Math.max((6 - r.left) / k, Math.min((innerWidth - 10 - r.left) / k - w, 20 - w / 2));
 		say.style.transform = `translateX(${left}px)`;
 		say.style.setProperty('--tail', `${Math.max(12, Math.min(w - 16, 20 - left))}px`);
 		sayT = [...at.map((t, i) => setTimeout(() => say.children[i] && say.children[i].classList.add('is-on'), t * 1000)), setTimeout(() => (say.hidden = true), at[at.length - 1] * 1000 + ms)];

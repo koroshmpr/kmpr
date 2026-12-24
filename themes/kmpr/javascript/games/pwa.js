@@ -667,6 +667,7 @@ export function initPwa() {
 	prefetch();
 	pageLoader();
 	// Not while speculatively prerendered: wait until the visitor actually sees the page.
+	if (document.querySelector('[data-bibo-world]')) return; // his own house: nobody asks for a name at the door
 	const start = () => firstSheet().catch(() => {}).then(devicePlayer);
 	if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true });
 	else start();

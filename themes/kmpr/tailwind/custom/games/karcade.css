@@ -462,7 +462,27 @@ body.is-arcade { background: var(--kc-bg); }
 .kc-sbox__go em { font-style: normal; font-size: 0.88rem; font-weight: 800; color: #ffd98a; white-space: nowrap; text-shadow: 0 0 6px #0b1030; }
 .kc-sbox__go .kc-btn { border-radius: 0.125rem; }
 @media (max-width: 639.98px) { .kc-sbox { flex-wrap: wrap; gap: 0.75rem 0.9rem; min-height: 0; padding: 1rem; background: linear-gradient(#141d4d, #2a2f78); } .kc-sbox__me { width: 52px; height: 52px; margin: 0; align-self: center; } .kc-sbox__go { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; } .kc-sbox__go .kc-btn { flex: 1; justify-content: center; } }
-@media (prefers-reduced-motion: reduce) { .kc-sbox__me { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .kc-sbox .kc-sbox__me, .kc-sbox[data-secret-box='dream'] .kc-sbox__me { animation: none; } }
+/* several secret games: side by side where there is room */
+.kc-sboxes { display: grid; gap: 1rem; margin-top: 2rem; }
+.kc-sboxes .kc-sbox { margin-top: 0; }
+@media (min-width: 1024px) { .kc-sboxes:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kc-sbox[data-secret-box='dream'] { background: linear-gradient(#24134d, #4a2f8f calc(100% - 18px), #c9bcff calc(100% - 18px) calc(100% - 15px), #05070f calc(100% - 15px)); }
+.kc-sbox[data-secret-box='dream'] .kc-sbox__sky i:first-child { background: none; }
+.kc-sbox[data-secret-box='dream'] .kc-sbox__me { animation: kc-doze 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.kc-sbox[data-secret-box='dream'] .kc-sbox__t small { color: #c9bcff; }
+@media (max-width: 639.98px) { .kc-sbox[data-secret-box='dream'] { background: linear-gradient(#24134d, #4a2f8f); } }
+@keyframes kc-doze { 50% { transform: scale(1.04, 0.95); } }
+.kc-found[data-of='dream'] .kc-found__top { background: repeating-conic-gradient(from 0deg at 50% 120%, #4a2f8f 0 6deg, #3d2679 6deg 12deg); border-bottom-color: #c9bcff; }
+.kc-found[data-of='dream'] .kc-found__f { animation: kc-doze 2.6s ease-in-out infinite; }
+.kc-sbox[data-house] { background: linear-gradient(#0b1033, #3a1d5c calc(100% - 18px), #f5a524 calc(100% - 18px) calc(100% - 15px), #05070f calc(100% - 15px)); }
+.kc-sbox__home { flex: none; width: 104px; align-self: flex-end; margin-bottom: calc(18px - 2rem); }
+.kc-sbox__home svg { display: block; width: 100%; height: auto; }
+@media (max-width: 639.98px) { .kc-sbox[data-house] { background: linear-gradient(#0b1033, #3a1d5c); } .kc-sbox__home { width: 72px; margin: 0; } }
+/* he naps on the board; a long touch sinks into his dream */
+.kc-parade__b { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.is-doze .kc-parade__say { background: #c9bcff; }
+.is-held .kc-parade__b { filter: drop-shadow(0 0 10px #8f7bff); transition: filter 0.9s; }
 .kc-found { width: min(100% - 1.5rem, 26rem); margin: auto; padding: 0; overflow: hidden; border: 3px solid #05070f; border-radius: 0.125rem; color: #fff; background: #101a2c; }
 .kc-found::backdrop { background: rgb(5 7 15 / 0.82); }
 .kc-found__top { display: grid; place-items: end center; height: 9rem; background: repeating-conic-gradient(from 0deg at 50% 120%, #b3303f 0 6deg, #9c2636 6deg 12deg); border-bottom: 8px solid var(--kc-ac, #f5a524); }

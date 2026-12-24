@@ -1,5 +1,5 @@
 /**
- * Sound of «بادیگارد بیبو»: his voice, quiet foley, rain, and the music of his headphones (recordings, see tracks.js).
+ * Sound of his secret games: his voice, quiet foley, rain, and the music (recordings, see tracks.js).
  * One switch for all of it. Everything is made or decoded before it is needed, nothing while he walks.
  * There is one music player and it holds one track: a new one always stops the old one first.
  */
@@ -26,6 +26,7 @@ export function sound(on, base) {
 		if (!files.has(name)) files.set(name, fetch(`${base}${name}.m4a?v=${VER}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ready().decodeAudioData(b)).catch(() => { files.delete(name); return null; }));
 		return files.get(name);
 	};
+	const both = (i) => [file(`${i + 1}`), SONGS[i].plus ? file(`${i + 1}-plus`) : null];
 	/** The only place where music ends. */
 	const silence = (sec = 0.05) => {
 		if (!now) return;
@@ -40,7 +41,7 @@ export function sound(on, base) {
 	const begin = async () => {
 		const i = want;
 		if (i < 0 || !on || dead) return;
-		const [main, plus] = await Promise.all([file(`${i + 1}`), file(`${i + 1}-plus`)]);
+		const [main, plus] = await Promise.all(both(i));
 		if (!main || i !== want || !on || held || dead || now) return;
 		ready();
 		const S = SONGS[i], spb = 60 / S.bpm, loop = S.beats * spb, g = ac.createGain(), p = ac.createGain(), t = ac.currentTime + 0.04, beat = beatOf() + 0.04 / spb, from = HEAD + ((((beat * spb) % loop) + loop) % loop);
@@ -61,7 +62,7 @@ export function sound(on, base) {
 		get tracks() { return now ? 1 : 0; },
 		get context() { return ac; },
 		bpm: (i = want) => SONGS[Math.max(0, i)].bpm,
-		load: (i) => (on ? Promise.all([file(`${i + 1}`), file(`${i + 1}-plus`)]) : Promise.resolve()),
+		load: (i) => (on ? Promise.all(both(i)) : Promise.resolve()),
 		/** Voices and noises made ahead, one short piece of work at a time. */
 		warm(says, names) {
 			clearTimeout(warmT);
@@ -80,6 +81,8 @@ export function sound(on, base) {
 		dip(v, sec = 0.5) { level = v; if (now) now.g.gain.setTargetAtTime(v * LOUD, ac.currentTime, sec / 3); },
 		/** The extra layer of a streak. */
 		streak(v) { if (extra === v) return; extra = v; if (now) now.p.gain.setTargetAtTime(v, ac.currentTime, 0.12); },
+		/** Bends the song for a moment, up (1) or down (-1), and lets it settle. */
+		bend(dir) { if (!now) return; const t = ac.currentTime; now.src.forEach(({ playbackRate: r }) => { r.cancelScheduledValues(t); r.setTargetAtTime(1 + dir * 0.055, t, 0.07); r.setTargetAtTime(1, t + 0.26, 0.22); }); },
 		/** Beats of the music that can be heard now, or null. */
 		beat: () => (now && !held && ac.state === 'running' ? now.beat + (ac.currentTime - (ac.outputLatency || 0) - now.t) / now.spb : null),
 		play: (name, vol = 0.2, o = {}) => safe(() => { ready(); fol.play(name, { vol, ...o }); }),

@@ -195,7 +195,7 @@ export function hubMusic(root) {
 		} catch (err) { /* sound is best-effort */ }
 	};
 	['pointerup', 'keydown'].forEach((t) => addEventListener(t, unlock, true));
-	const games = document.getElementById('all-games');
+	const games = root.querySelector('[data-music-zone]') || document.getElementById('all-games');
 	if (games) new IntersectionObserver((e) => { there = e[0].isIntersecting; auto(); }, { rootMargin: '0px 0px -45% 0px' }).observe(games);
 	addEventListener('kmpr:hub-hush', (e) => { hushed = e.detail; if (hushed) timer && stop(); else if (want) start(); else auto(); });
 	document.addEventListener('visibilitychange', () => { if (document.hidden) { if (timer) stop(); } else if (want && ac) start(); });

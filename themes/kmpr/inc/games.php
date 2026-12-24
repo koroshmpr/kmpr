@@ -25,6 +25,7 @@ require_once __DIR__ . '/games-admin-players.php';
 require_once __DIR__ . '/games-pwa.php';
 require_once __DIR__ . '/games-off.php';
 require_once __DIR__ . '/games-source.php';
+require_once __DIR__ . '/games-bibo.php'; // «دنیای بیبو», his own page
 require_once __DIR__ . '/games-secrets.php'; // who found and played the secret games
 require_once __DIR__ . '/games-dice.php';
 require_once __DIR__ . '/games-film-duel.php';
@@ -554,7 +555,7 @@ function kmpr_karcade_mark($size = 34) {
  */
 function kmpr_is_games_page()
 {
-    return is_singular('game') || is_post_type_archive('game') || is_tax('game_category') || (function_exists('kmpr_is_support_page') && kmpr_is_support_page());
+    return is_singular('game') || is_post_type_archive('game') || is_tax('game_category') || (function_exists('kmpr_is_support_page') && kmpr_is_support_page()) || (function_exists('kmpr_is_bibo_page') && kmpr_is_bibo_page());
 }
 
 /* =========================================================================
@@ -577,6 +578,9 @@ add_action('wp_enqueue_scripts', function () {
     $files = array('kmpr-games' => '/public/css/games.css');
     if (is_singular('game')) {
         $files['kmpr-game-engine'] = kmpr_games_css_file((string) kmpr_game_meta(get_queried_object_id(), 'game_engine', 'jota'));
+    }
+    if (function_exists('kmpr_is_bibo_page') && kmpr_is_bibo_page()) {
+        $files['kmpr-bibo'] = '/public/css/games/bibo-world.css';
     }
     foreach (array_filter($files) as $handle => $f) {
         $path = get_template_directory() . $f;

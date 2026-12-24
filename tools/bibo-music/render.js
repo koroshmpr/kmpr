@@ -1,6 +1,6 @@
 /**
  * Records the tracks of «بادیگارد بیبو» (javascript/games/secret/tracks.js) into public/audio/bibo/*.m4a and writes
- * secret/playlist.js. Needs Chrome and ffmpeg.   node render.js [1 2 … 6]   (NODE_PATH=../korosh-qc/node_modules)
+ * secret/playlist.js. Needs Chrome and ffmpeg.   node render.js [1 2 … 7]   (NODE_PATH=../korosh-qc/node_modules)
  * A file is: 0.2 s of the end of the loop, the loop, 0.4 s of its beginning again, so the seam is never heard.
  * Prints loudness, true peak and the energy above 5 kHz (harshness) of every recording.
  */
@@ -9,7 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const pp = require('puppeteer-core');
 const THEME = path.join(__dirname, '../../themes/kmpr'), OUT = path.join(THEME, 'public/audio/bibo'), TMP = path.join(require('os').tmpdir(), 'bibo-music');
-const HEAD = 0.2, TAIL = 0.4, LUFS = -16, SR = 44100;
+const HEAD = 0.2, TAIL = 0.4, LUFS = -16, SOFT = -20, SR = 44100;
 const sh = (c) => { const r = spawnSync('sh', ['-c', c], { maxBuffer: 1e8 }); return r.stdout.toString() + r.stderr.toString(); };
 (async () => {
 	fs.mkdirSync(OUT, { recursive: true });
@@ -21,12 +21,12 @@ const sh = (c) => { const r = spawnSync('sh', ['-c', c], { maxBuffer: 1e8 }); re
 	const page = await b.newPage();
 	page.on('pageerror', (x) => console.log(x.message));
 	await page.addScriptTag({ path: path.join(TMP, 'all.js') });
-	const meta = await page.evaluate(() => M.TRACKS.map((t) => ({ bpm: t.bpm, beats: t.bars * 4, key: t.key })));
+	const meta = await page.evaluate(() => M.TRACKS.map((t) => ({ bpm: t.bpm, beats: t.bars * 4, key: t.key, plus: !!t.plus })));
 	const want = process.argv.slice(2).map(Number);
 	for (let k = 0; k < meta.length; k++) {
 		if (want.length && !want.includes(k + 1)) continue;
 		let trim = 0;
-		for (const plus of [false, true]) {
+		for (const plus of meta[k].plus ? [false, true] : [false]) {
 			// eight bars at a time (with a bar before and after them), so the browser never holds too many notes
 			const b64 = await page.evaluate(async (k, plus, HEAD, TAIL, SR) => {
 				let sd = 777 + k; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -55,13 +55,15 @@ const sh = (c) => { const r = spawnSync('sh', ['-c', c], { maxBuffer: 1e8 }); re
 			const raw = path.join(TMP, 'x.raw'), IN = `-f f32le -ar ${SR} -ac 2 -i ${raw}`, name = `${k + 1}${plus ? '-plus' : ''}`, file = path.join(OUT, name + '.m4a');
 			fs.writeFileSync(raw, Buffer.from(b64, 'base64'));
 			const loud = (i) => { const t = sh(`ffmpeg -hide_banner -nostats ${i} -af ebur128=peak=true -f null -`).split('Summary').pop(); return [+/I:\s+(-?[\d.]+)/.exec(t)[1], +/Peak:\s+(-?[\d.]+)/.exec(t)[1], +/LRA:\s+([\d.]+)/.exec(t)[1]]; };
-			if (!plus) trim = LUFS - loud(IN)[0]; // the extra layer keeps its place beside the track
+			if (!plus) trim = (meta[k].plus ? LUFS : SOFT) - loud(IN)[0]; // the extra layer keeps its place beside the track
 			sh(`ffmpeg -v error -y ${IN} -af "volume=${trim}dB,alimiter=limit=0.8:level=false" -c:a aac_at -b:a ${plus ? '32k -ac 1' : '72k'} -movflags +faststart "${file}"`);
 			const I = `-i "${file}"`, [i, p, r] = loud(I), mean = (f) => +/mean_volume: (-?[\d.]+)/.exec(sh(`ffmpeg -hide_banner -nostats ${I} -af "${f}volumedetect" -f null -`))[1];
 			console.log(name.padEnd(7), `${meta[k].bpm} bpm`, meta[k].key.padEnd(9), `LUFS ${i}  true peak ${p} dB  range ${r}  above 5 kHz ${(mean('highpass=f=5000,highpass=f=5000,') - mean('')).toFixed(1)} dB  ${(fs.statSync(file).size / 1024).toFixed(0)} KB`);
 		}
 	}
-	fs.writeFileSync(path.join(THEME, 'javascript/games/secret/playlist.js'), `/** Written by tools/bibo-music/render.js from tracks.js: files are public/audio/bibo/<number>.m4a and <number>-plus.m4a. */\nexport const HEAD = ${HEAD}; // seconds before the first beat\nexport const VER = ${Math.floor(Date.now() / 60000) % 1000000};\nexport const SONGS = ${JSON.stringify(meta.map(({ bpm, beats }) => ({ bpm, beats })))};\nexport const ENDLESS = 5;\n`);
+	const LIST = path.join(THEME, 'javascript/games/secret/playlist.js'), was = fs.existsSync(LIST) && /VER = (\d+)/.exec(fs.readFileSync(LIST, 'utf8'));
+	const ver = was && want.length && want.every((k) => k > meta.filter((q) => q.plus).length) ? was[1] : Math.floor(Date.now() / 60000) % 1000000; // a new song leaves the address of the old ones alone
+	fs.writeFileSync(LIST, `/** Written by tools/bibo-music/render.js from tracks.js: files are public/audio/bibo/<number>.m4a and <number>-plus.m4a. */\nexport const HEAD = ${HEAD}; // seconds before the first beat\nexport const VER = ${ver};\nexport const SONGS = ${JSON.stringify(meta.map(({ bpm, beats, plus }) => ({ bpm, beats, plus })))};\nexport const ENDLESS = 5;\nexport const DREAM = 6;\n`);
 	b.process().kill('SIGKILL');
 	process.exit();
 })().catch((x) => { console.error(x); process.exit(1); });

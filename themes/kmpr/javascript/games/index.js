@@ -19,6 +19,7 @@ const boot = () => {
 		import('./shell.js').then(({ createShell }) => shells.forEach((el) => createShell(el)));
 	}
 	if (document.querySelector('[data-fbx], [data-suggest]')) import('./lib/feedback.js').then(({ initFeedback }) => initFeedback());
+	if (document.querySelector('[data-bibo-world]')) import('./bibo-world.js').then(({ initWorld }) => initWorld());
 	if (document.querySelector('[data-arcade-hub], [data-game-best], [data-arcade-profile], [data-gh]')) {
 		import('./hub.js').then(({ initHub }) => initHub());
 	}

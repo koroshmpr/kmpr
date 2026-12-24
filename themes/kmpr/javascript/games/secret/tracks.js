@@ -7,7 +7,7 @@
  * Form of every track, 32 bars: I 2 (he sets off, a riser) · A 8 (drop, the hook) · B 8 · K 4 (break) · U 2 (build-up) · A 8.
  * Two recordings each: the track, and «plus», an extra layer that joins while the player has a streak.
  */
-import { compose, midi } from '../lib/hub-music.js';
+import { compose, midi, SONG } from '../lib/hub-music.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const c = (bass, ...v) => [midi(bass), ...v.map(midi)];
@@ -149,4 +149,21 @@ export const TRACKS = [
 		},
 		lay: lays({ pad: 0.012, kick: '0 4 7:.4 8 12 15:.3', comp: '4:.9:.8 7:.7:.8 12:.9:.8 15:.7:.8', bass: '0:0:1 2:3:1 3:5:1 6:0:1.4 8:0:1 10:5:1 11:3:1 14:-2:1.4' }, { bass: '0:0:1.4 3:0:1 4:12:1 6:0:1.4 8:0:1.4 11:0:1 12:12:1 14:7:1.4', comp: '2:1:1.2 6:1:1.2 10:1:1.2 14:1:1.2' }),
 	}),
+	// 7 · «خواب بیبو»: his own tune of the hub, half asleep. A music box, a harp, somebody breathing. No streak layer.
+	(() => {
+		const part = (p) => SONG.filter((b) => b.p === p).slice(0, 8), bars = [...part('A'), ...part('B')], up = -3;
+		return {
+			bpm: 66, bars: bars.length, name: 'خواب', key: 'his tune, a third lower', pump: () => [], drums() {},
+			music(k, step, t0) {
+				const bar = bars[Math.floor(step / 16) % bars.length], i = step % 16, n = step % (bars.length * 16), [root, ...voice] = bar.chord.map((m) => m + up), sway = Math.sin(n / 9) * 0.014, t = t0 + 0.015 + sway;
+				if (i === 0) { k.pad(t, voice, k.STEP * 16, 0.03); k.fm(t, hz(root + 12), k.STEP * 14, { vol: 0.16, ratio: 1, i0: 0.5, i1: 0.15, idx: 0.6, a: 0.06, hold: 0.5, rel: 0.6, send: 0 }); }
+				// the harp: up and down through the chord
+				if (i % 2 === 0) k.fm(t, hz(voice[[0, 1, 2, 3, 3, 2, 1, 2][i / 2] % voice.length] + 12), k.STEP * 3, { vol: i ? 0.034 : 0.046, ratio: 1, i0: 0.7, i1: 0.05, idx: 0.3, a: 0.006, hold: 0.15, rel: 0.5, pan: Math.sin(n / 5) * 0.45, ech: 1 });
+				// breathing: in for a bar, out for a bar
+				if (i === 0) for (let j = 0; j < 12; j++) k.hiss(t + j * k.STEP, k.STEP * 1.6, 0.011 * Math.sin((Math.PI * (j + 0.5)) / 12), 'bandpass', bar.i % 2 ? 620 - j * 22 : 420 + j * 26, 0.8, 0, 1);
+				const q = bar.tune[i];
+				if (q) { const m = q[0] + up; k.fm(t, hz(m), k.STEP * q[1] + 0.5, { vol: 0.105, ratio: 3, i0: 0.34, i1: 0.02, idx: 0.3, a: 0.004, hold: 0.2, rel: 0.7, ech: 1 }); k.fm(t, hz(m - 12), k.STEP * q[1], { vol: 0.05, ratio: 1, i0: 0.6, i1: 0.2, idx: 0.4, a: 0.02, hold: 0.6, rel: 0.3 }); }
+			},
+		};
+	})(),
 ];

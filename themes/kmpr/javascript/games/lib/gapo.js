@@ -7,15 +7,15 @@ import { store } from './store.js';
 import { foley } from './foley.js';
 import { dancer, deck, music } from './gapo-dance.js';
 import { acts, ARMS } from './gapo-acts.js';
-import { unlock } from './secrets.js';
+import { tired, unlock } from './secrets.js';
 import { letter, PHRASE } from './gapo-tongue.js';
 
 const any = (a) => a[Math.floor(Math.random() * a.length)];
 
 /** Runs fn with the instruments, if the site's sound is on. One context for him, wherever he is. */
 let ac = null, fol = null;
-export const voice = (fn) => {
-	if (!store.player.sound) return null;
+export const voice = (fn, force = false) => { // force: the visitor asked to hear him
+	if (!force && !store.player.sound) return null;
 	try {
 		if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); fol = foley(ac, ac.destination); }
 		if (ac.state === 'suspended') ac.resume();
@@ -33,6 +33,11 @@ export function bubble(say, k, loud = true) {
 	at.forEach((t, i) => setTimeout(() => mine[i].classList.add('is-on'), t * 1000));
 	return at[at.length - 1] * 1000;
 }
+
+/** Which of his reactions this visitor has seen; the museum on his own page hangs only those. */
+const SEEN = 'kmpr_gapo_seen';
+export const seenActs = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } };
+const learn = (k) => { const a = seenActs(); if (a.includes(k)) return; try { localStorage.setItem(SEEN, JSON.stringify([...a, k])); } catch (e) { return; } dispatchEvent(new CustomEvent('kmpr:gapo-seen', { detail: k })); };
 
 export function gapo(root) {
 	const btn = root && root.querySelector('[data-gapo]');
@@ -54,12 +59,12 @@ export function gapo(root) {
 	btn.append(arm);
 	/** Walks on until the edge, turns there, and so on. speed: times the normal pace. */
 	const go = (speed = 1, edge = 0) => {
-		if (calm) return put();
+		if (calm) { put(); return doze(); }
 		if (music.on && speed === 1) return groove();
 		look();
 		px.toggleAttribute('data-lips', Math.random() < 0.55);
 		face('walk');
-		if (!qT) qT = setTimeout(quirk, 5000 + Math.random() * 7000);
+		if (!qT) qT = setTimeout(quirk, tired() ? 2500 : 5000 + Math.random() * 7000);
 		const W = root.clientWidth, to = dir > 0 ? W + edge : -SIZE - edge;
 		// no fill: a finished walk that still holds would throw him to that edge at the next click
 		btn.style.transform = `translateX(${to}px)`;
@@ -67,7 +72,7 @@ export function gapo(root) {
 		if (!seen) walk.pause();
 		walk.onfinish = () => { x = to; dir = -dir; go(); };
 	};
-	const halt = () => { turn++; clearTimeout(qT); qT = 0; dance.stop(); x = calm ? x : here(); if (walk) { walk.onfinish = null; walk = null; } [...btn.getAnimations(), ...px.getAnimations({ subtree: true }), ...arm.getAnimations({ subtree: true })].forEach((a) => a.animationName || a.cancel()); px.style.opacity = ''; arm.hidden = true; put(); };
+	const halt = () => { turn++; napping = false; root.classList.remove('is-doze', 'is-held'); clearTimeout(qT); qT = 0; dance.stop(); x = calm ? x : here(); if (walk) { walk.onfinish = null; walk = null; } [...btn.getAnimations(), ...px.getAnimations({ subtree: true }), ...arm.getAnimations({ subtree: true })].forEach((a) => a.animationName || a.cancel()); px.style.opacity = ''; arm.hidden = true; put(); };
 	/** Half outside the edge: steps in first, so what he does and holds is always seen whole. */
 	const enter = async () => { const from = x, to = inside(x); if (calm || Math.abs(to - from) < 1) return; x = to; put(); await play(btn, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], 60 + Math.abs(to - from) * 5); };
 	/** The hub's music: he dances to it, asks for it, and minds when it is switched off. */
@@ -79,6 +84,7 @@ export function gapo(root) {
 		put();
 		while (me === turn && music.on) {
 			if (!seen) { await wait(300); continue; }
+			if (due()) return doze();
 			await dance.move();
 		}
 		if (me === turn) go();
@@ -86,7 +92,7 @@ export function gapo(root) {
 	/** Goes and stands over the play button, and points at it. */
 	const invite = async (notice) => {
 		const b = root.parentElement.querySelector('.kc-board [data-kc-music]');
-		if (!b || b.hidden || busy || music.on || calm || !seen) return;
+		if (!b || b.hidden || busy || napping || music.on || calm || !seen) return;
 		halt();
 		const me = turn;
 		if (notice) {
@@ -280,21 +286,100 @@ export function gapo(root) {
 	btn.addEventListener('click', async () => {
 		taps++;
 		if (busy) return;
+		if (Date.now() - slept < 700) return; // the end of the long press that led into his dream
+		const woke = napping;
+		if (woke && woken++) return dive(); // woken once already: the second time any touch leads into his dream
 		busy = true;
 		halt();
 		await enter();
+		if (woke) { // a quick tap: he starts up and grumbles; only a soft, long touch leaves him asleep
+			taps = 0;
+			root.dataset.act = 'woke';
+			px.style.transform = 'none';
+			face('angry');
+			talk('mute');
+			if (!calm) await play(px, [{ transform: 'none' }, { transform: 'translateY(-20px)' }, { transform: 'scale(1.12,.84)' }, { transform: 'none' }], 360);
+			await wait(1300);
+			napAt = Date.now() - 37000; // tired: he drops off again soon
+			busy = false;
+			return go();
+		}
 		if (taps >= 12) { taps = 0; await (calm ? unlock('guard') : secret()); busy = false; return go(); }
 		const now = Date.now();
 		hits = [...hits.filter((t) => now - t < 9000), now];
 		const kind = hits.length >= 5 ? 'sulk' : bag.next(Object.keys(ACT).filter((k) => k !== 'sulk'));
 		if (kind === 'sulk') hits = [];
 		root.dataset.act = kind; // for tests
+		learn(kind);
 		talk(kind);
 		let speed = 1;
 		if (!calm) speed = (await ACT[kind]()) || 1;
 		busy = false;
 		go(speed);
 	});
+	/** The museum of faces on his own page asks him to do one of them. */
+	root.addEventListener('kmpr:gapo-do', async ({ detail: kind }) => {
+		if (busy || calm || !ACT[kind]) return;
+		busy = true;
+		halt();
+		await enter();
+		talk(kind);
+		const speed = (await ACT[kind]()) || 1;
+		busy = false;
+		go(speed);
+	});
+	/* ---------- his second game: he has been guarded for five levels, now he is tired. While he naps, a soft long touch
+	   leads into his dream; the first tap wakes him, a second one on his next nap leads in as well. Holding Enter or Space does the same. ---------- */
+	const HOLD = 650;
+	let napping = false, napAt = Date.now() - 41000, held = 0, slept = 0, woken = 0;
+	const due = () => tired() && Date.now() - napAt > 45000;
+	const doze = async () => {
+		if (calm && !tired()) return;
+		halt();
+		const me = turn;
+		await enter();
+		if (me !== turn) return;
+		px.style.transform = 'none';
+		draw('lids', 'front');
+		napping = true;
+		root.classList.add('is-doze');
+		root.dataset.quirk = 'doze'; // for tests
+		sign('z', calm ? 864e5 : 13500);
+		if (calm) return;
+		for (let i = 0; me === turn && (i < 10 || held); i++) await play(px, [{ transform: 'none' }, { transform: 'scale(1.03,.97)' }, { transform: 'none' }], 1300, 'ease-in-out');
+		if (me !== turn) return;
+		napAt = Date.now();
+		say.hidden = true;
+		halt(); // lids off: he walks on awake
+		face('front');
+		await play(px, [{ transform: 'none' }, { transform: 'translateY(-16px)' }, { transform: 'none' }], 260);
+		if (turn === me + 1) go();
+	};
+	const letGo = () => { clearTimeout(held); held = 0; root.classList.remove('is-held'); };
+	const press = () => {
+		if (!napping || busy || held) return;
+		root.classList.add('is-held');
+		held = setTimeout(dive, HOLD);
+	};
+	const dive = async () => {
+		busy = true;
+		slept = Infinity; // the click that ends this press is not a tap
+		say.hidden = true;
+		voice((f) => f.say(['mu', 'mu'], { mood: 'calm', vol: 0.2 }));
+		if (!calm) await play(px, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-10px)', opacity: 1, offset: 0.4 }, { transform: 'translateY(-34px)', opacity: 0 }], 700, 'ease-in');
+		letGo();
+		halt();
+		await unlock('dream');
+		slept = Date.now();
+		napAt = Date.now();
+		busy = false;
+		go();
+	};
+	btn.addEventListener('pointerdown', (e) => { if (e.button === 0) press(); });
+	for (const t of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) btn.addEventListener(t, () => busy || letGo());
+	btn.addEventListener('contextmenu', (e) => { if (napping || held || busy) e.preventDefault(); });
+	btn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && napping) { e.preventDefault(); if (!e.repeat) press(); } });
+	btn.addEventListener('keyup', (e) => { if ((e.key === 'Enter' || e.key === ' ') && held && !busy) { e.preventDefault(); letGo(); btn.click(); } });
 	/* ---------- on his own: small things between two walks; a click cuts any of them short ---------- */
 	const to = (frames, ms, e) => () => play(px, frames.map((t) => ({ transform: t })), ms, e), hold = (ms) => () => wait(ms), as = (f) => () => { px.style.transform = 'none'; face(f); };
 	const shift = (d, ms, e) => () => { if (x + dir * d < 8 || x + dir * d > root.clientWidth - SIZE - 8) dir = -dir; look(); const a = x; x = inside(x + dir * d); put(); return play(btn, [{ transform: `translateX(${a}px)` }, { transform: `translateX(${x}px)` }], ms, e || 'linear'); };
@@ -314,6 +399,7 @@ export function gapo(root) {
 	const quirk = async () => {
 		qT = 0;
 		if (busy || music.on || calm || !seen || document.hidden || x < 0) { if (!music.on && !busy) qT = setTimeout(quirk, 3000); return; }
+		if (due()) return doze();
 		halt();
 		const me = turn, name = quirks.next(Object.keys(QUIRK));
 		root.dataset.quirk = name; // for tests
@@ -326,7 +412,7 @@ export function gapo(root) {
 	// music off: he asks for it soon after you arrive and now and then again; if you switched it off yourself, only once
 	let asks = 3, first = true;
 	try { if (localStorage.getItem('kmpr_hub_music') === '0') asks = 1; } catch (e) { /* private mode */ }
-	const ask = () => { if (!asks || music.on) return; if (busy || !seen || document.hidden) return void setTimeout(ask, 4000); asks--; invite(first); first = false; setTimeout(ask, 45000); };
+	const ask = () => { if (!asks || music.on) return; if (busy || napping || tired() || !seen || document.hidden) return void setTimeout(ask, 4000); asks--; invite(first); first = false; setTimeout(ask, 45000); };
 	setTimeout(ask, 3400);
 	// a secret game is open: he waits, like the rest of the page
 	let shown = true, hushed = false;
