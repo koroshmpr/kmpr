@@ -3873,6 +3873,186 @@ a:hover .gc-art__glyph {
 .gp--404 {
   margin-top: 3rem;
 }
+.hg-film {
+  display: grid;
+  gap: 2rem;
+}
+.hg-film__cta {
+  display: grid;
+  gap: 1.75rem;
+}
+.kf {
+  position: relative;
+  justify-self: center;
+  width: min(17.5rem, 72vw);
+  perspective: 1100px;
+}
+.kf::before {
+  content: '';
+  position: absolute;
+  inset: 4% -22%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(245 165 36 / 0.42), transparent);
+  opacity: 0.55;
+  transition: opacity 0.6s;
+}
+.kf.is-playing::before {
+  opacity: 1;
+}
+.kf__phone {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 9 / 16;
+  border-radius: 2.1rem;
+  border: 7px solid #1b2438;
+  background: #0a1120;
+  box-shadow: 0 0 0 1px #4a5a7c, 0 34px 70px -24px rgb(0 0 0 / 0.85);
+}
+.kf__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kf__bar {
+  position: absolute;
+  inset: 0.7rem 1.4rem auto;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.25);
+  direction: ltr;
+}
+.kf__bar i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.kf__big {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  color: #0a1120;
+  cursor: pointer;
+}
+.kf__big svg {
+  grid-area: 1 / 1;
+  box-sizing: content-box;
+  padding: 1.1rem;
+  border-radius: 50%;
+  background: #f5a524;
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.5);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.kf__i-pause, .kf.is-playing .kf__i-play {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.kf.is-playing .kf__big:focus-visible .kf__i-pause {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) {
+  .kf.is-playing .kf__big:hover .kf__i-pause {
+    opacity: 1;
+    transform: none;
+  }
+}
+.kf__big:focus-visible {
+  outline: 3px solid #f5a524;
+  outline-offset: -6px;
+  border-radius: 1.7rem;
+}
+.kf__sound {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.9rem;
+  margin-inline: auto;
+  width: max-content;
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  background: rgb(10 17 32 / 0.86);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.kf__sound:hover {
+  background: #0a1120;
+  border-color: #f5a524;
+}
+.kf__sound:focus-visible {
+  outline: 3px solid #f5a524;
+  outline-offset: 2px;
+}
+.kf__on, .kf.is-loud .kf__off {
+  display: none;
+}
+.kf.is-loud .kf__on {
+  display: inline;
+}
+.kf-now ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+.kf-now a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1.05rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.07);
+  color: #e8edf5;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: background 0.3s, color 0.3s, border-color 0.3s, transform 0.3s;
+}
+.kf-now a:hover {
+  border-color: #f5a524;
+}
+.kf-now a.is-now {
+  background: #f5a524;
+  border-color: #f5a524;
+  color: #0a1120;
+  transform: scale(1.06);
+}
+@media (min-width: 768px) {
+  .hg-film {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: clamp(2rem, 6vw, 6rem);
+  }
+  .hg-film > :first-child {
+    align-self: end;
+  }
+  .hg-film .kf {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: clamp(15rem, 24vw, 19.5rem);
+    margin-inline-end: clamp(0rem, 3vw, 3rem);
+  }
+  .hg-film__cta {
+    align-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kf::before,	.kf *,	.kf-now a {
+    transition: none;
+  }
+}
 .am-hub, .am-pass, .am-sup, .am-mini, .am-sp, .am-modal {
   --am-gold: #fbbf24;
   --am-gold-2: #f59e0b;
@@ -14288,9 +14468,6 @@ input::placeholder, textarea::placeholder {
   }
   .lg\:pb-28 {
     padding-bottom: calc(var(--spacing) * 28);
-  }
-  .lg\:text-end {
-    text-align: end;
   }
   .lg\:text-start {
     text-align: start;

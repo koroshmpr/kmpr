@@ -273,6 +273,7 @@ function kmpr_register_acf_schema()
 
             kmpr_acf_tab('field_kmpr_tab_home_games', 'بازی‌ها'),
             kmpr_acf('field_kmpr_home_games_hide', 'home_games_hide', 'مخفی کردن بخش بازی‌ها', 'true_false', array('ui' => 1)),
+            kmpr_acf('field_kmpr_home_games_film_hide', 'home_games_film_hide', 'مخفی کردن فیلم بازی‌ها', 'true_false', array('ui' => 1, 'instructions' => 'فیلم کوتاه داخل قاب گوشی، کنار تیتر.')),
             kmpr_acf('field_kmpr_home_games_kicker', 'home_games_kicker', 'برچسب', 'text', array('default_value' => 'گیم‌سنتر')),
             kmpr_acf('field_kmpr_home_games_title', 'home_games_title', 'تیتر', 'text', array('default_value' => 'یک استراحت کوتاه؟ بازی‌هایی که خودم کد زده‌ام')),
             kmpr_acf('field_kmpr_home_games_text', 'home_games_text', 'توضیح', 'textarea', array('rows' => 2, 'default_value' => 'از شوتر فضایی و رانر پیکسلی تا شطرنج و ایکس‌او آنلاین با دوستان؛ همه با جاوااسکریپت خالص، روان روی موبایل و با جدول برترین‌ها.')),

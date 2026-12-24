@@ -25,5 +25,6 @@
 @import "../custom/services.css";
 @import "../custom/resume.css";
 @import "../custom/games-teaser.css"; /* generated: games cards on home / posts / 404. The Game Center has its own files, see games-css.js */
+@import "../custom/home-karcade.css";
 @import "../custom/arcade-monetize.css";
 @import "../custom/sections.css";
