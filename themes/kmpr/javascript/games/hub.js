@@ -62,12 +62,20 @@ function headerBar() {
 	paint();
 }
 
+/* The hero's games go to the end of cookie `kc_seen`; the server shows the others first (kmpr_games_hero_picks). */
+function noteSeen(ids) {
+	const was = ((document.cookie.match(/(?:^|; )kc_seen=([\d.]*)/) || [])[1] || '').split('.');
+	const list = [...was.filter((id) => id && !ids.includes(id)), ...ids].slice(-150);
+	document.cookie = `kc_seen=${list.join('.')}; path=/; max-age=15552000; samesite=lax`;
+}
+
 /* ---------- spotlight carousel ---------- */
 function spotlight() {
 	const root = $('[data-gc-spot]');
 	if (!root) return;
 	const slides = $$('[data-gc-slide]', root);
 	const dots = $$('[data-gc-dot]', root);
+	noteSeen(slides.map((s) => s.dataset.id));
 	if (slides.length < 2) return;
 	let i = 0;
 	let timer = 0;

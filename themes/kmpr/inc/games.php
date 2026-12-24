@@ -421,6 +421,51 @@ function kmpr_game_shot_url($post_id, $size = 'card')
 }
 
 /**
+ * The hub hero: $n games, different on every visit. Cookie `kc_seen` (written by hub.js, ids, last shown at the end)
+ * says what this browser has had: games never shown come first, then the ones shown longest ago.
+ * One «ویژه» game always has a place, never the first one.
+ *
+ * @param int[] $ids games on the page
+ * @return int[]
+ */
+function kmpr_games_hero_picks($ids, $n = 5)
+{
+    $ids   = array_map('intval', $ids);
+    $seen  = array_map('intval', explode('.', substr((string) wp_unslash($_COOKIE['kc_seen'] ?? ''), 0, 1500)));
+    $seen  = array_values(array_intersect($seen, $ids));
+    $fresh = array_values(array_diff($ids, $seen));
+    shuffle($fresh);
+    // everything was shown: mix the older half, so the same five never come back together
+    $old = array_slice($seen, 0, max($n, (int) ceil(count($seen) / 2)));
+    $rest = array_slice($seen, count($old));
+    shuffle($old);
+    $line  = array_merge($fresh, $old, $rest);
+    $picks = array_slice($line, 0, $n);
+    $star  = array_values(array_filter($line, fn($id) => (bool) kmpr_game_meta($id, 'game_is_featured', false)));
+    if ($star && count($picks) > 1) {
+        $picks = array_values(array_diff($picks, $star));
+        $picks = array_slice(array_merge($picks, array_diff($line, $picks, $star)), 0, $n - 1);
+        if ($picks) {
+            array_splice($picks, wp_rand(1, count($picks)), 0, array($star[0]));
+        } else {
+            $picks = array_slice($star, 0, $n);
+        }
+    }
+    return $picks;
+}
+
+/** The list of games in a new order on every visit; the hero's games come after the first ten. */
+function kmpr_games_mixed($ids, $hero = array())
+{
+    $ids   = array_map('intval', $ids);
+    $other = array_values(array_diff($ids, $hero));
+    shuffle($other);
+    $tail = array_merge(array_slice($other, 10), array_intersect($hero, $ids));
+    shuffle($tail);
+    return array_merge(array_slice($other, 0, 10), $tail);
+}
+
+/**
  * Normalised data for a game post.
  */
 function kmpr_game_data($post_id = null, $cover_size = 'large')

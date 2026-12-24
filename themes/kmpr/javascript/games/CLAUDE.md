@@ -181,6 +181,9 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Source (`inc/games-source.php`): `pwa.js noteSource()` reads utm_* (or Instagram itself), one visit per phone, link and day; first link per player in `kmpr_player_env.src`. Shown in `/panel/players/`. The site has no other analytics.
 - Panel filters: `inc/owner-panel/players-tools.php` (kind, period, os, region, game, src; test-player clean-up `players/tests` + `players/delete`), home `dashboard?days=1|7|30`, games search / show / sort in the browser. Give QC scripts a nickname starting with «QC» or «تست», so the clean-up finds them.
 
+## 2026-12-24 — another order on every visit
+- Hub hero = `kmpr_games_hero_picks()` (five games the browser has not had lately: cookie `kc_seen`, written by `hub.js noteSeen()`; one «ویژه» game always has a place, never the first). Grid, genre pages and the online rail = `kmpr_games_mixed()`; the hero's games come after the first ten. JSON-LD, «تازه‌ها», «محبوب‌ترین‌ها» keep their real order. `menu_order` now only matters for the home page and the app shortcuts. A full-page cache on `/games/` would freeze the order.
+
 ## Owner panel (`/panel/`): game management
 - Everything about the games is in the panel: بازی‌ها (row + switch; the sheet has featured, tagline, difficulty, genre, order, guide, sponsor, record reset), بازیکنان, آنلاین, رکوردها (`screens/records.js`), بازخوردها, اشتراک‌ها (`screens/subs.js`), درآمد, تنظیمات گیم‌سنتر (`screens/arcade.js`: switches, hub texts, storage, install counters). «تنظیمات پنل» only has sign-in, Telegram and llms.txt.
 - Server side of the new parts: `inc/owner-panel/games-tools.php`, routes in `rest.php`. A new Karcade on/off option → add it to `kmpr_panel_arcade_switches()`; a new hub text → `kmpr_panel_arcade_texts()`.

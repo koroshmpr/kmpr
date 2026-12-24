@@ -1,7 +1,7 @@
 <?php
 /**
  * Karcade — game center hub (/games/) and genre archives (/games/genre/{slug}/).
- * Calm, screenshot-led layout (2026-12 redesign): hero with this week's picks, «امروز» (daily challenge ·
+ * Calm, screenshot-led layout (2026-12 redesign): hero with five picks that change on every visit, «امروز» (daily challenge ·
  * continue · random game), rails with real gameplay screenshots, genre tiles, all games, one support card.
  * Lobby and ranks stay as hash tabs (#lobby, #ranks — header nav + phone dock switch them).
  * SVG icons only (sprite below) — no emoji, no icon fonts. Every game stays a plain crawlable link; ItemList JSON-LD at the end.
@@ -24,22 +24,10 @@ usort($by_date, fn($a, $b) => strcmp(get_post_field('post_date', $b), get_post_f
 $by_plays = $ids;
 usort($by_plays, fn($a, $b) => $plays($b) <=> $plays($a));
 
-// This week's picks: featured first, then (with real play data) the most played, then the newest. Max 5.
-$picks = array();
-foreach ($ids as $id) {
-    if (kmpr_game_meta($id, 'game_is_featured', false)) {
-        $picks[] = $id;
-    }
-}
-$fill = array_merge($stats['plays'] >= 200 ? array_slice($by_plays, 0, 3) : array(), $by_date);
-foreach ($fill as $id) {
-    if (count($picks) >= 5) {
-        break;
-    }
-    if (!in_array($id, $picks, true) && !$is_on($id)) {
-        $picks[] = $id;
-    }
-}
+// Another order on every visit (2026-12-24): five hero picks the visitor has not seen lately, and a shuffled list.
+// $ids itself keeps the owner's order (JSON-LD, daily game, genre pictures).
+$picks = $term ? array() : kmpr_games_hero_picks($ids);
+$mixed = kmpr_games_mixed($ids, $picks);
 
 $new_cut    = strtotime('-45 days');
 $online_ids = array_values(array_filter($ids, $is_on));
@@ -145,7 +133,7 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                             $img  = $pic($sid, 'wide');
                             $pl   = $plays($sid);
                             $cnt  = kmpr_lines(kmpr_game_meta($sid, 'game_how_to_play')); ?>
-                            <article class="kc-feat__slide<?= $i === 0 ? ' is-active' : ''; ?>" data-gc-slide aria-roledescription="slide" aria-label="<?= esc_attr(kmpr_fa_num($i + 1) . ' از ' . kmpr_fa_num(count($picks))); ?>"<?= $i ? ' aria-hidden="true"' : ''; ?>>
+                            <article class="kc-feat__slide<?= $i === 0 ? ' is-active' : ''; ?>" data-gc-slide data-id="<?= (int) $sid; ?>" aria-roledescription="slide" aria-label="<?= esc_attr(kmpr_fa_num($i + 1) . ' از ' . kmpr_fa_num(count($picks))); ?>"<?= $i ? ' aria-hidden="true"' : ''; ?>>
                                 <?php if ($img) : ?>
                                     <img class="kc-feat__img" src="<?= esc_url($img); ?>" width="1600" height="1000" alt="" <?= $i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'; ?> decoding="async">
                                 <?php else : ?>
@@ -153,7 +141,7 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                                 <?php endif; ?>
                                 <div class="kc-feat__in">
                                     <p class="kc-meta">
-                                        <span><?= $i === 0 && $sg['featured'] ? 'بازی ویژه' : 'انتخاب این هفته'; ?></span>
+                                        <span><?= $sg['featured'] ? 'بازی ویژه' : 'پیشنهاد این بار'; ?></span>
                                         <?php if ($sg['genre']) : ?><span><?= esc_html($sg['genre']); ?></span><?php endif; ?>
                                         <span>سطح <?= esc_html($sg['diff_label']); ?></span>
                                     </p>
@@ -171,8 +159,8 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                             </article>
                         <?php endforeach; ?>
                     </div>
-                    <div class="kc-picks" role="tablist" aria-label="انتخاب‌های این هفته">
-                        <p class="kc-picks__h">انتخاب‌های این هفته</p>
+                    <div class="kc-picks" role="tablist" aria-label="پیشنهادهای این بار">
+                        <p class="kc-picks__h">این بار این‌ها را ببین</p>
                         <?php foreach ($picks as $i => $sid) :
                             $sg = kmpr_game_data($sid, 'thumbnail'); ?>
                             <a href="<?= esc_url($sg['url']); ?>" class="kc-pick" role="tab" data-gc-dot="<?= (int) $i; ?>" aria-selected="<?= $i === 0 ? 'true' : 'false'; ?>">
@@ -201,7 +189,7 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
             <div class="kc-flow" id="all-games">
                 <?php if (!$term && $ids) :
                     $quick = $ids[abs(crc32('kmpr-quick-' . wp_date('Y-m-d'))) % count($ids)];
-                    $first = $picks[0] ?? $ids[0];
+                    $first = $mixed[0]; // not one of the hero's games
                     $fd    = kmpr_game_data($first, 'thumbnail'); ?>
                     <section class="kc-sec kc-today-sec" aria-labelledby="kc-today-t">
                         <div class="kc-sh"><h2 id="kc-today-t">امروز</h2></div>
@@ -246,7 +234,7 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                         $rail('hot', 'محبوب‌ترین‌ها', 'flame', 'بیشترین دست بازی‌شده', $hot_ids, 'plays');
                     }
                     do_action('kmpr_games_hub_slot', 'after_hero', $term);
-                    $rail('online', 'آنلاین با دوستان', 'users', 'با هوش مصنوعی، دونفره یا با لینک دعوت', $online_ids);
+                    $rail('online', 'آنلاین با دوستان', 'users', 'با هوش مصنوعی، دونفره یا با لینک دعوت', array_values(array_intersect($mixed, $online_ids)));
                     ?>
 
                     <section class="kc-sec" aria-labelledby="kc-genres-t">
@@ -280,7 +268,7 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                             <span class="kc-sh__n"><span data-gc-all-count><?= esc_html(kmpr_fa_num(count($ids))); ?></span> بازی</span>
                         </div>
                         <ul class="kc-grid">
-                            <?php foreach ($ids as $gid) {
+                            <?php foreach ($mixed as $gid) {
                                 get_template_part('template-parts/games/kcard', null, array('id' => $gid, 'class' => 'kc-grid__item', 'cats' => trim($cats[$gid])));
                             } ?>
                         </ul>

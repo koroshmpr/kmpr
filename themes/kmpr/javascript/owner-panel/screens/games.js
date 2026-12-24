@@ -94,7 +94,7 @@ export default {
 				gi.order = h('input', { type: 'text', inputmode: 'numeric', class: 'op-input', dir: 'ltr', value: String(r.order) });
 				fill(guideBox, field('چطور بازی کنم؟', gi.how, 'هر خط یک مرحله'), field('کنترل در کامپیوتر', gi.desktop, 'هر خط: کلید | کار'), field('کنترل در موبایل', gi.mobile, 'هر خط یک مورد'));
 				// Several genres are kept as they are unless the owner picks another one here.
-				fill(orderBox, select('ژانر', [{ value: '', label: 'بدون ژانر' }, ...r.genres], r.genre[0] ?? '', (v) => (gi.genre = v ? [Number(v)] : [])), field('جایگاه در فهرست', gi.order, 'عدد کمتر = بالاتر'));
+				fill(orderBox, select('ژانر', [{ value: '', label: 'بدون ژانر' }, ...r.genres], r.genre[0] ?? '', (v) => (gi.genre = v ? [Number(v)] : [])), field('جایگاه در فهرست', gi.order, 'برای خانه و نصب برنامه؛ گیم‌سنتر هر بار ترتیب تازه دارد'));
 			}).catch((e) => fill(guideBox, errorBox(e)));
 			const tagline = h('input', { type: 'text', maxlength: '90', value: g.tagline, class: 'op-input', autocomplete: 'off' });
 			const spName = h('input', { type: 'text', maxlength: '80', value: g.sponsor.name, class: 'op-input', placeholder: 'خالی = بدون اسپانسر' });
@@ -136,7 +136,7 @@ export default {
 					'div',
 					{ class: 'op-toggles' },
 					h('label', { class: 'op-toggle' }, h('span', null, 'روشن', h('small', null, 'خاموش: صفحه می‌ماند و پیام کار فنی نشان می‌دهد')), sw(g.on, 'روشن بودن ' + g.title, flip(g))),
-					h('label', { class: 'op-toggle' }, h('span', null, 'بازی ویژه', h('small', null, 'بالای صفحه گیم‌سنتر')), sw(g.featured, 'بازی ویژه ' + g.title, (v, set) => patch(g, { featured: v }, { featured: !v }, v ? 'بازی ویژه شد' : 'از حالت ویژه خارج شد', () => set(!v)))),
+					h('label', { class: 'op-toggle' }, h('span', null, 'بازی ویژه', h('small', null, 'یک جای ثابت در هیروی گیم‌سنتر')), sw(g.featured, 'بازی ویژه ' + g.title, (v, set) => patch(g, { featured: v }, { featured: !v }, v ? 'بازی ویژه شد' : 'از حالت ویژه خارج شد', () => set(!v)))),
 				),
 				field('شعار کوتاه', tagline, 'حداکثر ۹۰ حرف، زیر عنوان بازی'),
 				h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'سختی'), seg(Object.entries(data.difficulties).map(([value, label]) => ({ value, label })), diff, (v) => (diff = v), 'سختی بازی')),
