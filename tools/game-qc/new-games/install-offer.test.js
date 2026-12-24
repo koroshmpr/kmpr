@@ -24,10 +24,11 @@ const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m, c ?
 		const p = await ctx.newPage();
 		p.errs = [];
 		p.stats = [];
+		p.src = [];
 		p.on('pageerror', (e) => p.errs.push(e.message));
 		await p.setRequestInterception(true);
 		p.on('request', (r) => {
-			if (r.url().includes('pwa-stat')) { p.stats.push(JSON.parse(r.postData()).event); return r.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
+			if (r.url().includes('pwa-stat')) { const d = JSON.parse(r.postData()); if (/^src/.test(d.event)) p.src.push(d.event + ' ' + d.src); else p.stats.push(d.event); return r.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
 			r.continue();
 		});
 		await p.setUserAgent(ua);
@@ -53,17 +54,17 @@ const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m, c ?
 
 	const jobs = [
 		async () => {
-			const p = await open('ig-android', UA.igAndroid, '/games/?utm_source=ig&fbclid=abc');
+			const p = await open('ig-android', UA.igAndroid, '/games/?utm_source=instagram&utm_medium=story&fbclid=abc');
 			await p.sheet();
 			let s = await p.s();
 			ok(s.kind === 'inapp' && !s.hello, 'Android Instagram: browser offer, nickname waits', s);
-			ok(s.q === '?install=1', 'address cleaned, carries the flag', s.q);
+			ok(s.q === '?utm_source=instagram&utm_medium=story&install=1', 'share id removed, utm kept, carries the flag', s.q);
 			ok(s.top > 0 && s.over <= 0 && !s.small && s.sw <= 0, 'fits, targets ≥ 44', s);
 			await p.shot();
 			await p.tap1('[data-pwa="outside"]');
 			await W(2800);
 			s = await p.s();
-			ok(/^intent:\/\/[^/]+\/games\/\?install=1#Intent;scheme=http;.*;end$/.test(s.out[0] || ''), 'intent link', s.out);
+			ok(/^intent:\/\/[^/]+\/games\/\?utm_source=instagram&utm_medium=story&install=1#Intent;scheme=http;.*;end$/.test(s.out[0] || ''), 'intent link', s.out);
 			ok(/سه نقطه/.test(s.text) && s.point === '1' && s.over <= 0, 'blocked → manual steps and arrow', s);
 			await p.shot('-stuck');
 			await p.tap1('[data-pwa="copy"]');
@@ -76,6 +77,7 @@ const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m, c ?
 			await p.reload({ waitUntil: 'domcontentloaded' });
 			await settle(p);
 			ok(!(await p.s()).kind, 'not repeated the same day');
+			ok(p.src.join() === 'src instagram/story', 'source counted once a day', p.src);
 			ok(!p.errs.length, 'no JS errors', p.errs);
 		},
 		async () => {
@@ -94,10 +96,10 @@ const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m, c ?
 			ok(!p.errs.length, 'no JS errors', p.errs);
 		},
 		async () => {
-			const p = await open('chrome', UA.chrome, '/games/?install=1');
+			const p = await open('chrome', UA.chrome, '/games/?utm_source=instagram&utm_medium=story&install=1');
 			await p.sheet();
 			let s = await p.s();
-			ok(s.kind === 'manual' && s.q === '', 'Android browser: guide, flag removed', s);
+			ok(s.kind === 'manual' && s.q === '?utm_source=instagram&utm_medium=story', 'Android browser: guide, flag removed', s);
 			await p.shot('-manual');
 			await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => (window.__prompted = 1); e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
 			await W(400);
@@ -112,6 +114,7 @@ const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m, c ?
 			ok(await p.evaluate(() => !!document.querySelector('.pwa-update--ok') && !document.querySelector('[data-pwa-sheet]')), 'installed message');
 			await settle(p);
 			ok(p.stats.join() === 'arrive,prompt,accepted,installed', 'counters', p.stats);
+			ok(p.src.join() === 'src_browser instagram/story', 'source survives the hand-over', p.src);
 			ok(!p.errs.length, 'no JS errors', p.errs);
 		},
 		async () => {
@@ -126,7 +129,7 @@ const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m, c ?
 		async () => {
 			let p = await open('plain', UA.safari17, '/games/');
 			await settle(p);
-			ok(!(await p.s()).kind, 'normal visit: no sheet');
+			ok(!(await p.s()).kind && !p.src.length, 'normal visit: no sheet, no source');
 			p = await open('off', UA.igIphone, '/games/', undefined, true);
 			await settle(p);
 			ok(!(await p.s()).kind, 'dashboard switch off: no sheet');

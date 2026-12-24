@@ -20,6 +20,7 @@ while (have_posts()) :
     $g['next'] = array_map(function ($id) {
         return array('url' => get_permalink($id), 'title' => get_the_title($id), 'engine' => (string) get_post_meta($id, 'game_engine', true), 'shot' => kmpr_game_shot_url($id));
     }, $next);
+    $off      = kmpr_game_is_off($g['id']); // switched off by the owner: notice instead of the player
     $proof    = $plays >= 50; // tiny counts read as «nobody plays this»
     ?>
     <article class="relative isolate overflow-hidden flex flex-col" style="--accent: <?= esc_attr($g['accent_hex']); ?>">
@@ -51,7 +52,7 @@ while (have_posts()) :
                     <?php if ($proof) : ?><span class="gs-top__more"><?= esc_html(kmpr_game_num($plays)); ?> دست بازی‌شده</span><?php endif; ?>
                     <span class="gs-top__here" data-here-wrap hidden><b data-here>۰</b> نفر اینجا</span>
                 </p>
-                <?php if ($g['how'] || $g['controls']) : ?>
+                <?php if (!$off && ($g['how'] || $g['controls'])) : ?>
                     <div id="gs-how" popover class="gs-pop">
                         <p class="gs-pop__t">چطور بازی کنم؟</p>
                         <?php if ($g['how']) : ?><ol class="gs-pop__how"><?php foreach ($g['how'] as $i => $step) : ?><li><b><?= esc_html(kmpr_fa_num($i + 1)); ?></b><span><?= esc_html($step); ?></span></li><?php endforeach; ?></ol><?php endif; ?>
@@ -64,16 +65,18 @@ while (have_posts()) :
 
         <section class="gs-stagewrap container mx-auto px-2 sm:px-6 pb-10 order-1" aria-label="صفحه بازی">
             <div class="max-w-6xl mx-auto">
+                <?php if ($off) : get_template_part('template-parts/games/off', null, array('game' => $g)); else : ?>
                 <?php do_action('kmpr_game_slot', $g['id'], 'before_stage'); ?>
                 <?php get_template_part('template-parts/games/player', null, array('game' => $g)); ?>
                 <?php do_action('kmpr_game_slot', $g['id'], 'after_stage'); ?>
+                <?php endif; ?>
             </div>
         </section>
 
         <div class="container mx-auto px-4 sm:px-6 pb-16 order-3">
             <div class="gs-grid max-w-6xl mx-auto">
                 <div class="gs-col gs-col--main">
-                    <?php if ($g['how'] || $g['controls'] || $g['mobile']) : ?>
+                    <?php if (!$off && ($g['how'] || $g['controls'] || $g['mobile'])) : ?>
                         <section class="gs-card gs-o-how" aria-labelledby="how-title">
                             <h2 id="how-title" class="gs-card__t"><?= esc_html(kmpr_game_opt('gs_how_title')); ?></h2>
                             <?php if ($g['how']) : ?>
@@ -96,7 +99,7 @@ while (have_posts()) :
                         </section>
                     <?php endif; ?>
 
-                    <div class="gs-o-maker"><?php get_template_part('template-parts/games/maker', null, array('game' => $g)); ?></div>
+                    <?php if (!$off) : ?><div class="gs-o-maker"><?php get_template_part('template-parts/games/maker', null, array('game' => $g)); ?></div><?php endif; ?>
 
                     <section class="gs-card gs-o-about" aria-labelledby="about-title">
                         <h2 id="about-title" class="gs-card__t">درباره این بازی</h2>
@@ -111,9 +114,10 @@ while (have_posts()) :
                             </details>
                         <?php endif; ?>
                     </section>
-                    <div class="gs-o-support"><?php do_action('kmpr_game_slot', $g['id'], 'sidebar'); // support card after the scores, not before ?></div>
+                    <?php if (!$off) : ?><div class="gs-o-support"><?php do_action('kmpr_game_slot', $g['id'], 'sidebar'); // support card after the scores, not before ?></div><?php endif; ?>
                 </div>
 
+                <?php if (!$off) : ?>
                 <aside class="gs-col gs-col--side" aria-label="جدول امتیاز و آمار شما">
                     <div class="gs-o-lb"><?php get_template_part('template-parts/games/leaderboard', null, array('game' => $g)); ?></div>
                     <section class="gs-card gs-o-stats" aria-labelledby="mystats-title" style="--accent: <?= esc_attr($g['accent_hex']); ?>">
@@ -126,6 +130,7 @@ while (have_posts()) :
                         </div>
                     </section>
                 </aside>
+                <?php endif; ?>
             </div>
         </div>
 

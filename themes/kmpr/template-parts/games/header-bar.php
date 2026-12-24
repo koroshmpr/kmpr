@@ -7,7 +7,7 @@
 $games_url = get_post_type_archive_link('game') ?: home_url('/games/');
 $on_hub    = is_post_type_archive('game');
 $on_single = is_singular('game');
-$gh_count  = (int) wp_count_posts('game')->publish;
+$gh_count  = kmpr_games_live_count();
 ?>
 <header class="gh<?= $on_hub ? ' is-hub' : ''; ?><?= $on_single ? ' is-single' : ''; ?>" data-gh>
     <div class="container mx-auto px-3 sm:px-6">

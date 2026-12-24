@@ -230,11 +230,16 @@ add_action('rest_api_init', function () {
         'permission_callback' => '__return_true',
         'callback'            => function (WP_REST_Request $req) {
             $ev = sanitize_key((string) $req->get_param('event'));
-            if (!in_array($ev, array('prompt', 'accepted', 'dismissed', 'installed', 'ios_sheet', 'inapp', 'inapp_open', 'arrive'), true)) {
+            if (!in_array($ev, array('prompt', 'accepted', 'dismissed', 'installed', 'ios_sheet', 'inapp', 'inapp_open', 'arrive', 'src', 'src_browser'), true)) {
                 return new WP_REST_Response(array('ok' => false), 400);
             }
-            if (function_exists('kmpr_room_rate') && !kmpr_room_rate('pwa', 30, HOUR_IN_SECONDS)) {
+            // Generous: thousands of phones share one address on Iranian mobile networks.
+            if (function_exists('kmpr_room_rate') && !kmpr_room_rate(strpos($ev, 'src') === 0 ? 'src' : 'pwa', 600, HOUR_IN_SECONDS)) {
                 return new WP_REST_Response(array('ok' => false, 'code' => 'rate'), 429);
+            }
+            if ($ev === 'src' || $ev === 'src_browser') {
+                kmpr_src_count($req->get_param('src'), $ev === 'src_browser');
+                return array('ok' => true);
             }
             $s      = (array) get_option('kmpr_arcade_pwa_stats', array());
             $s[$ev] = (int) ($s[$ev] ?? 0) + 1;

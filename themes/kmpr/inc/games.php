@@ -23,6 +23,8 @@ define('KMPR_GAMES_REWRITE_VERSION', '1.0.0-2');
 require_once __DIR__ . '/games-online.php';
 require_once __DIR__ . '/games-admin-players.php';
 require_once __DIR__ . '/games-pwa.php';
+require_once __DIR__ . '/games-off.php';
+require_once __DIR__ . '/games-source.php';
 require_once __DIR__ . '/games-dice.php';
 require_once __DIR__ . '/games-film-duel.php';
 require_once __DIR__ . '/games-texts.php'; // guide/controls text updates for existing game posts
@@ -321,6 +323,7 @@ add_action('acf/include_fields', function () {
             $g('difficulty', 'game_difficulty', 'سختی', 'select', array('choices' => kmpr_game_difficulties(), 'default_value' => 'medium')),
             $g('accent', 'game_accent', 'رنگ شاخص', 'select', array('choices' => $accents, 'default_value' => 'amber')),
             $g('featured', 'game_is_featured', 'بازی ویژه آرشیو', 'true_false', array('ui' => 1)),
+            $g('off', 'game_off', 'بسته برای کار فنی', 'true_false', array('ui' => 1, 'instructions' => 'صفحه بازی می‌ماند ولی به‌جای بازی پیام «فعلاً بسته است» نشان می‌دهد و بازی از فهرست‌ها برداشته می‌شود. از پنل هم با کلید «روشن» عوض می‌شود.')),
             $tab('tab_how', 'راهنما'),
             $g('how', 'game_how_to_play', 'چطور بازی کنم؟ (هر خط یک مرحله)', 'textarea', array('rows' => 5, 'new_lines' => '')),
             $g('controls_desktop', 'game_controls_desktop', 'کنترل‌ها در دسکتاپ (هر خط: کلید | کار)', 'textarea', array('rows' => 4, 'new_lines' => '')),

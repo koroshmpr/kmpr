@@ -346,7 +346,7 @@ function kmpr_gfb_counts()
 function kmpr_gr_table_rows()
 {
     $rows = array();
-    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 200, 'fields' => 'ids', 'no_found_rows' => true, 'meta_query' => array(array('key' => '_gr_n', 'value' => 0, 'compare' => '>', 'type' => 'NUMERIC')))) as $id) {
+    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 200, 'kmpr_all_games' => true, 'fields' => 'ids', 'no_found_rows' => true, 'meta_query' => array(array('key' => '_gr_n', 'value' => 0, 'compare' => '>', 'type' => 'NUMERIC')))) as $id) {
         $r      = kmpr_game_rating($id);
         $rows[] = array('id' => $id, 'title' => get_the_title($id), 'url' => get_permalink($id), 'n' => $r['n'], 'avg' => $r['avg']);
     }

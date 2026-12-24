@@ -242,7 +242,7 @@ function kmpr_panel_rest_dashboard()
         $active[(int) $row['game_id']] = (int) $row['n'];
     }
     $top = array();
-    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 100, 'fields' => 'ids', 'no_found_rows' => true)) as $gid) {
+    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 100, 'kmpr_all_games' => true, 'fields' => 'ids', 'no_found_rows' => true)) as $gid) {
         $plays = kmpr_panel_am_plays($s7, $gid);
         if ($plays || !empty($active[$gid])) {
             $top[] = array('id' => $gid, 'title' => get_the_title($gid), 'plays' => $plays, 'players' => $active[$gid] ?? 0);
@@ -337,6 +337,7 @@ function kmpr_panel_game_item($post, $agg, $s7, $s30)
         'id'         => $id,
         'title'      => get_the_title($id),
         'status'     => $post->post_status,
+        'on'         => $post->post_status === 'publish' && !kmpr_game_is_off($id),
         'url'        => get_permalink($id),
         'edit'       => get_edit_post_link($id, 'raw'),
         'thumb'      => $thumb ?: '',
@@ -434,6 +435,12 @@ function kmpr_panel_rest_game_update(WP_REST_Request $req)
             if (is_wp_error($res)) {
                 return kmpr_panel_err($res->get_error_message(), 500);
             }
+        }
+    }
+    if (isset($p['on'])) {
+        $res = kmpr_game_set_on($id, (bool) $p['on']);
+        if (is_wp_error($res)) {
+            return kmpr_panel_err($res->get_error_message(), 500);
         }
     }
     if (array_key_exists('featured', $p)) {
@@ -586,12 +593,22 @@ function kmpr_panel_rest_players(WP_REST_Request $req)
             ? $wpdb->prepare('WHERE nickname LIKE %s OR player_id LIKE %s', $like, $wpdb->esc_like(strtolower($search)) . '%')
             : $wpdb->prepare('WHERE nickname LIKE %s', $like);
     }
+    $src = kmpr_src_clean((string) $req['src']);
+    if ($src !== '' && get_option('kmpr_env_db') === KMPR_ENV_DB) {
+        $where .= ($where ? ' AND' : 'WHERE') . $wpdb->prepare(' player_id IN (SELECT player_id FROM ' . kmpr_env_table() . ' WHERE src = %s)', $src); // phpcs:ignore
+    }
     $rows  = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$pt} {$where} ORDER BY {$order}, player_id ASC LIMIT %d OFFSET %d", $per + 1, $offset), ARRAY_A); // phpcs:ignore
     $more  = count($rows) > $per;
     $items = array_map('kmpr_panel_player_item', array_slice((array) $rows, 0, $per));
+    $env   = kmpr_env_rows(array_column($items, 'pid'));
+    foreach ($items as &$it) {
+        $it['src'] = kmpr_src_label($env[$it['pid']]->src ?? '');
+    }
+    unset($it);
     $out   = array('items' => $items, 'next' => $more ? $offset + $per : null);
     if ($offset === 0) {
-        $out['total'] = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$pt} {$where}"); // phpcs:ignore
+        $out['total']   = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$pt} {$where}"); // phpcs:ignore
+        $out['sources'] = kmpr_src_rows(30);
     }
     return $out;
 }
@@ -626,6 +643,10 @@ function kmpr_panel_rest_player(WP_REST_Request $req)
     }
     $item          = kmpr_panel_player_item($row);
     $item['games'] = $games;
+    $env           = (array) (kmpr_env_rows(array($row['player_id']))[$row['player_id']] ?? array());
+    $item['src']   = kmpr_src_label($env['src'] ?? '');
+    $item['device'] = kmpr_env_device_label($env);
+    $item['place'] = kmpr_env_place_label($env);
     return $item;
 }
 
@@ -791,7 +812,7 @@ function kmpr_panel_rest_revenue(WP_REST_Request $req)
         $variants[$v] = array('price' => $prices[$v], 'total' => $verdict['rows'][$v], 'surfaces' => $surfaces);
     }
     $sponsors = array();
-    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 100, 'orderby' => array('menu_order' => 'ASC', 'title' => 'ASC'), 'no_found_rows' => true)) as $g) {
+    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 100, 'kmpr_all_games' => true, 'orderby' => array('menu_order' => 'ASC', 'title' => 'ASC'), 'no_found_rows' => true)) as $g) {
         $sp         = kmpr_am_sponsor($g->ID);
         $sponsors[] = array('id' => $g->ID, 'title' => get_the_title($g), 'sponsor' => $sp ? $sp['name'] : '', 'plays' => kmpr_panel_am_plays($s, $g->ID), 'i' => $n('sp.' . $g->ID . '.i'), 'c' => $n('sp.' . $g->ID . '.c'));
     }

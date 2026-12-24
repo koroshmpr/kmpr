@@ -16,7 +16,7 @@ if (!$ids) {
     return;
 }
 $games_url = get_post_type_archive_link('game') ?: home_url('/games/');
-$count     = (int) wp_count_posts('game')->publish;
+$count     = kmpr_games_live_count();
 
 // Film of real gameplay (public/video/karcade.mp4) with links to the games it shows: slug → seconds on screen.
 $film   = !kmpr_field('home_games_film_hide', false) && is_file(KMPR_DIR . '/public/video/karcade.mp4');

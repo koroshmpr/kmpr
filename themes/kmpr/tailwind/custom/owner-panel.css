@@ -2699,3 +2699,10 @@ a.op-ch__sent-title:hover {
 .op-fb__set {
 	margin-top: 4px;
 }
+
+/* players: where they came from */
+.op-src { display: grid; gap: 0.5rem; margin: 0.75rem 0; padding: 0; list-style: none; }
+.op-src__b { display: grid; gap: 0.25rem; width: 100%; min-height: 44px; padding: 0.7rem 0.9rem; border: 1px solid rgb(148 163 184 / 0.25); border-radius: 0.9rem; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.op-src__b span { font-size: 0.82rem; line-height: 1.8; opacity: 0.8; }
+.op-src__b[aria-pressed='true'] { border-color: #f59e0b; background: rgb(245 158 11 / 0.12); }
+.op-player__main .op-tag { justify-self: start; align-self: flex-start; margin-top: 0.25rem; }

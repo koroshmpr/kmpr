@@ -776,6 +776,9 @@ add_action('rest_api_init', function () {
             $rows = $wpdb->get_results("SELECT code, game_id, engine, players, created_at FROM {$t} WHERE {$where} ORDER BY id DESC LIMIT 12", ARRAY_A); // phpcs:ignore
             $out  = array();
             foreach ((array) $rows as $r) {
+                if (kmpr_game_is_off($r['game_id'])) {
+                    continue;
+                }
                 $p     = json_decode($r['players'], true);
                 $host  = $p[0] ?? array();
                 $out[] = array(

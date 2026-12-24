@@ -175,3 +175,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `pwa.js firstSheet()` runs before the nickname dialog. In-app browser (`isInApp()`) → sheet `inapp`: Android `intent://`, iPhone `x-safari-https://` (Instagram sometimes blocks it, so its own menu steps are shown from the start), copy address. The address gets `?install=1`, so «Open in external browser» carries it.
 - In the real browser `?install=1` opens the install guide (`ios` / `prompt` / `manual`; `manual` turns into the one-tap button when `beforeinstallprompt` arrives). Skipped for `?room=` / `?create=`, installed apps, 1 day after «همین‌جا بازی می‌کنم».
 - Switch `gs_install_offer_on`; counters in the storage box line. Test: `tools/game-qc/new-games/install-offer.test.js [screenshotDir]`.
+
+## 2026-12-24 — switching a game off, and where visitors come from
+- Off (`inc/games-off.php`, meta `game_off`, panel switch «روشن»): the post stays published; its page shows `template-parts/games/off.php`, it leaves public lists (`pre_get_posts`), `games/start` and new rooms answer 423. Owner queries that need every game pass `'kmpr_all_games' => true`. Count for visitors: `kmpr_games_live_count()`.
+- Source (`inc/games-source.php`): `pwa.js noteSource()` reads utm_* (or Instagram itself), one visit per phone, link and day; first link per player in `kmpr_player_env.src`. Shown in `/panel/players/`. The site has no other analytics.

@@ -14,9 +14,10 @@ const ORDERS = [
 
 export default {
 	async render(el, ctx) {
-		const st = { search: '', order: 'last_seen', next: 0, loading: false, total: null, gen: 0 };
+		const st = { src: '', srcLabel: '', search: '', order: 'last_seen', next: 0, loading: false, total: null, gen: 0 };
 		const list = h('ul', { class: 'op-list', 'aria-label': 'فهرست بازیکنان' });
 		const count = h('p', { class: 'op-lead', 'aria-live': 'polite' });
+		const sources = h('section', { class: 'op-card', hidden: true });
 		const sentinel = h('div', { class: 'op-sentinel', 'aria-hidden': 'true' });
 		const searchInput = h('input', { type: 'search', class: 'op-input op-search__input', placeholder: 'جستجوی نام مستعار یا شناسه…', 'aria-label': 'جستجوی بازیکن', enterkeyhint: 'search', autocomplete: 'off' });
 		let detail = null;
@@ -39,12 +40,13 @@ export default {
 			const gen = st.gen;
 			if (st.next === 0) fill(list, skeleton(6, 'is-list'));
 			try {
-				const r = await api('players', { query: { search: st.search, order: st.order, offset: st.next } });
+				const r = await api('players', { query: { src: st.src, search: st.search, order: st.order, offset: st.next } });
 				if (gen !== st.gen) return;
 				if (st.next === 0) {
 					fill(list);
 					st.total = r.total;
-					count.textContent = st.search ? `${num(r.total)} نتیجه برای «${st.search}»` : `${num(r.total)} بازیکن ثبت شده`;
+					drawSources(r.sources || []);
+					count.textContent = st.src ? `${num(r.total)} بازیکن از ${st.srcLabel}` : st.search ? `${num(r.total)} نتیجه برای «${st.search}»` : `${num(r.total)} بازیکن ثبت شده`;
 				}
 				for (const p of r.items) list.append(row(p));
 				if (!list.children.length) list.append(h('li', null, empty(st.search ? 'بازیکنی با این نام پیدا نشد.' : 'هنوز بازیکنی ثبت نشده است.')));
@@ -55,6 +57,42 @@ export default {
 			} finally {
 				if (gen === st.gen) st.loading = false;
 			}
+		}
+
+		/** «از کجا آمده‌اند»: one row per link; a tap lists its players. */
+		function drawSources(rows) {
+			sources.hidden = !rows.length;
+			fill(
+				sources,
+				h('h2', { class: 'op-card__title' }, 'از کجا آمده‌اند'),
+				h(
+					'ul',
+					{ class: 'op-src' },
+					rows.map((s) =>
+						h(
+							'li',
+							null,
+							h(
+								'button',
+								{
+									type: 'button',
+									class: 'op-src__b',
+									'aria-pressed': String(st.src === s.src),
+									onClick: () => {
+										const off = st.src === s.src;
+										st.src = off ? '' : s.src;
+										st.srcLabel = off ? '' : s.label;
+										reset();
+									},
+								},
+								h('strong', null, s.label),
+								h('span', null, num(s.visits), ' بازدید · ', num(s.browser), ' رسیده به مرورگر گوشی · ', num(s.players), ' بازیکن · ', num(s.apps), ' با اپ'),
+							),
+						),
+					),
+				),
+				h('p', { class: 'op-card__note' }, '۳۰ روز اخیر. هر گوشی روزی یک بار شمرده می‌شود. روی هر ردیف بزنید تا بازیکنانش را ببینید.'),
+			);
 		}
 
 		function row(p) {
@@ -78,6 +116,7 @@ export default {
 						{ class: 'op-player__main' },
 						h('strong', { class: 'op-player__name' }, name),
 						h('span', { class: 'op-player__sub' }, 'سطح ', num(p.level), ' · ', h('bdi', { dir: 'rtl' }, num(p.xp), ' XP'), ' · ', num(p.plays), ' دست'),
+						p.src ? h('span', { class: 'op-tag is-sky' }, 'از ' + p.src) : null,
 					),
 					h('span', { class: 'op-player__side' }, h('span', { class: 'op-wld', title: 'برد / باخت / مساوی', 'aria-label': `برد ${num(p.wins)}، باخت ${num(p.losses)}، مساوی ${num(p.draws)}` }, h('b', { class: 'is-w' }, num(p.wins)), h('i', null, '/'), h('b', { class: 'is-l' }, num(p.losses)), h('i', null, '/'), h('b', null, num(p.draws))), h('small', null, ago(p.lastSeen.ts))),
 				),
@@ -131,6 +170,8 @@ export default {
 					st2('آنلاین (ب/ب/م)', `${num(p.wins)} / ${num(p.losses)} / ${num(p.draws)}`),
 					st2('دستاورد', num(p.ach)),
 					st2('کاربر سایت', p.user || '—'),
+					p.src ? st2('از کجا آمده', p.src) : null,
+					p.device && p.device !== '—' ? st2('دستگاه', p.device, p.place) : null,
 					st2('آخرین فعالیت', ago(p.lastSeen.ts), p.lastSeen.fa),
 					st2('اولین بازدید', ago(p.firstSeen.ts), p.firstSeen.fa),
 				),
@@ -255,6 +296,7 @@ export default {
 				st.order = v;
 				reset();
 			}, 'مرتب‌سازی'),
+			sources,
 			count,
 			list,
 			sentinel,

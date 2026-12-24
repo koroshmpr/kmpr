@@ -130,7 +130,7 @@ if (class_exists('WP_List_Table')) {
                     return esc_html(kmpr_env_place_label($item['env']));
                 case 'device':
                     $more = kmpr_env_devices_label($item['env']);
-                    return esc_html(kmpr_env_device_label($item['env'])) . ($more !== '' ? '<br><small style="color:#646970">همه: ' . esc_html($more) . '</small>' : '');
+                    return (!empty($item['env']['src']) ? '<strong>از ' . esc_html(kmpr_src_label($item['env']['src'])) . '</strong><br>' : '') . esc_html(kmpr_env_device_label($item['env'])) . ($more !== '' ? '<br><small style="color:#646970">همه: ' . esc_html($more) . '</small>' : '');
                 case 'last_seen':
                     return kmpr_game_admin_when($item['last_seen_at']);
                 case 'first_seen':
@@ -284,6 +284,9 @@ function kmpr_game_players_screen()
             $e = kmpr_env_rows(array($pid));
             $e = isset($e[$pid]) ? (array) $e[$pid] : null;
             $info['شهر (تقریبی، از IP)'] = esc_html(kmpr_env_place_label($e));
+            if (!empty($e['src'])) {
+                $info['از کجا آمده'] = esc_html(kmpr_src_label($e['src']));
+            }
             $info['دستگاه آخر']          = esc_html(kmpr_env_device_label($e));
             $more                         = kmpr_env_devices_label($e);
             if ($more !== '') {

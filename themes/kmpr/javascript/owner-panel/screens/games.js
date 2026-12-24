@@ -1,5 +1,5 @@
 /**
- * بازی‌ها — per-game stats, optimistic publish/featured toggles (undo), edit sheet (tagline, difficulty,
+ * بازی‌ها — per-game stats, optimistic on/featured toggles (off = page stays with a «کار فنی» notice) (undo), edit sheet (tagline, difficulty,
  * sponsor incl. logo upload + Jalali dates), leaderboard reset.
  */
 import { h, fill, icon, num, pct, sw, toast, sheet, field, confirmBox, skeleton, errorBox, empty, chips, ymdToJalali, jalaliToYmd, linkBtn } from '../ui.js';
@@ -47,9 +47,10 @@ export default {
 
 		function card(g) {
 			const pub = g.status === 'publish';
+			const tag = pub && !g.on ? 'بسته برای کار فنی' : pub ? 'روشن' : STATUS[g.status] || g.status;
 			return h(
 				'article',
-				{ class: 'op-game' + (pub ? '' : ' is-draft') },
+				{ class: 'op-game' + (g.on ? '' : ' is-draft') },
 				h(
 					'div',
 					{ class: 'op-game__head' },
@@ -61,7 +62,7 @@ export default {
 						h(
 							'div',
 							{ class: 'op-tags' },
-							h('span', { class: 'op-tag ' + (pub ? 'is-good' : 'is-muted') }, STATUS[g.status] || g.status),
+							h('span', { class: 'op-tag ' + (g.on ? 'is-good' : pub ? 'is-amber' : 'is-muted') }, tag),
 							g.online ? h('span', { class: 'op-tag is-arcade' }, 'آنلاین') : null,
 							g.featured ? h('span', { class: 'op-tag is-amber' }, 'ویژه') : null,
 							g.sponsor.active ? h('span', { class: 'op-tag is-sky' }, 'حامی: ' + g.sponsor.name) : null,
@@ -80,7 +81,7 @@ export default {
 				h(
 					'div',
 					{ class: 'op-game__toggles' },
-					h('label', { class: 'op-toggle' }, h('span', null, 'منتشر شده'), sw(pub, 'انتشار ' + g.title, (v, set) => patch(g, { status: v ? 'publish' : 'draft' }, { status: v ? 'draft' : 'publish' }, v ? 'بازی منتشر شد' : 'بازی پیش‌نویس شد', () => set(!v)))),
+					h('label', { class: 'op-toggle' }, h('span', null, 'روشن'), sw(g.on, 'روشن بودن ' + g.title, (v, set) => patch(g, { on: v }, pub ? { on: !v } : null, v ? 'بازی روشن شد' : 'بازی بسته شد؛ صفحه‌اش پیام کار فنی نشان می‌دهد', () => set(!v)))),
 					h('label', { class: 'op-toggle' }, h('span', null, 'ویژه آرشیو'), sw(g.featured, 'بازی ویژه ' + g.title, (v, set) => patch(g, { featured: v }, { featured: !v }, v ? 'بازی ویژه شد' : 'از حالت ویژه خارج شد', () => set(!v)))),
 				),
 				h(

@@ -107,7 +107,7 @@ add_action('wp_footer', function () {
     }
     $games = array();
     foreach ($ids as $id) {
-        if (get_post_status($id) !== 'publish') {
+        if (get_post_status($id) !== 'publish' || kmpr_game_is_off($id)) {
             continue;
         }
         $games[] = array(

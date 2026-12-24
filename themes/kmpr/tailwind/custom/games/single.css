@@ -182,3 +182,13 @@ html.game-rotate .gx .game-screen__actions .game-btn--primary { flex-basis: auto
 .gfb__t { margin: 0; font-size: 1.15rem; font-weight: 900; }
 .gfb__x { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 0.9rem; color: #94a3b8; }
 @media (prefers-reduced-motion: reduce) { .gx-bar i { animation: none; } }
+
+/* a game that is switched off (template-parts/games/off.php) */
+.gs-off { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; min-height: min(30rem, 68svh); padding: 2.5rem 1.25rem; border-radius: 1.5rem; border: 1px solid var(--kc-line2); background: var(--kc-s1); text-align: center; }
+.gs-off__bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0.22; filter: blur(10px) grayscale(0.5); transform: scale(1.08); }
+.gs-off__in { display: grid; justify-items: center; gap: 1rem; max-width: 30rem; }
+.gs-off__ic { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 1.4rem; color: var(--kc-ac); background: rgb(245 158 11 / 0.12); border: 1px solid rgb(245 158 11 / 0.35); }
+.gs-off__t { margin: 0; font-size: clamp(1.35rem, 5vw, 1.9rem); font-weight: 900; line-height: 1.6; color: var(--kc-tx); }
+.gs-off__x { margin: 0; font-size: 1rem; line-height: 2; color: #cbd5e1; }
+.gs-off__go { display: inline-flex; align-items: center; min-height: 3rem; margin-top: 0.5rem; padding-inline: 1.75rem; border-radius: 999px; font-weight: 900; color: #020617; background: #f59e0b; }
+body:has(.gs-off) .gdock [data-gh-sound] { display: none; }

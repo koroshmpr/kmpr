@@ -31,9 +31,9 @@ const write = (d) => {
 		/* ignore */
 	}
 };
-const stat = (event) => {
+const stat = (event, extra = {}) => {
 	try {
-		fetch(`${REST}/pwa-stat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event }), keepalive: true }).catch(() => {});
+		fetch(`${REST}/pwa-stat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event, ...extra }), keepalive: true }).catch(() => {});
 	} catch (e) {
 		/* ignore */
 	}
@@ -52,10 +52,10 @@ const UA = navigator.userAgent;
 const isAndroid = () => /android/i.test(UA);
 export const isInApp = () => !isStandalone() && (/Instagram|FBAN|FBAV|FB_IAB|Barcelona|Telegram-Android/i.test(UA) || (isAndroid() && /; wv\)/.test(UA)) || (isIOS() && !/safari/i.test(UA)));
 
-/** This page's address without tracking parameters, with the flag that opens the install guide in the real browser. */
+/** This page's address without the share ids (utm_* stays: the source must survive the hand-over), with the flag that opens the install guide in the real browser. */
 function installUrl() {
 	const u = new URL(location.href);
-	[...u.searchParams.keys()].forEach((k) => /^(utm_|fbclid|igsh|ig_)/i.test(k) && u.searchParams.delete(k));
+	[...u.searchParams.keys()].forEach((k) => /^(fbclid|igsh|ig_)/i.test(k) && u.searchParams.delete(k));
 	u.searchParams.set('install', '1');
 	u.hash = '';
 	return u;
@@ -104,6 +104,20 @@ async function copyText(text) {
 		t.remove();
 		return ok;
 	}
+}
+
+/** Which link brought this visitor (utm_*, or Instagram itself): kept once, counted once a day (inc/games-source.php). */
+function noteSource(d) {
+	const q = new URLSearchParams(location.search);
+	const part = (k) => (q.get('utm_' + k) || '').replace(/\//g, '-');
+	let src = part('source') ? [part('source'), part('medium'), part('campaign')].join('/').replace(/\/+$/, '') : '';
+	if (!src && (/Instagram|Barcelona/i.test(UA) || /(^|\.)instagram\.com$/.test(document.referrer ? new URL(document.referrer).hostname : ''))) src = 'instagram';
+	if (!src) return;
+	d.src = d.src || src.slice(0, 100);
+	const today = new Date().toDateString();
+	if (d.srcDay === src + today) return;
+	d.srcDay = src + today;
+	stat(q.has('install') && !isInApp() ? 'src_browser' : 'src', { src });
 }
 
 /* ---------------- install sheet ---------------- */
@@ -561,7 +575,7 @@ function envInfo() {
 	} catch (e) {
 		/* old browser */
 	}
-	return { tz, app: isStandalone() ? 1 : 0, touch: navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) ? 1 : 0 };
+	return { tz, src: read().src || '', app: isStandalone() ? 1 : 0, touch: navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) ? 1 : 0 };
 }
 
 export function initPwa() {
@@ -590,6 +604,7 @@ export function initPwa() {
 		}
 		d.visits = (d.visits || 0) + 1;
 	}
+	noteSource(d);
 	write(d);
 
 	window.addEventListener('beforeinstallprompt', (e) => {
