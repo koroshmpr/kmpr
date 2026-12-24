@@ -308,6 +308,16 @@ function kmpr_env_device_label($r)
     return $txt . (!empty($r['app']) ? ' · اپ نصب‌شده' : '');
 }
 
+/** «آیفون»، «اندروید · اپ»، «ویندوز» */
+function kmpr_env_device_short($r)
+{
+    if (!$r || ($r['os'] ?? '') === '') {
+        return '';
+    }
+    $os = array('android' => 'اندروید', 'ios' => ($r['device'] ?? '') === 'tablet' ? 'آیپد' : 'آیفون', 'windows' => 'ویندوز', 'mac' => 'مک', 'linux' => 'لینوکس', 'chromeos' => 'ChromeOS');
+    return ($os[$r['os']] ?? 'دستگاه دیگر') . (!empty($r['app']) ? ' · اپ نصب‌شده' : '');
+}
+
 /** Other devices this player used (besides the last one), as a short line. */
 function kmpr_env_devices_label($r)
 {

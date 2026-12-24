@@ -60,6 +60,7 @@ const ICONS = {
 	chat: 'M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z',
 	mail: 'M4 4h16v16H4zM4 6l8 7 8-7',
 	copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+	filter: 'M4 6h16M7 12h10M10 18h4',
 	trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
 	edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z',
 	check: 'M20 6 9 17l-5-5',
@@ -329,6 +330,13 @@ export function chips(options, value, onPick, label) {
 	};
 	draw(value);
 	return wrap;
+}
+
+/** Labelled native select: options = [{value, label, n?}]. */
+export function select(label, options, value, onPick) {
+	const el = h('select', { class: 'op-input' }, options.map((o) => h('option', { value: String(o.value), selected: String(o.value) === String(value) }, o.label + (o.n !== undefined ? ` (${num(o.n)})` : ''))));
+	el.addEventListener('change', () => onPick(el.value));
+	return field(label, el);
 }
 
 export function skeleton(rows = 4, cls = '') {

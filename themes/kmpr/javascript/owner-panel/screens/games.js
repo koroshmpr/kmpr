@@ -2,7 +2,7 @@
  * بازی‌ها — per-game stats, optimistic on/featured toggles (off = page stays with a «کار فنی» notice) (undo), edit sheet (tagline, difficulty,
  * sponsor incl. logo upload + Jalali dates), leaderboard reset.
  */
-import { h, fill, icon, num, pct, sw, toast, sheet, field, confirmBox, skeleton, errorBox, empty, chips, ymdToJalali, jalaliToYmd, linkBtn } from '../ui.js';
+import { debounce, h, fill, icon, num, pct, sw, toast, sheet, field, confirmBox, skeleton, errorBox, empty, chips, ymdToJalali, jalaliToYmd, linkBtn } from '../ui.js';
 import { api } from '../api.js';
 
 const STATUS = { publish: 'منتشر شده', draft: 'پیش‌نویس', pending: 'در انتظار', private: 'خصوصی', future: 'زمان‌بندی' };
@@ -18,7 +18,20 @@ export default {
 			return;
 		}
 		const list = h('div', { class: 'op-cards' });
-		const draw = () => fill(list, ...(data.items.length ? data.items.map(card) : [empty('هنوز بازی‌ای ساخته نشده است.')]));
+		const view = { q: '', show: 'all', sort: 'menu' };
+		const SHOW = { all: () => true, on: (g) => g.on, off: (g) => !g.on, online: (g) => g.online, featured: (g) => g.featured };
+		const SORT = { plays7: (a, b) => b.plays7 - a.plays7, plays: (a, b) => b.plays - a.plays, players: (a, b) => b.players - a.players, title: (a, b) => a.title.localeCompare(b.title, 'fa') };
+		const draw = () => {
+			const items = data.items.filter((g) => SHOW[view.show](g) && (!view.q || (g.title + ' ' + g.engine).toLowerCase().includes(view.q)));
+			if (SORT[view.sort]) items.sort(SORT[view.sort]);
+			fill(list, ...(items.length ? items.map(card) : [empty(data.items.length ? 'بازی‌ای با این فیلتر نیست.' : 'هنوز بازی‌ای ساخته نشده است.')]));
+		};
+		const q = h('input', { type: 'search', class: 'op-input op-search__input', placeholder: 'جستجوی بازی…', 'aria-label': 'جستجوی بازی', autocomplete: 'off' });
+		q.addEventListener('input', debounce(() => {
+			view.q = q.value.trim().toLowerCase();
+			draw();
+		}, 150));
+		const n = (k) => data.items.filter(SHOW[k]).length;
 
 		/** Optimistic single-field update with undo. */
 		async function patch(g, body, undoBody, okMsg, revert) {
@@ -197,6 +210,9 @@ export default {
 		draw();
 		fill(el, 
 			h('p', { class: 'op-lead' }, num(data.items.length), ' بازی · ', data.mode === 'local' ? 'حالت ذخیره: فقط مرورگر (رکوردها روی سرور ثبت نمی‌شوند)' : 'رکوردها و جدول برترین‌ها روی سرور'),
+			h('div', { class: 'op-toolbar' }, h('label', { class: 'op-search' }, icon('search', 18), q)),
+			chips([{ value: 'all', label: 'همه' }, { value: 'on', label: 'روشن' }, { value: 'off', label: 'بسته', count: n('off') }, { value: 'online', label: 'آنلاین' }, { value: 'featured', label: 'ویژه' }], view.show, (v) => { view.show = v; draw(); }, 'فیلتر بازی‌ها'),
+			chips([{ value: 'menu', label: 'ترتیب سایت' }, { value: 'plays7', label: 'پربازی ۷ روز' }, { value: 'plays', label: 'پربازی کل' }, { value: 'players', label: 'بیشترین بازیکن' }, { value: 'title', label: 'الفبا' }], view.sort, (v) => { view.sort = v; draw(); }, 'مرتب‌سازی بازی‌ها'),
 			list,
 		);
 	},

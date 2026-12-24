@@ -145,7 +145,7 @@ add_action('rest_api_init', function () {
     $pid  = '(?P<pid>[a-fA-F0-9-]{36})';
     $int  = array('type' => 'integer', 'minimum' => 0);
 
-    $r('dashboard', 'GET', 'kmpr_panel_rest_dashboard');
+    $r('dashboard', 'GET', 'kmpr_panel_rest_dashboard', array('days' => array('type' => 'integer', 'enum' => array(1, 7, 30), 'default' => 7)));
     $r('badges', 'GET', function () {
         return kmpr_panel_badges();
     });
@@ -160,7 +160,9 @@ add_action('rest_api_init', function () {
         'search' => array('type' => 'string', 'default' => ''),
         'offset' => $int + array('default' => 0),
         'order'  => array('type' => 'string', 'enum' => array('last_seen', 'xp', 'plays', 'new'), 'default' => 'last_seen'),
-    ));
+    ) + kmpr_panel_players_args());
+    $r('players/tests', 'GET', 'kmpr_panel_rest_players_tests');
+    $r('players/delete', 'POST', 'kmpr_panel_rest_players_delete', array('pids' => array('type' => 'array', 'items' => array('type' => 'string'), 'required' => true)));
     $r('players/prune', 'POST', 'kmpr_panel_rest_players_prune', array(
         'days' => array('type' => 'integer', 'enum' => array(30, 60, 90, 180, 365), 'required' => true),
         'dry'  => array('type' => 'boolean', 'default' => true),
@@ -213,9 +215,14 @@ add_filter('rest_post_dispatch', function ($response, $server, $request) {
  * Dashboard
  * ====================================================================== */
 
-function kmpr_panel_rest_dashboard()
+function kmpr_panel_rest_dashboard(WP_REST_Request $req)
 {
     global $wpdb;
+    $days   = (int) $req['days'] ?: 7; // the period picked on the screen: today, 7 or 30 days
+    $from   = kmpr_panel_day_start($days - 1);
+    $before = kmpr_panel_day_start(2 * $days - 1);
+    $sd     = kmpr_panel_am_sum($days);
+    $sdp    = kmpr_panel_am_sum($days, $days);
     $pt     = kmpr_games_players_table();
     $st     = kmpr_games_table();
     $today  = kmpr_panel_day_start(0);
@@ -228,22 +235,22 @@ function kmpr_panel_rest_dashboard()
         return (int) $wpdb->get_var($wpdb->prepare($sql, ...$args)); // phpcs:ignore
     };
 
-    // Pass funnel (7 days): impressions → clicks → pre-signups, both variants and surfaces.
+    // Pass funnel (picked period): impressions → clicks → pre-signups, both variants and surfaces.
     $funnel = array('i' => 0, 'c' => 0, 's' => 0);
-    foreach ($s7 as $k => $v) {
+    foreach ($sd as $k => $v) {
         if (preg_match('/^pass\.(hub|over)\.[AB]\.(i|c|s)$/', $k, $m)) {
             $funnel[$m[2]] += (int) $v;
         }
     }
 
-    // Top games this week: play starts (arcade counters) + active players (scores table).
+    // Top games of the period: play starts (arcade counters) + active players (scores table).
     $active = array();
-    foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT game_id, COUNT(*) n FROM {$st} WHERE last_played_at >= %s GROUP BY game_id", $week), ARRAY_A) as $row) { // phpcs:ignore
+    foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT game_id, COUNT(*) n FROM {$st} WHERE last_played_at >= %s GROUP BY game_id", $from), ARRAY_A) as $row) { // phpcs:ignore
         $active[(int) $row['game_id']] = (int) $row['n'];
     }
     $top = array();
     foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 100, 'kmpr_all_games' => true, 'fields' => 'ids', 'no_found_rows' => true)) as $gid) {
-        $plays = kmpr_panel_am_plays($s7, $gid);
+        $plays = kmpr_panel_am_plays($sd, $gid);
         if ($plays || !empty($active[$gid])) {
             $top[] = array('id' => $gid, 'title' => get_the_title($gid), 'plays' => $plays, 'players' => $active[$gid] ?? 0);
         }
@@ -278,21 +285,28 @@ function kmpr_panel_rest_dashboard()
     $verdict = function_exists('kmpr_am_verdict') ? kmpr_am_verdict(kmpr_panel_am_sum(30), kmpr_am_prices()) : null;
 
     return array(
+        'days'     => $days,
+        'audience' => (kmpr_env_on() ? (array) kmpr_env_summary($days) : array()) + array('total' => 0),
+        'sources'  => kmpr_src_rows($days),
         'cards'    => array(
             'players'   => array(
+                'cur'   => $cnt("SELECT COUNT(*) FROM {$pt} WHERE first_seen >= %s", $from),
+                'was'   => $cnt("SELECT COUNT(*) FROM {$pt} WHERE first_seen >= %s AND first_seen < %s", $before, $from),
                 'today' => $cnt("SELECT COUNT(*) FROM {$pt} WHERE first_seen >= %s", $today),
                 'week'  => $cnt("SELECT COUNT(*) FROM {$pt} WHERE first_seen >= %s", $week),
                 'prev'  => $cnt("SELECT COUNT(*) FROM {$pt} WHERE first_seen >= %s AND first_seen < %s", $prev, $week),
             ),
             'active'    => array(
+                'cur'   => $cnt("SELECT COUNT(*) FROM {$pt} WHERE last_seen_at >= %s", $from),
+                'total' => (int) $wpdb->get_var("SELECT COUNT(*) FROM {$pt}"), // phpcs:ignore
                 'today' => $cnt("SELECT COUNT(*) FROM {$pt} WHERE last_seen_at >= %s", $today),
                 'week'  => $cnt("SELECT COUNT(*) FROM {$pt} WHERE last_seen_at >= %s", $week),
             ),
-            'plays'     => array('today' => kmpr_panel_am_plays($s1), 'week' => kmpr_panel_am_plays($s7), 'prev' => kmpr_panel_am_plays($s7p)),
-            'matches'   => array('today' => kmpr_panel_daily_sum('om', 1), 'week' => kmpr_panel_daily_sum('om', 7), 'live' => kmpr_panel_live_rooms_count()),
-            'requests'  => array('today' => kmpr_panel_count_posts_since('project_request', 'publish', $today), 'week' => kmpr_panel_count_posts_since('project_request', 'publish', $week), 'new' => kmpr_panel_count_new_requests()),
+            'plays'     => array('cur' => kmpr_panel_am_plays($sd), 'was' => kmpr_panel_am_plays($sdp), 'today' => kmpr_panel_am_plays($s1), 'week' => kmpr_panel_am_plays($s7), 'prev' => kmpr_panel_am_plays($s7p)),
+            'matches'   => array('cur' => kmpr_panel_daily_sum('om', $days), 'today' => kmpr_panel_daily_sum('om', 1), 'week' => kmpr_panel_daily_sum('om', 7), 'live' => kmpr_panel_live_rooms_count()),
+            'requests'  => array('cur' => kmpr_panel_count_posts_since('project_request', 'publish', $from), 'today' => kmpr_panel_count_posts_since('project_request', 'publish', $today), 'week' => kmpr_panel_count_posts_since('project_request', 'publish', $week), 'new' => kmpr_panel_count_new_requests()),
             'comments'  => array('pending' => (int) (wp_count_comments()->moderated ?? 0)),
-            'signups'   => array('today' => kmpr_panel_count_posts_since('arcade_presignup', 'private', $today), 'week' => kmpr_panel_count_posts_since('arcade_presignup', 'private', $week), 'total' => kmpr_panel_count_posts_since('arcade_presignup', 'private')),
+            'signups'   => array('cur' => kmpr_panel_count_posts_since('arcade_presignup', 'private', $from), 'today' => kmpr_panel_count_posts_since('arcade_presignup', 'private', $today), 'week' => kmpr_panel_count_posts_since('arcade_presignup', 'private', $week), 'total' => kmpr_panel_count_posts_since('arcade_presignup', 'private')),
             'funnel'    => $funnel + array('tone' => $verdict['tone'] ?? 'wait'),
         ),
         'top'      => array_slice($top, 0, 6),
@@ -593,22 +607,25 @@ function kmpr_panel_rest_players(WP_REST_Request $req)
             ? $wpdb->prepare('WHERE nickname LIKE %s OR player_id LIKE %s', $like, $wpdb->esc_like(strtolower($search)) . '%')
             : $wpdb->prepare('WHERE nickname LIKE %s', $like);
     }
-    $src = kmpr_src_clean((string) $req['src']);
-    if ($src !== '' && get_option('kmpr_env_db') === KMPR_ENV_DB) {
-        $where .= ($where ? ' AND' : 'WHERE') . $wpdb->prepare(' player_id IN (SELECT player_id FROM ' . kmpr_env_table() . ' WHERE src = %s)', $src); // phpcs:ignore
+    $conds = kmpr_panel_players_conds($req);
+    if ($conds) {
+        $where = ($where ? 'WHERE (' . substr($where, 6) . ') AND ' : 'WHERE ') . implode(' AND ', $conds);
     }
     $rows  = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$pt} {$where} ORDER BY {$order}, player_id ASC LIMIT %d OFFSET %d", $per + 1, $offset), ARRAY_A); // phpcs:ignore
     $more  = count($rows) > $per;
     $items = array_map('kmpr_panel_player_item', array_slice((array) $rows, 0, $per));
     $env   = kmpr_env_rows(array_column($items, 'pid'));
     foreach ($items as &$it) {
-        $it['src'] = kmpr_src_label($env[$it['pid']]->src ?? '');
+        $e         = (array) ($env[$it['pid']] ?? array());
+        $it['src'] = kmpr_src_label($e['src'] ?? '');
+        $it['env'] = implode(' · ', array_filter(array(kmpr_env_device_short($e), ($e['country'] ?? '') !== '' ? kmpr_env_place_label($e) : '')));
     }
     unset($it);
     $out   = array('items' => $items, 'next' => $more ? $offset + $per : null);
     if ($offset === 0) {
         $out['total']   = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$pt} {$where}"); // phpcs:ignore
         $out['sources'] = kmpr_src_rows(30);
+        $out['facets']  = kmpr_panel_players_facets();
     }
     return $out;
 }

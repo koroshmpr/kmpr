@@ -27,5 +27,6 @@ define('KMPR_PANEL_SLUG', 'panel');
 require_once __DIR__ . '/owner-panel/helpers.php';
 require_once __DIR__ . '/owner-panel/auth.php';
 require_once __DIR__ . '/owner-panel/router.php';
+require_once __DIR__ . '/owner-panel/players-tools.php';
 require_once __DIR__ . '/owner-panel/rest.php';
 require_once __DIR__ . '/owner-panel/admin.php';

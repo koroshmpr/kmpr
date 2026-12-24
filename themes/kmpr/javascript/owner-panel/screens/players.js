@@ -1,8 +1,8 @@
 /**
  * بازیکنان — searchable infinite list, detail sheet (/panel/players/<id>/), rename / reset / delete,
- * bulk delete of inactive players (dry-run count first).
+ * bulk delete of inactive players (dry-run count first), filters, clean-up of test players.
  */
-import { h, fill, icon, num, ago, avatar, sheet, toast, confirmBox, skeleton, errorBox, empty, chips, debounce, field, copyText } from '../ui.js';
+import { h, fill, icon, num, ago, avatar, sheet, select, toast, confirmBox, skeleton, errorBox, empty, chips, debounce, field, copyText } from '../ui.js';
 import { api } from '../api.js';
 
 const ORDERS = [
@@ -12,12 +12,39 @@ const ORDERS = [
 	{ value: 'plays', label: 'بیشترین بازی' },
 ];
 
+const KINDS = [
+	{ value: '', label: 'همه' },
+	{ value: 'new', label: 'تازه‌وارد' },
+	{ value: 'played', label: 'بازی کرده' },
+	{ value: 'idle', label: 'فقط سر زده، بدون بازی' },
+	{ value: 'members', label: 'عضو سایت' },
+	{ value: 'guests', label: 'مهمان' },
+	{ value: 'app', label: 'اپ را نصب کرده' },
+];
+const PERIODS = [
+	{ value: '', label: 'هر زمان' },
+	{ value: '1', label: 'امروز' },
+	{ value: '7', label: '۷ روز اخیر' },
+	{ value: '30', label: '۳۰ روز اخیر' },
+	{ value: '90', label: '۹۰ روز اخیر' },
+];
+const SYSTEMS = [
+	{ value: '', label: 'همه' },
+	{ value: 'android', label: 'اندروید' },
+	{ value: 'ios', label: 'آیفون و آیپد' },
+	{ value: 'desktop', label: 'کامپیوتر' },
+];
+const NONE = { kind: '', period: '', os: '', region: '', game: '', src: '' };
+/** Kept while the panel is open; the home screen sets it before opening this one. */
+let filter = { ...NONE };
+export const setPlayerFilter = (f) => (filter = { ...NONE, ...f });
+
 export default {
 	async render(el, ctx) {
-		const st = { src: '', srcLabel: '', search: '', order: 'last_seen', next: 0, loading: false, total: null, gen: 0 };
+		const st = { search: '', order: 'last_seen', next: 0, loading: false, total: null, gen: 0 };
 		const list = h('ul', { class: 'op-list', 'aria-label': 'فهرست بازیکنان' });
 		const count = h('p', { class: 'op-lead', 'aria-live': 'polite' });
-		const sources = h('section', { class: 'op-card', hidden: true });
+		const sources = h('details', { class: 'op-card op-fold', hidden: true });
 		const sentinel = h('div', { class: 'op-sentinel', 'aria-hidden': 'true' });
 		const searchInput = h('input', { type: 'search', class: 'op-input op-search__input', placeholder: 'جستجوی نام مستعار یا شناسه…', 'aria-label': 'جستجوی بازیکن', enterkeyhint: 'search', autocomplete: 'off' });
 		let detail = null;
@@ -40,13 +67,16 @@ export default {
 			const gen = st.gen;
 			if (st.next === 0) fill(list, skeleton(6, 'is-list'));
 			try {
-				const r = await api('players', { query: { src: st.src, search: st.search, order: st.order, offset: st.next } });
+				const r = await api('players', { query: { ...filter, search: st.search, order: st.order, offset: st.next } });
 				if (gen !== st.gen) return;
 				if (st.next === 0) {
 					fill(list);
 					st.total = r.total;
-					drawSources(r.sources || []);
-					count.textContent = st.src ? `${num(r.total)} بازیکن از ${st.srcLabel}` : st.search ? `${num(r.total)} نتیجه برای «${st.search}»` : `${num(r.total)} بازیکن ثبت شده`;
+					srcRows = r.sources || [];
+					facets = r.facets || facets;
+					drawSources(srcRows);
+					drawActive();
+					count.textContent = active().length ? `${num(r.total)} بازیکن با این فیلتر` : st.search ? `${num(r.total)} نتیجه برای «${st.search}»` : `${num(r.total)} بازیکن ثبت شده`;
 				}
 				for (const p of r.items) list.append(row(p));
 				if (!list.children.length) list.append(h('li', null, empty(st.search ? 'بازیکنی با این نام پیدا نشد.' : 'هنوز بازیکنی ثبت نشده است.')));
@@ -59,12 +89,116 @@ export default {
 			}
 		}
 
+		/* ---------- filters ---------- */
+		let facets = { regions: [], games: [] };
+		let srcRows = [];
+		const labelOf = (list, v) => (list.find((o) => String(o.value) === String(v)) || {}).label || v;
+		const active = () =>
+			[
+				['kind', () => labelOf(KINDS, filter.kind)],
+				['period', () => labelOf(PERIODS, filter.period)],
+				['os', () => labelOf(SYSTEMS, filter.os)],
+				['region', () => (filter.region === '-' ? 'خارج از ایران' : filter.region)],
+				['game', () => 'بازی: ' + labelOf(facets.games, filter.game)],
+				['src', () => 'از ' + ((srcRows.find((s) => s.src === filter.src) || {}).label || filter.src)],
+			].filter(([k]) => filter[k]);
+
+		function drawActive() {
+			const on = active();
+			filterBtn.classList.toggle('is-primary', on.length > 0);
+			filterBtn.classList.toggle('is-ghost', !on.length);
+			fill(filterBtn, icon('filter', 16), on.length ? `فیلتر (${num(on.length)})` : 'فیلتر');
+			activeBar.hidden = !on.length;
+			fill(
+				activeBar,
+				on.map(([k, label]) =>
+					h('button', { type: 'button', class: 'op-chip is-on', 'aria-label': 'برداشتن فیلتر ' + label(), onClick: () => { filter[k] = ''; reset(); } }, label(), icon('close', 14)),
+				),
+				h('button', { type: 'button', class: 'op-chip', onClick: () => { setPlayerFilter({}); reset(); } }, 'پاک کردن همه'),
+			);
+		}
+
+		function openFilters() {
+			const f = { ...filter };
+			const s = sheet('فیلتر بازیکنان', h('div'));
+			const pick = (k) => (v) => (f[k] = v);
+			const draw = () =>
+				fill(
+					s.body,
+					h(
+						'div',
+						{ class: 'op-filter' },
+						select('چه کسانی', KINDS, f.kind, pick('kind')),
+						select('زمان (آخرین فعالیت؛ برای تازه‌وارد: اولین بازدید)', PERIODS, f.period, pick('period')),
+						select('دستگاه', SYSTEMS, f.os, pick('os')),
+						select('استان', [{ value: '', label: 'همه' }, ...facets.regions, { value: '-', label: 'خارج از ایران' }], f.region, pick('region')),
+						select('بازی', [{ value: '', label: 'همه' }, ...facets.games], f.game, pick('game')),
+						select('از کجا آمده', [{ value: '', label: 'همه' }, ...srcRows.map((x) => ({ value: x.src, label: x.label, n: x.players }))], f.src, pick('src')),
+					),
+					h(
+						'div',
+						{ class: 'op-actions' },
+						h('button', { type: 'button', class: 'op-btn is-primary', onClick: () => { filter = f; s.close(); reset(); } }, 'نمایش'),
+						h('button', { type: 'button', class: 'op-btn is-ghost', onClick: () => { Object.assign(f, NONE); draw(); } }, 'پاک کردن فیلترها'),
+					),
+				);
+			draw();
+		}
+
+		/* ---------- test players ---------- */
+		async function cleanTests() {
+			const s = sheet('پاک کردن بازیکن‌های تست', skeleton(4));
+			let r;
+			try {
+				r = await api('players/tests');
+			} catch (e) {
+				fill(s.body, errorBox(e));
+				return;
+			}
+			if (!r.items.length) {
+				fill(s.body, empty('بازیکن تستی پیدا نشد؛ فهرست تمیز است.'));
+				return;
+			}
+			const boxes = r.items.map((p) => ({ p, box: h('input', { type: 'checkbox', checked: p.sure }) }));
+			const go = h('button', { type: 'button', class: 'op-btn is-danger' });
+			const picked = () => boxes.filter((x) => x.box.checked);
+			const sync = () => {
+				const n = picked().length;
+				go.disabled = !n;
+				go.textContent = n ? `حذف ${num(n)} بازیکن` : 'کسی انتخاب نشده';
+			};
+			boxes.forEach((x) => x.box.addEventListener('change', sync));
+			go.addEventListener('click', async () => {
+				go.disabled = true;
+				go.textContent = 'در حال حذف…';
+				try {
+					const d = await api('players/delete', { method: 'POST', body: { pids: picked().map((x) => x.p.pid) } });
+					s.close();
+					toast(num(d.deleted) + ' بازیکن تست حذف شد' + (r.total > r.items.length ? '؛ هنوز هست، دوباره بزنید' : ''));
+					reset();
+				} catch (e) {
+					toast(e.message, { tone: 'err' });
+					sync();
+				}
+			});
+			fill(
+				s.body,
+				h('p', { class: 'op-muted' }, 'این نام‌ها شبیه تست‌اند. اگر کسی واقعی است تیکش را بردارید. حذف با رکوردهایشان است و برنمی‌گردد.'),
+				h('ul', { class: 'op-tests' }, boxes.map(({ p, box }) => h('li', null, h('label', { class: 'op-check' }, box, h('span', null, h('strong', null, p.nickname), h('small', { class: 'op-muted' }, num(p.plays), ' دست · ', ago(p.lastSeen.ts), p.member ? ' · عضو سایت' : '')))))),
+				h('div', { class: 'op-actions op-tests__go' }, go),
+			);
+			sync();
+		}
+
+		const filterBtn = h('button', { type: 'button', class: 'op-btn is-sm is-ghost', onClick: openFilters });
+		const activeBar = h('div', { class: 'op-chips', hidden: true });
+
 		/** «از کجا آمده‌اند»: one row per link; a tap lists its players. */
 		function drawSources(rows) {
 			sources.hidden = !rows.length;
 			fill(
 				sources,
-				h('h2', { class: 'op-card__title' }, 'از کجا آمده‌اند'),
+				h('summary', { class: 'op-card__title' }, 'از کجا آمده‌اند'),
 				h(
 					'ul',
 					{ class: 'op-src' },
@@ -77,11 +211,9 @@ export default {
 								{
 									type: 'button',
 									class: 'op-src__b',
-									'aria-pressed': String(st.src === s.src),
+									'aria-pressed': String(filter.src === s.src),
 									onClick: () => {
-										const off = st.src === s.src;
-										st.src = off ? '' : s.src;
-										st.srcLabel = off ? '' : s.label;
+										filter.src = filter.src === s.src ? '' : s.src;
 										reset();
 									},
 								},
@@ -116,6 +248,7 @@ export default {
 						{ class: 'op-player__main' },
 						h('strong', { class: 'op-player__name' }, name),
 						h('span', { class: 'op-player__sub' }, 'سطح ', num(p.level), ' · ', h('bdi', { dir: 'rtl' }, num(p.xp), ' XP'), ' · ', num(p.plays), ' دست'),
+						p.env ? h('span', { class: 'op-player__sub' }, p.env) : null,
 						p.src ? h('span', { class: 'op-tag is-sky' }, 'از ' + p.src) : null,
 					),
 					h('span', { class: 'op-player__side' }, h('span', { class: 'op-wld', title: 'برد / باخت / مساوی', 'aria-label': `برد ${num(p.wins)}، باخت ${num(p.losses)}، مساوی ${num(p.draws)}` }, h('b', { class: 'is-w' }, num(p.wins)), h('i', null, '/'), h('b', { class: 'is-l' }, num(p.losses)), h('i', null, '/'), h('b', null, num(p.draws))), h('small', null, ago(p.lastSeen.ts))),
@@ -291,16 +424,19 @@ export default {
 		}
 
 		fill(el, 
-			h('div', { class: 'op-toolbar' }, h('label', { class: 'op-search' }, icon('search', 18), searchInput), h('button', { type: 'button', class: 'op-btn is-ghost is-sm', onClick: prune }, icon('trash', 16), 'حذف غیرفعال‌ها')),
+			h('div', { class: 'op-toolbar' }, h('label', { class: 'op-search' }, icon('search', 18), searchInput), filterBtn),
+			activeBar,
 			chips(ORDERS, st.order, (v) => {
 				st.order = v;
 				reset();
 			}, 'مرتب‌سازی'),
 			sources,
+			h('details', { class: 'op-card op-fold' }, h('summary', { class: 'op-card__title' }, 'پاک‌سازی فهرست'), h('div', { class: 'op-actions' }, h('button', { type: 'button', class: 'op-btn is-ghost is-sm', onClick: cleanTests }, icon('broom', 16), 'پاک کردن تست‌ها'), h('button', { type: 'button', class: 'op-btn is-ghost is-sm', onClick: prune }, icon('trash', 16), 'حذف غیرفعال‌ها'))),
 			count,
 			list,
 			sentinel,
 		);
+		drawActive();
 		load();
 		if (ctx.id) openDetail(ctx.id);
 
