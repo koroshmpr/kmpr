@@ -285,11 +285,13 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                             } ?>
                         </ul>
                         <p class="kc-empty" data-gc-all-empty hidden>بازی‌ای در این دسته نیست.</p>
+                        <?php if (kmpr_gsug_on()) : ?><p class="kc-ask__link">بازی‌ای که می‌خواهی اینجا نیست؟ <a href="#suggest">پیشنهادش بده</a></p><?php endif; ?>
                     </section>
                 <?php else : ?>
                     <p class="kc-empty">هنوز بازی‌ای در این بخش منتشر نشده است.</p>
                 <?php endif; ?>
 
+                <?php get_template_part('template-parts/games/suggest'); ?>
                 <?php do_action('kmpr_games_hub_slot', 'after_rails', $term); ?>
             </div>
         </section>

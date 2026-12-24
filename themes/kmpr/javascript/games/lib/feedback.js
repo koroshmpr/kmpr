@@ -1,65 +1,249 @@
 /**
- * Player → maker feedback: a small dialog (bug / idea / thanks) and the one-tap mood after a run.
- * Lazy chunk: loaded on the first tap. Server: inc/games-feedback.php.
+ * Player → maker: stars, criticism / suggestions of a game, and «which game should I build?».
+ *   initFeedback()   the card on a game page ([data-fbx]) and the form on the hub ([data-suggest])
+ *   openFeedback()   the same form in a dialog, for the pause / end screens (also works in fullscreen)
+ *   rate() / myStars() / countEnd()   used by the end screen in shell.js
+ * Server: inc/games-feedback.php.
  */
 import { store } from './store.js';
-import { esc, h } from './util.js';
+import { esc, fa, h } from './util.js';
 
-const TITLES = { bug: ['چه مشکلی دیدی؟', 'مثلاً: بعد از مرحله ۳ دکمه پرش کار نکرد'], idea: ['ایده‌ات چیست؟', 'مثلاً: یک حالت دونفره اضافه کن'], love: ['نظرت درباره بازی', 'هر چه دوست داری بگو'] };
+const KEY = 'kmpr_rate'; // {v: {gameId: stars}, e: {engine: finished rounds}}
+const MIN = 3; // the average is shown from this many votes on (KMPR_GR_MIN)
+const read = () => {
+	try {
+		return { v: {}, e: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+	} catch (e) {
+		return { v: {}, e: {} };
+	}
+};
+const write = (d) => {
+	try {
+		localStorage.setItem(KEY, JSON.stringify(d));
+	} catch (e) {
+		/* storage blocked */
+	}
+};
+export const myStars = (game) => Number(read().v[game]) || 0;
 
-async function post(body) {
+const OFFLINE = 'فرستاده نشد؛ اینترنت را چک کن و دوباره بزن.';
+async function post(path, body) {
 	const c = window.kmprGames || {};
 	const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
 	if (c.nonce) headers['X-WP-Nonce'] = c.nonce;
-	const r = await fetch((c.rest || '/wp-json/kmpr/v1/games').replace(/\/$/, '') + '/feedback', { method: 'POST', headers, body: JSON.stringify(body), credentials: 'same-origin' });
-	const d = await r.json().catch(() => ({}));
-	return { ...d, ok: r.ok && d.ok };
+	const url = (c.rest || '/wp-json/kmpr/v1/games').replace(/\/$/, '') + path;
+	try {
+		let r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), credentials: 'same-origin' });
+		if (r.status === 403 && headers['X-WP-Nonce']) {
+			// The page was open longer than the nonce lives; these routes work without one.
+			delete headers['X-WP-Nonce'];
+			r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), credentials: 'omit' });
+		}
+		const d = await r.json().catch(() => ({}));
+		return { ...d, ok: r.ok && !!d.ok, message: d.message || OFFLINE };
+	} catch (e) {
+		return { ok: false, message: OFFLINE };
+	}
 }
 
-export const sendMood = (game, mood) => post({ game, mood }).catch(() => ({ ok: false }));
+export async function rate(game, stars) {
+	const r = await post('/rate', { game, stars, player_id: store.player.id });
+	if (r.ok) {
+		const d = read();
+		d.v[game] = stars;
+		write(d);
+		window.dispatchEvent(new CustomEvent('kmpr:rated', { detail: { game: Number(game), stars, n: r.n, avg: r.avg } }));
+	}
+	return r;
+}
+
+const env = (extra = '') => {
+	const ua = navigator.userAgent;
+	const os = (ua.match(/(Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+)/) || [''])[0].replace(/_/g, '.');
+	const br = (ua.match(/(Chrome|Firefox|Version)\/\d+/) || [''])[0];
+	return [`${window.innerWidth}x${window.innerHeight}`, navigator.maxTouchPoints ? 'touch' : 'mouse', os, br, extra].filter(Boolean).join(' ');
+};
+
+/** Wire one form. `build(form)` → request body or {error, field}; `done` = text shown instead of the form. */
+function bind(form, build, done, onDone) {
+	const say = (t, bad = false) => {
+		const s = form.querySelector('[data-say]');
+		s.textContent = t;
+		s.classList.toggle('is-bad', bad);
+	};
+	const btn = form.querySelector('[type=submit]');
+	form.addEventListener('input', () => say(''));
+	form.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		if (btn.disabled) return;
+		const b = build(form);
+		if (b.error) {
+			say(b.error, true);
+			b.field.focus();
+			return;
+		}
+		btn.disabled = true;
+		say('در حال فرستادن…');
+		const r = await post('/feedback', { ...b, contact: form.elements.contact.value.trim(), nickname: store.player.nickname || '', website: form.elements.website.value });
+		btn.disabled = false;
+		if (!r.ok) {
+			say(r.message, true);
+			return;
+		}
+		say('');
+		form.reset();
+		form.querySelector('[name=kind]:checked')?.dispatchEvent(new Event('change', { bubbles: true }));
+		const box = h(`<div class="fbx-done" tabindex="-1"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><p role="status">${done}</p></div>`);
+		const again = h(`<button type="button" class="kc-btn kc-btn--g kc-btn--sm">${onDone ? 'بستن' : 'یک پیام دیگر'}</button>`);
+		box.append(again);
+		again.addEventListener('click', () => {
+			if (onDone) return onDone();
+			box.replaceWith(form);
+			form.querySelector('textarea, input:not([type=radio])').focus();
+		});
+		form.replaceWith(box);
+		box.focus({ preventScroll: true });
+	});
+}
+
+const message = (game, extra) => (f) => {
+	const text = f.elements.text.value.trim();
+	if (text.length < 3) return { error: 'پیامت را بنویس.', field: f.elements.text };
+	return { game, kind: f.querySelector('[name=kind]:checked').value, text, stars: myStars(game), env: env(extra) };
+};
+const THANKS = 'پیامت رسید. ممنون که وقت گذاشتی!';
+
+/** The placeholder follows the chosen kind. */
+const kinds = (form) =>
+	form.addEventListener('change', (e) => {
+		if (e.target.name === 'kind') form.elements.text.placeholder = e.target.dataset.ph || '';
+	});
+const setKind = (form, kind) => {
+	const i = form && form.querySelector(`[name=kind][value="${kind}"]`);
+	if (!i || i.checked) return;
+	i.checked = true;
+	i.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+/* ---------------- stars ---------------- */
+const paint = (box, n) =>
+	box.querySelectorAll('[data-star]').forEach((b) => {
+		const v = Number(b.dataset.star);
+		b.classList.toggle('is-on', v <= n);
+		b.setAttribute('aria-pressed', String(v === n));
+	});
+
+function card(root) {
+	const game = Number(root.dataset.game);
+	const form = root.querySelector('[data-fb-form]');
+	const box = root.querySelector('[data-rate]');
+	if (form) {
+		kinds(form);
+		bind(form, message(game), THANKS);
+	}
+	if (!box) return;
+	const say = root.querySelector('[data-rate-say]');
+	const q = root.querySelector('[data-rate-q]');
+	const mine = () => {
+		const n = myStars(game);
+		paint(box, n);
+		if (n) q.textContent = `امتیاز تو: ${fa(n)} از ۵`;
+	};
+	mine();
+	let busy = false;
+	box.addEventListener('click', async (e) => {
+		const b = e.target.closest('[data-star]');
+		if (!b || busy) return;
+		const n = Number(b.dataset.star);
+		busy = true;
+		paint(box, n);
+		const r = await rate(game, n);
+		busy = false;
+		if (!r.ok) {
+			mine();
+			say.textContent = r.message;
+			return;
+		}
+		say.textContent = !form ? 'ثبت شد، ممنون!' : n >= 4 ? 'ثبت شد، دمت گرم! اگر پیشنهادی هم داری همین پایین بنویس.' : 'ثبت شد، ممنون. بنویس چه چیزی بهترش می‌کند.';
+		if (n <= 3 && form && !form.elements.text.value) setKind(form, 'crit');
+	});
+	window.addEventListener('kmpr:rated', ({ detail: d }) => {
+		if (d.game !== game) return;
+		mine();
+		const avg = root.querySelector('[data-rate-avg]');
+		avg.hidden = d.n < MIN;
+		root.querySelector('[data-rate-v]').textContent = Number(d.avg).toLocaleString('fa-IR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+		root.querySelector('[data-rate-n]').textContent = fa(d.n);
+	});
+}
+
+export function initFeedback() {
+	// Typing here must never steer a game that is still on the page (engines listen on window, some in the capture phase).
+	const own = (e) => e.target.closest && e.target.closest('[data-fbx], [data-suggest], .gfb') && e.stopImmediatePropagation();
+	['keydown', 'keyup', 'keypress'].forEach((t) => window.addEventListener(t, own, true));
+	document.querySelectorAll('[data-fbx]').forEach(card);
+	document.querySelectorAll('[data-suggest]').forEach((f) =>
+		bind(
+			f,
+			() => {
+				const title = f.elements.title.value.trim();
+				if (title.length < 2) return { error: 'اسم بازی یا ایده‌ات را بنویس.', field: f.elements.title };
+				return { kind: 'game', title, text: f.elements.text.value.trim(), mode: f.querySelector('[name=mode]:checked')?.value || '', env: env() };
+			},
+			'پیشنهادت رسید. ممنون!'
+		)
+	);
+}
 
 /** host: element the dialog lives in (the game frame while playing, so it also shows in fullscreen). */
-export function openFeedback({ game, title, kind = 'love', host = document.body, context = '' }) {
+export function openFeedback({ game, title, kind = 'idea', host = document.body, context = '' }) {
 	host.querySelector(':scope > dialog.gfb')?.remove();
-	const [head, ph] = TITLES[kind] || TITLES.love;
+	const opts = document.querySelector('[data-fbx] .fbx-kinds')?.outerHTML || '';
 	const d = h(`<dialog class="gfb" aria-labelledby="gfb-t">
-		<form class="gfb__in" novalidate>
-			<div class="gfb__head"><p id="gfb-t" class="gfb__t">${head}</p><button type="button" class="gfb__x" data-x aria-label="بستن"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-			<label class="gfb__l"><span>درباره «${esc(title)}»</span><textarea name="text" rows="4" maxlength="1200" placeholder="${ph}"></textarea></label>
-			<label class="gfb__l"><span>اگر جواب می‌خواهی: ایمیل، موبایل یا آیدی تلگرام (اختیاری)</span><input name="contact" maxlength="80" autocomplete="off" dir="auto"></label>
+		<div class="gfb__head"><p id="gfb-t" class="gfb__t">درباره «${esc(title)}»</p><button type="button" class="gfb__x" data-x aria-label="بستن"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+		<form class="fbx-form" novalidate>
+			${opts}
+			<label class="fbx-l"><span class="sr-only">متن پیام</span><textarea name="text" rows="4" maxlength="1200"></textarea></label>
+			<label class="fbx-l"><span>اگر جواب می‌خواهی: موبایل، ایمیل یا آیدی تلگرام (اختیاری)</span><input name="contact" maxlength="80" autocomplete="off" dir="auto"></label>
 			<input type="text" name="website" tabindex="-1" autocomplete="off" class="game-hp" aria-hidden="true">
-			<p class="gfb__s" role="status" aria-live="polite"></p>
-			<button type="submit" class="game-btn game-btn--primary">فرستادن</button>
+			<div class="fbx-end"><button type="submit" class="kc-btn kc-btn--p">فرستادن پیام</button><p class="fbx-say" role="status" aria-live="polite" data-say></p></div>
 		</form>
 	</dialog>`);
 	host.appendChild(d);
 	const f = d.querySelector('form');
-	const say = (t) => (d.querySelector('.gfb__s').textContent = t);
-	const close = () => d.close();
+	kinds(f);
+	f.querySelector('[name=kind]:checked')?.dispatchEvent(new Event('change', { bubbles: true }));
+	setKind(f, kind);
+	bind(f, message(game, context), THANKS, () => d.close());
 	d.addEventListener('close', () => d.remove());
-	d.addEventListener('click', (e) => (e.target === d || e.target.closest('[data-x]')) && close());
-	d.addEventListener('keydown', (e) => e.stopPropagation()); // typing must never reach the game
-	f.addEventListener('submit', async (e) => {
-		e.preventDefault();
-		const text = f.text.value.trim();
-		if (text.length < 3) {
-			say('پیامت را بنویس.');
-			f.text.focus();
-			return;
-		}
-		const b = f.querySelector('[type=submit]');
-		b.disabled = true;
-		say('در حال فرستادن…');
-		const env = `${window.innerWidth}x${window.innerHeight} ${navigator.maxTouchPoints ? 'touch' : 'mouse'} ${(navigator.userAgent.match(/(Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+)/) || [''])[0]} ${(navigator.userAgent.match(/(Chrome|Firefox|Version)\/[\d]+/) || [''])[0]} ${context}`.trim();
-		const r = await post({ game, kind, text, contact: f.contact.value.trim(), nickname: store.player.nickname || '', env, website: f.website.value }).catch(() => ({ ok: false }));
-		if (!r.ok) {
-			b.disabled = false;
-			say(r.message || 'فرستاده نشد؛ اینترنت را چک کن و دوباره بزن.');
-			return;
-		}
-		f.innerHTML = '<p class="gfb__done">رسید؛ ممنون که وقت گذاشتی.</p><button type="button" class="game-btn game-btn--primary" data-x>بستن</button>';
-		f.querySelector('[data-x]').focus();
-	});
+	d.addEventListener('click', (e) => (e.target === d || e.target.closest('[data-x]')) && d.close());
 	d.showModal();
+	f.elements.text.focus();
 	return d;
+}
+
+/* ---------------- end screen ---------------- */
+const STAR = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8Z"/></svg>';
+
+/** Asked once per game, from the second finished round on (nobody can judge a game after one try). */
+export function endStars(engine, game) {
+	const d = read();
+	d.e[engine] = (d.e[engine] || 0) + 1;
+	write(d);
+	if (d.v[game] || (d.e[engine] < 2 && (store.game(engine).plays || 0) < 2)) return '';
+	return `<div class="gx-mood" data-rate-end><span>به این بازی چند می‌دهی؟</span><div class="fbx-stars" role="group" aria-label="امتیاز به بازی">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" aria-pressed="false" aria-label="${fa(n)} ستاره از ۵">${STAR}</button>`).join('')}</div></div>`;
+}
+
+export async function endVote(btn, game, canWrite) {
+	const box = btn.closest('[data-rate-end]');
+	const n = Number(btn.dataset.star);
+	paint(box, n);
+	box.querySelectorAll('button').forEach((b) => (b.disabled = true));
+	const r = await rate(game, n);
+	if (!r.ok) {
+		box.innerHTML = `<span>${esc(r.message)}</span>`;
+		return;
+	}
+	const more = canWrite ? `<button type="button" class="gx-say" data-feedback="${n >= 4 ? 'idea' : 'crit'}">${n >= 4 ? 'پیشنهادی داری؟' : 'بنویس چرا'}</button>` : '';
+	box.innerHTML = `<span>${n >= 4 ? 'دمت گرم!' : 'ممنون که گفتی.'}</span>${more}`;
 }

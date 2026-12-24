@@ -26,7 +26,7 @@ require_once __DIR__ . '/games-pwa.php';
 require_once __DIR__ . '/games-dice.php';
 require_once __DIR__ . '/games-film-duel.php';
 require_once __DIR__ . '/games-texts.php'; // guide/controls text updates for existing game posts
-require_once __DIR__ . '/games-feedback.php'; // «چطور بود؟» + messages to the maker (switch gs_feedback_on)
+require_once __DIR__ . '/games-feedback.php'; // stars, criticism / suggestions, new-game requests
 if (file_exists(__DIR__ . '/games-rooms-extra.php')) {
     require_once __DIR__ . '/games-rooms-extra.php';
 }
@@ -358,7 +358,9 @@ add_action('acf/include_fields', function () {
             $o('gs_tech_title', 'تیتر بخش فنی'),
             $o('gs_more_title', 'تیتر بازی‌های دیگر'),
             $o('gs_privacy', 'یادداشت حریم خصوصی زیر جدول', 'textarea', array('rows' => 2, 'new_lines' => '')),
-            $o('gs_feedback_on', 'ارتباط با سازنده (نظر و گزارش مشکل)', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'کارت «حرفی با سازنده داری؟» در صفحه هر بازی و «چطور بود؟» بعد از بازی. پیام‌ها در «بازی‌ها › پیام بازیکن‌ها» ذخیره و به تلگرام فرستاده می‌شوند.')),
+            $o('gs_rating_on', 'امتیاز ستاره‌ای بازی‌ها', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'ستاره‌ها در صفحه هر بازی و صفحه پایان. میانگین از ۳ امتیاز به بالا نشان داده می‌شود.')),
+            $o('gs_feedback_on', 'انتقاد و پیشنهاد در صفحه هر بازی', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'فرم «انتقاد و پیشنهاد». پیام‌ها در «بازی‌ها › بازخوردها» و پنل ذخیره و به تلگرام و بله فرستاده می‌شوند.')),
+            $o('gs_suggest_on', 'پیشنهاد بازی تازه در Karcade', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'فرم «چه بازی‌ای بسازم؟» پایین صفحه بازی‌ها.')),
             array('key' => 'field_kmpr_game_opt_tab4', 'label' => 'ذخیره‌سازی', 'type' => 'tab'),
             array('key' => 'field_kmpr_game_opt_gs_storage', 'name' => 'gs_storage', 'label' => 'حالت ذخیره‌سازی', 'type' => 'radio', 'layout' => 'vertical', 'default_value' => 'light', 'choices' => array(
                 'light' => 'سبک (پیش‌فرض): فقط رکوردها و جدول برترین‌ها روی سرور',
@@ -1029,6 +1031,10 @@ function kmpr_game_schema($post_id)
     }
     if ($g && $g['plays'] > 0) {
         $data['interactionStatistic'] = array('@type' => 'InteractionCounter', 'interactionType' => 'https://schema.org/PlayAction', 'userInteractionCount' => (int) $g['plays']);
+    }
+    $rating = kmpr_game_rating($post_id);
+    if ($rating['show'] && kmpr_gr_on()) { // only what the page itself shows
+        $data['aggregateRating'] = array('@type' => 'AggregateRating', 'ratingValue' => $rating['avg'], 'ratingCount' => $rating['n'], 'bestRating' => 5, 'worstRating' => 1);
     }
     $crumbs = array(
         '@context'        => 'https://schema.org',

@@ -331,7 +331,7 @@ body.is-arcade { background: var(--kc-bg); }
 .kc-grid__item.is-in { animation: kc-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 25ms); }
 @keyframes kc-in { from { opacity: 0; transform: translateY(8px); } }
 .kc-empty { padding: 3rem 1rem; text-align: center; color: var(--kc-mu); border: 1px dashed var(--kc-line2); border-radius: 1.25rem; }
-.kc-flow.is-filtered > .kc-sec:not(.gc-all) { display: none; }
+.kc-flow.is-filtered > .kc-sec:not(.gc-all, .kc-ask) { display: none; }
 .kc .gc-all.is-term { margin-top: 1.75rem; }
 
 /* support row */

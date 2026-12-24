@@ -145,7 +145,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `rps15`: real hand signs, drawn at run time from parts in `engines/rps15-hands.js` (15 poses, skin tones, learn sheet).
 - `naqqash` has a solo mode (robot draws from `DOODLES`), so the game works with `nq_on` off.
 - Guide / controls / tagline of existing posts follow the code through `inc/games-texts.php`: change the entry, raise `KMPR_GAMES_TEXTS_VERSION`; it OVERWRITES the listed fields once, on the next admin visit.
-- Player ↔ maker: `inc/games-feedback.php` + `lib/feedback.js` (mood after a run, message → `game_feedback` + Telegram; switch `gs_feedback_on`). Shareable score picture: `lib/score-card.js`.
+- Player ↔ maker: `inc/games-feedback.php` + `lib/feedback.js` (see 2026-12-24). Shareable score picture: `lib/score-card.js`.
 - `shell.js` shows one toast at a time (queue, cleared at the end screen); `backToMenu()` serves «تغییر حالت» / M. `lib/match.js` accepts `cfg.localTitle/localDesc/localGo`.
 - Online rooms: a view without a seat token hides hidden state; per-engine `away` time (default 45 s, chess 180 s).
 - QC: `node tools/game-qc/run-all.js [--jobs=3]` (every game × 5 sizes; per-game steps in `adapters.js`; result `tools/game-qc/out/results.json`), plus `tools/game-qc/new-games/*.test.js`. Browsers share the slots of `slots.js`; keep to 3 on an 8 GB machine.
@@ -164,3 +164,9 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `cfg.mode` calm | speed. Speed = rounds (`sr`, default 3) of `sm` minutes (default 3; 4 with 8 players); bank per team = playing time / teams × `sf`. A right answer stops nothing: hand-over screen `spass`, 3 s grace, then the receiver's bank runs. Foul −10 s, skip −5 s (3 per round). Round clock 0 = `bell` (−10 s for the team in turn). Bank 0 = `burn`: round pauses, names the next living neighbour, their tap resumes it. Ranking: alive by time left, then last burned first.
 - Words: `dor-words.js`, 22 topics × easy / medium / hard, about 6000. `st.drawn` = no word twice in a game; `cfg.seen` (6000, localStorage) = unseen words first across games.
 - Tests: `tools/game-qc/new-games/dor.test.js` (`--words` for the bank), `dor-speed.test.js`.
+
+## 2026-12-24 — stars, criticism / suggestions, «بازی بعدی را تو بگو»
+- `inc/games-feedback.php` (header = full map): stars 1–5, one changeable vote per player (`kmpr_game_ratings`, voter = hashed player id, 6 new votes / game / address / day; public average + `aggregateRating` from 3 votes on), messages (`game_feedback`, kinds idea · crit · bug · love · game, statuses new → seen → plan / done / no).
+- UI: `template-parts/games/maker.php` (`#feedback`, first card under the game on phones), pause screen + end screen (stars from the 2nd finished round, `api.endExtras`), hub form `suggest.php` (`#suggest`; links in ⋮, footer, under the grid). JS `lib/feedback.js`; it stops its own key events at window capture, so typing never plays a game.
+- Owner: `/panel/feedback/`, wp-admin «بازی‌ها › بازخوردها» (messages, ratings, bots), dashboard widget. `-notify.php` sends after the response to the owner's private chat on Telegram + Bale (site bots by default, own bot / chat optional), retries 5 min / 30 min / 3 h.
+- Switches: `gs_rating_on`, `gs_feedback_on`, `gs_suggest_on`. Test: `tools/game-qc/new-games/feedback.test.js [--sizes=390]` (local only, writes rows).

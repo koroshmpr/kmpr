@@ -44,6 +44,7 @@ while (have_posts()) :
             <div class="gs-top max-w-6xl mx-auto">
                 <h1 class="gs-top__title"><?= esc_html($g['title']); ?></h1>
                 <p class="gs-top__meta">
+                    <?php $gr = kmpr_gr_on() ? kmpr_game_rating($g['id']) : null; if ($gr && $gr['show']) : ?><a href="#feedback" class="gs-top__rate" aria-label="<?= esc_attr('امتیاز ' . kmpr_fa_num(number_format($gr['avg'], 1, '٫', '')) . ' از ۵'); ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8Z"/></svg><?= esc_html(kmpr_fa_num(number_format($gr['avg'], 1, '٫', ''))); ?></a><?php endif; ?>
                     <?php if ($g['genre']) : ?><a href="<?= esc_url($g['genre_url']); ?>"><?= esc_html($g['genre']); ?></a><?php endif; ?>
                     <span><?= esc_html($g['diff_label']); ?></span>
                     <?php if ($is_online) : ?><span class="gs-top__on">آنلاین</span><?php endif; ?>

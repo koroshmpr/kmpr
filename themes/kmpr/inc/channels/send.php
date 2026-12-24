@@ -100,9 +100,9 @@ function kmpr_ch_redact($text, $cfg = null)
  *
  * @return array [ok, msg, json, http_code]
  */
-function kmpr_ch_http($net, $method, $args)
+function kmpr_ch_http($net, $method, $args, $cfg = null)
 {
-    $cfg = kmpr_ch_bot_cfg($net);
+    $cfg = $cfg ?: kmpr_ch_bot_cfg($net); // $cfg = another bot on the same network (inc/games-feedback-notify.php)
     if ($cfg['token'] === '') {
         return array(false, 'توکن ربات ' . (kmpr_ch_networks()[$net] ?? $net) . ' تنظیم نشده است.', null, 0);
     }
@@ -130,12 +130,12 @@ function kmpr_ch_http($net, $method, $args)
 }
 
 /** JSON Bot API call. */
-function kmpr_ch_call($net, $method, $params)
+function kmpr_ch_call($net, $method, $params, $cfg = null)
 {
     return kmpr_ch_http($net, $method, array(
         'headers' => array('Content-Type' => 'application/json'),
         'body'    => wp_json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-    ));
+    ), $cfg);
 }
 
 /**
@@ -268,7 +268,7 @@ function kmpr_ch_send_to($item, $c, $chat = null)
 }
 
 /** Plain text / HTML message to a chat (free-text manual send, owner notices). */
-function kmpr_ch_send_text($net, $chat, $text, $buttons = array(), $html = false, $silent = false)
+function kmpr_ch_send_text($net, $chat, $text, $buttons = array(), $html = false, $silent = false, $cfg = null)
 {
     if ($html && $net === 'bale') {
         $text = kmpr_ch_bale_markup($text);
@@ -286,11 +286,11 @@ function kmpr_ch_send_text($net, $chat, $text, $buttons = array(), $html = false
     if ($buttons) {
         $params['reply_markup'] = array('inline_keyboard' => $buttons);
     }
-    $r = kmpr_ch_call($net, 'sendMessage', $params);
+    $r = kmpr_ch_call($net, 'sendMessage', $params, $cfg);
     if (!$r[0] && $html && preg_match('/parse|entit/i', $r[1])) {
         unset($params['parse_mode']);
         $params['text'] = kmpr_ch_plain($params['text']);
-        $r              = kmpr_ch_call($net, 'sendMessage', $params);
+        $r              = kmpr_ch_call($net, 'sendMessage', $params, $cfg);
     }
     return $r;
 }
@@ -938,12 +938,12 @@ function kmpr_ch_preview($key, $net)
  *
  * @return array [ok, msg, chats{id: label}]
  */
-function kmpr_ch_find_chats($net)
+function kmpr_ch_find_chats($net, $cfg = null)
 {
-    if (!kmpr_ch_bot_ready($net)) {
+    if ($cfg ? $cfg['token'] === '' : !kmpr_ch_bot_ready($net)) {
         return array(false, 'ابتدا ربات را تنظیم کنید.', array());
     }
-    $r = kmpr_ch_call($net, 'getUpdates', array('limit' => 50));
+    $r = kmpr_ch_call($net, 'getUpdates', array('limit' => 50), $cfg);
     if (!$r[0]) {
         $hint = preg_match('/409|webhook/i', $r[1]) ? ' (این ربات webhook دارد؛ getUpdates کار نمی‌کند — Chat ID را از گزارش ربات اعلان‌ها یا ربات @userinfobot بگیرید.)' : '';
         return array(false, $r[1] . $hint, array());

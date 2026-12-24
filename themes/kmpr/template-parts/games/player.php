@@ -10,7 +10,7 @@ if (!$g) {
 }
 $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', 'air-hockey', 'penalty', 'foosball', 'mench', 'dice-poker', 'naqqash', 'hokm', 'takhte', 'dor', 'film-duel'), true);
 ?>
-<div class="game-shell" data-game-shell data-game-id="<?= (int) $g['id']; ?>" data-engine="<?= esc_attr($g['engine']); ?>" data-url="<?= esc_url($g['url']); ?>" data-hub="<?= esc_url(get_post_type_archive_link('game')); ?>" data-title="<?= esc_attr($g['title']); ?>" data-shot="<?= esc_url($g['shot']); ?>"<?= function_exists('kmpr_gfb_on') && kmpr_gfb_on() ? ' data-fb="1"' : ''; ?><?php if (!empty($g['next'])) : ?> data-next="<?= esc_attr(wp_json_encode($g['next'])); ?>"<?php endif; ?> style="--accent: <?= esc_attr($g['accent_hex']); ?>">
+<div class="game-shell" data-game-shell data-game-id="<?= (int) $g['id']; ?>" data-engine="<?= esc_attr($g['engine']); ?>" data-url="<?= esc_url($g['url']); ?>" data-hub="<?= esc_url(get_post_type_archive_link('game')); ?>" data-title="<?= esc_attr($g['title']); ?>" data-shot="<?= esc_url($g['shot']); ?>"<?= function_exists('kmpr_gfb_on') && kmpr_gfb_on() ? ' data-fb="1"' : ''; ?><?= kmpr_gr_on() ? ' data-rate="1"' : ''; ?><?php if (!empty($g['next'])) : ?> data-next="<?= esc_attr(wp_json_encode($g['next'])); ?>"<?php endif; ?> style="--accent: <?= esc_attr($g['accent_hex']); ?>">
     <div class="game-shell__frame" data-frame>
         <div class="game-shell__hud">
             <div class="hud-pill hud-pill--score"><span>امتیاز</span><b data-hud="score">۰</b></div>

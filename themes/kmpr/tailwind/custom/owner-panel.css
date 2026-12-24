@@ -2640,3 +2640,62 @@ a.op-ch__sent-title:hover {
 		transition: none;
 	}
 }
+
+/* ---------- player feedback ---------- */
+.op-fb {
+	display: grid;
+	gap: 12px;
+	margin-top: 12px;
+	min-width: 0;
+}
+.op-fb > * {
+	min-width: 0;
+}
+.op-tag.is-bad {
+	--tag: var(--bad);
+}
+.op-stars,
+.op-fb__avg {
+	color: var(--amber);
+	font-weight: 800;
+	white-space: nowrap;
+}
+.op-fb__sum {
+	display: grid;
+	gap: 14px;
+}
+.op-fb__sum p {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	color: var(--muted);
+}
+.op-fb__sum b {
+	font-size: 36px;
+	line-height: 1;
+	color: var(--text-strong);
+}
+.op-fb__bar {
+	display: grid;
+	grid-template-columns: 36px minmax(0, 1fr) 36px;
+	align-items: center;
+	gap: 10px;
+	font-size: 13px;
+	color: var(--muted);
+}
+.op-fb__bar i {
+	display: block;
+	height: 8px;
+	border-radius: 8px;
+	background: var(--surface-3);
+	overflow: hidden;
+}
+.op-fb__bar u {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--amber);
+}
+.op-fb__set {
+	margin-top: 4px;
+}

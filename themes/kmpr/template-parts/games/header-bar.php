@@ -73,6 +73,13 @@ $gh_count  = (int) wp_count_posts('game')->publish;
                             <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
                             جدول برترین‌ها
                         </a>
+                        <?php $gh_fb = $on_single ? (kmpr_gfb_on() ? array('#feedback', 'انتقاد و پیشنهاد') : null) : (kmpr_gsug_on() ? array(($on_hub || is_tax('game_category') ? '' : $games_url) . '#suggest', 'پیشنهاد بازی تازه') : null); ?>
+                        <?php if ($gh_fb) : ?>
+                            <a role="menuitem" href="<?= esc_url($gh_fb[0]); ?>">
+                                <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8.5 10.5h7"/></svg>
+                                <?= esc_html($gh_fb[1]); ?>
+                            </a>
+                        <?php endif; ?>
                         <button type="button" role="menuitem" data-gh-install-menu hidden>
                             <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
                             نصب اپ Karcade

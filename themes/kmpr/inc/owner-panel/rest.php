@@ -112,6 +112,7 @@ function kmpr_panel_badges()
         'live'     => kmpr_panel_live_rooms_count(),
         'roadmap'  => function_exists('kmpr_roadmap_inbox_count') ? kmpr_roadmap_inbox_count() : 0,
         'channels' => function_exists('kmpr_ch_failed_24h') ? kmpr_ch_failed_24h() : 0,
+        'feedback' => function_exists('kmpr_gfb_counts') ? kmpr_gfb_counts()['new'] : 0,
     );
 }
 

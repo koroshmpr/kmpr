@@ -1,22 +1,51 @@
 <?php
 /**
- * «از سازنده» — who made the game + a direct line to the maker (bug / idea / thanks). One card per game page.
- * The form opens in a dialog handled by javascript/games/lib/feedback.js. Hidden when gs_feedback_on is off.
+ * «امتیاز، انتقاد و پیشنهاد» — stars + an open message form to the maker. One card per game page (#feedback).
+ * Behaviour: javascript/games/lib/feedback.js. Each half has its own switch (gs_rating_on, gs_feedback_on).
  *
  * @var array $args ['game' => kmpr_game_data()]
  */
-$g = $args['game'] ?? null;
-if (!$g || !function_exists('kmpr_gfb_on') || !kmpr_gfb_on()) {
+$g      = $args['game'] ?? null;
+$stars  = $g && kmpr_gr_on();
+$form   = $g && kmpr_gfb_on();
+if (!$stars && !$form) {
     return;
 }
+$r     = kmpr_game_rating($g['id']);
+$star  = '<svg width="30" height="30" class="shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.800 9.500l6.400-.8Z"/></svg>';
+$kinds = array(
+    'idea' => array('پیشنهاد', 'چه چیزی به این بازی اضافه شود یا بهتر شود؟'),
+    'crit' => array('انتقاد', 'از چه چیزی خوشت نیامد؟ راحت بگو.'),
+    'bug'  => array('مشکل فنی', 'چه شد و کجای بازی؟ مثلاً: بعد از مرحله ۳ دکمه پرش کار نکرد'),
+    'love' => array('تعریف', 'از چه چیزی خوشت آمد؟'),
+);
 ?>
-<section class="gs-card gs-maker" aria-labelledby="maker-title">
-    <h2 id="maker-title" class="gs-card__t">حرفی با سازنده داری؟</h2>
-    <p class="gs-card__p">این بازی را خودم، کوروش محمدپور، ساخته‌ام و پیام‌ها را خودم می‌خوانم. اگر جایی گیر کرد یا ایده‌ای داری، همین‌جا بنویس.</p>
-    <div class="gs-maker__row">
-        <button type="button" class="gs-chipbtn" data-feedback="bug"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M12 11v9M3 13h4M17 13h4M4 8l3 2M20 8l-3 2"/></svg>مشکلی دیدم</button>
-        <button type="button" class="gs-chipbtn" data-feedback="idea"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>ایده دارم</button>
-        <button type="button" class="gs-chipbtn" data-feedback="love"><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>نظرم را بگویم</button>
-    </div>
+<section class="gs-card fbx" id="feedback" aria-labelledby="fbx-title" data-fbx data-game="<?= (int) $g['id']; ?>" data-title="<?= esc_attr($g['title']); ?>">
+    <h2 id="fbx-title" class="gs-card__t"><?= $stars ? ($form ? 'امتیاز، انتقاد و پیشنهاد' : 'امتیاز تو به این بازی') : 'انتقاد و پیشنهاد'; ?></h2>
+    <?php if ($stars) : ?>
+        <div class="fbx-rate" data-rate>
+            <div class="fbx-rate__pick">
+                <p class="fbx-rate__q" id="fbx-q" data-rate-q>به «<?= esc_html($g['title']); ?>» چند می‌دهی؟</p>
+                <div class="fbx-stars" role="group" aria-labelledby="fbx-q">
+                    <?php for ($i = 1; $i <= 5; $i++) : ?><button type="button" data-star="<?= (int) $i; ?>" aria-pressed="false" aria-label="<?= esc_attr(kmpr_fa_num($i)); ?> ستاره از ۵"><?= $star; // phpcs:ignore ?></button><?php endfor; ?>
+                </div>
+            </div>
+            <p class="fbx-rate__avg" data-rate-avg<?= $r['show'] ? '' : ' hidden'; ?>><b data-rate-v><?= esc_html(kmpr_fa_num(number_format($r['avg'], 1, '٫', ''))); ?></b><span>از <span data-rate-n><?= esc_html(kmpr_fa_num($r['n'])); ?></span> امتیاز</span></p>
+        </div>
+        <p class="fbx-say" role="status" aria-live="polite" data-rate-say></p>
+    <?php endif; ?>
+    <?php if ($form) : ?>
+        <form class="fbx-form" novalidate data-fb-form>
+            <p class="gs-card__p">این بازی را خودم، کوروش محمدپور، ساخته‌ام و همه پیام‌ها را خودم می‌خوانم.</p>
+            <fieldset class="fbx-kinds">
+                <legend class="sr-only">نوع پیام</legend>
+                <?php foreach ($kinds as $k => $v) : ?><label><input type="radio" name="kind" value="<?= esc_attr($k); ?>" data-ph="<?= esc_attr($v[1]); ?>"<?= $k === 'idea' ? ' checked' : ''; ?>><span><?= esc_html($v[0]); ?></span></label><?php endforeach; ?>
+            </fieldset>
+            <label class="fbx-l"><span class="sr-only">متن پیام</span><textarea name="text" rows="3" maxlength="1200" placeholder="<?= esc_attr($kinds['idea'][1]); ?>"></textarea></label>
+            <label class="fbx-l"><span>اگر جواب می‌خواهی: موبایل، ایمیل یا آیدی تلگرام (اختیاری)</span><input name="contact" maxlength="80" autocomplete="off" dir="auto"></label>
+            <input type="text" name="website" tabindex="-1" autocomplete="off" class="game-hp" aria-hidden="true">
+            <div class="fbx-end"><button type="submit" class="kc-btn kc-btn--p">فرستادن پیام</button><p class="fbx-say" role="status" aria-live="polite" data-say></p></div>
+        </form>
+    <?php endif; ?>
     <a class="gs-maker__biz" href="<?= esc_url(kmpr_request_url()); ?>">برای کسب‌وکارت بازی اختصاصی می‌خواهی؟ سفارش بده</a>
 </section>

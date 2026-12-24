@@ -10,6 +10,7 @@ import { avatarSvg } from './lib/avatar.js';
 import { achIcon, ACH_LOCK } from './lib/ach-icons.js';
 import { createSound } from './lib/sound.js';
 import { fa, esc, h, reducedMotion, isTouch } from './lib/util.js';
+import { endStars, endVote, openFeedback } from './lib/feedback.js';
 import { CATALOG, ENGINE_LOADERS } from './catalog.js';
 
 const LOCAL_ONLY = (window.kmprGames || {}).storage === 'local';
@@ -364,6 +365,7 @@ export async function createShell(root) {
 				<button type="button" class="game-btn game-btn--primary" data-act="resume" data-autofocus>${ICONS.play} ادامه</button>
 				<button type="button" class="game-btn" data-act="play">شروع دوباره</button>
 			</div>
+			${root.dataset.fb ? '<button type="button" class="gx-say" data-feedback="bug">مشکل یا پیشنهادی داری؟ بنویس</button>' : ''}
 		</div>`);
 
 	/* --- Lifecycle --- */
@@ -637,48 +639,21 @@ export async function createShell(root) {
 		}
 		return `<div class="game-acct">${html}</div>`;
 	};
-	/* «بازی بعدی» card + one-tap mood: shared by the arcade end screen and lib/match.js results. */
-	const MOOD = 'kmpr_gfb';
-	const moods = () => {
-		try {
-			return JSON.parse(localStorage.getItem(MOOD) || '{}');
-		} catch (e) {
-			return {};
-		}
-	};
+	/* «بازی بعدی» card + stars: shared by the arcade end screen and lib/match.js results. */
 	const endExtras = () => {
 		const nx = nextGame();
 		const next = nx
 			? `<a class="gx-next" href="${esc(nx.url)}">${nx.shot ? `<img src="${esc(nx.shot)}" width="96" height="60" alt="" decoding="async">` : ''}<span><small>بازی بعدی</small><b>${esc(nx.title)}</b></span>${ICONS.play}</a>`
 			: '';
-		// Asked once per game, never on the very first run (nobody can judge a game after one try).
-		const ask = root.dataset.fb && !moods()[engine] && (store.game(engine).plays || 0) >= 2;
-		const mood = ask
-			? `<div class="gx-mood" data-mood-box><span>بازی چطور بود؟</span><div><button type="button" data-mood="up">عالی</button><button type="button" data-mood="mid">خوب</button><button type="button" data-mood="down">نه زیاد</button></div></div>`
-			: '';
-		return next + mood;
+		return next + (root.dataset.rate ? endStars(engine, gameId) : '');
 	};
 	api.endExtras = endExtras;
-	const feedback = (kind) =>
-		import('./lib/feedback.js').then(({ openFeedback }) => openFeedback({ game: gameId, title: root.dataset.title || document.title, kind, host: focused || fsElement() ? frame : document.body, context: `${engine} ${lastShare.score || 0}` })).catch(() => {});
-	const setMood = (b) => {
-		const m = b.dataset.mood;
-		const all = moods();
-		all[engine] = m;
-		try {
-			localStorage.setItem(MOOD, JSON.stringify(all));
-		} catch (e) {
-			/* ignore */
-		}
-		import('./lib/feedback.js').then(({ sendMood }) => sendMood(gameId, m)).catch(() => {});
-		const box = b.closest('[data-mood-box]');
-		box.innerHTML = m === 'up' ? '<span>دمت گرم!</span>' : '<span>ممنون. چه چیزی بهترش می‌کند؟</span><div><button type="button" data-feedback="idea">بنویس</button></div>';
-	};
+	const feedback = (kind) => openFeedback({ game: gameId, title: root.dataset.title || document.title, kind, host: focused || fsElement() ? frame : document.body, context: `${engine} ${lastShare.score || 0}` });
 	document.addEventListener('click', (e) => {
-		const m = e.target.closest('[data-mood-box] [data-mood]');
-		if (m && root.contains(m)) return setMood(m);
+		const m = e.target.closest('[data-rate-end] [data-star]');
+		if (m && root.contains(m)) return void endVote(m, gameId, !!root.dataset.fb);
 		const f = e.target.closest('[data-feedback]');
-		if (f) feedback(f.dataset.feedback);
+		if (f && root.contains(f)) feedback(f.dataset.feedback);
 	});
 
 	/* Challenge links: ?beat=SCORE&by=NAME → «can you beat it?» on the start screen and on the end screen. */
