@@ -26,6 +26,7 @@ window.themeSearch = function (types = {}) {
         activeTab: 'all',
         results: empty(),
         counts: {},
+        did: '',
         isLoading: false,
         hasSearched: false,
         cursor: -1,
@@ -61,7 +62,9 @@ window.themeSearch = function (types = {}) {
 
         resetResults() {
             this.results = empty();
+            this._ctrl?.abort();
             this.counts = {};
+            this.did = '';
             this.isLoading = false;
             this.hasSearched = false;
         },
@@ -91,10 +94,12 @@ window.themeSearch = function (types = {}) {
 
         highlight(text) {
             const safe = escHtml(text || '');
-            const q = this.query.trim();
-            if (q.length < 2) return safe;
-            const re = new RegExp(escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-            return safe.replace(re, (m) => `<mark class="bg-secondary/25 text-amber-200 rounded px-0.5">${m}</mark>`);
+            // Every word of the query, whatever way ی / ک / ا are typed.
+            const words = (this.did || this.query).trim().split(/[\s\u200c]+/).filter((w) => w.length > 1).slice(0, 8);
+            if (!words.length) return safe;
+            const same = { ی: '[یيىئ]', ي: '[یيىئ]', ک: '[کك]', ك: '[کك]', ا: '[اآأإ]', آ: '[اآأإ]' };
+            const re = new RegExp('(?!&\\w+;)(' + words.sort((a, b) => b.length - a.length).map((w) => [...escHtml(w)].map((c) => same[c] || c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')).join('|') + ')', 'gi');
+            return safe.replace(re, (m) => `<mark class="bg-secondary/25 text-amber-200 rounded">${m}</mark>`);
         },
 
         move(step) {
@@ -117,7 +122,7 @@ window.themeSearch = function (types = {}) {
 
         fullUrl() {
             const root = (typeof jsData !== 'undefined' && jsData.root_url) ? jsData.root_url : '';
-            return `${root}/?s=${encodeURIComponent(this.query.trim())}${this.activeTab !== 'all' ? `&post_type=${this.activeTab}` : ''}`;
+            return `${root}/?s=${encodeURIComponent(this.query.trim())}${this.activeTab !== 'all' ? `&in=${this.activeTab}` : ''}`;
         },
 
         fetchResults() {
@@ -133,6 +138,7 @@ window.themeSearch = function (types = {}) {
                     Object.keys(res).forEach((k) => (res[k] = data[k] || []));
                     this.results = res;
                     this.counts = data.counts || {};
+                    this.did = data.did || '';
                     this.hasSearched = true;
                     this.isLoading = false;
                     if (this.activeTab !== 'all' && !res[this.activeTab].length) this.activeTab = 'all';

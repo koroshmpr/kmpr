@@ -99,7 +99,6 @@ Text Domain: kmpr
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
   --font-weight-black: 900;
   --tracking-tight: -0.025em;
   --tracking-wide: 0.025em;
@@ -10086,9 +10085,6 @@ input::placeholder, textarea::placeholder {
 .\!px-4 {
   padding-inline: calc(var(--spacing) * 4) !important;
 }
-.px-0\.5 {
-  padding-inline: calc(var(--spacing) * 0.5);
-}
 .px-1 {
   padding-inline: var(--spacing);
 }
@@ -10598,10 +10594,6 @@ input::placeholder, textarea::placeholder {
 .font-bold {
   --tw-font-weight: var(--font-weight-bold);
   font-weight: var(--font-weight-bold);
-}
-.font-extrabold {
-  --tw-font-weight: var(--font-weight-extrabold);
-  font-weight: var(--font-weight-extrabold);
 }
 .font-medium {
   --tw-font-weight: var(--font-weight-medium);
@@ -14711,57 +14703,6 @@ input::placeholder, textarea::placeholder {
 .\[\&_\.kmpr-nav-ico\]\:opacity-60 .kmpr-nav-ico {
   opacity: 60%;
 }
-.\[\&_\.page-numbers\]\:inline-flex .page-numbers {
-  display: inline-flex;
-}
-.\[\&_\.page-numbers\]\:min-h-11 .page-numbers {
-  min-height: calc(var(--spacing) * 11);
-}
-.\[\&_\.page-numbers\]\:min-w-11 .page-numbers {
-  min-width: calc(var(--spacing) * 11);
-}
-.\[\&_\.page-numbers\]\:items-center .page-numbers {
-  align-items: center;
-}
-.\[\&_\.page-numbers\]\:justify-center .page-numbers {
-  justify-content: center;
-}
-.\[\&_\.page-numbers\]\:rounded-xl .page-numbers {
-  border-radius: var(--radius-xl);
-}
-.\[\&_\.page-numbers\]\:px-4 .page-numbers {
-  padding-inline: calc(var(--spacing) * 4);
-}
-.\[\&_\.page-numbers\]\:text-xs .page-numbers {
-  font-size: var(--text-xs);
-  line-height: var(--tw-leading, var(--text-xs--line-height));
-}
-.\[\&_\.page-numbers\]\:font-bold .page-numbers {
-  --tw-font-weight: var(--font-weight-bold);
-  font-weight: var(--font-weight-bold);
-}
-.\[\&_\.page-numbers\]\:whitespace-nowrap .page-numbers {
-  white-space: nowrap;
-}
-@media (width >= 40rem) {
-  .sm\:\[\&_\.page-numbers\]\:text-sm .page-numbers {
-    font-size: var(--text-sm);
-    line-height: var(--tw-leading, var(--text-sm--line-height));
-  }
-}
-.\[\&_\.page-numbers\.current\]\:bg-secondary .page-numbers.current {
-  background-color: var(--color-secondary);
-}
-.\[\&_\.page-numbers\.current\]\:font-black .page-numbers.current {
-  --tw-font-weight: var(--font-weight-black);
-  font-weight: var(--font-weight-black);
-}
-.\[\&_\.page-numbers\.current\]\:text-slate-950 .page-numbers.current {
-  color: var(--color-slate-950);
-}
-.\[\&_\.page-numbers\.dots\]\:text-slate-400 .page-numbers.dots {
-  color: var(--color-slate-400);
-}
 .\[\&_a\]\:inline-flex a {
   display: inline-flex;
 }
@@ -14869,40 +14810,6 @@ input::placeholder, textarea::placeholder {
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
   }
-}
-.\[\&_a\.page-numbers\]\:border a.page-numbers {
-  border-style: var(--tw-border-style);
-  border-width: 1px;
-}
-.\[\&_a\.page-numbers\]\:border-white\/10 a.page-numbers {
-  border-color: color-mix(in srgb, #fff 10%, transparent);
-}
-@supports (color: color-mix(in lab, red, red)) {
-  .\[\&_a\.page-numbers\]\:border-white\/10 a.page-numbers {
-    border-color: color-mix(in oklab, var(--color-white) 10%, transparent);
-  }
-}
-.\[\&_a\.page-numbers\]\:bg-white\/\[0\.03\] a.page-numbers {
-  background-color: color-mix(in srgb, #fff 3%, transparent);
-}
-@supports (color: color-mix(in lab, red, red)) {
-  .\[\&_a\.page-numbers\]\:bg-white\/\[0\.03\] a.page-numbers {
-    background-color: color-mix(in oklab, var(--color-white) 3%, transparent);
-  }
-}
-.\[\&_a\.page-numbers\]\:text-slate-300 a.page-numbers {
-  color: var(--color-slate-300);
-}
-.\[\&_a\.page-numbers\:hover\]\:border-secondary\/40 a.page-numbers:hover {
-  border-color: var(--color-secondary);
-}
-@supports (color: color-mix(in lab, red, red)) {
-  .\[\&_a\.page-numbers\:hover\]\:border-secondary\/40 a.page-numbers:hover {
-    border-color: color-mix(in oklab, var(--color-secondary) 40%, transparent);
-  }
-}
-.\[\&_a\.page-numbers\:hover\]\:text-white a.page-numbers:hover {
-  color: var(--color-white);
 }
 .\[\&_a\:hover\]\:border-secondary\/40 a:hover {
   border-color: var(--color-secondary);

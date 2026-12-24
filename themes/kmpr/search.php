@@ -1,128 +1,115 @@
-<?php get_header(); ?>
+<?php
+/**
+ * Search results: every part of the site in one ranked list (inc/search-engine.php), with a tab per section.
+ * /?s=…&in=<type>&pg=N — `pg`, not /page/N/, because the main query knows nothing about this list and would answer 404.
+ */
+get_header();
 
-<section class="container mx-auto px-4 sm:px-6 py-8 lg:py-16 text-start">
-    <!-- Search Bar Box -->
-    <div class="max-w-3xl mx-auto mb-10">
-        <?php get_template_part('template-parts/search-bar', null, array(
-            'place' => 'search-page',
-            'size' => 'w-full',
-        )); ?>
-    </div>
-
-    <?php
-    $search_term = get_search_query();
-    $paged = (get_query_var('paged')) ? get_query_var('paged') : 1;
-
-    $types_list = array(
-        ''          => 'همه نتایج',
-        'post'      => 'مقالات',
-        'portfolio' => 'نمونه‌کارها',
-        'services'  => 'خدمات',
-    );
-    $allowed_types = array_values(array_filter(array_keys($types_list)));
-
-    // Whitelist the requested post type; anything unknown falls back to all types.
-    $current_type = isset($_GET['post_type']) ? sanitize_key(wp_unslash($_GET['post_type'])) : '';
-    if (!in_array($current_type, $allowed_types, true)) {
-        $current_type = '';
+$term   = get_search_query(false);
+$labels = kmpr_search_labels();
+$run    = kmpr_search_run($term);
+$in     = sanitize_key(wp_unslash($_GET['in'] ?? $_GET['post_type'] ?? '')); // post_type: links from before
+$in     = isset($labels[$in]) ? $in : '';
+$counts = array_count_values(array_column($run['items'], 'type'));
+$items  = $in ? array_values(array_filter($run['items'], function ($i) use ($in) {
+    return $i['type'] === $in;
+})) : $run['items'];
+$per    = 24;
+$pages  = max(1, (int) ceil(count($items) / $per));
+$pg     = max(1, min($pages, absint($_GET['pg'] ?? 1)));
+$shown  = array_slice($items, ($pg - 1) * $per, $per);
+$link   = function ($type, $page = 1) use ($term) {
+    return add_query_arg(array_filter(array('s' => rawurlencode($term), 'in' => $type, 'pg' => $page > 1 ? $page : null)), home_url('/'));
+};
+$mark   = function ($text) use ($run, $term) {
+    $words = array_filter(preg_split('/[\s\x{200c}]+/u', $run['did'] ?: $term), function ($w) {
+        return mb_strlen($w) > 1;
+    });
+    if (!$words) {
+        return esc_html($text);
     }
-
-    $args = array(
-        'post_type'      => $current_type ? $current_type : $allowed_types,
-        'post_status'    => 'publish',
-        's'              => $search_term,
-        'paged'          => $paged,
-        'posts_per_page' => 12,
-    );
-    $post_type_query = new WP_Query($args);
-    $total_found = $post_type_query->found_posts;
-    ?>
-
-    <!-- Query Info & Filter Tabs -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6 mb-10">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-black uppercase text-secondary tracking-wider">نتایج جستجو</span>
-                <span class="text-xs bg-secondary/15 text-secondary border border-secondary/30 font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap">
-                    <?= esc_html(number_format_i18n($total_found)); ?> مورد یافته شد
-                </span>
-            </div>
-            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-white mt-2 break-words">
-                <?= !empty($search_term) ? '«' . esc_html($search_term) . '»' : 'همه موارد'; ?>
-            </h1>
-        </div>
-
-        <!-- Filter Pills -->
-        <div class="flex flex-wrap gap-2">
-            <?php foreach ($types_list as $type_slug => $type_label) : 
-                $is_active = ($current_type === $type_slug);
-                $tab_url = add_query_arg(array('s' => rawurlencode(get_search_query(false)), 'post_type' => $type_slug), home_url('/'));
-                if (empty($type_slug)) {
-                    $tab_url = remove_query_arg('post_type', $tab_url);
-                }
-            ?>
-                <a href="<?= esc_url($tab_url); ?>" 
-                   <?= $is_active ? 'aria-current="page"' : ''; ?>
-                   class="inline-flex items-center min-h-11 px-4 py-2 rounded-full border whitespace-nowrap text-xs sm:text-sm font-extrabold transition-all <?= $is_active ? 'bg-secondary text-slate-950 border-secondary shadow-sm' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:text-white hover:border-secondary/40'; ?>">
-                    <?= esc_html($type_label); ?>
-                </a>
-            <?php endforeach; ?>
-        </div>
+    $re = implode('|', array_map(function ($w) {
+        return strtr(preg_quote($w, '/'), array('ی' => '[یيىئ]', 'ي' => '[یيىئ]', 'ک' => '[کك]', 'ك' => '[کك]', 'ا' => '[اآأإ]', 'آ' => '[اآأإ]'));
+    }, $words));
+    // Split on the raw text, escape each part.
+    return implode('', array_map(function ($part, $i) {
+        return $i % 2 ? '<mark class="rounded bg-secondary/25 text-amber-200">' . esc_html($part) . '</mark>' : esc_html($part);
+    }, $parts = (array) preg_split('/(' . $re . ')/iu', $text, -1, PREG_SPLIT_DELIM_CAPTURE), array_keys($parts)));
+};
+$pill   = 'inline-flex shrink-0 items-center gap-1.5 min-h-11 px-4 rounded-full text-sm font-bold whitespace-nowrap transition-colors ';
+?>
+<section class="container mx-auto px-4 sm:px-6 py-8 lg:py-16 text-start">
+    <div class="max-w-3xl mx-auto mb-8">
+        <?php get_template_part('template-parts/search-bar'); ?>
     </div>
 
-    <!-- Results Grid -->
-    <?php if ($post_type_query->have_posts()) : ?>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <?php
-            while ($post_type_query->have_posts()) : $post_type_query->the_post();
-                $post_t = get_post_type();
-                echo '<div class="h-full">';
-                if ($post_t === 'services') {
-                    get_template_part('template-parts/services/services-card');
-                } elseif ($post_t === 'portfolio') {
-                    get_template_part('template-parts/portfolio/portfolio-card', null, array('class' => 'h-full'));
-                } else {
-                    get_template_part('template-parts/cards/title-under-image');
-                }
-                echo '</div>';
-            endwhile;
-            ?>
-        </div>
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-2xl sm:text-3xl font-black text-white break-words">
+            <?= $term !== '' ? 'جستجوی «' . esc_html($term) . '»' : 'جستجو در سایت'; ?>
+        </h1>
+        <p class="mt-2 text-sm text-slate-400">
+            <?php if ($run['did'] !== '') : ?>
+                نتیجه‌ها برای «<a class="font-bold text-amber-200" href="<?= esc_url(add_query_arg('s', rawurlencode($run['did']), home_url('/'))); ?>"><?= esc_html($run['did']); ?></a>» ·
+            <?php endif; ?>
+            <?= esc_html(number_format_i18n(count($run['items']))); ?> مورد
+        </p>
 
-        <!-- Pagination -->
-        <div class="flex justify-center items-center gap-2 mt-16 py-6 border-t border-white/10 flex-wrap [&_.page-numbers]:inline-flex [&_.page-numbers]:items-center [&_.page-numbers]:justify-center [&_.page-numbers]:min-h-11 [&_.page-numbers]:min-w-11 [&_.page-numbers]:px-4 [&_.page-numbers]:rounded-xl [&_.page-numbers]:whitespace-nowrap [&_.page-numbers]:text-xs sm:[&_.page-numbers]:text-sm [&_.page-numbers]:font-bold [&_a.page-numbers]:bg-white/[0.03] [&_a.page-numbers]:border [&_a.page-numbers]:border-white/10 [&_a.page-numbers]:text-slate-300 [&_a.page-numbers:hover]:border-secondary/40 [&_a.page-numbers:hover]:text-white [&_.page-numbers.current]:bg-secondary [&_.page-numbers.current]:text-slate-950 [&_.page-numbers.current]:font-black [&_.page-numbers.dots]:text-slate-400 transition-colors">
-            <?php
-            $big = 999999999;
-            echo paginate_links(array(
-                'base'      => str_replace($big, '%#%', esc_url(get_pagenum_link($big))),
-                'format'    => '?paged=%#%',
-                'current'   => max(1, get_query_var('paged')),
-                'total'     => $post_type_query->max_num_pages,
-                'prev_text' => '&rarr; قبلی',
-                'next_text' => 'بعدی &larr;',
-                'type'      => 'plain',
-                'class'     => 'flex gap-2'
-            ));
-            ?>
-        </div>
-    <?php else : ?>
-        <!-- Empty State -->
-        <div class="py-20 text-center max-w-md mx-auto flex flex-col items-center gap-4">
-            <div class="size-16 rounded-3xl bg-secondary/15 text-secondary flex items-center justify-center border border-secondary/30">
-                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" class="shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+        <?php if ($run['items']) : ?>
+            <nav class="mt-6 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="بخش‌های نتیجه">
+                <?php foreach (array('' => 'همه') + wp_list_pluck($labels, 1) as $k => $label) :
+                    $n = $k === '' ? count($run['items']) : ($counts[$k] ?? 0);
+                    if (!$n) {
+                        continue;
+                    } ?>
+                    <a href="<?= esc_url($link($k)); ?>" <?= $k === $in ? 'aria-current="page"' : ''; ?> class="<?= $pill . ($k === $in ? 'bg-secondary text-slate-950' : 'bg-white/[0.05] text-slate-300 hover:bg-white/10 hover:text-white'); ?>">
+                        <?= esc_html($label); ?> <span class="opacity-70 tabular-nums"><?= esc_html(number_format_i18n($n)); ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
+
+        <?php if ($shown) : ?>
+            <ul class="mt-6 grid gap-3 md:grid-cols-2">
+                <?php foreach ($shown as $it) : ?>
+                    <li class="min-w-0">
+                        <a href="<?= esc_url($it['url']); ?>" class="group flex h-full items-start gap-4 rounded-3xl bg-white/[0.04] p-4 transition-colors hover:bg-white/[0.08]">
+                            <?php if ($it['icon']) : ?>
+                                <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950" aria-hidden="true"><?= $it['icon']; // theme markup (kmpr_webtools_icon) ?></span>
+                            <?php elseif ($it['img']) : ?>
+                                <img src="<?= esc_url($it['img']); ?>" alt="" width="56" height="56" loading="lazy" class="size-14 shrink-0 rounded-2xl object-cover bg-slate-800">
+                            <?php else : ?>
+                                <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/[0.06] text-lg font-black text-secondary" aria-hidden="true"><?= esc_html(mb_substr($it['typeName'], 0, 1)); ?></span>
+                            <?php endif; ?>
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate text-xs text-slate-400"><b class="text-secondary"><?= esc_html($it['typeName']); ?></b><?= $it['meta'] !== '' ? ' · ' . esc_html($it['meta']) : ''; ?></span>
+                                <span class="mt-1 block font-black leading-7 text-white line-clamp-2 transition-colors group-hover:text-secondary"><?= $mark($it['title']); ?></span>
+                                <?php if ($it['excerpt'] !== '') : ?>
+                                    <span class="mt-1 block text-sm leading-6 text-slate-400 line-clamp-2"><?= $mark($it['excerpt']); ?></span>
+                                <?php endif; ?>
+                            </span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+
+            <?php if ($pages > 1) : ?>
+                <nav class="mt-10 flex items-center justify-center gap-3" aria-label="صفحه‌های نتیجه">
+                    <?php if ($pg > 1) : ?><a class="<?= $pill; ?>bg-white/[0.05] text-slate-200 hover:bg-white/10" rel="prev" href="<?= esc_url($link($in, $pg - 1)); ?>">قبلی</a><?php endif; ?>
+                    <span class="text-sm text-slate-400">صفحه <?= esc_html(number_format_i18n($pg)); ?> از <?= esc_html(number_format_i18n($pages)); ?></span>
+                    <?php if ($pg < $pages) : ?><a class="<?= $pill; ?>bg-white/[0.05] text-slate-200 hover:bg-white/10" rel="next" href="<?= esc_url($link($in, $pg + 1)); ?>">بعدی</a><?php endif; ?>
+                </nav>
+            <?php endif; ?>
+        <?php else : ?>
+            <div class="mt-10 rounded-3xl bg-white/[0.04] px-6 py-12 text-center">
+                <p class="font-black text-white"><?= $term !== '' ? 'چیزی پیدا نشد.' : 'دنبال چه می‌گردید؟'; ?></p>
+                <p class="mt-2 text-sm leading-7 text-slate-400">کلمه کوتاه‌تری بنویسید یا از این بخش‌ها شروع کنید:</p>
+                <div class="mt-5 flex flex-wrap justify-center gap-2">
+                    <?php foreach (array_filter(kmpr_search_index(), function ($r) { return $r['type'] === 'section' && is_int($r['id']); }) as $r) : ?>
+                        <a href="<?= esc_url($r['url']); ?>" class="<?= $pill; ?>bg-white/[0.06] text-slate-200 hover:bg-white/10"><?= esc_html($r['title']); ?></a>
+                    <?php endforeach; ?>
+                </div>
             </div>
-            <h2 class="text-xl font-black text-white">هیچ نتیجه‌ای یافت نشد!</h2>
-            <p class="text-slate-300 text-sm leading-relaxed">
-                برای عبارت جستجو شده موردی پیدا نشد. لطفاً از املای صحیح کلمات مطمئن شده یا تب‌های دیگر را امتحان کنید.
-            </p>
-            <a href="<?= esc_url(home_url('/')); ?>" class="mt-2 inline-flex items-center justify-center min-h-11 whitespace-nowrap bg-secondary hover:bg-secondary-hover text-slate-950 font-black text-sm px-6 py-3 rounded-full transition-all shadow-sm">
-                بازگشت به صفحه اصلی
-            </a>
-        </div>
-    <?php endif;
-    wp_reset_postdata(); ?>
+        <?php endif; ?>
+    </div>
 </section>
-
 <?php get_footer(); ?>
