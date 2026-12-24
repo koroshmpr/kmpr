@@ -1,4 +1,6 @@
 /** «کاروان یخ» sound: an original 6/8 tune (hand drum, bass, plucked lead) and an engine hum, all WebAudio. */
+import { foley } from '../lib/foley.js';
+
 const SCALE = [0, 1, 4, 5, 7, 8, 10]; // bright «Phrygian dominant» colour
 // two-bar phrases in scale steps, twelve eighths each; null = rest. Written for this game.
 const LEAD = [
@@ -14,7 +16,7 @@ const BASS = [0, 3, 0, 0, 5, 3, 4, 0, 5, 3, 4, 0];
 const DRUM = 'D.tk.tD.tkt.'; // D low, t rim, k soft
 
 export function createIceSound() {
-	let ac = null, out = null, noise = null, hum = null, timer = 0, step = 0, next = 0, bpm = 1, on = false, root = 50;
+	let ac = null, out = null, fol = null, noise = null, hum = null, timer = 0, step = 0, next = 0, bpm = 1, on = false, root = 50;
 	const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 	const note = (n) => root + 12 * Math.floor(n / 7) + SCALE[((n % 7) + 7) % 7];
 	const ensure = () => {
@@ -24,6 +26,7 @@ export function createIceSound() {
 			out = ac.createGain();
 			out.gain.value = 0.5;
 			out.connect(ac.destination);
+			fol = foley(ac, out);
 			noise = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate);
 			const d = noise.getChannelData(0);
 			for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -108,18 +111,13 @@ export function createIceSound() {
 		},
 		fx(kind) {
 			if (!on || !ensure()) return;
-			const t = ac.currentTime + 0.005;
-			if (kind === 'throw') hiss(t, 0.05, 0.05, 3200);
-			else if (kind === 'splat') { hiss(t, 0.09, 0.13, 1300); tone('sine', 420, t, 0.07, 0.04, 160); }
-			else if (kind === 'bump') { tone('triangle', 120, t, 0.16, 0.3, 50); hiss(t, 0.12, 0.2, 700); }
-			else if (kind === 'melt') { hiss(t, 0.28, 0.14, 4200); tone('sine', 700, t, 0.25, 0.06, 180); }
-			else if (kind === 'turbo') { tone('sawtooth', 70, t, 0.6, 0.1, 260); hiss(t, 0.5, 0.12, 900); }
-			else if (kind === 'horn') { tone('square', 392, t, 0.12, 0.035); tone('square', 494, t + 0.14, 0.2, 0.035); }
+			const F = { throw: ['flip', 0.3], splat: ['ice', 0.42], bump: ['metal', 0.62], melt: ['splash', 0.5], turbo: ['turbo', 0.6], horn: ['horn', 0.3] }[kind];
+			if (F) fol.play(F[0], { vol: F[1] });
 		},
 		stop,
 		speed(v) { bpm = v; },
 		set enabled(v) { on = !!v; if (!v) stop(); },
 		get enabled() { return on; },
-		destroy() { stop(); on = false; if (ac) { ac.close().catch(() => {}); ac = null; } },
+		destroy() { stop(); on = false; if (ac) { ac.close().catch(() => {}); ac = fol = null; } },
 	};
 }

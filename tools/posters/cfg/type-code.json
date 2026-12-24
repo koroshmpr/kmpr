@@ -1,7 +1,24 @@
 {
-  "a": "#f6a821", "b": "#fb8c3c", "hl": "#ffffff",
-  "pattern": "stripes", "patA": 8,
-  "size": 104, "tag": "سرعت انگشت‌هایت را بسنج",
-  "shot": "wide", "focus": [50, 97], "zoom": 2.1,
-  "art": { "x": -7, "y": 22, "w": 55, "rot": 7, "ar": 1.3 }
+  "a": "#f6a821",
+  "b": "#e0563c",
+  "ink": "#ffffff",
+  "shadow": "#16120f",
+  "hl": "#ffd23f",
+  "pattern": "rays",
+  "patA": 10,
+  "size": 104,
+  "tag": "خواب‌گردها رسیدند؛ اسمشان را بزن!",
+  "shot": "wide",
+  "focus": [
+    78,
+    56
+  ],
+  "zoom": 1.75,
+  "art": {
+    "x": -6,
+    "y": 19,
+    "w": 57,
+    "rot": -5,
+    "ar": 1.3
+  }
 }

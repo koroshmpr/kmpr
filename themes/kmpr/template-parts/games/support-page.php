@@ -55,7 +55,15 @@ $games  = get_post_type_archive_link('game');
                         <?php endforeach; ?>
                     </ul>
                 <?php else : ?>
-                    <p>هنوز اسمی اینجا نیست. اولین حامی گیم‌سنتر می‌تواند تو باشی.</p>
+                    <p>این صندلی‌ها منتظر اسم حامی‌ها هستند. اولی می‌تواند تو باشی.</p>
+                    <div class="ks__seats">
+                        <a href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?> aria-label="اولین حامی باش"><?= kmpr_am_icon('coffee', 24); // phpcs:ignore ?></a>
+                        <?php for ($i = 0; $i < 7; $i++) : ?><i style="--i:<?= (int) $i; ?>" aria-hidden="true"></i><?php endfor; ?>
+                    </div>
+                    <ol class="ks__how">
+                        <li>یک قهوه مهمان کن و اسمت را در پیام حمایت بنویس.</li>
+                        <li>اسمت را همین‌جا اضافه می‌کنم؛ اگر نخواهی، ناشناس می‌ماند.</li>
+                    </ol>
                 <?php endif; ?>
             </section>
             <?php if ($uses) : ?>
@@ -65,6 +73,18 @@ $games  = get_post_type_archive_link('game');
                 </section>
             <?php endif; ?>
         </div>
+
+        <?php $new = get_posts(array('post_type' => 'game', 'numberposts' => 6, 'orderby' => 'date', 'order' => 'DESC')); ?>
+        <?php if ($new) : ?>
+            <section class="ks__box" style="margin-top:1rem" aria-labelledby="ks-made">
+                <h2 id="ks-made">تازه‌ترین بازی‌هایی که ساخته شد</h2>
+                <div class="ks__made">
+                    <?php foreach ($new as $g) : $src = kmpr_game_shot_url($g->ID, 'poster'); if (!$src) { continue; } ?>
+                        <a href="<?= esc_url(get_permalink($g)); ?>"><img src="<?= esc_url($src); ?>" width="320" height="200" loading="lazy" decoding="async" alt="<?= esc_attr(get_the_title($g)); ?>"></a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
     </div>
 </div>
 <?php

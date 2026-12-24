@@ -51,7 +51,7 @@ api: `setRatio(desk, mobile)`, `setScore`, `hud({level,lives,extra})`, `sfx(name
 ## Later the same day
 - `korosh-run` «کوروش ران»: featured first game, original platformer (owner as pixel hero, coffee power-up, 3 worlds × 2 stages, seeded levels, WebAudio chiptune in a Hijaz-like scale; only plays when the arcade sound is on). Camera crops the top 3 rows (`CAM_TOP`).
 - Hub cards = compact `.gc-card` (icon glyph from `kmpr_game_glyph()`); single page shows the cover/art as `.gs-banner` backdrop.
-- Navigation: header menu (≥1024px) and bottom dock (<1024px) switch hub tabs; the in-page `.gc-tabs` bar is hidden (kept for a11y). Tab switch = View Transitions (`::view-transition-*(gc-pane)`).
+- Navigation (dock rule replaced by «Bottom dock» at the end of this file): on the hub, header menu (≥1024px) or bottom dock (<1024px) switch tabs; the in-page `.gc-tabs` bar is hidden (kept for a11y). Tab switch = View Transitions (`::view-transition-*(gc-pane)`).
 - Subscription automation: provider `zarinpal` (built-in) or `woocommerce` (bridge: hidden virtual product per plan, order-pay link, auto-activate on payment_complete/processing/completed, auto-revoke on refund/cancel, guest e-mail verification skipped). Hourly cron `kmpr_sub_reconcile` re-verifies Zarinpal payments whose buyer closed the tab. Admin page shows revenue. Recovery code (= player uuid) in the subscription dialog; renewal nudge ≤3 days / after expiry.
 - Tested: Zarinpal sandbox end-to-end (real redirect + verify + activation), WooCommerce bridge with WC temporarily installed locally (order, payment_complete, duplicate trigger, refund).
 
@@ -205,3 +205,49 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## Bottom dock (`template-parts/games/dock.php`)
 - Hub: phones/tablets only (desktop has the tabs in the header). Single game: every width; «بازی‌ها» opens `#gh-switcher`. Hidden while playing (`game-lock` / `game-focus`).
+
+## Sound: the arcade's own instruments (`lib/foley.js`, `lib/sound.js`)
+- No oscillator beeps for effects and no sample files: `foley.js` computes every sound from small physical models (santur, tea glass, tombak, wood, hits, kittens), three random variants each. `render(name, sampleRate)` also runs in Node, to write a WAV or a spectrogram.
+- `api.sfx('coin')` or `api.sfx([[type, f1, f2, dur, vol, delay]])`: triangle/sawtooth = santur, sine = glass, square = wood, noise = filtered.
+- `hurt` depends on the engine (`KIND` in foley.js): `body`, `metal`, `spark`, `hit`; every other game gets `wood`. A new game with damage → add its engine there.
+- Film games: `k.fx(name, { vol, pan, rate })`; `hurt` = a person is hit, `bad` = a mistake. Kittens: `meow`, `mew`, `hiss`, `yowl`, `purr`.
+
+## Typing game (`engines/type-code.js` + `engines/typing/`)
+- First screen (modes horde / balloon / race / speed test, four levels, word packs, four looks; saved in `kmpr_tc_cfg`), then `battle.js` (horde + balloon), `race.js` or `classic.js`. `typer.js` = hidden input + wrong-layout translation, `words.js` = packs, `art.js` = looks and creatures, `sound.js` = its own band.
+- Test: `node tools/game-qc/new-games/type-code.test.js --sizes=p390,d1280 [--looks]`.
+
+## Hub: hero, «امروز», poster wall
+- Live hero (`.kc-feat`): colour, moving pattern, the game's screen on a tilted device, icon as a sticker. Looks come from `inc/games-posters.php`, GENERATED: run `node tools/posters/palette.js` after a poster cfg changed or a game was added.
+- «امروز» (`.kc-today`): `.kc-td--go` continue (last game, streak days), `.kc-td--day` challenge with progress, `.kc-td--luck` random game.
+- `lib/wall-light.js`: white line on a dark casing in the gutters, follows the scroll; «بیبو» runs at its head (no tokens or counters: the owner dropped them, they had no use) and ends at the machine `.kc-wall__end`, which opens a random unplayed game. Still for reduced motion; the machine is hidden while a filter is on.
+- Corners are sharp: game cards 0.125rem, start card and stage 0.25rem, buttons at most 0.5rem.
+
+## «بیبو» — the Karcade signature character (files and keys say `gapo`)
+- Pixel art, 2D, never scaled up. Symbols `kc-gapo-*` in `hub.php`. He lives on the running board, in the gutters of the poster wall, on the suggestion card and in his own game.
+- `lib/gapo.js` behaviour on the board; `lib/gapo-acts.js` reactions to a touch (shared with his game); `lib/gapo-dance.js` dances on the beat; `lib/gapo-tongue.js` + `voice` in `lib/foley.js` his own language; `lib/ask-stage.js` the suggestion box.
+- Acts and idle quirks come from shuffled decks, so nothing repeats before all were shown. A new act goes in the deck, on `c.btn` / `c.px`.
+- Never use `fill: 'forwards'` on his moves: a finished animation kept holding him and he jumped to a corner. `halt()` cancels everything before a new act; bubble and props follow him.
+- `lib/hub-music.js`: starts softly when the visitor reaches the games (after the first tap or key, a browser rule), stays off once switched off. Events `kmpr:hub-music`, `kmpr:hub-hush`; hushed while a game is open, so two songs never play together.
+
+## Secret games (`lib/secrets.js`)
+- `LIST`: one entry per game (achievement, why it opened, card art, loader), key `kmpr_secrets`. `unlock(key)` shows the achievement; the card joins the wall (tag «مخفی») and the box under the running board. First one: `guard`, 12 taps on Bibo. The next ones open one after another by achievements.
+
+### «بادیگارد بیبو» (`secret/`, id `guard`)
+- `gapo-guard.js` shell (start screen, cards, saving, `open({ onClose, report })`) · `run.js` rules · `story.js` levels, order of hazards, every line of text · `props.js` hazards · `sprites.js` pixel art · `world.js` 5 places · `view.js` layers · `bibo.js` he himself (hub symbols, dances and acts) · `sound.js`. Styles: `tailwind/custom/games/gapo-guard.css` (raise `V` in `gapo-guard.js` after a change).
+- Time is counted in beats of the song: `s.W` = beats walked, a hazard belongs to beat `n`. While he reacts to a touch or stumbles, `s.hold` stops `W` for whole beats, so nothing can hurt him and the walk stays on the music.
+- Smoothness: places are painted once and only moved by `transform`, in steps of one screen pixel. Never scroll by whole art pixels on a canvas (that was the lag), never paint a place during a walk.
+- Keys: `kmpr_gapo_guard` = one number, best score of all modes (metres + saves; the hub shows it), `kmpr_gapo_story` = { open, done, seen, far, walked }, `kmpr_gapo_mute`.
+- Music: composed in `secret/tracks.js`, recorded by `tools/bibo-music/render.js [1…6]` (needs macOS ffmpeg with `aac_at`) into `public/audio/bibo/` + `secret/playlist.js`. `<n>-plus` is the layer of a streak of 5. Only the song in use is loaded, the next one near a change; never precache them. `sound.js` holds one song: `silence()` ends it, `begin()` starts it, nothing else may.
+- Test: `gapo-guard.test.js [size] [--shots]`; `QC_DEV=1` tests the sources without a build.
+
+- Who found / played one: `note()` → `POST games/secret` → `inc/games-secrets.php` (table `kmpr_game_secrets`, one row per player and game), shown on top of `/panel/games/`. A new secret game needs a line in `kmpr_secret_games()` too, and calls `report({ stage, score })`.
+
+## Online flow (`lib/match.js`, `shell.js`)
+- Three cards `[data-mx-card]`: robot, friend (link or code), random rival. `?find=1` goes straight to the search. A robot game can run while waiting and switches when a person arrives. `naqqash` has its own menu.
+- Tests: `online-flow.test.js [size] [slugs]` (all states of the sheet and the lobby), `online-play.test.js [slug] [sizeA] [sizeB]` (a whole match for two). Do not build while they run: the chunks change under them.
+
+## Start card (`.gst` in `player.php`, `single.css`)
+- Picture + icon sticker, meta chips, name, one button `.gst__go`, desktop keys or one touch hint. Two columns from 700px, or from 520px when the stage is low (landscape phones). Without a shot: `.is-plain`. The button must be on screen at every size.
+
+## Update notice (`pwa.js`)
+- A waiting service worker takes over silently on a page open for less than 10 minutes. The notice is only for older pages, once a day, never in a game (`game-focus`). A click shows the busy state and reloads once, after 2.5 s even if the worker does not answer.

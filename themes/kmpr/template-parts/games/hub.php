@@ -41,7 +41,7 @@ foreach ($ids as $id) {
     $cats[$id]  = implode(' ', is_wp_error($t) ? array() : $t);
     $cats[$id] .= ($is_on($id) ? ' online' : '') . (in_array($id, array_slice($by_date, 0, 10), true) ? ' new' : '') . (in_array($id, $hot_ids, true) ? ' hot' : '');
     $d          = kmpr_game_data($id, 'medium_large');
-    $catalog[]  = array('id' => $id, 'engine' => $d['engine'], 'title' => $d['title'], 'url' => $d['url'], 'cover' => $d['poster'] ?: ($d['cover']['url'] ?? ''), 'accent' => $d['accent_hex'], 'genre' => $d['genre'], 'online' => $is_on($id), 'icon' => kmpr_game_icon_svg($d['engine']));
+    $catalog[]  = array('id' => $id, 'engine' => $d['engine'], 'title' => $d['title'], 'url' => $d['url'], 'cover' => $d['poster'] ?: ($d['cover']['url'] ?? ''), 'shot' => $d['shot'], 'accent' => $d['accent_hex'], 'genre' => $d['genre'], 'online' => $is_on($id), 'icon' => kmpr_game_icon_svg($d['engine']));
 }
 $title = $term ? $term->name : kmpr_game_opt('ga_title');
 $text  = $term ? ($term->description ?: 'بازی‌های ژانر ' . $term->name . '؛ همه را خودم از صفر با جاوااسکریپت ساخته‌ام.') : kmpr_game_opt('ga_text');
@@ -49,6 +49,7 @@ $ic    = fn($name, $s = 18) => '<svg width="' . (int) $s . '" height="' . (int) 
 $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_post_thumbnail_url($id, $size === 'wide' ? 'full' : 'medium_large') ?: '');
 ?>
 <div class="kc" data-arcade-hub>
+    <div class="kc-lamp" aria-hidden="true"></div>
     <script type="application/json" data-arcade-games><?= wp_json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG); ?></script>
     <svg width="0" height="0" class="kc-sprite" aria-hidden="true" focusable="false">
         <symbol id="kc-i-play" viewBox="0 0 24 24"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 7 5.5Z" fill="currentColor"/></symbol>
@@ -65,6 +66,20 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
         <symbol id="kc-i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
         <symbol id="kc-i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g></symbol>
         <symbol id="kc-i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <?php /* «بیبو»: the arcade's own pixel character (10×10), mouth shut / open from the side, then calm / angry / dizzy from the front */ ?>
+        <symbol id="kc-gapo-a" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 0h2v1h-2zM1 1h2v1h-2zM1 9h2v1h-2zM6 9h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h10v1h-10zM0 3h5v1h-5zM8 3h2v1h-2zM0 4h5v1h-5zM8 4h2v1h-2zM0 5h5v1h-5zM8 5h2v1h-2zM0 6h2v1h-2zM0 7h2v1h-2z"/><path fill="#fff" d="M5 3h3v1h-3zM5 4h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1z"/><path fill="#05070f" d="M6 4h2v1h-2zM6 5h2v1h-2z"/><path fill="#b3202f" d="M3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM0 8h10v1h-10z"/></g></symbol>
+        <symbol id="kc-gapo-b" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 0h2v1h-2zM3 9h2v1h-2zM8 9h2v1h-2z"/><path fill="#ff4d5a" d="M0 1h10v1h-10zM0 2h5v1h-5zM8 2h2v1h-2zM0 3h5v1h-5zM8 3h2v1h-2zM0 4h10v1h-10zM0 5h2v1h-2zM0 6h2v1h-2zM0 7h2v1h-2z"/><path fill="#fff" d="M5 2h3v1h-3zM5 3h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1z"/><path fill="#05070f" d="M6 3h2v1h-2z"/><path fill="#3b0a12" d="M2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM2 6h7v1h-7zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1z"/><path fill="#b3202f" d="M0 8h10v1h-10z"/></g></symbol>
+        <symbol id="kc-gapo-c" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M4 0h2v1h-2zM4 1h2v1h-2zM1 9h2v1h-2zM7 9h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h10v1h-10zM0 3h1v1h-1zM4 3h2v1h-2zM9 3h1v1h-1zM0 4h1v1h-1zM4 4h2v1h-2zM9 4h1v1h-1zM0 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM0 6h10v1h-10zM0 7h3v1h-3zM7 7h3v1h-3z"/><path fill="#fff" d="M1 3h3v1h-3zM6 3h3v1h-3zM1 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM1 5h3v1h-3zM6 5h3v1h-3zM3 7h1v1h-1zM6 7h1v1h-1z"/><path fill="#05070f" d="M2 4h1v1h-1zM7 4h1v1h-1z"/><path fill="#b3202f" d="M4 7h2v1h-2zM0 8h10v1h-10z"/></g></symbol>
+        <symbol id="kc-gapo-d" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M4 0h2v1h-2zM4 1h2v1h-2zM1 9h2v1h-2zM7 9h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h1v1h-1zM2 2h6v1h-6zM9 2h1v1h-1zM0 3h1v1h-1zM3 3h4v1h-4zM9 3h1v1h-1zM0 4h1v1h-1zM4 4h2v1h-2zM9 4h1v1h-1zM0 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM0 6h10v1h-10zM0 7h2v1h-2zM8 7h2v1h-2z"/><path fill="#05070f" d="M1 2h1v1h-1zM8 2h1v1h-1zM2 3h1v1h-1zM7 3h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM2 5h1v1h-1zM7 5h1v1h-1z"/><path fill="#fff" d="M1 3h1v1h-1zM8 3h1v1h-1zM1 4h2v1h-2zM7 4h2v1h-2zM1 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1z"/><path fill="#b3202f" d="M2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM0 8h10v1h-10z"/></g></symbol>
+        <symbol id="kc-gapo-e" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M5 0h2v1h-2zM4 1h2v1h-2zM1 9h2v1h-2zM7 9h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h10v1h-10zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h2v1h-2zM7 3h1v1h-1zM9 3h1v1h-1zM0 4h2v1h-2zM3 4h4v1h-4zM8 4h2v1h-2zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h2v1h-2zM7 5h1v1h-1zM9 5h1v1h-1zM0 6h10v1h-10zM0 7h3v1h-3zM7 7h3v1h-3z"/><path fill="#05070f" d="M1 3h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM3 7h4v1h-4z"/><path fill="#b3202f" d="M0 8h10v1h-10z"/></g></symbol>
+        <?php /* the same without feet: they move on their own when he dances (lib/gapo-dance.js) */ ?>
+        <symbol id="kc-gapo-f" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 0h2v1h-2zM1 1h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h10v1h-10zM0 3h5v1h-5zM8 3h2v1h-2zM0 4h5v1h-5zM8 4h2v1h-2zM0 5h5v1h-5zM8 5h2v1h-2zM0 6h2v1h-2zM0 7h2v1h-2z"/><path fill="#fff" d="M5 3h3v1h-3zM5 4h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1z"/><path fill="#05070f" d="M6 4h2v1h-2zM6 5h2v1h-2z"/><path fill="#b3202f" d="M3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM0 8h10v1h-10z"/></g></symbol>
+        <symbol id="kc-gapo-g" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M4 0h2v1h-2zM4 1h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h10v1h-10zM0 3h1v1h-1zM4 3h2v1h-2zM9 3h1v1h-1zM0 4h1v1h-1zM4 4h2v1h-2zM9 4h1v1h-1zM0 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM0 6h10v1h-10zM0 7h3v1h-3zM7 7h3v1h-3z"/><path fill="#fff" d="M1 3h3v1h-3zM6 3h3v1h-3zM1 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM1 5h3v1h-3zM6 5h3v1h-3zM3 7h1v1h-1zM6 7h1v1h-1z"/><path fill="#05070f" d="M2 4h1v1h-1zM7 4h1v1h-1z"/><path fill="#b3202f" d="M4 7h2v1h-2zM0 8h10v1h-10z"/></g></symbol>
+        <symbol id="kc-gapo-h" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 0h2v2h-2z"/><path fill="#ff4d5a" d="M0 2h10v6h-10z"/><path fill="#fff" d="M5 3h3v1h-3zM5 4h1v2h-1z"/><path fill="#05070f" d="M6 4h2v2h-2z"/><path fill="#b3202f" d="M6 7h4v1h-4zM0 8h10v1h-10z"/></g></symbol>
+        <symbol id="kc-gapo-i" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M4 0h2v2h-2z"/><path fill="#ff4d5a" d="M0 2h10v6h-10z"/><path fill="#b3202f" d="M4 7h2v1h-2zM0 8h10v1h-10z"/><path fill="#fff" d="M3 7h1v1h-1zM6 7h1v1h-1z"/><path fill="#05070f" d="M1.5 3h2v.5h-2zM1 3.5h1v.5h-1zM3 3.5h1v.5h-1zM1 4h.5v1h-.5zM3.5 4h.5v1h-.5zM6.5 3h2v.5h-2zM6 3.5h1v.5h-1zM8 3.5h1v.5h-1zM6 4h.5v1h-.5zM8.5 4h.5v1h-.5z"/></g></symbol>
+        <symbol id="kc-gapo-j" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 0h2v2h-2z"/><path fill="#ff4d5a" d="M0 2h10v6h-10z"/><path fill="#b3202f" d="M6 7h4v1h-4zM0 8h10v1h-10z"/><path fill="#05070f" d="M5.5 3h2v.5h-2zM5 3.5h1v.5h-1zM7 3.5h1v.5h-1zM5 4h.5v1h-.5zM7.5 4h.5v1h-.5z"/></g></symbol>
+        <symbol id="kc-gapo-k" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 0h2v2h-2z"/><path fill="#ff4d5a" d="M0 2h10v6h-10z"/><path fill="#b3202f" d="M6 7h4v1h-4zM0 8h10v1h-10z"/><path fill="#05070f" d="M4 2.5h1.5v1h-1.5zM5.5 3h1.5v1h-1.5zM7 3.5h1.5v1h-1.5zM5 5h3v.6h-3z"/></g></symbol>
+        <symbol id="kc-gapo-l" viewBox="0 0 10 10"><g shape-rendering="crispEdges"><path fill="#38e0c8" d="M4 -1h2v3h-2z"/><path fill="#ff4d5a" d="M0 2h10v6h-10z"/><path fill="#b3202f" d="M0 8h10v1h-10z"/><path fill="#fff" d="M1.0 2.5h3v.5h-3zM0.5 3h4v3h-4zM1.0 6h3v.5h-3zM6.0 2.5h3v.5h-3zM5.5 3h4v3h-4zM6.0 6h3v.5h-3z"/><path fill="#05070f" d="M2 4h1v1h-1zM7 4h1v1h-1zM4.5 7h1v1.5h-1z"/></g></symbol>
     </svg>
 
     <div class="kc-wrap">
@@ -105,14 +120,16 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                         <?php foreach ($picks as $i => $sid) :
                             $sg   = kmpr_game_data($sid, 'full');
                             $img  = $pic($sid, 'wide');
+                            $look = kmpr_game_poster_look($sid);
                             $pl   = $plays($sid);
                             $cnt  = kmpr_lines(kmpr_game_meta($sid, 'game_how_to_play')); ?>
-                            <article class="kc-feat__slide<?= $i === 0 ? ' is-active' : ''; ?>" data-gc-slide data-id="<?= (int) $sid; ?>" aria-roledescription="slide" aria-label="<?= esc_attr(kmpr_fa_num($i + 1) . ' از ' . kmpr_fa_num(count($picks))); ?>"<?= $i ? ' aria-hidden="true"' : ''; ?>>
-                                <?php if ($img) : ?>
-                                    <img class="kc-feat__img" src="<?= esc_url($img); ?>" width="1600" height="1000" alt="" <?= $i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'; ?> decoding="async">
-                                <?php else : ?>
-                                    <span class="kc-feat__img kc-feat__art" aria-hidden="true"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span>
-                                <?php endif; ?>
+                            <article class="kc-feat__slide<?= $i === 0 ? ' is-active' : ''; ?>" data-gc-slide data-id="<?= (int) $sid; ?>" style="--a:<?= esc_attr($look[0]); ?>;--b:<?= esc_attr($look[1]); ?>;--fx:<?= (float) $look[3]; ?>%;--fy:<?= (float) $look[4]; ?>%;--z:<?= (float) $look[5]; ?>" aria-roledescription="slide" aria-label="<?= esc_attr(kmpr_fa_num($i + 1) . ' از ' . kmpr_fa_num(count($picks))); ?>"<?= $i ? ' aria-hidden="true"' : ''; ?>>
+                                <span class="kc-feat__bg" aria-hidden="true"></span>
+                                <span class="kc-feat__pat is-<?= esc_attr($look[2]); ?>" aria-hidden="true"></span>
+                                <span class="kc-feat__dev" aria-hidden="true">
+                                    <span class="kc-feat__scr"><?php if ($img) : ?><img src="<?= esc_url($img); ?>" width="800" height="500" alt="" <?= $i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'; ?> decoding="async"><?php endif; ?></span>
+                                    <span class="kc-feat__ic"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span>
+                                </span>
                                 <div class="kc-feat__in">
                                     <p class="kc-meta">
                                         <span><?= $sg['featured'] ? 'بازی ویژه' : 'پیشنهاد این بار'; ?></span>
@@ -138,12 +155,18 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                         <?php foreach ($picks as $i => $sid) :
                             $sg = kmpr_game_data($sid, 'thumbnail'); ?>
                             <a href="<?= esc_url($sg['url']); ?>" class="kc-pick" role="tab" data-gc-dot="<?= (int) $i; ?>" aria-selected="<?= $i === 0 ? 'true' : 'false'; ?>">
-                                <?php $tp = $pic($sid); if ($tp) : ?><img src="<?= esc_url($tp); ?>" width="160" height="100" alt="" loading="lazy" decoding="async"><?php else : ?><span class="kc-pick__art"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span><?php endif; ?>
+                                <?php $tp = $pic($sid, 'poster'); if ($tp) : ?><img src="<?= esc_url($tp); ?>" width="160" height="100" alt="" loading="lazy" decoding="async"><?php else : ?><span class="kc-pick__art"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span><?php endif; ?>
                                 <span class="kc-pick__b"><b><?= esc_html($sg['title']); ?></b><small><?= esc_html($sg['genre']); ?></small><span class="kc-pick__bar" aria-hidden="true"><i></i></span></span>
                             </a>
                         <?php endforeach; ?>
                     </div>
                 </div>
+                <?php $says = array(kmpr_fa_num(count($ids)) . ' بازی، همه رایگان', 'رکوردت را بزن', 'بدون نصب، همین حالا', 'با رفیقت آنلاین بازی کن', 'هر روز یک چالش تازه'); ?>
+                <div class="kc-parade" data-parade>
+                    <button type="button" class="kc-parade__b" data-gapo tabindex="-1" aria-label="بیبو، شخصیت گیم‌سنتر"><span class="kc-px" aria-hidden="true"><svg class="is-a" viewBox="0 0 10 10"><use href="#kc-gapo-a"/></svg><svg class="is-b" viewBox="0 0 10 10"><use href="#kc-gapo-b"/></svg><svg class="is-c" viewBox="0 0 10 10"><use href="#kc-gapo-c"/></svg><svg class="is-d" viewBox="0 0 10 10"><use href="#kc-gapo-d"/></svg><svg class="is-e" viewBox="0 0 10 10"><use href="#kc-gapo-e"/></svg></span><span class="kc-parade__say" data-gapo-say aria-hidden="true" hidden></span></button>
+                    <svg class="kc-parade__tok" data-gapo-tok width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true" hidden><circle r="8" fill="#f5a524" stroke="#05070f" stroke-width="2"/><path d="M-2-3.5V3.5M2.5-3.5-1.8 0 2.5 3.5" fill="none" stroke="#14110f" stroke-width="2"/></svg>
+                </div>
+                <div class="kc-board"><div class="kc-tick" aria-hidden="true"><?php for ($r = 0; $r < 4; $r++) : ?><ul><?php foreach ($says as $n => $say) : ?><li><?= esc_html($say); ?><svg width="20" height="20" viewBox="-10 -10 20 20"><?php if ($n % 2) : ?><path d="M-7 0H7M0-7V7" stroke="currentColor" stroke-width="5"/><?php else : ?><circle r="8" fill="currentColor"/><path d="M-2-3.5V3.5M2.5-3.5-1.8 0 2.5 3.5" fill="none" stroke="#f5a524" stroke-width="2"/><?php endif; ?></svg></li><?php endforeach; ?></ul><?php endfor; ?></div><button type="button" class="kc-mus" data-kc-music aria-pressed="false"><span class="kc-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sr-only" data-t>پخش موزیک</span></button></div>
             <?php endif; ?>
 
             <div class="kc-flow" id="all-games">
@@ -153,44 +176,45 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                     $fd    = kmpr_game_data($first, 'thumbnail'); ?>
                     <section class="kc-sec kc-today-sec" aria-labelledby="kc-today-t">
                         <div class="kc-sh"><h2 id="kc-today-t">امروز</h2></div>
-                        <div class="kc-today gc-noscroll">
-                            <?php if ($daily) :
-                                $dn = kmpr_game_data($daily['id'], 'thumbnail'); $dp = $pic($daily['id']); ?>
-                                <a href="<?= esc_url($dn['url']); ?>" class="kc-tc" data-daily data-engine="<?= esc_attr($daily['engine']); ?>" data-target="<?= (int) $daily['target']; ?>">
-                                    <?php if ($dp) : ?><img class="kc-tc__th" src="<?= esc_url($dp); ?>" width="264" height="176" alt="" loading="lazy" decoding="async"><?php else : ?><span class="kc-tc__th kc-tc__ic"><?= $ic('target', 32); // phpcs:ignore ?></span><?php endif; ?>
-                                    <span class="kc-tc__b">
-                                        <small>چالش امروز، <?= esc_html(shamsi_date('j F', time())); ?></small>
-                                        <b><?= esc_html($dn['title']); ?></b>
-                                        <span class="kc-tc__p">به <?= esc_html(kmpr_game_num($daily['target'])); ?> امتیاز برس. امروز: <span data-daily-best>—</span> <span class="kc-tc__done" data-daily-done hidden><?= $ic('check', 14); // phpcs:ignore ?>انجام شد</span></span>
-                                    </span>
-                                    <span class="kc-tc__go" aria-hidden="true"><?= $ic('chev'); // phpcs:ignore ?></span>
-                                </a>
-                            <?php endif; ?>
-                            <a href="<?= esc_url($fd['url']); ?>" class="kc-tc" data-gc-streak>
-                                <?php $fp = $pic($first); if ($fp) : ?><img class="kc-tc__th" src="<?= esc_url($fp); ?>" width="264" height="176" alt="" loading="lazy" decoding="async" data-resume-img><?php else : ?><span class="kc-tc__th kc-tc__ic"><?= $ic('play', 28); // phpcs:ignore ?></span><?php endif; ?>
-                                <span class="kc-tc__b">
+                        <div class="kc-today">
+                            <a href="<?= esc_url($fd['url']); ?>" class="kc-td kc-td--go" data-gc-streak style="--accent: <?= esc_attr($fd['accent_hex']); ?>">
+                                <?php $fp = $pic($first); if ($fp) : ?><img class="kc-td__bg" src="<?= esc_url($fp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async" data-resume-img><?php endif; ?>
+                                <span class="kc-td__in">
                                     <small data-resume-k>از اینجا شروع کن</small>
                                     <b data-streak-title><?= esc_html($fd['title']); ?></b>
-                                    <span class="kc-tc__p" data-streak-sub>رکوردها و نشان‌هایت روی همین دستگاه ذخیره می‌شوند.</span>
-                                    <span class="kc-prog" aria-hidden="true"><i data-streak-bar style="width:0%"></i></span>
+                                    <span class="kc-td__p" data-streak-sub>رکوردها و نشان‌هایت روی همین دستگاه می‌مانند.</span>
+                                    <span class="kc-days" data-streak-days hidden></span>
+                                    <span class="kc-td__cta"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><use href="#kc-i-play"/></svg><span data-resume-cta>بازی کن</span></span>
                                 </span>
-                                <span class="kc-tc__go" aria-hidden="true"><?= $ic('chev'); // phpcs:ignore ?></span>
                             </a>
-                            <a href="<?= esc_url(get_permalink($quick)); ?>" class="kc-tc" data-quick-play>
-                                <span class="kc-tc__th kc-tc__ic kc-tc__dice"><?= $ic('dice', 34); // phpcs:ignore ?></span>
-                                <span class="kc-tc__b">
+                            <?php if ($daily) :
+                                $dn = kmpr_game_data($daily['id'], 'thumbnail'); $dp = $pic($daily['id']); ?>
+                                <a href="<?= esc_url($dn['url']); ?>" class="kc-td kc-td--day" data-daily data-engine="<?= esc_attr($daily['engine']); ?>" data-target="<?= (int) $daily['target']; ?>" style="--accent: <?= esc_attr($dn['accent_hex']); ?>">
+                                    <?php if ($dp) : ?><img class="kc-td__bg" src="<?= esc_url($dp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; ?>
+                                    <span class="kc-td__in">
+                                        <small>چالش امروز <span data-daily-left></span></small>
+                                        <b><?= esc_html($dn['title']); ?></b>
+                                        <span class="kc-td__p"><span class="kc-td__need">هدف: <?= esc_html(kmpr_game_num($daily['target'])); ?> امتیاز. تا الان: <span data-daily-best>—</span></span><span class="kc-tc__done" data-daily-done hidden><?= $ic('check', 14); // phpcs:ignore ?>انجام شد، فردا یکی تازه می‌آید</span></span>
+                                        <span class="kc-td__bar" aria-hidden="true"><i data-daily-bar></i></span>
+                                        <span class="kc-td__cta kc-td__cta--soft">قبول است</span>
+                                    </span>
+                                </a>
+                            <?php endif; ?>
+                            <a href="<?= esc_url(get_permalink($quick)); ?>" class="kc-td kc-td--luck" data-quick-play>
+                                <span class="kc-reel" data-quick-reel aria-hidden="true"><?php foreach (array_slice($mixed, 1, 3) as $rid) : if ($rp = $pic($rid)) : ?><img src="<?= esc_url($rp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; endforeach; ?></span>
+                                <span class="kc-td__in">
                                     <small>نمی‌دانی چه بازی کنی؟</small>
                                     <b class="gc-now__t">یک بازی شانسی</b>
-                                    <span class="kc-tc__p" data-quick-label>اول بازی‌هایی که هنوز امتحان نکرده‌ای</span>
+                                    <span class="kc-td__p" data-quick-label>اول بازی‌هایی که هنوز امتحان نکرده‌ای</span>
+                                    <span class="kc-td__cta kc-td__cta--soft"><?= $ic('dice', 18); // phpcs:ignore ?>بچرخان</span>
                                 </span>
-                                <span class="kc-tc__go" aria-hidden="true"><?= $ic('chev'); // phpcs:ignore ?></span>
                             </a>
                         </div>
                     </section>
                 <?php endif; ?>
 
                 <?php if ($genres) : ?>
-                    <nav aria-label="ژانرها" class="kc-chips<?= $term ? ' is-genre' : ''; ?>" data-gc-chips>
+                    <nav aria-label="ژانرها" class="kc-chips has-mus<?= $term ? ' is-genre' : ''; ?>" data-gc-chips>
                         <ul class="gc-chips gc-noscroll">
                             <li><a href="<?= esc_url(get_post_type_archive_link('game')); ?>" class="gc-pill<?= !$term ? ' is-on' : ''; ?>"<?= !$term ? ' aria-current="page" data-gc-filter="all"' : ''; ?>>همه</a></li>
                             <?php if (!$term) : ?>
@@ -204,6 +228,7 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                                 <li><a href="<?= esc_url(get_term_link($gt)); ?>" class="gc-pill<?= $on ? ' is-on' : ''; ?>"<?= $on ? ' aria-current="page"' : ''; ?><?= !$term ? ' data-gc-filter="' . esc_attr($gt->slug) . '" data-gc-name="' . esc_attr($gt->name) . '"' : ''; ?>><?= esc_html($gt->name); ?></a></li>
                             <?php endforeach; ?>
                         </ul>
+                        <?php if (!$term) : ?><button type="button" class="kc-mus is-mini" data-kc-music aria-pressed="false"><span class="kc-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sr-only" data-t>پخش موزیک</span></button><?php endif; ?>
                     </nav>
                 <?php endif; ?>
 
@@ -226,6 +251,14 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                                     'lazy'  => $n > 5,
                                 ));
                             } ?>
+                            <?php if (!$term) : ?>
+                                <li class="kc-wall__end">
+                                    <button type="button" class="kc-mach" data-kc-machine>
+                                        <svg viewBox="0 0 92 104" aria-hidden="true"><path class="kc-mach__lever" d="M80 58V26" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/><circle class="kc-mach__lever" cx="80" cy="22" r="8" fill="#ef4444" stroke="#05070f" stroke-width="3"/><path d="M8 22Q8 6 24 6H54Q70 6 70 22V98H8Z" fill="#f4f6fb" stroke="#05070f" stroke-width="4"/><path d="M70 52H82V64H70" fill="#94a3b8" stroke="#05070f" stroke-width="3"/><rect x="17" y="17" width="44" height="28" rx="3" fill="#172554"/><path d="M27 31h8M31 27v8M46 26l7 5-7 5z" stroke="#f5a524" stroke-width="3" fill="#f5a524" stroke-linejoin="round" stroke-linecap="round"/><rect x="33" y="60" width="12" height="4" rx="2" fill="#05070f"/><rect x="19" y="74" width="40" height="15" rx="3" fill="#05070f"/></svg>
+                                        <span><b>دستگاه بازی شانسی</b><small>بزن تا یک بازی برایت دربیاورد</small></span>
+                                    </button>
+                                </li>
+                            <?php endif; ?>
                         </ul>
                         <?php do_action('kmpr_games_hub_slot', 'after_hero', $term); ?>
                         <p class="kc-empty" data-gc-all-empty hidden>بازی‌ای در این دسته نیست.</p>
@@ -243,40 +276,54 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
         <?php if (!$term) : ?>
             <!-- Pane: lobby -->
             <section class="gc-pane" id="lobby" role="tabpanel" data-pane="lobby" aria-label="لابی" hidden>
-                <div class="kc-pane-head"><h2>لابی</h2><p>بازیکن‌های آنلاین، اتاق‌های منتظر حریف و ساخت اتاق خصوصی</p></div>
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                    <div class="gc-panel lg:col-span-5">
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <h3 class="flex items-center gap-2 text-lg font-black text-white"><i class="kc-dot" aria-hidden="true"></i> الان آنلاین</h3>
-                            <span class="text-xs text-slate-400" data-online-label>در حال بررسی…</span>
+                <div class="kc-pane-head"><h2>لابی</h2><p>اینجا با آدم واقعی بازی می‌کنی، نه با ربات.</p></div>
+                <div class="lb">
+                    <section class="lb-how" aria-labelledby="lb-how-t">
+                        <h3 id="lb-how-t">چطور کار می‌کند؟</h3>
+                        <ol>
+                            <li><b>یک بازی انتخاب کن</b></li>
+                            <li><b>«حریف پیدا کن» را بزن</b> اگر کسی نباشد، منتظر می‌مانی تا برسد.</li>
+                            <li><b>بازی خودش شروع می‌شود</b></li>
+                        </ol>
+                    </section>
+
+                    <?php if ($online_ids) : $lb0 = kmpr_game_data($online_ids[0], 'thumbnail')['url']; ?>
+                    <section class="lb-start" aria-labelledby="lb-start-t" data-lb-start>
+                        <h3 id="lb-start-t">چه بازی‌ای؟</h3>
+                        <div class="lb-games" role="radiogroup" aria-labelledby="lb-start-t">
+                            <?php foreach ($online_ids as $k => $rid) :
+                                $rd = kmpr_game_data($rid, 'thumbnail');
+                                $rp = $rd['poster'] ?: kmpr_game_shot_url($rid); ?>
+                                <label class="lb-game">
+                                    <input type="radio" name="lb-game" value="<?= esc_attr($rd['engine']); ?>" data-url="<?= esc_url($rd['url']); ?>" <?= checked($k, 0, false); ?>>
+                                    <?php if ($rp) : ?><img src="<?= esc_url($rp); ?>" alt="" width="160" height="100" loading="lazy" decoding="async"><?php else : ?><span class="lb-game__ic"><?= kmpr_game_icon_svg($rd['engine']); // phpcs:ignore ?></span><?php endif; ?>
+                                    <b><?= esc_html($rd['title']); ?></b>
+                                    <small data-lb-wait="<?= esc_attr($rd['engine']); ?>" hidden></small>
+                                </label>
+                            <?php endforeach; ?>
                         </div>
-                        <ul class="gc-online" data-online aria-live="polite"><li class="gc-online__wait">در حال پیدا کردن بازیکن‌های آنلاین…</li></ul>
-                        <p class="mt-3 text-xs text-slate-400 leading-6">بازیکن‌هایی که همین حالا در Karcade هستند (هر ۲۵ ثانیه به‌روز می‌شود).</p>
-                    </div>
-                    <div class="lg:col-span-7 flex flex-col gap-5">
-                        <div class="gc-panel">
-                            <div class="flex items-center justify-between gap-3 mb-3">
-                                <h3 class="text-lg font-black text-white">ساخت اتاق</h3>
-                                <span class="text-xs text-slate-400">یک بازی انتخاب کن و لینک دعوت بگیر</span>
-                            </div>
-                            <ul class="gc-mk">
-                                <?php foreach ($online_ids as $rid) :
-                                    $rd = kmpr_game_data($rid, 'thumbnail'); ?>
-                                    <li><a class="gc-mk__btn" href="<?= esc_url(add_query_arg('create', '1', $rd['url'])); ?>" style="--accent: <?= esc_attr($rd['accent_hex']); ?>" rel="nofollow">
-                                        <span class="gc-mk__ic"><?= kmpr_game_icon_svg($rd['engine']); // phpcs:ignore ?></span>
-                                        <span class="min-w-0"><b><?= esc_html($rd['title']); ?></b><small>اتاق خصوصی + لینک</small></span>
-                                    </a></li>
-                                <?php endforeach; ?>
-                            </ul>
+                        <div class="lb-go">
+                            <a class="lb-btn lb-btn--main" data-lb-find href="<?= esc_url(add_query_arg('find', '1', $lb0)); ?>" rel="nofollow">حریف پیدا کن</a>
+                            <a class="lb-btn" data-lb-invite href="<?= esc_url(add_query_arg('create', '1', $lb0)); ?>" rel="nofollow">دوستم را دعوت می‌کنم</a>
+                            <form class="lb-code" data-lb-code>
+                                <label for="lb-code">کد دارم:</label>
+                                <input id="lb-code" name="code" dir="ltr" maxlength="6" placeholder="کد دعوت" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                                <button type="submit" class="lb-btn">برو تو</button>
+                            </form>
                         </div>
-                        <div class="gc-panel">
-                            <h3 class="flex items-center gap-2 text-lg font-black text-white mb-3"><i class="kc-dot" aria-hidden="true"></i> اتاق‌های منتظر حریف</h3>
-                            <ul class="flex flex-col gap-2" data-lobby aria-live="polite">
-                                <li class="text-sm text-slate-400 py-5 text-center rounded-2xl border border-dashed border-white/10">در حال بررسی اتاق‌ها…</li>
-                            </ul>
-                            <p class="mt-3 text-xs text-slate-400 leading-6">در بازی‌های آنلاین «حریف تصادفی» را بزنید تا اتاق شما اینجا دیده شود.</p>
-                        </div>
-                    </div>
+                        <p class="lb-err" data-lb-err role="alert"></p>
+                    </section>
+                    <?php endif; ?>
+
+                    <section class="lb-box" aria-labelledby="lb-rooms-t">
+                        <h3 id="lb-rooms-t">منتظر حریف‌اند</h3>
+                        <ul class="lb-list" data-lobby aria-live="polite"><li class="lb-empty">نگاه می‌کنم کی منتظر است…</li></ul>
+                    </section>
+                    <section class="lb-box" aria-labelledby="lb-on-t">
+                        <h3 id="lb-on-t">الان آنلاین <small data-online-label></small></h3>
+                        <ul class="lb-list lb-list--scroll" data-online aria-live="polite"><li class="lb-empty">نگاه می‌کنم کی آنلاین است…</li></ul>
+                        <p class="lb-note">برای بازی با یک نفر مشخص، «دوستم را دعوت می‌کنم» را بزن و لینک را خودت برایش بفرست.</p>
+                    </section>
                 </div>
             </section>
 

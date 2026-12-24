@@ -190,7 +190,7 @@ html.game-rotate .is-focus .gnav__t { display: none; }
 }
 
 /* ---------- game picker: poster tiles, three in a row; phones: a sheet standing on the bottom navigation ---------- */
-.gsw { --nav: 0px; margin: auto; inset: 0; width: min(46rem, calc(100vw - 1.5rem)); height: min(42rem, calc(100dvh - 2rem)); max-height: none; padding: 0; border: 0; border-radius: 1.75rem; background: var(--kc-bg); color: var(--kc-tx); box-shadow: 0 40px 120px -20px rgb(0 0 0 / 0.9); overflow: hidden; }
+.gsw { --nav: 0px; margin: auto; inset: 0; width: min(46rem, calc(100vw - 1.5rem)); height: min(42rem, calc(100dvh - 2rem)); max-height: none; padding: 0; border: 0; border-radius: 0.9rem; background: var(--kc-bg); color: var(--kc-tx); box-shadow: 0 40px 120px -20px rgb(0 0 0 / 0.9); overflow: hidden; }
 .gsw::backdrop { background: rgb(4 8 18 / 0.72); }
 .gsw[open] { animation: gsw-in 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
 .gsw.is-closing { animation: gsw-out 0.24s ease-in forwards; }
@@ -204,7 +204,7 @@ html.game-rotate .is-focus .gnav__t { display: none; }
 .gsw__head { display: flex; align-items: center; gap: 0.25rem; }
 .gsw__title { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 900; color: var(--kc-tx); }
 .gsw__all { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.6rem; font-size: 0.85rem; font-weight: 700; color: var(--kc-ac); white-space: nowrap; }
-.gsw__search { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; height: 3.1rem; padding-inline: 1rem 0.25rem; border-radius: 1rem; background: var(--kc-s1); color: var(--kc-mu); cursor: text; transition: background-color 0.2s, color 0.2s; }
+.gsw__search { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; height: 3.1rem; padding-inline: 1rem 0.25rem; border-radius: 0.6rem; background: var(--kc-s1); color: var(--kc-mu); cursor: text; transition: background-color 0.2s, color 0.2s; }
 .gsw__search:focus-within { background: var(--kc-s2); color: var(--kc-ac); }
 .gsw__search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--kc-tx); font-size: 1rem; font-weight: 700; appearance: none; }
 .gsw__search input:focus { outline: 0; box-shadow: none; }
@@ -220,7 +220,7 @@ html.game-rotate .is-focus .gnav__t { display: none; }
 .gsw__grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 0.6rem; margin: 0 -0.25rem; padding: 0.25rem 0.25rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; }
 .gsw__grid li[hidden] { display: none; }
 /* the poster's right side is a finished square: icon and name of the game */
-.gsw__card { position: relative; display: block; aspect-ratio: 1; border-radius: 1.15rem; overflow: hidden; background: var(--kc-s1); transition: transform 0.2s; }
+.gsw__card { position: relative; display: block; aspect-ratio: 1; border-radius: 0.125rem; overflow: hidden; background: var(--kc-s1); transition: transform 0.2s; }
 .gsw__art, .gsw__art .gc-art { position: absolute; inset: 0; }
 .gsw__art img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: right center; }
 @media (hover: hover) { .gsw__card:hover { transform: translateY(-3px); } }
@@ -231,7 +231,7 @@ html.game-rotate .is-focus .gnav__t { display: none; }
 .gsw__empty[hidden] { display: none; }
 @media (min-width: 640px) { .gsw__panel { padding-inline: 1.5rem; } .gsw__grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.8rem; } }
 @media (max-width: 639.98px) {
-	.gsw { margin: 0; inset: auto 0 var(--nav) 0; width: 100%; max-width: none; height: min(40rem, calc(100dvh - var(--nav) - env(safe-area-inset-top) - 3.5rem)); border-radius: 1.75rem 1.75rem 0 0; transform: translateY(var(--drag, 0)); }
+	.gsw { margin: 0; inset: auto 0 var(--nav) 0; width: 100%; max-width: none; height: min(40rem, calc(100dvh - var(--nav) - env(safe-area-inset-top) - 3.5rem)); border-radius: 0.9rem 0.9rem 0 0; transform: translateY(var(--drag, 0)); }
 	.gsw::backdrop { background: linear-gradient(to top, transparent var(--nav, 0px), rgb(4 8 18 / 0.72) var(--nav, 0px)); }
 	.gsw:not(.is-dragging) { transition: transform 0.25s ease-out; }
 	.gsw[open] { animation: gsw-up 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -242,7 +242,7 @@ html.game-rotate .is-focus .gnav__t { display: none; }
 }
 [data-gh-switch][aria-expanded='true']:is(.gnav, .gdock__tab), [data-gh-switch][aria-expanded='true'] .gdock__t { color: var(--kc-ac); }
 html.game-rotate :is(.gsw, .gs-pop) { inset: auto; left: 50%; top: 50%; margin: 0; translate: -50% -50%; rotate: 90deg; animation: none; transform: none; }
-html.game-rotate .gsw { width: calc(100dvh - 2rem); max-width: 50rem; height: calc(100vw - 1rem); border-radius: 1.25rem; }
+html.game-rotate .gsw { width: calc(100dvh - 2rem); max-width: 50rem; height: calc(100vw - 1rem); border-radius: 0.9rem; }
 html.game-rotate .gsw::backdrop { background: rgb(4 8 18 / 0.72); }
 html.game-rotate .gsw__handle { display: none; }
 @media (orientation: landscape) and (max-height: 500px) { .gsw { width: calc(100vw - 2rem); max-width: 50rem; height: calc(100dvh - 1rem); } }
@@ -323,14 +323,12 @@ html.game-rotate .gs-pop { width: min(100dvh - 2rem, 30rem); max-height: calc(10
 /* ==========================================================================
    Hub: surfaces only where something is grouped, never a border around it; genres and labels are plain text
    ========================================================================== */
-.kc :is(.kc-tc, .kc-tc__ic, .kc-gn, .kc-sup, .kc-feat, .kc-empty, .gc-panel, .gc-hud, .gc-online__row, .gc-mk__btn, .arcade-badge, .kc-sh__arrows button, .kc-btn--g),
+.kc :is(.kc-gn, .kc-sup, .kc-feat, .kc-empty, .gc-panel, .gc-hud, .arcade-badge, .kc-sh__arrows button, .kc-btn--g),
 .gc-hello .gc-hello__box, .gc-hello__sug button, .gs-pop { border-color: transparent; }
 .kc .kc-pick { border-color: transparent; }
 .kc .kc-meta { gap: 0.3rem 1rem; }
 .kc .kc-meta span { padding: 0; border: 0; border-radius: 0; background: none; }
 .kc .kc-sh__ic { width: auto; height: auto; border: 0; background: none; }
-.kc .kc-tc__go { width: 1.5rem; background: none; color: var(--kc-mu); }
-.kc .kc-tc:hover .kc-tc__go { color: var(--kc-ac); }
 .kc .kc-chips .gc-pill, .kc .kc-chips .gc-pill:hover { position: relative; padding-inline: 0.6rem; border-color: transparent; background: none; }
 .kc .kc-chips .gc-pill.is-on { color: var(--kc-tx); border-color: transparent; background: none; }
 .kc .kc-chips .gc-pill.is-on::after { content: ''; position: absolute; inset-inline: 0.6rem; bottom: 0.3rem; height: 2px; border-radius: 2px; background: var(--kc-ac); }
@@ -340,21 +338,10 @@ html.game-rotate .gs-pop { width: min(100dvh - 2rem, 30rem); max-height: calc(10
 .kc .gc-panel li.rounded-2xl { border-color: transparent; background: none; }
 .kc .gc-panel li.rounded-2xl:not(.text-center) { padding-inline: 0; }
 .kc .gc-panel li.rounded-2xl.bg-secondary\/10 { padding-inline: 0.75rem; background: rgb(245 165 36 / 0.1); }
-.kc .gc-online__row { padding-inline: 0; background: none; }
 
-/* ---------- start screen + mode chooser: three plain rows; only the open one becomes a surface ---------- */
+/* ---------- start screen ---------- */
 .game-screen .game-screen__stats { gap: 0.2rem 1rem; }
 .game-screen .game-screen__stats span { padding: 0; border: 0; border-radius: 0; background: none; color: var(--kc-mu); }
-.game-shell .mxm { border: 0; background: rgb(15 23 42 / 0.96); }
-.game-shell .mxm-opts { padding: 0; border: 0; background: none; }
-.game-shell .mxm-cards { gap: 0.25rem; }
-.game-shell .mxm-card { border: 0; background: none; transition: background-color 0.25s; }
-.game-shell .mxm-card[data-open='true'] { background: rgb(255 255 255 / 0.05); box-shadow: none; }
-.game-shell .mxm-card__icon { width: 2.5rem; border: 0; background: none; }
-.game-shell .mxm-card__head { padding-inline: 0.75rem; }
-.game-shell .mxm-seg, .game-shell .mxm-action--alt { border: 0; }
-.game-shell :is(.mxm-go, .mxm-action) { box-shadow: none; }
-@media (hover: hover) { .game-shell .mxm-card:not([data-open='true']):hover { background: rgb(255 255 255 / 0.03); } }
 /* in-game panels and choices at rest: the surface is enough; a coloured edge is kept for a state (chosen, right, wrong, turn) */
 .game-shell :is(.dp__row, .dp__ladder li, .slp__board, .slp__card, .hn__board, .hn__card, .hn__btn, .sd__pad button, .sd__tools button, .hexh__help, .hexh__opt, .iq__opt, .hs__ban, .hs__tray, .tc-chip, .tc-card, .rps-arena, .rps-combo, .rps-callout, .rps-pick, .rps-idx, .rps-sheet__panel, .rps-sheet__x, .cq__group, .cq__scr, .cq__hint, .cq__opt, .vz__card, .fd-p, .fd-btn, .fd-half, .fd-card, .fd-opt, .fd-duo, .fd-row, .fd-final):not([class*=' is-'], [aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], :focus-visible) { border-color: transparent; }
 .game-shell .dp__ladder li:not(.is-me) { background: none; }

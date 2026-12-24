@@ -1,3 +1,4 @@
+import { foley } from '../lib/foley.js';
 /** «کوروش دیباگر» music + effects: original chiptune (pulse, triangle, noise) on WebAudio. */
 const midi = (name) => { if (name === '.') return -1; const m = /^([A-G])(#|b)?(\d)$/.exec(name); return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
 const chord = (c) => { const m = /^([A-G])(#|b)?(m)?$/.exec(c); const root = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); return { root, tones: [0, m[3] ? 3 : 4, 7].map((t) => (root + t) % 12) }; };
@@ -11,7 +12,7 @@ const SONGS = {
 	room: song(184, 'C6 . G5 . E5 . G5 .  A5 . F5 . D5 . F5 .  E5 . C5 . E5 . G5 .  F5 E5 D5 C5 B4 . G4 .', 'C F C G'),
 };
 export function createMusic() {
-	let ac = null, master = null, p25 = null, p12 = null, timer = 0, step = 0, cur = null, next = 0, on = false, speed = 1, nbuf = null;
+	let ac = null, fol = null, master = null, p25 = null, p12 = null, timer = 0, step = 0, cur = null, next = 0, on = false, speed = 1, nbuf = null;
 	const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 	const wave = (duty) => { const n = 32, re = new Float32Array(n), im = new Float32Array(n); for (let i = 1; i < n; i++) im[i] = (2 / (i * Math.PI)) * Math.sin(i * Math.PI * duty); return ac.createPeriodicWave(re, im); };
 	const ensure = () => {
@@ -53,16 +54,13 @@ export function createMusic() {
 	};
 	const sfx = (kind) => {
 		if (!on || !ensure()) return;
-		const t = ac.currentTime + 0.01;
-		if (kind === 'jump') return tone('p25', 300, t, 0.15, 0.06, 700);
-		if (kind === 'stomp') return tone('p12', 260, t, 0.1, 0.07, 90);
-		if (kind === 'bump') return tone('triangle', 130, t, 0.08, 0.15, 90);
-		if (kind === 'shot') return tone('p12', 900, t, 0.08, 0.04, 400);
-		if (kind === 'hit') return noise(t, 0.2, 0.2, 400);
-		const seqs = { coin: [[88, 0.05], [93, 0.2]], power: [[60, 0.05], [64, 0.05], [67, 0.05], [72, 0.05], [76, 0.05], [79, 0.05], [84, 0.05], [88, 0.2]], one: [[76, 0.08], [79, 0.08], [88, 0.08], [84, 0.08], [86, 0.08], [91, 0.22]], clear: [[67, 0.1], [72, 0.1], [76, 0.1], [79, 0.2], [76, 0.1], [79, 0.5]], die: [[71, 0.12], [70, 0.12], [69, 0.12], [64, 0.45]], boss: [[48, 0.15], [51, 0.15], [54, 0.15], [57, 0.4]], down: [[72, 0.06], [67, 0.06], [64, 0.06], [60, 0.18]] }[kind];
-		if (!seqs) return;
-		let tt = t;
-		seqs.forEach(([mm, d]) => { tone('p25', hz(mm), tt, d * 0.95, 0.08); tt += d; });
+		fol ||= foley(ac, master);
+		const real = { jump: ['jump', 0.34], bump: ['hit', 0.24], shot: ['shoot', 0.24], stomp: ['squish', 0.42], hit: ['hit', 0.6], down: ['body', 0.7], coin: ['coin', 0.34], clear: ['level', 0.7], power: ['ach', 0.6], die: ['over', 0.75] }[kind];
+		if (real) return fol.play(real[0], { vol: real[1] });
+		// an extra life climbs, a boss walks in: single strokes of the santur
+		const seq = { one: [[76, 0.08], [79, 0.08], [83, 0.08], [86, 0.08], [91, 0.3]], boss: [[45, 0.16], [46, 0.16], [49, 0.16], [45, 0.5]] }[kind];
+		let at = 0.01;
+		(seq || []).forEach(([m, d]) => { fol.play('n_string', { vol: 0.6, rate: hz(m) / 440, at, len: d * 1.6 }); if (kind === 'boss') fol.play('hit', { vol: 0.35, at }); at += d; });
 	};
 	return {
 		play(name, sp = 1) { clearInterval(timer); if (!on || !ensure() || !SONGS[name]) return; if (ac.resume) ac.resume(); cur = SONGS[name]; speed = sp; step = 0; next = ac.currentTime + 0.06; timer = setInterval(tick, 40); },

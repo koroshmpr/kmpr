@@ -9,6 +9,11 @@ import { avatarSvg, AVATAR_STYLES, AVATAR_HUES } from './lib/avatar.js';
 import { CATALOG } from './catalog.js';
 import { fa, esc } from './lib/util.js';
 import { drawHero } from './lib/hero.js';
+import { wallLight } from './lib/wall-light.js';
+import { gapo } from './lib/gapo.js';
+import { secrets } from './lib/secrets.js';
+import { askStage } from './lib/ask-stage.js';
+import { hubMusic } from './lib/hub-music.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -120,13 +125,21 @@ function spotlight() {
 		clearTimeout(timer);
 		root.classList.add('is-paused');
 	});
+	// the device and its sticker lean a little towards the mouse
+	const feat = $('.kc-feat', root);
+	if (!reduce) feat.addEventListener('pointermove', (e) => {
+		if (e.pointerType !== 'mouse') return;
+		const r = feat.getBoundingClientRect();
+		feat.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2));
+		feat.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(2));
+	});
 	root.addEventListener('pointerleave', () => {
 		root.classList.remove('is-paused');
 		play();
 	});
 	root.addEventListener('focusin', () => clearTimeout(timer));
 	document.addEventListener('visibilitychange', play);
-	new IntersectionObserver((en) => (en[0].isIntersecting ? play() : clearTimeout(timer))).observe(root);
+	new IntersectionObserver((en) => { root.classList.toggle('is-off', !en[0].isIntersecting); en[0].isIntersecting ? play() : clearTimeout(timer); }).observe(root);
 }
 
 /* ---------- rails: arrow buttons ---------- */
@@ -331,6 +344,13 @@ function daily() {
 		$('[data-daily-best]', el).textContent = best ? fa(best) : '—';
 		$('[data-daily-done]', el).hidden = best < Number(el.dataset.target);
 		el.classList.toggle('is-done', best >= Number(el.dataset.target));
+		const bar = $('[data-daily-bar]', el), need = $('.kc-td__need', el), left = $('[data-daily-left]', el);
+		if (bar) bar.style.width = `${Math.min(100, Math.round((best / Number(el.dataset.target)) * 100))}%`;
+		if (need) need.hidden = best >= Number(el.dataset.target);
+		if (left) {
+			const now = new Date(), h = 23 - now.getHours();
+			left.textContent = h > 0 ? `، ${fa(h)} ساعت مانده` : `، ${fa(60 - now.getMinutes())} دقیقه مانده`;
+		}
 	});
 }
 
@@ -347,10 +367,32 @@ function quickPlay() {
 		const g = pool[Math.floor(Math.random() * pool.length)];
 		if (!g || !g.url) return;
 		e.preventDefault();
+		if (a.classList.contains('is-rolling')) return;
 		a.classList.add('is-rolling');
-		const t = $('.gc-now__t', a);
-		if (t) t.textContent = g.title;
-		setTimeout(() => (location.href = g.url), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
+		const t = $('.gc-now__t', a), reel = $('[data-quick-reel]', a);
+		const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!reel || calm) return void (location.href = g.url);
+		// a drum of posters that slows down and stops on the pick
+		const stops = [...Array(7)].map(() => pool[Math.floor(Math.random() * pool.length)]).concat(g);
+		reel.innerHTML = `<span class="kc-reel__drum">${stops.map((x) => `<img src="${esc(x.shot || x.cover)}" width="800" height="500" alt="">`).join('')}</span>`;
+		if (label) label.textContent = 'ببینیم چه درمی‌آید…';
+		requestAnimationFrame(() => requestAnimationFrame(() => reel.firstChild.classList.add('is-go')));
+		setTimeout(() => t && (t.textContent = g.title), 1150);
+		setTimeout(() => (location.href = g.url), 1750);
+	});
+}
+
+/** The machine at the end of the wall gives a game never played here. */
+function machine() {
+	const b = $('[data-kc-machine]');
+	const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (b && games.length) b.addEventListener('click', () => {
+		if (b.classList.contains('is-go')) return;
+		const fresh = games.filter((g) => !(store.player.games[g.engine] || {}).plays), pool = fresh.length ? fresh : games, g = pool[Math.floor(Math.random() * pool.length)];
+		b.classList.add('is-go');
+		$('b', b).textContent = g.title;
+		$('small', b).textContent = 'این یکی مال تو؛ برویم!';
+		setTimeout(() => (location.href = g.url), calm ? 0 : 1100);
 	});
 }
 
@@ -406,11 +448,18 @@ function streak() {
 		const k = $('[data-resume-k]', el);
 		if (k) k.textContent = 'ادامه بده';
 		const img = $('[data-resume-img]', el);
-		if (img && gm.cover) img.src = gm.cover;
+		if (img && (gm.shot || gm.cover)) img.src = gm.shot || gm.cover;
 		title.textContent = gm.title;
-		const best = last[1].best > 0 ? `رکوردت ${fa(last[1].best)}` : `${fa(last[1].plays || 1)} بار بازی کرده‌ای`;
-		const chain = n > 1 ? `${fa(n)} روز پشت‌سرهم` : `${fa(played)} از ${fa(games.length)} بازی امتحان شده`;
-		sub.textContent = `${best}، ${chain}`;
+		el.style.setProperty('--accent', gm.accent || '');
+		sub.textContent = last[1].best > 0 ? `رکوردت ${fa(last[1].best)} است؛ یک دست دیگر بزن و بشکنش` : `${fa(last[1].plays || 1)} بار بازی کرده‌ای؛ هنوز تمام نشده`;
+		const cta = $('[data-resume-cta]', el);
+		if (cta) cta.textContent = last[1].best > 0 ? 'رکوردت را بزن' : 'یک دست دیگر';
+		// the last seven days, today at the end
+		const week = $('[data-streak-days]', el);
+		if (week) {
+			week.innerHTML = [6, 5, 4, 3, 2, 1, 0].map((i) => { const x = new Date(); x.setDate(x.getDate() - i); return `<i class="${has.has(day(x)) ? 'is-on' : ''}${i ? '' : ' is-now'}"></i>`; }).join('') + `<span>${n > 1 ? `${fa(n)} روز پشت‌سرهم` : has.has(today) ? 'امروز بازی کردی' : 'امروز را هم روشن کن'}</span>`;
+			week.hidden = false;
+		}
 	} else {
 		title.textContent = n > 1 ? `${fa(n)} روز پشت‌سرهم بازی!` : has.has(today) ? 'امروز بازی کردی' : 'امروز یک دست بزن';
 		sub.textContent = `${fa(played)} از ${fa(games.length)} بازی امتحان شده، ${fa(records)} رکورد`;
@@ -517,6 +566,58 @@ function editor() {
 }
 
 /* ---------- lobby + top players ---------- */
+function lobbyStart() {
+	const box = $('[data-lb-start]');
+	if (!box) return;
+	const KEY = 'kmpr_lb_game';
+	const sync = () => {
+		const r = box.querySelector('input[name="lb-game"]:checked');
+		if (!r) return;
+		$('[data-lb-find]').href = `${r.dataset.url}?find=1`;
+		$('[data-lb-invite]').href = `${r.dataset.url}?create=1`;
+	};
+	try {
+		const last = localStorage.getItem(KEY);
+		const r = last && [...box.querySelectorAll('input[name="lb-game"]')].find((x) => x.value === last);
+		if (r) r.checked = true;
+	} catch (e) {
+		/* ignore */
+	}
+	sync();
+	box.addEventListener('change', (e) => {
+		if (e.target.name !== 'lb-game') return;
+		sync();
+		try {
+			localStorage.setItem(KEY, e.target.value);
+		} catch (err) {
+			/* ignore */
+		}
+	});
+	const form = $('[data-lb-code]');
+	const err = $('[data-lb-err]');
+	form.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const code = form.code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+		err.textContent = '';
+		if (code.length !== 6) {
+			err.textContent = 'کد دعوت ۶ حرف است؛ چیزی که نوشتی کامل نیست.';
+			form.code.focus();
+			return;
+		}
+		const btn = form.querySelector('button');
+		btn.disabled = true;
+		let res = null;
+		try {
+			res = await online.state(code);
+		} catch (e2) {
+			res = { net: true };
+		}
+		btn.disabled = false;
+		if (res && res.ok && res.status === 'waiting' && res.share) window.location.href = res.share;
+		else err.textContent = res && res.net ? 'به سرور وصل نشدم. اینترنتت را نگاه کن و دوباره بزن.' : res && res.ok ? 'این اتاق پر است یا بسته شده. از دوستت یک کد تازه بگیر.' : 'اتاقی با این کد پیدا نشد. کد را دوباره نگاه کن.';
+	});
+}
+
 function lobby() {
 	const el = $('[data-lobby]');
 	if (!el) return;
@@ -528,18 +629,21 @@ function lobby() {
 		try {
 			const res = await online.lobby();
 			if (res && res.ok) {
-				el.innerHTML = res.rooms.length
+				const mine = (r) => r.player && r.player === store.player.hash;
+				const rows = res.rooms.filter((r) => !mine(r));
+				document.querySelectorAll('[data-lb-wait]').forEach((w) => {
+					const n = rows.filter((r) => r.engine === w.dataset.lbWait).length;
+					w.hidden = !n;
+					w.textContent = n ? `${fa(n)} نفر منتظر` : '';
+				});
+				const html = res.rooms.length
 					? res.rooms
-							.map((r) => {
-								const mine = r.player && r.player === store.player.hash;
-								return `<li class="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.03] border border-white/10">
-								${avatarSvg(r.player || r.code, r.avatar || {}, 40)}
-								<span class="min-w-0 flex-1"><span class="block text-sm font-black text-white truncate">${esc(r.host)}${mine ? ' (شما)' : ''}</span><span class="block text-xs text-slate-400 truncate">${esc(r.title)} · کد <span dir="ltr" class="font-mono">${esc(r.code)}</span></span></span>
-								${mine ? '' : `<a href="${esc(r.url)}" class="shrink-0 inline-flex items-center min-h-11 px-5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black whitespace-nowrap transition-colors">ورود</a>`}
-							</li>`;
-							})
+							.map(
+								(r) => `<li class="lb-row">${avatarSvg(r.player || r.code, r.avatar || {}, 44)}<span><b>${esc(r.host)}${mine(r) ? ' (تو)' : ''}</b><small>منتظر حریف در «${esc(r.title)}»</small></span>${mine(r) ? '' : `<a href="${esc(r.url)}" class="lb-btn lb-btn--main" rel="nofollow" aria-label="برو تو: بازی ${esc(r.title)} با ${esc(r.host)}">برو تو</a>`}</li>`
+							)
 							.join('')
-					: '<li class="text-sm text-slate-400 py-6 text-center rounded-2xl border border-dashed border-white/10">الان اتاق بازی منتظری نیست.</li>';
+					: '<li class="lb-empty">الان کسی منتظر نیست. «حریف پیدا کن» را بزن تا اسم تو اینجا بیاید و بقیه بتوانند وارد شوند.</li>';
+				if (el._html !== html) el.innerHTML = el._html = html; // unchanged list: keep focus, no repaint
 			}
 		} catch (e) {
 			/* ignore */
@@ -547,10 +651,10 @@ function lobby() {
 		timer = setTimeout(load, 6000);
 	};
 	new IntersectionObserver((en) => {
-		visible = en[0].isIntersecting;
+		visible = en[en.length - 1].isIntersecting; // several entries can arrive together: the last one is now
 		if (visible) load();
 		else clearTimeout(timer);
-	}).observe(el);
+	}).observe(el.closest('.lb') || el); // the whole pane: the game row above also shows who waits
 	document.addEventListener('visibilitychange', () => !document.hidden && visible && load());
 }
 
@@ -713,7 +817,8 @@ function gridFilter() {
 	const all = $('[data-gc-all]');
 	const bar = $('[data-gc-chips]');
 	if (!all || !bar) return;
-	const items = $$('[data-cats]', all);
+	const list = () => $$('[data-cats]', all);
+	let now = 'all';
 	const wrap = $('#all-games');
 	const count = $('[data-gc-all-count]', all);
 	const title = $('[data-gc-all-title]', all);
@@ -723,9 +828,9 @@ function gridFilter() {
 	if (!pills.length) return;
 	const apply = (cat, animate) => {
 		const pill = pills.find((p) => p.dataset.gcFilter === cat) || pills[0];
-		cat = pill.dataset.gcFilter;
+		now = cat = pill.dataset.gcFilter;
 		let n = 0;
-		items.forEach((li) => {
+		list().forEach((li) => {
 			const ok = cat === 'all' || li.dataset.cats.split(' ').includes(cat);
 			li.hidden = !ok;
 			li.classList.remove('is-in');
@@ -755,9 +860,11 @@ function gridFilter() {
 			track.scrollBy({ left: pr.left + pr.width / 2 - (tr.left + tr.width / 2), behavior: reduced || !animate ? 'instant' : 'smooth' });
 		}
 		if (animate) {
-			const head = bar.getBoundingClientRect().bottom;
-			const top = all.getBoundingClientRect().top;
-			if (top < head || top > window.innerHeight * 0.55) window.scrollTo({ top: window.scrollY + top - head - 6, behavior: reduced ? 'instant' : 'smooth' });
+			// after the wall has settled (its light line and machine are laid out again)
+			setTimeout(() => {
+				const head = Math.max(bar.getBoundingClientRect().bottom, (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight), top = all.getBoundingClientRect().top;
+				if (top < head || top > window.innerHeight * 0.55) window.scrollTo({ top: window.scrollY + top - head - 6, behavior: reduced ? 'instant' : 'smooth' });
+			}, 60);
 		}
 	};
 	bar.addEventListener('click', (e) => {
@@ -768,6 +875,7 @@ function gridFilter() {
 		history.replaceState(null, '', cat === 'all' ? '#games' : `#cat-${cat}`);
 		apply(cat, true);
 	});
+	addEventListener('kmpr:wall-changed', () => apply(now, false));
 	const m = /^#cat-(.+)$/.exec(location.hash);
 	if (m) apply(decodeURIComponent(m[1]), false);
 }
@@ -785,19 +893,15 @@ function presence() {
 		});
 		if (label) label.textContent = `${fa(d.count || 0)} نفر`;
 		if (!list) return;
-		const urlOf = (engine) => (games.find((g) => g.engine === engine) || {}).url;
-		list.innerHTML = (d.online || []).length
+		const html = (d.online || []).some((u) => !u.me)
 			? d.online
 					.map((u) => {
-						const url = u.where !== 'hub' && urlOf(u.where);
-						return `<li class="gc-online__row${u.me ? ' is-me' : ''}">
-							<span class="gc-online__av">${avatarSvg(u.id, u.avatar || {}, 40)}<i></i></span>
-							<span class="min-w-0 flex-1"><b>${esc(u.nick)}${u.me ? ' (شما)' : ''}</b><small>${u.where === 'hub' ? 'در لابی' : `در حال بازی «${esc(u.title)}»`}</small></span>
-							${url && !u.me ? `<a href="${esc(url)}" class="gc-online__go">همین بازی</a>` : ''}
-						</li>`;
+						const g = u.where !== 'hub' && games.find((x) => x.engine === u.where);
+						return `<li class="lb-row">${avatarSvg(u.id, u.avatar || {}, 44)}<span><b>${esc(u.nick)}${u.me ? ' (تو)' : ''}</b><small>${u.where === 'hub' ? 'در صفحه بازی‌ها' : `مشغول «${esc(u.title)}»`}</small></span>${g && !u.me ? `<a href="${esc(g.url)}" class="lb-btn">همین بازی</a>` : ''}</li>`;
 					})
 					.join('')
-			: '<li class="text-sm text-slate-400 py-6 text-center rounded-2xl border border-dashed border-white/10">فعلاً فقط خودت اینجایی! یک اتاق بساز و لینکش را بفرست.</li>';
+			: '<li class="lb-empty">الان جز تو کسی آنلاین نیست. لینک دعوت بساز و برای دوستت بفرست، یا تا کسی بیاید با ربات بازی کن.</li>';
+		if (list._html !== html) list.innerHTML = list._html = html;
 	});
 }
 
@@ -824,6 +928,7 @@ export function initHub() {
 	spotlight();
 	rails();
 	starfield();
+	lobbyStart();
 	lobby();
 	topPlayers();
 	tabs();
@@ -831,6 +936,14 @@ export function initHub() {
 	heroArt();
 	quickPlay();
 	gridFilter();
+	secrets();
+	$$('.kc-wall').forEach(wallLight);
+	machine();
+	gapo($('[data-parade]'));
+	askStage($('#suggest'));
+	hubMusic($('[data-arcade-hub]'));
+	// nothing of the hub moves or paints behind a secret game
+	window.addEventListener('kmpr:hub-hush', (e) => $('[data-arcade-hub]').classList.toggle('is-hushed', e.detail));
 	window.addEventListener('kmpr:profile-changed', () => renderAll());
 	sync();
 }

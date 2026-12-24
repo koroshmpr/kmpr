@@ -11,6 +11,7 @@
  * WebAudio synth (filtered noise + tones, silent while the arcade sound is off), haptics, AI taunts, end screen and
  * the «یاد بگیر» sheet: how to make every sign with your own hand and what it beats.
  */
+import { foley } from '../lib/foley.js';
 import { CATALOG } from '../catalog.js';
 import { createMatchUI, playerAvatar, BTN_PRIMARY, BTN_GHOST } from '../lib/match.js';
 import { avatarSvg } from '../lib/avatar.js';
@@ -139,6 +140,7 @@ const createSfx = () => {
 	let ctx = null;
 	let out = null;
 	let noise = null;
+	let fol = null;
 	const ready = () => {
 		if (!store.player.sound) return false;
 		if (!ctx) {
@@ -148,6 +150,7 @@ const createSfx = () => {
 			out = ctx.createDynamicsCompressor();
 			out.threshold.value = -14;
 			out.connect(ctx.destination);
+			fol = foley(ctx, out);
 			noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
 			const d = noise.getChannelData(0);
 			for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -159,28 +162,27 @@ const createSfx = () => {
 		const isN = v[0] === 'n';
 		const [, type, f1, f2] = v;
 		const [dur, vol, delay = 0, att = 0.004] = v.slice(isN ? 5 : 4);
+		if (!isN) {
+			// pitches are santur strings and tea glass, low sweeps a drum skin, the rough one an animal
+			if (type === 'sawtooth') return fol.play('growl', { vol: vol * 5, at: delay });
+			if (type === 'sine' && f1 < 200) return fol.play('hit', { vol: vol * 0.9, rate: f1 / 170, at: delay });
+			return fol.play(type === 'sine' ? 'n_glass' : 'n_string', { vol: Math.min(0.7, vol * 3), rate: [f1 / 440, f2 / 440], at: delay, len: dur });
+		}
 		const t = ctx.currentTime + delay + 0.005;
 		const g = ctx.createGain();
 		g.gain.setValueAtTime(0.0001, t);
 		g.gain.linearRampToValueAtTime(vol, t + att);
 		g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, att + 0.02));
 		g.connect(out);
-		const src = isN ? ctx.createBufferSource() : ctx.createOscillator();
-		let fr = src.frequency;
-		if (isN) {
-			const f = ctx.createBiquadFilter();
-			src.buffer = noise;
-			f.type = type;
-			f.Q.value = v[4];
-			fr = f.frequency;
-			src.connect(f).connect(g);
-		} else {
-			src.type = type;
-			src.connect(g);
-		}
-		fr.setValueAtTime(f1, t);
-		fr.exponentialRampToValueAtTime(f2, t + dur);
-		src.start(t, ...(isN ? [Math.random() * 0.1] : []));
+		const src = ctx.createBufferSource();
+		const f = ctx.createBiquadFilter();
+		src.buffer = noise;
+		f.type = type;
+		f.Q.value = v[4];
+		src.connect(f).connect(g);
+		f.frequency.setValueAtTime(f1, t);
+		f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+		src.start(t, Math.random() * 0.1);
 		src.stop(t + dur + 0.05);
 	};
 	return {
@@ -195,7 +197,7 @@ const createSfx = () => {
 		mute: () => ctx && !store.player.sound && ctx.suspend(),
 		close() {
 			ctx && ctx.close().catch(() => {});
-			ctx = null;
+			ctx = fol = null;
 		},
 	};
 };

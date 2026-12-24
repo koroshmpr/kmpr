@@ -1,21 +1,18 @@
-/** Tiny WebAudio synth — no audio files. Off by default. */
-const PRESETS = {
-	click: [['square', 660, 880, 0.05, 0.05]],
-	shoot: [['square', 880, 440, 0.06, 0.03]],
-	hit: [['sawtooth', 220, 60, 0.15, 0.08]],
-	boom: [['noise', 0, 0, 0.35, 0.12], ['sine', 120, 40, 0.3, 0.12]],
-	coin: [['square', 988, 988, 0.06, 0.05], ['square', 1319, 1319, 0.12, 0.05, 0.06]],
-	jump: [['square', 330, 660, 0.12, 0.05]],
-	hurt: [['sawtooth', 300, 80, 0.3, 0.1]],
-	level: [['triangle', 523, 523, 0.1, 0.08], ['triangle', 659, 659, 0.1, 0.08, 0.1], ['triangle', 784, 784, 0.2, 0.08, 0.2]],
-	over: [['triangle', 392, 196, 0.6, 0.1]],
-	type: [['square', 1200, 1100, 0.02, 0.02]],
-	wrong: [['square', 160, 120, 0.12, 0.06]],
-	flip: [['triangle', 500, 700, 0.06, 0.05]],
-	ach: [['triangle', 784, 784, 0.08, 0.07], ['triangle', 1047, 1047, 0.18, 0.07, 0.08]],
-};
+/**
+ * Sound of the games — no audio files. Off by default. Named sounds and single notes are the arcade's own instruments
+ * (foley.js: santur, tea glass, tombak, wood, real-sounding hits), never oscillator beeps.
+ */
+import { foley, kindOf, wrongOf } from './foley.js';
 
-export function createSound(initial = false) {
+export function createSound(initial = false, engine = '') {
+	/** name → [foley sound, loudness]; «hurt» depends on what is hit in this game. */
+	const NAMED = {
+		click: ['click', 0.16], type: ['type', 0.1], flip: ['flip', 0.2], jump: ['jump', 0.2], shoot: ['shoot', 0.13], coin: ['coin', 0.17],
+		level: ['level', 0.36], ach: ['ach', 0.32], over: ['over', 0.4],
+		hurt: [kindOf(engine), kindOf(engine) === 'crowd' ? 0.3 : 0.42], hit: ['hit', 0.36], boom: [{ 'haft-sang': 'stones', 'korosh-run': 'stones', 'color-race': 'clap' }[engine] || 'boom', 0.42], wrong: [wrongOf(engine), wrongOf(engine) === 'fault' ? 0.42 : 0.26],
+	};
+	const NOTE = { triangle: 'n_string', sawtooth: 'n_string', sine: 'n_glass', square: 'n_wood' };
+	let fol = null;
 	let ctx = null;
 	let on = initial;
 	let noiseBuf = null;
@@ -34,26 +31,23 @@ export function createSound(initial = false) {
 	};
 
 	const voice = ([type, f1, f2, dur, vol, delay = 0]) => {
-		const t0 = ctx.currentTime + delay;
-		const g = ctx.createGain();
-		g.gain.setValueAtTime(vol, t0);
-		g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-		g.connect(ctx.destination);
-		if (type === 'noise') {
-			const src = ctx.createBufferSource();
-			src.buffer = noiseBuf;
-			src.connect(g);
-			src.start(t0);
-			src.stop(t0 + dur);
-			return;
+		if (type !== 'noise') {
+			// under 180 Hz only the skin of a drum sounds right
+			if (f1 < 180 && type === 'sine') return fol.play('hit', { vol: vol * 1.6, rate: f1 / 130, at: delay });
+			return fol.play(NOTE[type] || 'n_string', { vol: Math.min(0.5, vol * 2.4), rate: [f1 / 440, Math.max(20, f2) / 440], at: delay, len: dur });
 		}
-		const o = ctx.createOscillator();
-		o.type = type;
-		o.frequency.setValueAtTime(f1, t0);
-		o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
-		o.connect(g);
-		o.start(t0);
-		o.stop(t0 + dur + 0.02);
+		const t0 = ctx.currentTime + delay, g = ctx.createGain(), q = ctx.createBiquadFilter(), src = ctx.createBufferSource();
+		q.type = 'bandpass';
+		q.Q.value = 0.6;
+		q.frequency.setValueAtTime(3200 * (0.85 + Math.random() * 0.3), t0);
+		q.frequency.exponentialRampToValueAtTime(700, t0 + dur);
+		g.gain.setValueAtTime(0.0001, t0);
+		g.gain.linearRampToValueAtTime(vol * 1.8, t0 + Math.min(0.012, dur / 4));
+		g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+		src.buffer = noiseBuf;
+		src.connect(q).connect(g).connect(ctx.destination);
+		src.start(t0, Math.random() * 0.05);
+		src.stop(t0 + dur);
 	};
 
 	return {
@@ -66,11 +60,12 @@ export function createSound(initial = false) {
 		},
 		/** play('coin') or play([[type, f1, f2, dur, vol, delay], ...]) — type: sine|square|triangle|sawtooth|noise */
 		play(name) {
-			const voices = Array.isArray(name) ? name : PRESETS[name];
-			if (!on || !voices) return;
-			if (!ensure()) return;
+			const voices = Array.isArray(name) ? name : null;
+			if (!on || (!voices && !NAMED[name]) || !ensure()) return;
 			try {
-				voices.forEach(voice);
+				fol ||= foley(ctx, ctx.destination);
+				if (voices) voices.forEach(voice);
+				else fol.play(NAMED[name][0], { vol: NAMED[name][1] });
 			} catch (e) {
 				/* audio is best-effort */
 			}

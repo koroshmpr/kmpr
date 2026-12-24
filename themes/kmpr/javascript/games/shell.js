@@ -190,7 +190,7 @@ export async function createShell(root) {
 	const setIcon = (b, svg) => (b.querySelector('[data-ic]') || b).replaceChildren(h(svg));
 	const hudEl = (k) => root.querySelector(`[data-hud="${k}"]`);
 	const achievements = (CATALOG[engine] && CATALOG[engine].achievements) || mod.achievements || [];
-	const sound = createSound(!!store.player.sound);
+	const sound = createSound(!!store.player.sound, engine);
 	const reduced = reducedMotion();
 	const accent = getComputedStyle(root).getPropertyValue('--accent').trim() || '#f59e0b';
 	const startScreen = overlay.innerHTML;
@@ -292,7 +292,9 @@ export async function createShell(root) {
 				setText('level', typeof level === 'number' ? fa(level) : level);
 			}
 			if (levelLabel) setText('level-label', levelLabel);
-			if (lives !== undefined) {
+			// null takes a counter off again (games with several modes)
+			if (lives === null) showWrap('lives', false);
+			else if (lives !== undefined) {
 				showWrap('lives', true);
 				const el = hudEl('lives');
 				if (el) {
@@ -300,7 +302,8 @@ export async function createShell(root) {
 					el.setAttribute('aria-label', `${fa(lives)} جان`);
 				}
 			}
-			if (extra !== undefined) {
+			if (extra === null) showWrap('extra', false);
+			else if (extra !== undefined) {
 				showWrap('extra', true);
 				setText('extra', extra);
 			}
@@ -1040,6 +1043,11 @@ export async function createShell(root) {
 		play();
 		history.replaceState(null, '', window.location.pathname);
 		setTimeout(() => api._matchUI && api._matchUI.create && api._matchUI.create(), 60);
+	} else if (new URLSearchParams(window.location.search).get('find') && CATALOG[engine] && CATALOG[engine].online) {
+		// Lobby «حریف پیدا کن»: open the game and look for an opponent right away.
+		play();
+		history.replaceState(null, '', window.location.pathname);
+		setTimeout(() => api._matchUI && (api._matchUI.quick || api._matchUI.open)(), 60);
 	} else if (snap && (snap.data || snap.mode)) {
 		restoreSnap(snap);
 	}

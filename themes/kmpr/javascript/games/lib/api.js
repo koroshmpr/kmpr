@@ -23,6 +23,8 @@ export const api = {
 	/** Run token; also counts a play for the player (extra: { player_id, nickname, online }). */
 	start: (game, extra = {}) => req('/start', { method: 'POST', body: { game, ...extra } }),
 	submit: (payload) => req('/score', { method: 'POST', body: payload }),
+	/** A secret game was found / started / finished (inc/games-secrets.php). */
+	secret: (body) => req('/secret', { method: 'POST', body }),
 	leaderboard: (game, period = 'all') => req('/leaderboard', { query: { game, period } }),
 	player: (player_id) => req('/player', { query: { player_id } }),
 	get userName() {

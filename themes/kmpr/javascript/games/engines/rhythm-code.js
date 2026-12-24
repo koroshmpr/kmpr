@@ -8,6 +8,7 @@
  * Score: 300 / 120 per note × multiplier (×2 from combo 10, ×3 from 25) — a flawless run stays under the caps in
  * inc/games.php (max 300000, 3000 points per second).
  */
+import { foley } from '../lib/foley.js';
 import { CATALOG } from '../catalog.js';
 import { createCanvas } from '../lib/canvas.js';
 import { Particles } from '../lib/fx.js';
@@ -70,7 +71,7 @@ export function chart(song) {
 
 /* ---------- music ---------- */
 function createSynth() {
-	let ac = null, out = null, noise = null;
+	let ac = null, out = null, noise = null, fol = null;
 	const ensure = () => {
 		try {
 			if (!ac) {
@@ -128,7 +129,7 @@ function createSynth() {
 			if (k % 4 === 2) hiss(t, 0.11, 0.09, 1600);
 			else hiss(t, 0.035, 0.035, 7000);
 		},
-		tick: (t, hi) => tone(hi ? 88 : 81, t, 0.07, 0.08, 'square'),
+		tick: (t, hi) => (fol ||= foley(ac, ac.destination)).play('n_wood', { vol: 0.24, rate: hi ? 3 : 2, at: Math.max(0, t - ac.currentTime) }),
 		/** Melody note played by the player; returns a stop function. */
 		lead(m, d) {
 			const t = ac.currentTime, a = tone(m, t, d + 0.1, 0.075, 'square'), b = tone(m + 0.06, t, d + 0.16, 0.11, 'triangle');

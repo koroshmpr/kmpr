@@ -25,6 +25,7 @@ require_once __DIR__ . '/games-admin-players.php';
 require_once __DIR__ . '/games-pwa.php';
 require_once __DIR__ . '/games-off.php';
 require_once __DIR__ . '/games-source.php';
+require_once __DIR__ . '/games-secrets.php'; // who found and played the secret games
 require_once __DIR__ . '/games-dice.php';
 require_once __DIR__ . '/games-film-duel.php';
 require_once __DIR__ . '/games-texts.php'; // guide/controls text updates for existing game posts
@@ -46,7 +47,7 @@ function kmpr_game_engines()
         'korosh-run'   => array('label' => 'کوروش دیباگر (پلتفرمر)', 'max' => 1500000, 'pps' => 1500, 'min_ms' => 8000),
         'jota'         => array('label' => 'سفر فضانورد (JotA)', 'max' => 500000, 'pps' => 900, 'min_ms' => 4000),
         'bug-hunter'   => array('label' => 'شکارچی باگ', 'max' => 200000, 'pps' => 600, 'min_ms' => 4000),
-        'type-code'    => array('label' => 'تایپ کد', 'max' => 3000, 'pps' => 60, 'min_ms' => 20000),
+        'type-code'    => array('label' => 'تایپ کد', 'max' => 20000, 'pps' => 60, 'min_ms' => 8000),
         'stack-memory' => array('label' => 'حافظه استک', 'max' => 100000, 'pps' => 400, 'min_ms' => 5000),
         'pixel-runner' => array('label' => 'رانر پیکسلی', 'max' => 500000, 'pps' => 600, 'min_ms' => 3000),
         'hex-hunter'   => array('label' => 'معمای رنگ', 'max' => 100000, 'pps' => 600, 'min_ms' => 4000),
@@ -461,6 +462,15 @@ function kmpr_games_hero_picks($ids, $n = 5)
         }
     }
     return $picks;
+}
+
+/** Look of a game's poster for the live hero: [colour a, colour b, pattern, focus x, focus y, zoom]. */
+function kmpr_game_poster_look($post_id)
+{
+    static $all = null;
+    $all  = $all ?? (array) include __DIR__ . '/games-posters.php';
+    $slug = (string) get_post_field('post_name', $post_id);
+    return $all[$slug] ?? array('#3f6fe8', '#16204d', 'dots', 50, 50, 1);
 }
 
 /** The list of games in a new order on every visit; the hero's games come after the first ten. */

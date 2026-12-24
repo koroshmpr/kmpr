@@ -4,6 +4,7 @@
  * { reset, update, draw, down?, move?, up?, key?, save?, load?, resize? }. All stories, characters, drawings and tunes in
  * these games are our own.
  */
+import { foley } from '../lib/foley.js';
 import { CATALOG } from '../catalog.js';
 import { store } from '../lib/store.js';
 import { createCanvas, createLoop } from '../lib/canvas.js';
@@ -110,7 +111,7 @@ export const paintAll = (root, find) => root.querySelectorAll('canvas[data-p]').
 
 /* ---------- sound: one small synth, each game brings its own tune ---------- */
 function synth(tune) {
-	let ac = null, out = null, buf = null, timer = 0, step = 0, next = 0, on = false, speed = 1;
+	let ac = null, out = null, buf = null, fol = null, timer = 0, step = 0, next = 0, on = false, speed = 1;
 	const ensure = () => {
 		if (ac) return true;
 		try {
@@ -118,6 +119,7 @@ function synth(tune) {
 			out = ac.createGain();
 			out.gain.value = 0.5;
 			out.connect(ac.destination);
+			fol = foley(ac, out);
 			buf = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate);
 			const d = buf.getChannelData(0);
 			for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -168,20 +170,13 @@ function synth(tune) {
 		}
 	};
 	const FX = {
-		pick: (t) => { tone('triangle', 660, t, 0.09, 0.12); tone('triangle', 990, t + 0.07, 0.16, 0.1); },
-		good: (t) => [523, 659, 784].forEach((f, i) => tone('triangle', f, t + i * 0.08, 0.2, 0.1)),
-		win: (t) => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone('triangle', f, t + i * 0.11, 0.26, 0.1)),
-		bad: (t) => { tone('sawtooth', 190, t, 0.28, 0.1, 80); hiss(t, 0.12, 0.12, 500); },
-		alarm: (t) => { tone('square', 740, t, 0.1, 0.05); tone('square', 560, t + 0.12, 0.14, 0.05); },
 		step: (t) => hiss(t, 0.04, 0.05, 900),
-		jump: (t) => tone('triangle', 260, t, 0.16, 0.12, 560),
 		slide: (t) => hiss(t, 0.2, 0.1, 1700),
-		thud: (t) => { tone('sine', 110, t, 0.2, 0.3, 42); hiss(t, 0.1, 0.14, 420); },
-		click: (t) => tone('triangle', 520, t, 0.05, 0.08),
-		clap: (t) => { hiss(t, 0.05, 0.32, 1900); tone('square', 210, t, 0.04, 0.06); },
 		tick: (t) => hiss(t, 0.025, 0.09, 4200),
 		whoosh: (t) => hiss(t, 0.35, 0.12, 700),
 	};
+	/** Computed recordings (lib/foley.js): hits, mistakes, the kittens. */
+	const REAL = { alarm: ['alarm', 0.34], clap: ['clap', 0.7], pick: ['coin', 0.36], good: ['level', 0.62], win: ['level', 0.75], lose: ['over', 0.75], jump: ['jump', 0.45], click: ['click', 0.3], hurt: ['body', 0.85], bad: ['wood', 0.55], thud: ['hit', 0.7], metal: ['metal', 0.7], meow: ['meow', 0.5], mew: ['mew', 0.42], hiss: ['hiss', 0.4], yowl: ['yowl', 0.6], purr: ['purr', 0.7] };
 	const stop = () => { clearInterval(timer); timer = 0; };
 	return {
 		play() {
@@ -194,7 +189,12 @@ function synth(tune) {
 		stop,
 		speed(v) { speed = v; },
 		rewind() { step = 0; },
-		fx(n) { if (on && FX[n] && ensure()) FX[n](ac.currentTime + 0.005); },
+		/** o: { vol 0…1, pan −1…1, rate } for the computed sounds. */
+		fx(n, o = {}) {
+			if (!on || !(FX[n] || REAL[n]) || !ensure()) return;
+			if (FX[n]) FX[n](ac.currentTime + 0.005);
+			else fol.play(REAL[n][0], { ...o, vol: REAL[n][1] * (o.vol ?? 1) });
+		},
 		set enabled(v) { on = !!v; if (!v) stop(); },
 		destroy() { stop(); on = false; if (ac) { ac.close().catch(() => {}); ac = null; } },
 	};
@@ -250,7 +250,7 @@ export function cine(slug, make, { ratio = ['16/10', '3/4'], label = '', music }
 				ended = true;
 				clearTimeout(later);
 				sound.stop();
-				k.fx(won ? 'win' : 'bad');
+				k.fx(won ? 'win' : 'lose');
 				later = setTimeout(() => {
 					if (dead) return;
 					loop.stop();

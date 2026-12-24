@@ -52,7 +52,7 @@ export const { achievements, mount, destroy } = cine('desert-train', (k) => {
 		s.by = kind;
 		s.clean = false;
 		s.inv = 1.6;
-		k.fx('bad');
+		k.fx('hurt');
 		k.shake.add(8, 0.3);
 		k.burst(X, ROOF - s.y - 40, '#fff', 14);
 		hud();

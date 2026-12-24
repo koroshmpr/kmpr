@@ -1116,11 +1116,21 @@ html.is-standalone body {
 	font-weight: 800;
 	color: #f1f5f9;
 }
+.pwa-update { animation: pwa-up 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; transition: opacity 0.24s, transform 0.24s; }
+.pwa-update.is-out { opacity: 0; transform: translateY(16px); }
+.pwa-update > i { width: 0.6rem; height: 0.6rem; flex: none; border-radius: 50%; background: #f59e0b; }
+.pwa-update.is-busy > i { width: 1.1rem; height: 1.1rem; background: none; border: 2.5px solid rgb(245 158 11 / 0.3); border-top-color: #f59e0b; animation: pwa-spin 0.7s linear infinite; }
+.pwa-update.is-busy button { display: none; }
+.pwa-update.is-busy { min-height: 3.55rem; padding-inline-end: 1.3rem; }
+.pwa-update__x { width: 2.75rem; height: 2.75rem; margin-inline-start: -0.5rem; display: grid; place-items: center; border-radius: 50%; color: #94a3b8; }
+@keyframes pwa-up { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
+@keyframes pwa-spin { to { transform: rotate(1turn); } }
 @media (min-width: 1024px) {
 	.pwa-update {
-		bottom: 1.5rem;
+		bottom: 6rem;
 	}
 }
+@media (prefers-reduced-motion: reduce) { .pwa-update { animation: none; } }
 .gc-tile__media.is-loaded {
 	animation: none;
 	background: #0f172a;

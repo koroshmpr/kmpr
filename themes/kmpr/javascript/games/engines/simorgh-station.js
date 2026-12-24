@@ -90,7 +90,7 @@ export const { achievements, mount, destroy } = cine('simorgh-station', (k) => {
 			if (j.seq[j.i] === i) { k.fx('pick'); if (++j.i === j.seq.length) win(); } else { j.i = 0; j.show = 0; slip(); }
 		}
 	};
-	const slip = () => { s.air -= 3; s.slips++; k.fx('bad'); k.shake.add(4, 0.2); hud(); };
+	const slip = () => { s.air -= 3; s.slips++; k.fx('metal'); k.shake.add(4, 0.2); hud(); };
 	const win = () => {
 		const j = s.job, r = s.faults[s.at];
 		j.won = 0.55;

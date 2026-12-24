@@ -2,7 +2,7 @@
  * بازی‌ها — one row per game with its on/off switch (off = page stays with a «کار فنی» notice). The sheet has the
  * numbers, featured, tagline, difficulty, genre, order, guide, sponsor (logo upload + Jalali dates) and record reset.
  */
-import { debounce, h, fill, icon, num, pct, sw, toast, sheet, field, confirmBox, skeleton, errorBox, empty, chips, picker, seg, select, ymdToJalali, jalaliToYmd, latin } from '../ui.js';
+import { debounce, h, fill, icon, num, pct, sw, toast, ago, sheet, field, confirmBox, skeleton, errorBox, empty, chips, picker, seg, select, ymdToJalali, jalaliToYmd, latin } from '../ui.js';
 import { api } from '../api.js';
 
 const STATUS = { publish: 'منتشر شده', draft: 'پیش‌نویس', pending: 'در انتظار', private: 'خصوصی', future: 'زمان‌بندی' };
@@ -216,6 +216,57 @@ export default {
 			});
 		}
 
+		/** Secret games: one row each; tap = who found it, who played, how far. */
+		const secretBox = h('div', { class: 'op-list', role: 'list', hidden: true });
+		api('secrets').then((r) => {
+			secretBox.hidden = !r.items.length;
+			fill(secretBox, ...r.items.map((s) => h(
+				'div',
+				{ class: 'op-row', role: 'listitem' },
+				h(
+					'button',
+					{ type: 'button', class: 'op-row__main', 'aria-haspopup': 'dialog', onClick: () => secret(s) },
+					h('span', { class: 'op-row__pic is-empty', 'aria-hidden': 'true' }, icon('games', 20)),
+					h('span', { class: 'op-row__text' }, h('strong', null, s.title), h('small', null, 'بازی مخفی · ', s.opened ? `${num(s.opened)} نفر پیدایش کرده‌اند` : 'هنوز کسی پیدایش نکرده')),
+				),
+			)));
+		}).catch(() => {}); // the list of games works without it
+
+		function secret(s) {
+			const list = h('div', { class: 'op-list', role: 'list' });
+			const more = h('button', { type: 'button', class: 'op-btn is-ghost', hidden: true }, 'بیشتر');
+			const body = h(
+				'div',
+				{ class: 'op-form' },
+				h('dl', { class: 'op-nums is-4' }, stat('پیدا کرده', num(s.opened)), stat('۷ روز', num(s.week)), stat('بازی کرده', num(s.played)), stat('رکورد', s.best ? num(s.best) : '—')),
+				s.played ? h('div', { class: 'op-reach' }, h('p', { class: 'op-field__label' }, 'تا کجا رفته‌اند'), ...s.stages.map((b) => h('div', { class: 'op-reach__row' }, h('span', null, b.label), h('i', { 'aria-hidden': 'true' }, h('b', { style: `width:${s.played ? Math.min(100, (b.n / s.played) * 100) : 0}%` })), h('span', null, num(b.n))))) : null,
+				h('p', { class: 'op-field__label' }, 'بازیکن‌ها'),
+				list,
+				more,
+			);
+			const box = sheet(s.title, body);
+			const load = async (offset) => {
+				more.disabled = true;
+				try {
+					const r = await api(`secrets/${s.id}?offset=${offset}`);
+					if (!offset && !r.items.length) list.append(empty('هنوز کسی این بازی را پیدا نکرده است.'));
+					list.append(...r.items.map((p) => {
+						const kids = [
+							h('span', { class: 'op-row__text' }, h('strong', null, p.name), h('small', null, 'پیدا کرد: ', p.opened.fa, ' · آخرین بار ', ago(p.seen.ts))),
+							h('span', { class: 'op-row__end' }, h('b', null, p.best ? num(p.best) : '—'), h('small', null, p.plays ? `${p.stage ? p.stage + ' · ' : ''}${num(p.plays)} بار` : 'بازی نکرده')),
+						];
+						return h('div', { class: 'op-row', role: 'listitem' }, p.pid ? h('button', { type: 'button', class: 'op-row__main', onClick: () => { box.close(); ctx.navigate('players/' + p.pid + '/', { detail: true }); } }, ...kids) : h('div', { class: 'op-row__main' }, ...kids));
+					}));
+					more.hidden = r.next === null;
+					more.onclick = () => load(r.next);
+				} catch (e) {
+					list.append(errorBox(e));
+				}
+				more.disabled = false;
+			};
+			load(0);
+		}
+
 		draw();
 		fill(el, 
 			h('div', { class: 'op-toolbar' }, h('label', { class: 'op-search' }, icon('search', 18), q)),
@@ -226,6 +277,7 @@ export default {
 				picker('مرتب‌سازی', [{ value: 'menu', label: 'ترتیب سایت' }, { value: 'plays7', label: 'پربازی ۷ روز' }, { value: 'plays', label: 'پربازی کل' }, { value: 'players', label: 'بیشترین بازیکن' }, { value: 'title', label: 'الفبا' }], view.sort, (v) => { view.sort = v; draw(); }),
 			),
 			data.mode === 'local' ? h('p', { class: 'op-lead' }, 'رکوردها فعلاً فقط در مرورگر بازیکن می‌مانند (تنظیمات گیم‌سنتر).') : null,
+			secretBox,
 			list,
 		);
 	},

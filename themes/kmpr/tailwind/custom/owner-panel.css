@@ -2618,6 +2618,11 @@ button.op-kpi { font: inherit; text-align: start; cursor: pointer; }
 .op-fig .op-delta { font-size: 12.5px; font-weight: 500; }
 .op-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 16px 8px; border-radius: var(--radius); background: var(--surface); text-align: center; }
 .op-nums.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px 0; background: none; }
+.op-reach { display: grid; gap: 8px; }
+.op-reach__row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 40px; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.op-reach__row i { height: 8px; border-radius: 2px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.op-reach__row b { display: block; height: 100%; background: #f5a524; }
+.op-reach__row span:last-child { text-align: end; color: var(--text-strong); }
 .op-nums dt { font-size: 12.5px; color: var(--muted); }
 .op-nums dd { font-size: 20px; font-weight: 700; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; }
 

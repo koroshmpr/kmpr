@@ -60,6 +60,10 @@ export const CATALOG = {
 			{ id: 'clean_line', title: 'خط تمیز', desc: 'یک قطعه کد را بدون غلط تایپ کن', icon: '✨' },
 			{ id: 'acc98', title: 'دقت جراحی', desc: 'آزمون را با دقت ۹۸٪ تمام کن', icon: '🎯' },
 			{ id: 'lines10', title: 'ده کامیت', desc: '۱۰ قطعه را در یک آزمون تمام کن', icon: '📦' },
+			{ id: 'wave5', title: 'بیدارِ بیدار', desc: 'در هجوم موج ۵ را رد کن', icon: '🛡️' },
+			{ id: 'boss', title: 'رئیس خوابید', desc: 'یک رئیس را با سه جمله شکست بده', icon: '👑' },
+			{ id: 'chain20', title: 'زنجیره بیست', desc: '۲۰ کلمه پشت‌سرهم بدون غلط', icon: '🔗' },
+			{ id: 'race1', title: 'اول شدم!', desc: 'یک مسابقه را ببر', icon: '🏁' },
 		],
 	},
 	'stack-memory': {

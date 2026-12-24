@@ -259,7 +259,7 @@ const shot = (P, n) => P.page.screenshot({ path: path.join(OUT, `${n}.png`) });
 async function enter(P, m) {
 	await click(P, '[data-act="play"]');
 	await sleep(700);
-	await click(P, `[data-mx-card="${m}"][aria-expanded="false"]`);
+	await click(P, `[data-mx-card="${m}"]`);
 	await sleep(350);
 	if (!(await click(P, `[data-mx="${m === 'online' ? 'create' : m}"]`))) throw new Error('mode button missing');
 }
@@ -592,7 +592,7 @@ async function shotsTest(browser) {
 		// bot: leader, wrong answer, wait / sum, end
 		await P.page.evaluate(() => { document.querySelector('[data-act="mode"]').click(); });
 		await sleep(400);
-		await click(P, '[data-mx-card="ai"][aria-expanded="false"]');
+		await click(P, '[data-mx-card="ai"]');
 		await sleep(300);
 		await click(P, '[data-mx="ai"]');
 		await sleep(200);

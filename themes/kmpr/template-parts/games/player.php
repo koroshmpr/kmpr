@@ -23,28 +23,33 @@ $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', '
             <div class="game-shell__stage" data-stage tabindex="-1" aria-label="<?= esc_attr('صفحه بازی ' . $g['title']); ?>"></div>
             <?php if ($g['shot']) : ?><img class="game-shell__poster" src="<?= esc_url($g['shot']); ?>" width="800" height="500" alt="" fetchpriority="high" decoding="async"><?php endif; ?>
             <div class="game-shell__overlay game-shell__overlay--start" data-overlay>
-                <div class="game-screen">
-                    <p class="game-screen__kicker"><?= esc_html($g['genre'] ?: 'بازی'); ?> · <?= esc_html($g['diff_label']); ?></p>
-                    <p class="game-screen__title"><?= esc_html($g['title']); ?></p>
-                    <?php if ($g['tagline']) : ?>
-                        <p class="game-screen__text"><?= esc_html($g['tagline']); ?></p>
+                <div class="game-screen gst<?= $g['shot'] ? '' : ' is-plain'; ?>">
+                    <?php if ($g['shot']) : ?>
+                        <div class="gst__pic" aria-hidden="true">
+                            <img src="<?= esc_url($g['shot']); ?>" width="800" height="500" alt="" decoding="async">
+                            <span class="gst__ic"><?= kmpr_game_icon_svg($g['engine']); // phpcs:ignore ?></span>
+                        </div>
                     <?php endif; ?>
-                    <div data-challenge></div>
-                    <div class="game-screen__actions">
-                        <button type="button" class="game-btn game-btn--primary game-btn--lg" data-act="play">
-                            <svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 7 5.5Z"/></svg>
-                            <?= $is_match ? 'ورود به بازی' : 'شروع بازی'; ?>
-                        </button>
+                    <div class="gst__b">
+                        <p class="gst__meta"><span><?= esc_html($g['genre'] ?: 'بازی'); ?></span><span><?= esc_html($g['diff_label']); ?></span><?php if ($is_match) : ?><span><?= $g['engine'] === 'hokm' ? 'با یار هوشمند، مقابل دو ربات' : ($g['engine'] === 'dor' ? '۴ تا ۸ نفر با یک گوشی' : (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'تکی، دونفره یا آنلاین' : 'با ربات یا دونفره')); ?></span><?php endif; ?></p>
+                        <p class="game-screen__title"><?= esc_html($g['title']); ?></p>
+                        <?php if ($g['tagline']) : ?><p class="game-screen__text"><?= esc_html($g['tagline']); ?></p><?php endif; ?>
+                        <div data-challenge></div>
+                        <div class="game-screen__actions">
+                            <button type="button" class="game-btn game-btn--primary game-btn--lg gst__go" data-act="play">
+                                <svg width="22" height="22" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 7 5.5Z"/></svg>
+                                <?= $is_match ? 'ورود به بازی' : 'شروع بازی'; ?>
+                            </button>
+                        </div>
+                        <?php
+                        $gstats = kmpr_games_stats()['games'][$g['id']] ?? null;
+                        if ($gstats && $gstats['plays'] >= 50) : // small counts read as «nobody plays this» ?>
+                            <p class="game-screen__stats"><span><?= esc_html(kmpr_game_num($gstats['plays'])); ?> دست بازی‌شده</span><span><?= esc_html(kmpr_game_num($gstats['players'])); ?> بازیکن</span><?php if (!empty($gstats['top'])) : ?><span>قهرمان: <?= esc_html($gstats['top']['nickname']); ?></span><?php endif; ?></p>
+                        <?php endif; ?>
+                        <?php $desk = array_slice($g['controls'] ?? array(), 0, 3); $mob = $g['mobile'][0] ?? ''; ?>
+                        <?php if ($desk) : ?><dl class="gst__keys gs-only-mouse"><?php foreach ($desk as $k) : ?><div><dt><kbd dir="auto"><?= esc_html($k['key']); ?></kbd></dt><dd><?= esc_html($k['action']); ?></dd></div><?php endforeach; ?></dl><?php endif; ?>
+                        <?php if ($mob) : ?><p class="game-screen__hint gs-only-touch"><?= esc_html($mob); ?></p><?php endif; ?>
                     </div>
-                    <?php
-                    $gstats = kmpr_games_stats()['games'][$g['id']] ?? null;
-                    if ($gstats && $gstats['plays'] >= 50) : // small counts read as «nobody plays this» ?>
-                        <p class="game-screen__stats"><span><?= esc_html(kmpr_game_num($gstats['plays'])); ?> دست بازی‌شده</span><span><?= esc_html(kmpr_game_num($gstats['players'])); ?> بازیکن</span><?php if (!empty($gstats['top'])) : ?><span>قهرمان: <?= esc_html($gstats['top']['nickname']); ?></span><?php endif; ?></p>
-                    <?php endif; ?>
-                    <?php $desk = array_slice($g['controls'] ?? array(), 0, 3); $mob = $g['mobile'][0] ?? ''; ?>
-                    <?php if ($desk) : ?><p class="game-screen__hint game-screen__keys gs-only-mouse"><?php foreach ($desk as $k) : ?><span><kbd dir="auto"><?= esc_html($k['key']); ?></kbd> <?= esc_html($k['action']); ?></span><?php endforeach; ?></p><?php endif; ?>
-                    <?php if ($mob) : ?><p class="game-screen__hint gs-only-touch"><?= esc_html($mob); ?></p><?php endif; ?>
-                    <?php if ($is_match) : ?><p class="game-screen__hint"><?= $g['engine'] === 'hokm' ? 'با یار هوشمند، مقابل دو ربات' : ($g['engine'] === 'dor' ? '۴ تا ۸ نفر با یک گوشی' : (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'با ربات، دو نفره یا آنلاین با دوستان' : 'با ربات یا دو نفره روی یک گوشی')); ?></p><?php endif; ?>
                     <div data-kmpr-slot="game-intro"></div>
                     <noscript><p class="game-screen__status" data-tone="warn">برای بازی، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
                 </div>

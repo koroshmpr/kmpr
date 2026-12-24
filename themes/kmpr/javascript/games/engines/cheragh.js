@@ -71,16 +71,19 @@ export const { achievements, mount, destroy } = cine('cheragh', (k) => {
 		s.lives--;
 		s.hurt = true;
 		s.inv = 2.4;
-		k.fx('bad');
+		k.fx('yowl');
+		k.fx('hurt');
 		k.shake.add(7, 0.3);
 		hud();
 		s.cats.forEach((c) => (c.fear = Math.max(c.fear, 2.5)));
 		if (s.lives <= 0) return k.end(false, `در «${FLOORS[s.n % 5]}» سایه‌ها غافلگیرت کردند. نور را رویشان نگه دار تا فرار کنند، بعد برو.`, { level: s.n + 1 });
 		k.tip('یک سایه پرید جلوی پایت! نور را رویش نگه دار.');
 	};
+	const pan = (c) => clamp((c.x - s.x) / 320, -0.85, 0.85);
 	const lightsOn = () => {
 		s.lit = 0.01;
 		k.fx('good');
+		s.choir = s.cats.map((c, i) => 0.45 + i * 0.32 + Math.random() * 0.2);
 		const pts = 700 + s.n * 100 + Math.round(s.power * 4) + (s.hurt ? 0 : 300);
 		k.score += pts;
 		s.saved += s.cats.length;
@@ -114,7 +117,13 @@ export const { achievements, mount, destroy } = cine('cheragh', (k) => {
 		get s() { return s; }, enter, hurt, dist, mid, clear,
 		reset() { s = { lives: 3, saved: 0, step: 0 }; enter(0); },
 		update(dt) {
-			if (s.lit) { s.lit = Math.min(1, s.lit + dt * 1.6); return; }
+			if (s.lit) {
+				s.lit = Math.min(1, s.lit + dt * 1.6);
+				// the lights are on: every kitten answers, then they purr
+				s.choir = s.choir.map((c) => c - dt).filter((c, i) => c > 0 || void k.fx(Math.random() < 0.6 ? 'mew' : 'meow', { pan: (i % 2 ? 1 : -1) * 0.4, vol: 0.8 }));
+				if (!s.choir.length && !s.purr) { s.purr = true; k.fx('purr'); }
+				return;
+			}
 			s.t += dt;
 			s.inv -= dt;
 			let dx = 0, dy = 0;
@@ -156,7 +165,7 @@ export const { achievements, mount, destroy } = cine('cheragh', (k) => {
 				const dd = Math.hypot(c.x - s.x, c.y - s.y), ang = Math.atan2(c.y - s.y, c.x - s.x);
 				const inLight = s.power > 0 && dd < L && Math.abs((((ang - s.a + Math.PI) % TAU) + TAU) % TAU - Math.PI) < 0.5 && clear(s.x, s.y, c.x, c.y);
 				c.light = inLight ? c.light + dt : Math.max(0, c.light - dt * 2);
-				if (c.light > 0.28 && c.fear <= 0) { c.fear = 3.4; k.fx('slide'); }
+				if (c.light > 0.28 && c.fear <= 0) { c.fear = 3.4; k.fx('hiss', { pan: pan(c) }); }
 				c.fear -= dt;
 				const tx = mid(c.tx), ty = mid(c.ty), r = Math.hypot(tx - c.x, ty - c.y), hunt = D[id(c.cx, c.cy)] >= 0 && D[id(c.cx, c.cy)] < 5 + s.n && s.t > 5;
 				const v = (c.fear > 0 ? 185 : inLight ? 18 : hunt ? 62 + s.n * 6 : 40) * dt;
@@ -173,6 +182,9 @@ export const { achievements, mount, destroy } = cine('cheragh', (k) => {
 					[c.tx, c.ty] = o[0];
 					if (c.tx !== c.cx) c.dir = Math.sign(c.tx - c.cx);
 				} else { c.x += ((tx - c.x) / r) * v; c.y += ((ty - c.y) / r) * v; }
+				// you hear them before you see them: from their side, louder when near
+				c.say = (c.say ?? 2 + Math.random() * 6) - dt;
+				if (c.say <= 0) { c.say = (dd < 260 ? 3.5 : 6) + Math.random() * 5; if (dd < 620 && c.fear <= 0) k.fx(Math.random() < 0.5 ? 'meow' : 'mew', { pan: pan(c), vol: Math.max(0.12, 1 - dd / 640) }); }
 				if (dd < 29 && c.fear <= 0 && c.light < 0.1) { hurt(); if (k.ended) return; }
 			}
 		},

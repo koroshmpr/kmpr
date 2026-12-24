@@ -340,33 +340,58 @@ function maybeEncourage() {
 }
 
 /* ---------------- service worker ---------------- */
-function updateToast(worker) {
-	if (document.querySelector('[data-pwa-update]')) return;
+const SEEN = 'kmpr_sw_note';
+/** The worker that waits right now: after two releases in a row the one we first saw is already gone and would never answer. */
+async function applyUpdate(reg) {
+	window.__kmprReload = true;
+	(reg.waiting || reg.installing)?.postMessage({ type: 'SKIP_WAITING' });
+	setTimeout(() => window.__kmprReload && location.reload(), 2500); // never leave the button hanging
+}
+function updateToast(reg) {
+	if (document.querySelector('[data-pwa-update]') || document.documentElement.classList.contains('game-focus')) return;
+	try {
+		if (Date.now() - Number(localStorage.getItem(SEEN) || 0) < 864e5) return; // at most once a day
+		localStorage.setItem(SEEN, String(Date.now()));
+	} catch (e) {
+		/* private mode */
+	}
 	const t = document.createElement('div');
 	t.className = 'pwa-update';
 	t.setAttribute('data-pwa-update', '');
 	t.setAttribute('role', 'status');
-	t.innerHTML = '<span>نسخه جدید آماده است</span><button type="button" class="pwa-btn pwa-btn--sm">بروزرسانی</button>';
-	t.querySelector('button').addEventListener('click', () => {
-		window.__kmprReload = true;
-		worker.postMessage({ type: 'SKIP_WAITING' });
-		t.remove();
+	t.innerHTML = '<i aria-hidden="true"></i><span>نسخه تازه رسید</span><button type="button" class="pwa-btn pwa-btn--sm" data-go>بروزرسانی</button><button type="button" class="pwa-update__x" aria-label="بعداً"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
+	t.querySelector('[data-go]').addEventListener('click', (e) => {
+		t.classList.add('is-busy');
+		t.querySelector('span').textContent = 'در حال تازه کردن…';
+		e.currentTarget.disabled = true;
+		applyUpdate(reg);
+	});
+	t.querySelector('.pwa-update__x').addEventListener('click', () => {
+		t.classList.add('is-out');
+		setTimeout(() => t.remove(), 260);
 	});
 	document.body.appendChild(t);
 }
 
+/**
+ * A page that has just loaded already has the new files (their URLs carry the version), so a waiting worker takes over
+ * silently. The notice is only for a page that has been open for a while (the installed app), and never during a game.
+ */
 function registerSW() {
 	if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+	const opened = Date.now();
 	navigator.serviceWorker
 		.register(`${BASE}sw.js`, { scope: BASE })
 		.then((reg) => {
-			if (reg.waiting && navigator.serviceWorker.controller) updateToast(reg.waiting);
+			const ready = () => {
+				if (!reg.waiting || !navigator.serviceWorker.controller) return;
+				if (Date.now() - opened < 6e5) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+				else updateToast(reg);
+			};
+			ready();
 			reg.addEventListener('updatefound', () => {
 				const w = reg.installing;
-				if (!w) return;
-				w.addEventListener('statechange', () => {
-					if (w.state === 'installed' && navigator.serviceWorker.controller) updateToast(w);
-				});
+				w && w.addEventListener('statechange', () => w.state === 'installed' && setTimeout(ready, 50));
 			});
 		})
 		.catch(() => {});

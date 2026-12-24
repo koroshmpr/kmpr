@@ -6920,6 +6920,9 @@ input::placeholder, textarea::placeholder {
 .hidden {
   display: none;
 }
+.hidden\! {
+  display: none !important;
+}
 .inline {
   display: inline;
 }
@@ -7629,9 +7632,6 @@ input::placeholder, textarea::placeholder {
 }
 .min-w-8 {
   min-width: calc(var(--spacing) * 8);
-}
-.min-w-10 {
-  min-width: calc(var(--spacing) * 10);
 }
 .min-w-11 {
   min-width: calc(var(--spacing) * 11);
@@ -10674,10 +10674,6 @@ input::placeholder, textarea::placeholder {
 .tracking-\[0\.12em\] {
   --tw-tracking: 0.12em;
   letter-spacing: 0.12em;
-}
-.tracking-\[0\.25em\] {
-  --tw-tracking: 0.25em;
-  letter-spacing: 0.25em;
 }
 .tracking-tight {
   --tw-tracking: var(--tracking-tight);

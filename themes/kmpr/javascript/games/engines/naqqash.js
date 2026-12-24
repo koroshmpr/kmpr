@@ -1293,6 +1293,7 @@ export function mount(stage, api) {
 		levels: [],
 		open: () => showMenu(),
 		create: () => create(false),
+		quick: () => (cfg.on && cfg.pub ? create(true) : showMenu()),
 	};
 
 	return {

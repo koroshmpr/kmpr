@@ -6,10 +6,10 @@ const S = (page, expr) => T.engine(page, expr.replace(/\bst\b/g, 'd._s'));
 async function chooseMode(ctx, type, players) {
 	const { page } = ctx;
 	await page.waitForSelector('.mxm', { timeout: 8000 });
-	await T.tapSel(ctx, `[data-opt="players"][data-val="${players}"]`);
 	const open = await page.$eval(`[data-card="${type}"]`, (c) => c.dataset.open === 'true');
 	if (!open) await T.tapSel(ctx, `[data-mx-card="${type}"]`);
 	await T.sleep(450);
+	await T.tapSel(ctx, `[data-opt="players"][data-val="${players}"]`); // settings come after the mode
 	await T.tapSel(ctx, `[data-mx="${type}"]`);
 	await T.sleep(400);
 	if (await page.$('[data-mx-confirm]:not([hidden])')) await T.tapSel(ctx, '[data-mx="confirm-yes"]');
@@ -66,10 +66,13 @@ const roll = async (ctx, dice, key = 'Space') => (ctx.touch ? T.tapAt(ctx, dice.
 		await S(page, '(st.tok[0] = [10, 56, 56, 55], st.tok[2] = [37, -1, -1, -1], st.caps[0] = 0, window.__rnd = Math.random, Math.random = () => 0, true)');
 		await roll(ctx, dice);
 		await page.waitForFunction(() => document.querySelector('[data-stage]').kmprDebug._s.phase === 'move', { timeout: 6000 }).catch(() => {});
+		// the pieces were moved by hand above: tap only when this one has come to rest, or the tap hits its old square
+		await page.waitForFunction(() => { const r = document.querySelector('.mn-tok[data-seat="0"][data-k="0"]').getBoundingClientRect(), p = `${r.left | 0},${r.top | 0}`, still = window.__at === p; window.__at = p; return still; }, { polling: 150, timeout: 4000 }).catch(() => {});
 		const t0 = await page.$eval('.mn-tok[data-seat="0"][data-k="0"]', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
 		if (ctx.touch) await T.tapAt(ctx, t0.x, t0.y);
 		else await page.keyboard.press('1');
-		await T.sleep(900);
+		// wait for the move itself, not a fixed time: a busy computer needs longer than the animation
+		await page.waitForFunction(() => { const st = document.querySelector('[data-stage]').kmprDebug._s.st || document.querySelector('[data-stage]').kmprDebug._s; return st.caps?.[0] === 1 && st.tok[2][0] === -1; }, { timeout: 5000 }).catch(() => {});
 		R.ok((await S(page, 'st.caps[0]')) === 1 && (await S(page, 'st.tok[2][0]')) === -1, `${tag} landing on an opponent sends it home`);
 		R.ok((await S(page, 'st.turn')) === 0, `${tag} capture gives another roll`);
 		await T.shot(ctx, SLUG, 'capture');
