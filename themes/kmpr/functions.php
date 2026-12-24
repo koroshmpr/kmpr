@@ -124,6 +124,7 @@ require_once KMPR_INC . 'games-player-env.php'; // player city (IP, local lookup
 require_once KMPR_INC . 'games-promo.php'; // «یک دست بازی» strip: 404, end of articles, [kmpr_games] (dashboard switches)
 require_once KMPR_INC . 'arcade-subscription.php'; // «پاس آرکید» real subscription: plans, manual/Zarinpal payment, approvals, perks (one master switch)
 require_once KMPR_INC . 'arcade-monetize.php'; // Game Center demand test: «پاس آرکید», support, sponsors, advergame funnel
+require_once KMPR_INC . 'arcade-support.php'; // /games/support/ (goal + supporters) and the «لذت بردی؟» dialog
 require_once KMPR_INC . 'accounts.php'; // visitor accounts: password login, one identity + synced data on every device (master switch)
 require_once KMPR_INC . 'accounts-friends.php'; // friends list, online status, «دعوت به بازی» (needs accounts.php)
 

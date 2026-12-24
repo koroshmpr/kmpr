@@ -49,7 +49,8 @@ export default {
 					h('p', { class: 'op-verdict ' + tone }, d.verdict.text),
 					h('div', { class: 'op-ab' }, ['A', 'B'].map((v) => variant(v, d.variants[v]))),
 				),
-				h('div', { class: 'op-grid2' }, settingsCard(d), sponsorsCard(d)),
+				h('div', { class: 'op-grid2' }, settingsCard(d), supportCard(d)),
+				sponsorsCard(d),
 			);
 		}
 
@@ -129,6 +130,55 @@ export default {
 				})),
 			);
 			return h('section', { class: 'op-card' }, h('h2', { class: 'op-card__title' }, 'قیمت‌ها و لینک‌ها'), form, h('h3', { class: 'op-form__sub' }, 'بخش‌های نمایش'), h('div', { class: 'op-toggles' }, toggles), s.pay_url ? h('p', { class: 'op-card__note' }, '«لینک پرداخت» فعال است؛ کلیک‌ها به صفحه پرداخت می‌روند.') : null, linkBtn(d.admin, 'صفحه کامل درآمد در وردپرس', 'wp', 'op-btn is-ghost is-sm', false));
+		}
+
+		/** Support page + «لذت بردی؟» dialog (inc/arcade-support.php). */
+		function supportCard(d) {
+			const s = d.settings.sup;
+			const inp = (v, attrs = {}) => h('input', { type: 'text', class: 'op-input', value: v, ...attrs });
+			const title = inp(s.title, { maxlength: '80', placeholder: 'مثلاً: قدم بعدی من و گیم‌سنتر' });
+			const text = h('textarea', { class: 'op-input', rows: '3', maxlength: '600' }, s.text);
+			const money = (v) => inp(v ? num(v) : '', { inputmode: 'numeric', dir: 'ltr' });
+			const target = money(s.target), raised = money(s.raised);
+			const every = inp(num(s.every), { inputmode: 'numeric', dir: 'ltr' });
+			const names = h('textarea', { class: 'op-input', rows: '5', placeholder: 'نام | پیام کوتاه' }, s.names);
+			const save = h('button', { type: 'submit', class: 'op-btn is-primary' }, 'ذخیره');
+			const digits = (el) => parseInt(latin(el.value).replace(/\D/g, ''), 10) || 0;
+			const post = (sup) => api('revenue/settings', { method: 'POST', body: { sup } });
+			const form = h(
+				'form',
+				{ class: 'op-form', novalidate: true },
+				field('عنوان هدف', title, 'خالی = بخش هدف در صفحه نمایش داده نمی‌شود.'),
+				field('توضیح هدف', text),
+				h('div', { class: 'op-row2' }, field('مبلغ هدف (تومان)', target), field('جمع‌شده تا الان (تومان)', raised)),
+				field('حامی‌ها', names, 'هر خط یک نفر. فقط کسی را بنویس که با نمایش اسمش موافق است.'),
+				field('پنجره حمایت بعد از چند دست بیاید؟', every, 'هر نفر حداکثر هفته‌ای یک بار آن را می‌بیند.'),
+				h('div', { class: 'op-actions' }, save, linkBtn(s.url, 'دیدن صفحه', 'external', 'op-btn is-ghost')),
+			);
+			form.addEventListener('submit', async (e) => {
+				e.preventDefault();
+				save.disabled = true;
+				try {
+					await post({ title: title.value.trim(), text: text.value.trim(), target: digits(target), raised: digits(raised), names: names.value, every: digits(every) || 4 });
+					toast('ذخیره شد');
+				} catch (err) {
+					toast(err.message, { tone: 'err' });
+				} finally {
+					save.disabled = false;
+				}
+			});
+			const toggles = [['page', 'صفحه هدف و حامی‌ها'], ['modal', 'پنجره «لذت بردی؟» پایان بازی']].map(([k, label]) =>
+				h('label', { class: 'op-toggle' }, h('span', null, label), sw(!!+s[k], label, async (v, set) => {
+					try {
+						await post({ [k]: v });
+						toast(label + (v ? ' روشن شد' : ' خاموش شد'));
+					} catch (err) {
+						set(!v);
+						toast(err.message, { tone: 'err' });
+					}
+				})),
+			);
+			return h('section', { class: 'op-card' }, h('h2', { class: 'op-card__title' }, 'صفحه و پنجره حمایت'), h('div', { class: 'op-toggles' }, toggles), form);
 		}
 
 		function sponsorsCard(d) {

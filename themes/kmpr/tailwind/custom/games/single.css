@@ -20,8 +20,7 @@
 .gs-o-how { order: 3; }
 .gs-o-maker { order: 0; }
 .gs-o-about { order: 5; }
-.gs-o-support { order: 6; }
-.gs-o-maker:empty, .gs-o-support:empty { display: none; }
+.gs-o-maker:empty { display: none; }
 @media (min-width: 1024px) {
 	.gs-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; gap: 1.5rem; }
 	.gs-col { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }

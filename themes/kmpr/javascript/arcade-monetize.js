@@ -210,16 +210,17 @@
 	}
 	thanks();
 	// Official donation banner (external image, sometimes slow or blocked): our own button shows until it has loaded.
-	d.querySelectorAll('.am-sup__banner img').forEach((img) => {
+	const bannerWatch = (img) => {
 		const ready = () => {
 			if (img.naturalWidth > 1 && !(img.currentSrc || img.src).startsWith('data:')) img.closest('.am-sup__donate')?.classList.add('is-ready');
 		};
 		if (img.complete) ready();
 		img.addEventListener('load', ready);
-	});
+	};
+	d.querySelectorAll('.am-sup__banner img').forEach(bannerWatch);
 
 	/* ---------- hub / sidebar cards already in the page ---------- */
-	watch(d);
+	d.querySelectorAll('[data-am]').forEach((el) => !el.matches('dialog') && io && io.observe(el));
 
 	/* ---------- game slots ---------- */
 	const tpl = (name) => {
@@ -262,8 +263,51 @@
 		if (plan) d.querySelectorAll('[data-kmpr-slot="game-over"]:not([data-am-filled])').forEach((s) => fill(s, plan));
 	};
 
+	/* ---------- «لذت بردی؟»: end screen, after a few finished rounds in this visit ----------
+	 * Once a week at most; 30 days after «نه ممنون»; never for subscribers or within 30 days of a support click. */
+	const sup = d.querySelector('[data-sup-modal]');
+	const SK = 'kmpr_sup_ask';
+	let supTimer = 0;
+	const supAsk = () => {
+		if (!sup || !C.supModal || typeof sup.showModal !== 'function') return;
+		const rounds = (+get(SS, 'kmpr_sup_n') || 0) + 1;
+		set(SS, 'kmpr_sup_n', String(rounds));
+		if (rounds < C.supModal || d.documentElement.classList.contains('is-sub')) return;
+		if (Date.now() < (+get(LS, SK) || 0) || Date.now() - (+get(LS, 'kmpr_am_thx') || 0) < 30 * 864e5) return;
+		const img = sup.querySelector('img[data-src]');
+		if (img) {
+			img.src = img.dataset.src;
+			img.removeAttribute('data-src');
+			bannerWatch(img);
+		}
+		clearTimeout(supTimer);
+		supTimer = setTimeout(() => {
+			// The player may be typing a nickname, or another dialog may be open: wait for a later round.
+			const busy = d.querySelector('dialog[open], [aria-modal="true"]:not([hidden])') || d.querySelector('[data-nick-form]') || (d.activeElement && d.activeElement.matches('input, textarea'));
+			if (busy || !plan) return;
+			set(LS, SK, String(Date.now() + 7 * 864e5));
+			sup.showModal();
+			sup.querySelector('h2').focus();
+			track({ ...evOf(sup), a: 'i' });
+		}, 1800);
+	};
+	if (sup) {
+		sup.addEventListener('keydown', (e) => e.stopPropagation());
+		const no = () => {
+			set(LS, SK, String(Date.now() + 30 * 864e5));
+			sup.close();
+		};
+		sup.addEventListener('cancel', () => set(LS, SK, String(Date.now() + 30 * 864e5)));
+		sup.addEventListener('click', (e) => {
+			if (e.target === sup || e.target.closest('[data-sup-no]')) no();
+			else if (e.target.closest('[data-am-go="sup"]')) setTimeout(() => sup.close(), 300);
+		});
+	}
+
 	if (C.gid) {
 		addEventListener('kmpr:game-start', () => {
+			clearTimeout(supTimer);
+			if (sup && sup.open) sup.close();
 			track({ t: 'pl', a: 's', g: C.gid });
 			plan = null;
 		});
@@ -271,6 +315,7 @@
 			overs += 1;
 			set(LS, 'kmpr_am_go', String(overs));
 			plan = decide();
+			supAsk();
 			fillAll();
 			requestAnimationFrame(fillAll);
 		});

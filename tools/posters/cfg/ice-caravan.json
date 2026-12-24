@@ -1,0 +1,14 @@
+{
+  "a": "#17b8ad",
+  "b": "#0c4a5e",
+  "ink": "#ffffff",
+  "shadow": "#16120f",
+  "hl": "#ffd23f",
+  "pattern": "rays",
+  "patA": 9,
+  "title": "کاروان\nیخ",
+  "size": 104,
+  "focus": [44, 74],
+  "zoom": 1.55,
+  "art": { "x": -4, "y": 14, "w": 60, "rot": -5, "ar": 1.3 }
+}

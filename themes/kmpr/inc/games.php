@@ -75,6 +75,7 @@ function kmpr_game_engines()
         'caspian-fishing' => array('label' => 'ماهیگیری خزر', 'max' => 60000, 'pps' => 300, 'min_ms' => 5000),
         'mench'        => array('label' => 'منچ', 'max' => 6000, 'pps' => 60, 'min_ms' => 30000),
         'naqqash'      => array('label' => 'نقاش‌باشی (نقاشی و حدس آنلاین)', 'max' => 20000, 'pps' => 300, 'min_ms' => 5000, 'online' => true),
+        'ice-caravan'  => array('label' => 'کاروان یخ', 'max' => 200000, 'pps' => 400, 'min_ms' => 3000),
         'server-ping'  => array('label' => 'پینگ سرور', 'max' => 200000, 'pps' => 600, 'min_ms' => 1500),
         'bits'         => array('label' => 'صفر و یک', 'max' => 30000, 'pps' => 150, 'min_ms' => 8000),
         'cinema-quiz'  => array('label' => 'فیلم‌باز', 'max' => 6000, 'pps' => 300, 'min_ms' => 8000),
@@ -535,7 +536,7 @@ function kmpr_karcade_mark($size = 34) {
  */
 function kmpr_is_games_page()
 {
-    return is_singular('game') || is_post_type_archive('game') || is_tax('game_category');
+    return is_singular('game') || is_post_type_archive('game') || is_tax('game_category') || (function_exists('kmpr_is_support_page') && kmpr_is_support_page());
 }
 
 /* =========================================================================
@@ -1179,7 +1180,7 @@ add_filter('body_class', function ($classes) {
  * Skips an engine when any post (any status) already uses it, so deleting/drafting is respected.
  */
 add_action('admin_init', function () {
-    $ver = 14;
+    $ver = 15;
     if ((int) get_option('kmpr_games_seed', 0) >= $ver || !current_user_can('manage_options')) {
         return;
     }
@@ -1325,8 +1326,9 @@ add_action('admin_init', function () {
     $seed['vazhe'] = array('title' => 'واژه روز', 'slug' => 'vazhe', 'content' => 'هر روز یک واژه پنج‌حرفی فارسی برای همه: با شش حدس پیدایش کن. بعد از هر حدس می‌فهمی کدام حرف‌ها درست و کدام جابه‌جا هستند. نتیجه را بدون لو دادن جواب برای دوستانت بفرست و زنجیره روزهایت را نگه دار؛ در تمرین آزاد هم هر چقدر خواستی بازی کن.', 'tagline' => 'هر روز یک واژه، شش حدس، همه با هم', 'how' => "یک واژه پنج‌حرفی بنویس و ثبت کن\nسبز یعنی حرف سر جایش است؛ زرد یعنی هست ولی جای دیگر\nشش حدس داری؛ فردا واژه تازه می‌آید", 'desk' => "کیبورد فارسی | نوشتن حرف\nEnter | ثبت حدس\nBackspace | پاک کردن", 'mob' => 'با کیبورد روی صفحه بنویس و «ثبت» را بزن', 'accent' => 'emerald', 'diff' => 'medium', 'cat' => 'puzzle');
     $seed['merge'] = array('title' => 'مرج', 'slug' => 'merge', 'content' => 'شاخه‌های هم‌اندازه را روی هم بکش تا مرج شوند: ۱ بایت، ۲ بایت، ۴ بایت… تا کیلوبایت و بالاتر. گاهی «کانفلیکت» راه را می‌بندد و باید کنارش مرج کنی تا باز شود. ساده شروع می‌شود و دست برداشتن از آن سخت است.', 'tagline' => 'بایت‌ها را مرج کن تا به کیلوبایت برسی', 'how' => "به هر طرف بکش؛ همه کاشی‌ها به همان سمت می‌روند\nدو کاشی هم‌اندازه یکی می‌شوند و دو برابر می‌شوند\nکانفلیکت با دو مرج کنارش باز می‌شود و کپی همان مرج می‌شود؛ صفحه پر شود بازی تمام است", 'desk' => "جهت‌نماها | حرکت کاشی‌ها\nU | برگشت", 'mob' => 'به چهار طرف بکش؛ دکمه برگشت پایین صفحه است', 'accent' => 'sky', 'diff' => 'easy', 'cat' => 'puzzle');
     $seed['haft-sang'] = array('title' => 'هفت‌سنگ', 'slug' => 'haft-sang', 'content' => 'بازی کوچه‌های بچگی: با توپ برج هفت سنگ را بریز، بعد زیر پرتاب‌های تیم حریف بدو، سنگ‌ها را یکی‌یکی جمع کن و دوباره بچین. دور به دور حریف‌ها تندتر می‌شوند.', 'tagline' => 'بریز، بدو، دوباره بچین!', 'how' => "نشانه بگیر و توپ را به برج سنگ‌ها بزن\nسنگ‌های ریخته را جمع کن و به وسط برگردان\nحواست به توپ حریف باشد؛ سه جان داری و سه پرتاب خطا هم یک جان کم می‌کند", 'desk' => "موس | نشانه و پرتاب\nجهت‌نماها / WASD | دویدن\nSpace | جاخالی", 'mob' => 'بکش و رها کن برای پرتاب؛ بعد با انگشت بدو و دکمه جاخالی را بزن', 'accent' => 'amber', 'diff' => 'medium', 'cat' => 'iranian');
+    $seed['ice-caravan'] = array('title' => 'کاروان یخ', 'slug' => 'ice-caravan', 'content' => 'شهر آن طرف کویر جشن تابستان دارد و شربت بی‌یخ مانده است. با کامیون تارا یا سه‌چرخه یونس یخ‌های یخچال خشتی را از دشت نمک، دره کلوت‌ها، باد و شن و شب کویر رد کن. خان‌سالار، که یخ را گران می‌فروشد، وانت‌های بستنی و قوری‌های غول‌پیکرش را سر راهت می‌فرستد؛ با گلوله برفی جوابشان را بده، از جاده بیرونشان کن و نگذار بارت آب شود.', 'tagline' => 'یخ را از دل کویر به جشن برسان، پیش از اینکه آب شود', 'how' => "ماشین خودش جلو می‌رود؛ جابه‌جا شو و به سنگ و جعبه نخور\nگلوله برفی خودکار پرتاب می‌شود؛ با تنه از پهلو رقیب را از جاده بیرون کن\nدبه سبز سوخت است و هر ضربه یخ را آب می‌کند؛ با قراضه‌ها بین راه ماشین را بهتر کن", 'desk' => "← → ↑ ↓ / WASD | راندن\nموس | بکش و بران\nSpace | توربو", 'mob' => 'انگشتت را بکش تا ماشین برود؛ دکمه قرمز توربو است', 'accent' => 'sky', 'diff' => 'medium', 'cat' => 'film', 'also' => 'adventure');
     $seed['kashi'] = array('title' => 'کاشی‌کار', 'slug' => 'kashi', 'content' => 'یک پازل آرام از دل کاشی‌کاری ایرانی: کاشی‌ها را بچرخان تا خط‌های اسلیمی و ستاره‌های هشت‌پر به هم برسند و نقش متقارن کامل شود. هر نقش رنگ و هندسه خودش را دارد و مرحله‌به‌مرحله بزرگ‌تر می‌شود.', 'tagline' => 'کاشی‌ها را بچرخان تا نقش کامل شود', 'how' => "روی هر کاشی بزن تا یک‌چهارم دور بچرخد\nخط‌های هر کاشی باید به کاشی کناری برسند\nنقش که کامل شد، کاشی‌ها روشن می‌شوند و نقش بعدی می‌آید", 'desk' => "موس | چرخاندن کاشی\nجهت‌نماها | جابه‌جایی\nSpace | چرخاندن\nH | راهنما", 'mob' => 'روی کاشی ضربه بزن تا بچرخد', 'accent' => 'sky', 'diff' => 'medium', 'cat' => 'iranian');
-    $cats = array('arcade' => 'آرکید', 'skill' => 'مهارتی', 'casual' => 'کژوال و آرامش', 'adventure' => 'ماجراجویی و سرعت', 'sport' => 'ورزشی', 'puzzle' => 'فکری و معمایی', 'iranian' => 'ایرانی', 'board' => 'دونفره / رومیزی');
+    $cats = array('arcade' => 'آرکید', 'skill' => 'مهارتی', 'casual' => 'کژوال و آرامش', 'adventure' => 'ماجراجویی و سرعت', 'sport' => 'ورزشی', 'puzzle' => 'فکری و معمایی', 'iranian' => 'ایرانی', 'board' => 'دونفره / رومیزی', 'film' => 'فیلم');
     $term = function ($slug) use ($cats) {
         $t = get_term_by('slug', $slug, 'game_category');
         if (!$t) {
@@ -1357,7 +1359,7 @@ add_action('admin_init', function () {
         }
         $tid = $term($g['cat']);
         if ($tid) {
-            wp_set_object_terms($id, array($tid), 'game_category');
+            wp_set_object_terms($id, array_filter(array($tid, !empty($g['also']) ? $term($g['also']) : 0)), 'game_category');
         }
         if (!empty($g['featured'])) {
             update_post_meta($id, 'game_is_featured', 1);
@@ -1419,6 +1421,34 @@ add_action('init', function () {
     delete_transient('kmpr_games_stats');
     do_action('kmpr_purge_cache');
 }, 99);
+
+/**
+ * Genre «فیلم» (2026-12, owner's request): cinematic games + the two film quizzes. Runs once; later edits in the panel stay.
+ */
+add_action('init', function () {
+    if (get_option('kmpr_games_film_genre') || get_transient('kmpr_games_genres_lock')) {
+        return;
+    }
+    set_transient('kmpr_games_genres_lock', 1, 60);
+    $t   = get_term_by('slug', 'film', 'game_category');
+    $tid = $t ? (int) $t->term_id : 0;
+    if (!$tid) {
+        $r   = wp_insert_term('فیلم', 'game_category', array('slug' => 'film', 'description' => 'بازی‌های سینمایی گیم‌سنتر: داستان‌های تازه با حال‌وهوای فیلم، و مسابقه برای فیلم‌بازها.'));
+        $tid = is_wp_error($r) ? 0 : (int) $r['term_id'];
+    }
+    if (!$tid) {
+        return;
+    }
+    // Quizzes move here; «کاروان یخ» is also an adventure.
+    foreach (array('cinema-quiz' => false, 'film-duel' => false, 'ice-caravan' => true) as $engine => $keep) {
+        foreach (get_posts(array('post_type' => 'game', 'post_status' => 'any', 'meta_key' => 'game_engine', 'meta_value' => $engine, 'fields' => 'ids', 'numberposts' => 1, 'suppress_filters' => true)) as $id) {
+            wp_set_object_terms($id, array($tid), 'game_category', $keep);
+        }
+    }
+    update_option('kmpr_games_film_genre', 1);
+    delete_transient('kmpr_games_stats');
+    do_action('kmpr_purge_cache');
+}, 100);
 
 add_action('template_redirect', function () {
     if (!is_404()) {

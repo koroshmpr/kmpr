@@ -362,7 +362,7 @@ function kmpr_am_is_game($id)
 
 /**
  * Validate one tracking event → counter key (or '' when invalid).
- * Keys: pass.{hub|over}.{A|B}.{i|c|s} · sup.{hub|over|side}.{i|c} · sp.{gid}.{i|c} · spc.{i|c} · adv.{i|c} · pl.{gid}
+ * Keys: pass.{hub|over}.{A|B}.{i|c|s} · sup.{hub|over|side|modal|page}.{i|c} · sp.{gid}.{i|c} · spc.{i|c} · adv.{i|c} · pl.{gid}
  */
 function kmpr_am_event_key($e)
 {
@@ -379,7 +379,7 @@ function kmpr_am_event_key($e)
         case 'pass':
             return ($ic && in_array($s, array('hub', 'over'), true) && in_array($v, array('A', 'B'), true)) ? "pass.$s.$v.$a" : '';
         case 'sup':
-            return ($ic && in_array($s, array('hub', 'over', 'side'), true)) ? "sup.$s.$a" : '';
+            return ($ic && in_array($s, array('hub', 'over', 'side', 'modal', 'page'), true)) ? "sup.$s.$a" : '';
         case 'sp':
             return ($ic && kmpr_am_is_game($g)) ? "sp.$g.$a" : '';
         case 'spc':
@@ -596,6 +596,7 @@ add_action('wp_enqueue_scripts', function () {
         'pay'   => (string) kmpr_am_opt('am_pay_url'),
         'price' => kmpr_am_prices(),
         'sup'   => kmpr_am_support_on(),
+        'supModal' => function_exists('kmpr_sup_modal_on') && kmpr_sup_modal_on() ? max(2, (int) kmpr_sup_opts()['every']) : 0,
         'adv'   => kmpr_am_on('adv'),
         'every' => max(2, (int) kmpr_am_opt('am_over_every')),
     );
@@ -796,17 +797,25 @@ function kmpr_am_render_support_card($surface, $compact = false)
  * Karcade hub: the support offer as one quiet row (icon · two lines · button). SVG only — emoji are stripped from the
  * editable button label so the hub stays emoji-free.
  */
-function kmpr_am_render_support_line()
+function kmpr_am_render_support_line($surface = 'hub', $with_qr = false)
 {
+    $qr  = $with_qr ? kmpr_am_support_qr_id() : 0;
     $btn = trim(preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/u', '', (string) kmpr_am_opt('am_support_btn')));
     ?>
-    <aside class="kc-sup" data-am="sup" data-am-s="hub" aria-labelledby="kc-sup-t">
+    <aside class="kc-sup<?= $qr ? ' has-qr' : ''; ?>" data-am="sup" data-am-s="<?= esc_attr($surface); ?>" aria-labelledby="kc-sup-t">
         <span class="kc-sup__ic" aria-hidden="true"><?= kmpr_am_icon('coffee', 24); ?></span>
         <div class="kc-sup__b">
             <h2 id="kc-sup-t">همه بازی‌ها رایگان و بدون تبلیغ‌اند</h2>
             <p><?= esc_html(kmpr_am_opt('am_support_text')); ?></p>
             <p class="kc-sup__thanks" data-am-thanks role="status" hidden><?= esc_html(kmpr_am_opt('am_support_thanks')); ?></p>
+            <?php if (function_exists('kmpr_sup_page_on') && kmpr_sup_page_on()) : ?><a class="kc-sup__more" href="<?= esc_url(kmpr_sup_page_url()); ?>">هدف و حامی‌ها را ببین</a><?php endif; ?>
         </div>
+        <?php if ($qr) : ?>
+            <figure class="kc-sup__qr">
+                <?= wp_get_attachment_image($qr, 'full', false, array('width' => 76, 'height' => 76, 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '76px', 'alt' => 'کد QR صفحه حمایت')); ?>
+                <figcaption>با دوربین گوشی<br>اسکن کن</figcaption>
+            </figure>
+        <?php endif; ?>
         <a class="kc-btn kc-btn--p kc-sup__go" href="<?= esc_url(kmpr_am_support_url()); ?>" target="_blank" rel="noopener nofollow" data-am-go="sup"><?= kmpr_am_icon('coffee', 18); ?><span><?= esc_html($btn ?: 'حمایت با یک قهوه'); ?></span></a>
     </aside>
     <?php
@@ -862,7 +871,7 @@ add_action('kmpr_games_hub_slot', function ($slot) {
 /* ---------- single game: sidebar card ---------- */
 add_action('kmpr_game_slot', function ($game_id, $slot = '') {
     if ($slot === 'sidebar' && kmpr_am_support_on()) {
-        kmpr_am_render_support_card('side', true);
+        kmpr_am_render_support_line('side', true); // one row across the page, under the game's details
     }
 }, 10, 2);
 

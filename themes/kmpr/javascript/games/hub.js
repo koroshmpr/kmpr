@@ -762,14 +762,14 @@ function gridFilter() {
 	};
 	bar.addEventListener('click', (e) => {
 		const p = e.target.closest('[data-gc-filter]');
-		if (!p || !phone()) return; // desktop keeps the real genre pages
+		if (!p || e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab gets the real genre page
 		e.preventDefault();
 		const cat = p.dataset.gcFilter;
 		history.replaceState(null, '', cat === 'all' ? '#games' : `#cat-${cat}`);
 		apply(cat, true);
 	});
 	const m = /^#cat-(.+)$/.exec(location.hash);
-	if (m && phone()) apply(decodeURIComponent(m[1]), false);
+	if (m) apply(decodeURIComponent(m[1]), false);
 }
 
 /* ---------------- presence list (data comes from pwa.js heartbeats) ---------------- */

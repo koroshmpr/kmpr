@@ -5163,6 +5163,61 @@ html.is-sub .am-sup__thanks {
 .am-sup__btns {
   align-items: center;
 }
+.sup-dlg .am-modal__card {
+  border-color: rgb(255 255 255 / 0.1);
+  background: #101a2c;
+  padding-top: 2rem;
+}
+.sup-dlg__ic {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto;
+  border-radius: 1.25rem;
+  color: #f5a524;
+  background: rgb(245 165 36 / 0.13);
+}
+.sup-dlg__go {
+  display: block;
+  margin-top: 1.25rem;
+}
+.sup-dlg__go .am-sup__go {
+  width: 100%;
+  justify-content: center;
+}
+.sup-dlg__go .am-sup__banner {
+  display: none;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.sup-dlg__go .am-sup__banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sup-dlg__go.is-ready .am-sup__banner {
+  display: block;
+}
+.sup-dlg__go.is-ready .am-sup__go {
+  display: none;
+}
+.sup-dlg__more {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+.sup-dlg__more .kc-btn {
+  width: 100%;
+  justify-content: center;
+}
+.sup-dlg__more a {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  color: #f5a524;
+}
 .band-sheet, .band-light {
   position: relative;
   margin-inline: clamp(0rem, 2.5vw, 2.5rem);

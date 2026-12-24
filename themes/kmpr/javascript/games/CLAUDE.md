@@ -184,6 +184,13 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 ## 2026-12-24 — another order on every visit
 - Hub hero = `kmpr_games_hero_picks()` (five games the browser has not had lately: cookie `kc_seen`, written by `hub.js noteSeen()`; one «ویژه» game always has a place, never the first). Grid, genre pages and the online rail = `kmpr_games_mixed()`; the hero's games come after the first ten. JSON-LD, «تازه‌ها», «محبوب‌ترین‌ها» keep their real order. `menu_order` now only matters for the home page and the app shortcuts. A full-page cache on `/games/` would freeze the order.
 
+## 2026-12-24 — poster wall, «کاروان یخ», genre «فیلم», support page
+- Hub order now: hero → «امروز» → sticky chips (همه، تازه‌ها، محبوب‌ترین‌ها، آنلاین، genres; filter on every size, modifier-click opens the genre page) → `.kc-wall`, every game as its poster. No rails and no genre tiles any more (this replaces the 2026-12-21 order). `kcard.php` arg `wall` = poster only, title for screen readers.
+- Single game: the support row is `.gs-support`, full width between the details and «بازی‌های دیگر» (not in the sidebar).
+- `ice-caravan` (`engines/ice-caravan.js`, `ice-art.js`, `ice-music.js`): our own story, characters, art and music. Tara's truck = easier, Yunus's three-wheeler = harder. QC: `tools/game-qc/new-games/ice-caravan.test.js [--sizes=] [--balance]`.
+- Genre «فیلم» (slug `film`, one-time option `kmpr_games_film_genre`): cinema-quiz, film-duel, ice-caravan. Cinematic games are always original stories, never a film's name, characters or scenes. A seed may have `also` = second genre.
+- Support (`inc/arcade-support.php`, option `kmpr_support_page`, panel › درآمد): `/games/support/` (goal, supporters, noindex) and the «لذت بردی؟» dialog. Dialog: end screen only, after `every` finished rounds in one visit (4), once a week, 30 days after a refusal or a support click, never for subscribers, never over another dialog or the nickname form. Tracked as `sup.modal` / `sup.page`. Goal amount and names are typed by hand (nothing is read from Coffeebede).
+
 ## Owner panel (`/panel/`): game management
 - Everything about the games is in the panel: بازی‌ها (row + switch; the sheet has featured, tagline, difficulty, genre, order, guide, sponsor, record reset), بازیکنان, آنلاین, رکوردها (`screens/records.js`), بازخوردها, اشتراک‌ها (`screens/subs.js`), درآمد, تنظیمات گیم‌سنتر (`screens/arcade.js`: switches, hub texts, storage, install counters). «تنظیمات پنل» only has sign-in, Telegram and llms.txt.
 - Server side of the new parts: `inc/owner-panel/games-tools.php`, routes in `rest.php`. A new Karcade on/off option → add it to `kmpr_panel_arcade_switches()`; a new hub text → `kmpr_panel_arcade_texts()`.

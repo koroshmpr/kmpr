@@ -852,7 +852,7 @@ function kmpr_panel_rest_revenue(WP_REST_Request $req)
         'variants' => $variants,
         'totals'   => array(
             'plays'   => kmpr_panel_am_plays($s),
-            'support' => array('i' => $n('sup.hub.i') + $n('sup.over.i') + $n('sup.side.i'), 'c' => $n('sup.hub.c') + $n('sup.over.c') + $n('sup.side.c')),
+            'support' => array('i' => $n('sup.hub.i') + $n('sup.over.i') + $n('sup.side.i') + $n('sup.modal.i') + $n('sup.page.i'), 'c' => $n('sup.hub.c') + $n('sup.over.c') + $n('sup.side.c') + $n('sup.modal.c') + $n('sup.page.c')),
             'adv'     => array('i' => $n('adv.i'), 'c' => $n('adv.c')),
             'spc'     => array('i' => $n('spc.i'), 'c' => $n('spc.c')),
             'signups' => kmpr_panel_count_posts_since(KMPR_AM_CPT, 'private'),
@@ -864,6 +864,7 @@ function kmpr_panel_rest_revenue(WP_REST_Request $req)
             'period'      => (string) kmpr_am_opt('am_price_period'),
             'support_url' => (string) kmpr_am_opt('am_support_url'),
             'pay_url'     => (string) kmpr_am_opt('am_pay_url'),
+            'sup'         => array_merge(kmpr_sup_opts(), array('url' => kmpr_sup_page_url())),
             'on'          => array('pass' => kmpr_am_on('pass'), 'support' => kmpr_am_on('support'), 'sponsor' => kmpr_am_on('sponsor'), 'adv' => kmpr_am_on('adv')),
         ),
         'csv'      => add_query_arg('_wpnonce', wp_create_nonce('kmpr_am_export'), kmpr_am_admin_url(array('am_action' => 'export'))),
@@ -889,6 +890,12 @@ function kmpr_panel_rest_revenue_settings(WP_REST_Request $req)
             return kmpr_panel_err('لینک حمایت معتبر نیست.', 400, 'support_url');
         }
         kmpr_panel_set_field('field_kmpr_am_am_support_url', 'am_support_url', esc_url_raw($url), 'option');
+    }
+    if (isset($p['sup']) && is_array($p['sup'])) {
+        $err = kmpr_sup_save($p['sup']);
+        if ($err !== '') {
+            return kmpr_panel_err($err, 400, 'sup');
+        }
     }
     if (isset($p['on']) && is_array($p['on'])) {
         foreach (array('pass', 'support', 'sponsor', 'adv') as $sf) {

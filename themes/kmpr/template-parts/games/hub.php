@@ -1,8 +1,8 @@
 <?php
 /**
  * Karcade — game center hub (/games/) and genre archives (/games/genre/{slug}/).
- * Calm, screenshot-led layout (2026-12 redesign): hero with five picks that change on every visit, «امروز» (daily challenge ·
- * continue · random game), rails with real gameplay screenshots, genre tiles, all games, one support card.
+ * Hero with five picks that change on every visit, «امروز» (daily challenge · continue · random game), then the poster
+ * wall: every game on one screen or two, filtered in place by the chips above it. One support card at the end.
  * Lobby and ranks stay as hash tabs (#lobby, #ranks — header nav + phone dock switch them).
  * SVG icons only (sprite below) — no emoji, no icon fonts. Every game stays a plain crawlable link; ItemList JSON-LD at the end.
  *
@@ -32,13 +32,14 @@ $mixed = kmpr_games_mixed($ids, $picks);
 $new_cut    = strtotime('-45 days');
 $online_ids = array_values(array_filter($ids, $is_on));
 $hot_ids    = array_values(array_filter(array_slice($by_plays, 0, 10), fn($id) => $plays($id) > 0));
+$new_ids    = array_values(array_filter(array_slice($by_date, 0, 10), fn($id) => strtotime(get_post_field('post_date', $id)) >= $new_cut));
 
 $catalog = array();
-$cats    = array(); // id => 'slug slug [online]' (phone grid filter)
+$cats    = array(); // id => 'slug slug [online] [new] [hot]' (filter of the poster wall)
 foreach ($ids as $id) {
     $t          = wp_get_post_terms($id, 'game_category', array('fields' => 'slugs'));
     $cats[$id]  = implode(' ', is_wp_error($t) ? array() : $t);
-    $cats[$id] .= $is_on($id) ? ' online' : '';
+    $cats[$id] .= ($is_on($id) ? ' online' : '') . (in_array($id, array_slice($by_date, 0, 10), true) ? ' new' : '') . (in_array($id, $hot_ids, true) ? ' hot' : '');
     $d          = kmpr_game_data($id, 'medium_large');
     $catalog[]  = array('id' => $id, 'engine' => $d['engine'], 'title' => $d['title'], 'url' => $d['url'], 'cover' => $d['poster'] ?: ($d['cover']['url'] ?? ''), 'accent' => $d['accent_hex'], 'genre' => $d['genre'], 'online' => $is_on($id), 'icon' => kmpr_game_icon_svg($d['engine']));
 }
@@ -46,33 +47,6 @@ $title = $term ? $term->name : kmpr_game_opt('ga_title');
 $text  = $term ? ($term->description ?: 'بازی‌های ژانر ' . $term->name . '؛ همه را خودم از صفر با جاوااسکریپت ساخته‌ام.') : kmpr_game_opt('ga_text');
 $ic    = fn($name, $s = 18) => '<svg width="' . (int) $s . '" height="' . (int) $s . '" viewBox="0 0 24 24" aria-hidden="true"><use href="#kc-i-' . esc_attr($name) . '"/></svg>';
 $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_post_thumbnail_url($id, $size === 'wide' ? 'full' : 'medium_large') ?: '');
-$rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use ($ic, $plays, $new_cut) {
-    if (!$list) {
-        return;
-    } ?>
-    <section class="kc-sec" aria-labelledby="kc-<?= esc_attr($key); ?>-t" data-gc-rail>
-        <div class="kc-sh">
-            <span class="kc-sh__ic"><?= $ic($icon, 16); // phpcs:ignore ?></span>
-            <h2 id="kc-<?= esc_attr($key); ?>-t"><?= esc_html($title); ?></h2>
-            <?php if ($note) : ?><span class="kc-sh__n"><?= esc_html($note); ?></span><?php endif; ?>
-            <?php if ($more) : ?><a href="<?= esc_url($more); ?>" class="kc-sh__more">همه<?= $ic('chev', 16); // phpcs:ignore ?></a><?php endif; ?>
-            <div class="kc-sh__arrows gc-rail__nav" aria-hidden="true">
-                <button type="button" data-rail-dir="-1" tabindex="-1"><?= $ic('next', 16); // phpcs:ignore ?></button>
-                <button type="button" data-rail-dir="1" tabindex="-1"><?= $ic('chev', 16); // phpcs:ignore ?></button>
-            </div>
-        </div>
-        <ul class="kc-row gc-rail__track gc-noscroll">
-            <?php foreach ($list as $rid) {
-                $t = $tag;
-                if ($tag === 'new') {
-                    $t = strtotime(get_post_field('post_date', $rid)) >= $new_cut ? 'new' : '';
-                }
-                get_template_part('template-parts/games/kcard', null, array('id' => $rid, 'tag' => $t, 'plays' => $plays($rid)));
-            } ?>
-        </ul>
-    </section>
-    <?php
-};
 ?>
 <div class="kc" data-arcade-hub>
     <script type="application/json" data-arcade-games><?= wp_json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG); ?></script>
@@ -172,20 +146,6 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                 </div>
             <?php endif; ?>
 
-            <?php if ($genres) : ?>
-                <nav aria-label="ژانرها" class="kc-chips<?= $term ? ' is-genre' : ''; ?>" data-gc-chips>
-                    <ul class="gc-chips gc-noscroll">
-                        <li><a href="<?= esc_url(get_post_type_archive_link('game')); ?>" class="gc-pill<?= !$term ? ' is-on' : ''; ?>"<?= !$term ? ' aria-current="page" data-gc-filter="all"' : ''; ?>>همه</a></li>
-                        <?php if (!$term && $online_ids) : ?>
-                            <li><a href="#cat-online" class="gc-pill" data-gc-filter="online" data-gc-name="آنلاین با دوستان"><i class="kc-dot" aria-hidden="true"></i>آنلاین</a></li>
-                        <?php endif; ?>
-                        <?php foreach ($genres as $gt) : $on = $term && $term->term_id === $gt->term_id; ?>
-                            <li><a href="<?= esc_url(get_term_link($gt)); ?>" class="gc-pill<?= $on ? ' is-on' : ''; ?>"<?= $on ? ' aria-current="page"' : ''; ?><?= !$term ? ' data-gc-filter="' . esc_attr($gt->slug) . '" data-gc-name="' . esc_attr($gt->name) . '"' : ''; ?>><?= esc_html($gt->name); ?></a></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </nav>
-            <?php endif; ?>
-
             <div class="kc-flow" id="all-games">
                 <?php if (!$term && $ids) :
                     $quick = $ids[abs(crc32('kmpr-quick-' . wp_date('Y-m-d'))) % count($ids)];
@@ -227,38 +187,24 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                             </a>
                         </div>
                     </section>
+                <?php endif; ?>
 
-                    <?php
-                    $rail('new', 'تازه‌ها', 'spark', kmpr_fa_num(min(10, count($by_date))) . ' بازی', array_slice($by_date, 0, 10), 'new');
-                    if (count($hot_ids) >= 5) {
-                        $rail('hot', 'محبوب‌ترین‌ها', 'flame', 'بیشترین دست بازی‌شده', $hot_ids, 'plays');
-                    }
-                    do_action('kmpr_games_hub_slot', 'after_hero', $term);
-                    $rail('online', 'آنلاین با دوستان', 'users', 'با هوش مصنوعی، دونفره یا با لینک دعوت', array_values(array_intersect($mixed, $online_ids)));
-                    ?>
-
-                    <section class="kc-sec" aria-labelledby="kc-genres-t">
-                        <div class="kc-sh"><span class="kc-sh__ic"><?= $ic('grid', 16); // phpcs:ignore ?></span><h2 id="kc-genres-t">ژانرها</h2></div>
-                        <ul class="kc-genres">
-                            <?php $used = array();
-                            foreach ($genres as $gt) :
-                                $gids = array_values(array_filter($ids, fn($id) => strpos(' ' . $cats[$id] . ' ', ' ' . $gt->slug . ' ') !== false));
-                                $gimg = '';
-                                foreach ($gids as $gid) { // a different screenshot for every tile
-                                    $u = $pic($gid);
-                                    if ($u && !in_array($gid, $used, true)) {
-                                        $gimg   = $u;
-                                        $used[] = $gid;
-                                        break;
-                                    }
-                                } ?>
-                                <li><a href="<?= esc_url(get_term_link($gt)); ?>" class="kc-gn">
-                                    <?php if ($gimg) : ?><img src="<?= esc_url($gimg); ?>" width="400" height="250" alt="" loading="lazy" decoding="async"><?php endif; ?>
-                                    <span><b><?= esc_html($gt->name); ?></b><small><?= esc_html(kmpr_fa_num($gt->count)); ?> بازی</small></span>
-                                </a></li>
+                <?php if ($genres) : ?>
+                    <nav aria-label="ژانرها" class="kc-chips<?= $term ? ' is-genre' : ''; ?>" data-gc-chips>
+                        <ul class="gc-chips gc-noscroll">
+                            <li><a href="<?= esc_url(get_post_type_archive_link('game')); ?>" class="gc-pill<?= !$term ? ' is-on' : ''; ?>"<?= !$term ? ' aria-current="page" data-gc-filter="all"' : ''; ?>>همه</a></li>
+                            <?php if (!$term) : ?>
+                                <li><a href="#cat-new" class="gc-pill" data-gc-filter="new" data-gc-name="تازه‌ها"><?= $ic('spark', 16); // phpcs:ignore ?>تازه‌ها</a></li>
+                                <?php if (count($hot_ids) >= 5) : ?><li><a href="#cat-hot" class="gc-pill" data-gc-filter="hot" data-gc-name="محبوب‌ترین‌ها"><?= $ic('flame', 16); // phpcs:ignore ?>محبوب‌ترین‌ها</a></li><?php endif; ?>
+                            <?php endif; ?>
+                            <?php if (!$term && $online_ids) : ?>
+                                <li><a href="#cat-online" class="gc-pill" data-gc-filter="online" data-gc-name="آنلاین با دوستان"><i class="kc-dot" aria-hidden="true"></i>آنلاین</a></li>
+                            <?php endif; ?>
+                            <?php foreach ($genres as $gt) : $on = $term && $term->term_id === $gt->term_id; ?>
+                                <li><a href="<?= esc_url(get_term_link($gt)); ?>" class="gc-pill<?= $on ? ' is-on' : ''; ?>"<?= $on ? ' aria-current="page"' : ''; ?><?= !$term ? ' data-gc-filter="' . esc_attr($gt->slug) . '" data-gc-name="' . esc_attr($gt->name) . '"' : ''; ?>><?= esc_html($gt->name); ?></a></li>
                             <?php endforeach; ?>
                         </ul>
-                    </section>
+                    </nav>
                 <?php endif; ?>
 
                 <?php if ($ids) : ?>
@@ -267,11 +213,21 @@ $rail  = function ($key, $title, $icon, $note, $list, $tag = '', $more = '') use
                             <h2 id="gc-all-title"><span data-gc-all-title><?= esc_html($term ? 'همه بازی‌های ' . $term->name : 'همه بازی‌ها'); ?></span></h2>
                             <span class="kc-sh__n"><span data-gc-all-count><?= esc_html(kmpr_fa_num(count($ids))); ?></span> بازی</span>
                         </div>
-                        <ul class="kc-grid">
-                            <?php foreach ($mixed as $gid) {
-                                get_template_part('template-parts/games/kcard', null, array('id' => $gid, 'class' => 'kc-grid__item', 'cats' => trim($cats[$gid])));
+                        <?php /* Poster wall: the poster already carries the title, so no caption. A larger tile every ten games (phones: every twenty). */ ?>
+                        <ul class="kc-wall">
+                            <?php foreach ($mixed as $n => $gid) {
+                                $big = !$term && $n % 10 === 0 && count($mixed) - $n > 10;
+                                get_template_part('template-parts/games/kcard', null, array(
+                                    'id'    => $gid,
+                                    'class' => 'kc-wall__item' . ($big ? ' is-big' . ($n % 20 === 0 ? ' is-big-m' : '') : ''),
+                                    'cats'  => trim($cats[$gid]),
+                                    'tag'   => in_array($gid, $new_ids, true) ? 'new' : '',
+                                    'wall'  => true,
+                                    'lazy'  => $n > 5,
+                                ));
                             } ?>
                         </ul>
+                        <?php do_action('kmpr_games_hub_slot', 'after_hero', $term); ?>
                         <p class="kc-empty" data-gc-all-empty hidden>بازی‌ای در این دسته نیست.</p>
                         <?php if (kmpr_gsug_on()) : ?><p class="kc-ask__link">بازی‌ای که می‌خواهی اینجا نیست؟ <a href="#suggest">پیشنهادش بده</a></p><?php endif; ?>
                     </section>

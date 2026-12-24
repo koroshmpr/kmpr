@@ -512,6 +512,7 @@ async function devicePlayer() {
 		beat();
 	};
 	if (store.player.nickname) return startPresence();
+	if (document.querySelector('.ks')) return; // support page: no name question over it
 
 	const styles = AVATAR_STYLES.map((x) => (typeof x === 'string' ? x : x.id));
 	let av = { style: styles[0], hue: AVATAR_HUES[Math.floor(Math.random() * AVATAR_HUES.length)] };
