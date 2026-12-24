@@ -1,15 +1,15 @@
 /**
- * بازی‌ها — per-game stats, optimistic on/featured toggles (off = page stays with a «کار فنی» notice) (undo), edit sheet (tagline, difficulty,
- * sponsor incl. logo upload + Jalali dates), leaderboard reset.
+ * بازی‌ها — one row per game with its on/off switch (off = page stays with a «کار فنی» notice). The sheet has the
+ * numbers, featured, tagline, difficulty, genre, order, guide, sponsor (logo upload + Jalali dates) and record reset.
  */
-import { debounce, h, fill, icon, num, pct, sw, toast, sheet, field, confirmBox, skeleton, errorBox, empty, chips, ymdToJalali, jalaliToYmd, linkBtn } from '../ui.js';
+import { debounce, h, fill, icon, num, pct, sw, toast, sheet, field, confirmBox, skeleton, errorBox, empty, chips, picker, seg, select, ymdToJalali, jalaliToYmd, latin } from '../ui.js';
 import { api } from '../api.js';
 
 const STATUS = { publish: 'منتشر شده', draft: 'پیش‌نویس', pending: 'در انتظار', private: 'خصوصی', future: 'زمان‌بندی' };
 
 export default {
 	async render(el, ctx) {
-		if (!ctx.soft) el.append(skeleton(6, 'is-cards'));
+		if (!ctx.soft) el.append(skeleton(8, 'is-list'));
 		let data;
 		try {
 			data = await api('games');
@@ -17,7 +17,7 @@ export default {
 			fill(el, errorBox(e, () => ctx.navigate('games/', { replace: true })));
 			return;
 		}
-		const list = h('div', { class: 'op-cards' });
+		const list = h('div', { class: 'op-list', role: 'list' });
 		const view = { q: '', show: 'all', sort: 'menu' };
 		const SHOW = { all: () => true, on: (g) => g.on, off: (g) => !g.on, online: (g) => g.online, featured: (g) => g.featured };
 		const SORT = { plays7: (a, b) => b.plays7 - a.plays7, plays: (a, b) => b.plays - a.plays, players: (a, b) => b.players - a.players, title: (a, b) => a.title.localeCompare(b.title, 'fa') };
@@ -58,60 +58,44 @@ export default {
 			}
 		}
 
+		const played = (g) => (g.plays ? `${num(g.plays)} دست · ${num(g.players)} بازیکن` : 'هنوز بازی نشده');
+		const flip = (g) => (v, set) => patch(g, { on: v }, g.status === 'publish' ? { on: !v } : null, v ? 'بازی روشن شد' : 'بازی بسته شد؛ صفحه‌اش پیام کار فنی نشان می‌دهد', () => set(!v));
+
+		/** One quiet row: tap = everything about the game, switch = open / closed. */
 		function card(g) {
 			const pub = g.status === 'publish';
-			const tag = pub && !g.on ? 'بسته برای کار فنی' : pub ? 'روشن' : STATUS[g.status] || g.status;
+			const state = !pub ? STATUS[g.status] || g.status : g.on ? '' : 'بسته برای کار فنی';
 			return h(
-				'article',
-				{ class: 'op-game' + (g.on ? '' : ' is-draft') },
+				'div',
+				{ class: 'op-row' + (g.on ? '' : ' is-dim'), role: 'listitem' },
 				h(
-					'div',
-					{ class: 'op-game__head' },
-					g.thumb ? h('img', { class: 'op-game__thumb', src: g.thumb, alt: 'کاور ' + g.title, width: '56', height: '56', loading: 'lazy' }) : h('span', { class: 'op-game__thumb is-empty', 'aria-hidden': 'true' }, icon('games', 24)),
-					h(
-						'div',
-						{ class: 'op-game__meta' },
-						h('h2', { class: 'op-game__title' }, g.title),
-						h(
-							'div',
-							{ class: 'op-tags' },
-							h('span', { class: 'op-tag ' + (g.on ? 'is-good' : pub ? 'is-amber' : 'is-muted') }, tag),
-							g.online ? h('span', { class: 'op-tag is-arcade' }, 'آنلاین') : null,
-							g.featured ? h('span', { class: 'op-tag is-amber' }, 'ویژه') : null,
-							g.sponsor.active ? h('span', { class: 'op-tag is-sky' }, 'حامی: ' + g.sponsor.name) : null,
-						),
-					),
+					'button',
+					{ type: 'button', class: 'op-row__main', 'aria-haspopup': 'dialog', onClick: () => edit(g) },
+					g.thumb ? h('img', { class: 'op-row__pic', src: g.thumb, alt: '', width: '44', height: '44', loading: 'lazy' }) : h('span', { class: 'op-row__pic is-empty', 'aria-hidden': 'true' }, icon('games', 20)),
+					h('span', { class: 'op-row__text' }, h('strong', null, g.title, g.featured ? h('i', { class: 'op-star', title: 'بازی ویژه' }, '★') : null), h('small', null, state || played(g), g.sponsor.active ? ' · حامی: ' + g.sponsor.name : '')),
 				),
-				g.tagline ? h('p', { class: 'op-game__tagline' }, g.tagline) : null,
-				h(
-					'dl',
-					{ class: 'op-stats' },
-					stat('دست (کل)', num(g.plays)),
-					stat('۷ روز', num(g.plays7)),
-					stat('بازیکن', num(g.players)),
-					stat('رکورد', g.best ? num(g.best) : '—', g.champion ? g.champion : ''),
-				),
-				h(
-					'div',
-					{ class: 'op-game__toggles' },
-					h('label', { class: 'op-toggle' }, h('span', null, 'روشن'), sw(g.on, 'روشن بودن ' + g.title, (v, set) => patch(g, { on: v }, pub ? { on: !v } : null, v ? 'بازی روشن شد' : 'بازی بسته شد؛ صفحه‌اش پیام کار فنی نشان می‌دهد', () => set(!v)))),
-					h('label', { class: 'op-toggle' }, h('span', null, 'ویژه آرشیو'), sw(g.featured, 'بازی ویژه ' + g.title, (v, set) => patch(g, { featured: v }, { featured: !v }, v ? 'بازی ویژه شد' : 'از حالت ویژه خارج شد', () => set(!v)))),
-				),
-				h(
-					'div',
-					{ class: 'op-actions is-tight' },
-					h('button', { type: 'button', class: 'op-btn is-sm is-primary', onClick: () => edit(g) }, icon('edit', 16), 'ویرایش و اسپانسر'),
-					linkBtn(g.url, 'مشاهده', 'eye', 'op-btn is-sm is-ghost'),
-				),
+				sw(g.on, 'روشن بودن ' + g.title, flip(g)),
 			);
 		}
 
-		function stat(label, value, sub = '') {
-			return h('div', { class: 'op-stat' }, h('dt', null, label), h('dd', null, value, sub ? h('small', null, sub) : null));
+		function stat(label, value) {
+			return h('div', null, h('dt', null, label), h('dd', null, value));
 		}
 
 		function edit(g) {
 			let diff = g.difficulty;
+			let guide = null; // loaded after the sheet opens
+			const guideBox = h('div', { class: 'op-form' }, h('p', { class: 'op-muted' }, 'در حال خواندن…'));
+			const orderBox = h('div', { class: 'op-row2' });
+			const gi = {};
+			api('games/' + g.id + '/guide').then((r) => {
+				guide = r;
+				for (const k of ['how', 'desktop', 'mobile']) gi[k] = h('textarea', { class: 'op-input', rows: k === 'how' ? '5' : '3' }, r[k]);
+				gi.order = h('input', { type: 'text', inputmode: 'numeric', class: 'op-input', dir: 'ltr', value: String(r.order) });
+				fill(guideBox, field('چطور بازی کنم؟', gi.how, 'هر خط یک مرحله'), field('کنترل در کامپیوتر', gi.desktop, 'هر خط: کلید | کار'), field('کنترل در موبایل', gi.mobile, 'هر خط یک مورد'));
+				// Several genres are kept as they are unless the owner picks another one here.
+				fill(orderBox, select('ژانر', [{ value: '', label: 'بدون ژانر' }, ...r.genres], r.genre[0] ?? '', (v) => (gi.genre = v ? [Number(v)] : [])), field('جایگاه در فهرست', gi.order, 'عدد کمتر = بالاتر'));
+			}).catch((e) => fill(guideBox, errorBox(e)));
 			const tagline = h('input', { type: 'text', maxlength: '90', value: g.tagline, class: 'op-input', autocomplete: 'off' });
 			const spName = h('input', { type: 'text', maxlength: '80', value: g.sponsor.name, class: 'op-input', placeholder: 'خالی = بدون اسپانسر' });
 			const spUrl = h('input', { type: 'url', dir: 'ltr', value: g.sponsor.url, class: 'op-input', placeholder: 'https://', inputmode: 'url' });
@@ -146,40 +130,64 @@ export default {
 			const form = h(
 				'form',
 				{ class: 'op-form', novalidate: true },
-				field('شعار کوتاه', tagline, 'حداکثر ۹۰ حرف؛ زیر عنوان بازی نمایش داده می‌شود.'),
-				h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'سختی'), chips(Object.entries(data.difficulties).map(([value, label]) => ({ value, label })), diff, (v) => (diff = v), 'سختی بازی')),
-				h('h3', { class: 'op-form__sub' }, 'اسپانسر این بازی', data.sponsorOn ? null : h('span', { class: 'op-tag is-muted' }, 'نمایش اسپانسر خاموش است')),
-				field('نام حامی', spName),
-				field('لینک حامی', spUrl),
-				h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'لوگو'), h('div', { class: 'op-logo-row' }, preview, h('label', { for: file.id, class: 'op-btn is-sm is-ghost' }, icon('upload', 16), 'آپلود از گوشی'), file, logoId ? h('button', { type: 'button', class: 'op-btn is-sm is-ghost is-danger-text', onClick: () => { logoId = 0; logoChanged = false; spLogoUrl.value = ''; fill(preview, h('span', { class: 'op-muted' }, 'بدون لوگو')); } }, 'حذف لوگو') : null)),
-				field('یا لینک لوگو', spLogoUrl, 'لینک کتابخانه رسانه یا یک تصویر بیرونی (دانلود و در رسانه‌ها ذخیره می‌شود).'),
-				h('div', { class: 'op-row2' }, field('شروع نمایش (شمسی)', spFrom), field('پایان نمایش (شمسی)', spTo)),
-				g.sponsor.i ? h('p', { class: 'op-muted' }, '۳۰ روز اخیر: ', num(g.sponsor.i), ' نمایش · ', num(g.sponsor.c), ' کلیک · نرخ کلیک ', pct(g.sponsor.c, g.sponsor.i)) : null,
-				h('div', { class: 'op-actions' }, save, linkBtn(g.edit, 'ویرایشگر کامل', 'wp', 'op-btn is-ghost', false)),
+				h('dl', { class: 'op-nums is-4' }, stat('دست', num(g.plays)), stat('۷ روز', num(g.plays7)), stat('بازیکن', num(g.players)), stat('رکورد', g.best ? num(g.best) : '—')),
+				g.champion ? h('p', { class: 'op-muted op-center' }, 'صدرنشین: ', g.champion) : null,
 				h(
 					'div',
-					{ class: 'op-danger' },
-					h('h3', { class: 'op-form__sub' }, 'منطقه خطر'),
-					h('p', { class: 'op-muted' }, 'صفر کردن جدول برترین‌ها: رکورد همه بازیکنان این بازی پاک می‌شود ولی تعداد دست‌ها و XP باقی می‌ماند.'),
-					h('button', {
-						type: 'button',
-						class: 'op-btn is-danger',
-						onClick: async () => {
-							if (!(await confirmBox('ریست جدول برترین‌ها', `جدول برترین‌های «${g.title}» صفر شود؟ این کار برگشت‌پذیر نیست.`, { ok: 'بله، ریست کن', danger: true }))) return;
-							try {
-								const r = await api('games/' + g.id + '/reset', { method: 'POST' });
-								g.best = 0;
-								g.champion = '';
-								draw();
-								toast(num(r.reset) + ' رکورد پاک شد');
-							} catch (e) {
-								toast(e.message, { tone: 'err' });
-							}
-						},
-					}, icon('trophy', 16), 'ریست جدول برترین‌ها'),
+					{ class: 'op-toggles' },
+					h('label', { class: 'op-toggle' }, h('span', null, 'روشن', h('small', null, 'خاموش: صفحه می‌ماند و پیام کار فنی نشان می‌دهد')), sw(g.on, 'روشن بودن ' + g.title, flip(g))),
+					h('label', { class: 'op-toggle' }, h('span', null, 'بازی ویژه', h('small', null, 'بالای صفحه گیم‌سنتر')), sw(g.featured, 'بازی ویژه ' + g.title, (v, set) => patch(g, { featured: v }, { featured: !v }, v ? 'بازی ویژه شد' : 'از حالت ویژه خارج شد', () => set(!v)))),
 				),
+				field('شعار کوتاه', tagline, 'حداکثر ۹۰ حرف، زیر عنوان بازی'),
+				h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'سختی'), seg(Object.entries(data.difficulties).map(([value, label]) => ({ value, label })), diff, (v) => (diff = v), 'سختی بازی')),
+				orderBox,
+				h('details', { class: 'op-fold' }, h('summary', null, 'راهنمای بازی'), guideBox),
+				h(
+					'details',
+					{ class: 'op-fold' },
+					h('summary', null, 'حامی بازی', g.sponsor.name ? h('small', { class: 'op-muted' }, g.sponsor.name) : null),
+					h(
+						'div',
+						{ class: 'op-form' },
+						data.sponsorOn ? null : h('p', { class: 'op-muted' }, 'نمایش حامی‌ها فعلاً خاموش است (صفحه درآمد).'),
+						field('نام حامی', spName),
+						field('لینک حامی', spUrl),
+						h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'لوگو'), h('div', { class: 'op-logo-row' }, preview, h('label', { for: file.id, class: 'op-btn is-sm is-ghost' }, icon('upload', 16), 'آپلود از گوشی'), file, logoId ? h('button', { type: 'button', class: 'op-btn is-sm is-ghost is-danger-text', onClick: () => { logoId = 0; logoChanged = false; spLogoUrl.value = ''; fill(preview, h('span', { class: 'op-muted' }, 'بدون لوگو')); } }, 'حذف لوگو') : null)),
+						field('یا لینک لوگو', spLogoUrl, 'لینک رسانه سایت یا یک تصویر بیرونی'),
+						h('div', { class: 'op-row2' }, field('شروع نمایش (شمسی)', spFrom), field('پایان نمایش (شمسی)', spTo)),
+						g.sponsor.i ? h('p', { class: 'op-muted' }, '۳۰ روز اخیر: ', num(g.sponsor.i), ' نمایش · ', num(g.sponsor.c), ' کلیک · نرخ کلیک ', pct(g.sponsor.c, g.sponsor.i)) : null,
+					),
+				),
+				h(
+					'details',
+					{ class: 'op-fold' },
+					h('summary', null, 'کارهای دیگر'),
+					h(
+						'div',
+						{ class: 'op-toggles' },
+						h('a', { class: 'op-link-row', href: g.url, target: '_blank', rel: 'noopener' }, h('span', null, 'دیدن صفحه بازی'), icon('external', 18)),
+						h('a', { class: 'op-link-row', href: g.edit }, h('span', null, 'ویرایشگر کامل در وردپرس'), icon('chevron', 18)),
+						h('button', {
+							type: 'button',
+							class: 'op-link-row is-danger-text',
+							onClick: async () => {
+								if (!(await confirmBox('صفر کردن رکوردها', `رکورد همه بازیکنان «${g.title}» پاک شود؟ تعداد دست‌ها و XP می‌ماند. این کار برنمی‌گردد.`, { ok: 'پاک کن', danger: true }))) return;
+								try {
+									const r = await api('games/' + g.id + '/reset', { method: 'POST' });
+									g.best = 0;
+									g.champion = '';
+									draw();
+									toast(num(r.reset) + ' رکورد پاک شد');
+								} catch (e) {
+									toast(e.message, { tone: 'err' });
+								}
+							},
+						}, h('span', null, 'صفر کردن رکوردها'), icon('trash', 18)),
+					),
+				),
+				h('div', { class: 'op-actions is-stick' }, save),
 			);
-			const s = sheet('ویرایش «' + g.title + '»', form);
+			const s = sheet(g.title, form);
 			form.addEventListener('submit', async (e) => {
 				e.preventDefault();
 				const from = jalaliToYmd(spFrom.value);
@@ -192,10 +200,11 @@ export default {
 				const sponsor = { name: spName.value, url: spUrl.value.trim(), from, to };
 				if (logoChanged) sponsor.logoUrl = spLogoUrl.value.trim();
 				else sponsor.logo = logoId;
+				const extra = guide ? { how: gi.how.value, desktop: gi.desktop.value, mobile: gi.mobile.value, order: parseInt(latin(gi.order.value), 10) || 0, ...(gi.genre ? { genre: gi.genre } : {}) } : {};
 				save.disabled = true;
 				save.textContent = 'در حال ذخیره…';
 				try {
-					Object.assign(g, await api('games/' + g.id, { method: 'POST', body: { tagline: tagline.value, difficulty: diff, sponsor } }));
+					Object.assign(g, await api('games/' + g.id, { method: 'POST', body: { tagline: tagline.value, difficulty: diff, sponsor, ...extra } }));
 					draw();
 					s.close();
 					toast('ذخیره شد');
@@ -209,10 +218,14 @@ export default {
 
 		draw();
 		fill(el, 
-			h('p', { class: 'op-lead' }, num(data.items.length), ' بازی · ', data.mode === 'local' ? 'حالت ذخیره: فقط مرورگر (رکوردها روی سرور ثبت نمی‌شوند)' : 'رکوردها و جدول برترین‌ها روی سرور'),
 			h('div', { class: 'op-toolbar' }, h('label', { class: 'op-search' }, icon('search', 18), q)),
-			chips([{ value: 'all', label: 'همه' }, { value: 'on', label: 'روشن' }, { value: 'off', label: 'بسته', count: n('off') }, { value: 'online', label: 'آنلاین' }, { value: 'featured', label: 'ویژه' }], view.show, (v) => { view.show = v; draw(); }, 'فیلتر بازی‌ها'),
-			chips([{ value: 'menu', label: 'ترتیب سایت' }, { value: 'plays7', label: 'پربازی ۷ روز' }, { value: 'plays', label: 'پربازی کل' }, { value: 'players', label: 'بیشترین بازیکن' }, { value: 'title', label: 'الفبا' }], view.sort, (v) => { view.sort = v; draw(); }, 'مرتب‌سازی بازی‌ها'),
+			h(
+				'div',
+				{ class: 'op-toolbar is-split' },
+				picker('نمایش', [{ value: 'all', label: 'همه بازی‌ها', n: data.items.length }, { value: 'on', label: 'روشن', n: n('on') }, { value: 'off', label: 'بسته', n: n('off') }, { value: 'online', label: 'آنلاین', n: n('online') }, { value: 'featured', label: 'ویژه', n: n('featured') }], view.show, (v) => { view.show = v; draw(); }),
+				picker('مرتب‌سازی', [{ value: 'menu', label: 'ترتیب سایت' }, { value: 'plays7', label: 'پربازی ۷ روز' }, { value: 'plays', label: 'پربازی کل' }, { value: 'players', label: 'بیشترین بازیکن' }, { value: 'title', label: 'الفبا' }], view.sort, (v) => { view.sort = v; draw(); }),
+			),
+			data.mode === 'local' ? h('p', { class: 'op-lead' }, 'رکوردها فعلاً فقط در مرورگر بازیکن می‌مانند (تنظیمات گیم‌سنتر).') : null,
 			list,
 		);
 	},

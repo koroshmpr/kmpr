@@ -594,7 +594,7 @@ function kmpr_panel_login_page($error = '', $status = 200)
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#020617">
+<meta name="theme-color" content="#0a0d16">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -605,13 +605,13 @@ function kmpr_panel_login_page($error = '', $status = 200)
 <style>
 @font-face{font-family:yekanBakh;src:url(<?= esc_url($font . 'Yekan-Bakh-FaNum-Regular.woff2'); ?>) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:yekanBakh;src:url(<?= esc_url($font . 'Yekan_Bakh_FaNum_06_Bold.woff2'); ?>) format("woff2");font-weight:700;font-display:swap}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#020617;color:#e2e8f0;font-family:yekanBakh,system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0a0d16;color:#e2e8f0;font-family:yekanBakh,system-ui,sans-serif}
 body{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:24px 16px;overflow-x:hidden}
 main{width:100%;max-width:380px;background:#0f172a;border:1px solid #1e293b;border-radius:24px;padding:28px 22px}
 .logo{width:48px;height:48px;border-radius:14px;background:#fbbf24;color:#0f172a;display:grid;place-items:center;font-weight:700;font-size:22px;margin:0 auto 12px}
 h1{font-size:20px;text-align:center;margin:0 0 4px}p.sub{color:#94a3b8;text-align:center;margin:0 0 20px;font-size:14px;line-height:1.8}
 label{display:block;font-size:14px;margin:0 0 6px;color:#cbd5e1}
-input{width:100%;min-height:48px;border-radius:14px;border:1px solid #334155;background:#020617;color:#f1f5f9;padding:10px 14px;font:inherit;font-size:16px;margin-bottom:14px}
+input{width:100%;min-height:48px;border-radius:14px;border:1px solid #334155;background:#0a0d16;color:#f1f5f9;padding:10px 14px;font:inherit;font-size:16px;margin-bottom:14px}
 input:focus{outline:2px solid #fbbf24;outline-offset:1px}
 button{width:100%;min-height:48px;border-radius:999px;border:0;background:#fbbf24;color:#0f172a;font:inherit;font-weight:700;font-size:16px;white-space:nowrap;padding:12px 24px;cursor:pointer}
 .err{background:#450a0a;color:#fecaca;border:1px solid #7f1d1d;border-radius:14px;padding:10px 14px;font-size:14px;margin:0 0 14px}

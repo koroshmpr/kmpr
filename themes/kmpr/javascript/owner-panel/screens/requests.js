@@ -1,16 +1,16 @@
 /**
  * درخواست‌ها — project-request inbox: status filter, detail sheet (/panel/requests/<id>/),
  * status change, internal note, call / Telegram / WhatsApp / email buttons. Opening marks it as seen.
- * Shop purchase requests (kind 'shop') get a 🛒 badge, product + plan (+ chosen add-ons), and a «فروشگاه» filter chip.
+ * Shop purchase requests (kind 'shop') get a badge, product + plan (+ chosen add-ons), and a «فروشگاه» filter chip.
  */
-import { h, fill, icon, num, ago, sheet, toast, skeleton, errorBox, empty, chips, copyText, linkBtn } from '../ui.js';
+import { h, fill, icon, num, ago, sheet, toast, skeleton, errorBox, empty, chips, picker, copyText, linkBtn } from '../ui.js';
 import { api } from '../api.js';
 
 export default {
 	async render(el, ctx) {
 		const st = { status: 'all', kind: 'all', next: 0, items: new Map(), statuses: [], tg: true, shop: { on: false, count: 0, statuses: [] } };
 		const list = h('ul', { class: 'op-list' });
-		const filters = h('div', { style: { display: 'grid', gap: '8px' } }); // kind chips (when the shop exists) + status chips
+		const filters = h('div', { class: 'op-toolbar is-split' }); // kind chips (when the shop exists) + status chips
 		const warn = h('div');
 		const more = h('button', { type: 'button', class: 'op-btn is-ghost', hidden: true, onClick: () => load() }, 'بیشتر');
 		let detail = null;
@@ -50,21 +50,21 @@ export default {
 		function drawFilters(total) {
 			// Kind filter only once the shop exists (switched on or has requests).
 			const kinds = st.shop.on || st.shop.count
-				? chips([
+				? picker('نوع درخواست', [
 						{ value: 'all', label: 'همه نوع‌ها' },
 						{ value: 'project', label: 'پروژه' },
-						{ value: 'shop', label: '🛒 فروشگاه', count: st.shop.count },
+						{ value: 'shop', label: 'فروشگاه', n: st.shop.count },
 					], st.kind, (v) => {
 						st.kind = v;
 						load(true);
-					}, 'فیلتر نوع درخواست')
+					})
 				: null;
 			fill(filters,
 				kinds,
-				chips([{ value: 'all', label: 'همه', count: total }, ...st.statuses.map((s) => ({ value: s.key, label: s.label, count: s.count }))], st.status, (v) => {
+				picker('وضعیت', [{ value: 'all', label: 'همه وضعیت‌ها', n: total }, ...st.statuses.map((s) => ({ value: s.key, label: s.label, n: s.count }))], st.status, (v) => {
 					st.status = v;
 					load(true);
-				}, 'فیلتر وضعیت'),
+				}),
 			);
 		}
 
@@ -93,7 +93,7 @@ export default {
 						{ class: 'op-req__main' },
 						h('strong', null, it.name, it.business ? h('span', { class: 'op-muted' }, ' · ', it.business) : null),
 						isShop(it)
-							? h('span', { class: 'op-req__sub' }, h('span', { class: 'op-tag is-amber', title: 'درخواست خرید از فروشگاه' }, '🛒 خرید'), ' ', it.product?.title || it.service, it.plan ? ' · ' + it.plan : '', addonsOf(it).length ? ' · + ' + num(addonsOf(it).length) + ' افزودنی' : '')
+							? h('span', { class: 'op-req__sub' }, h('span', { class: 'op-tag is-amber', title: 'درخواست خرید از فروشگاه' }, 'خرید'), ' ', it.product?.title || it.service, it.plan ? ' · ' + it.plan : '', addonsOf(it).length ? ' · + ' + num(addonsOf(it).length) + ' افزودنی' : '')
 							: h('span', { class: 'op-req__sub' }, it.type, it.budget ? ' · ' + it.budget : ''),
 					),
 					h('span', { class: 'op-req__side' }, h('span', { class: 'op-tag', style: { '--tag': color(it.status) } }, label(it.status)), h('small', null, ago(it.date.ts))),
@@ -149,7 +149,7 @@ export default {
 			const L = it.links;
 			const info = [
 				['کد پیگیری', it.code && h('bdi', { dir: 'ltr' }, it.code)],
-				['نوع', isShop(it) ? '🛒 ' + it.type : it.type],
+				['نوع', it.type],
 				['محصول', isShop(it) && it.product && (it.product.url ? h('a', { href: it.product.url, target: '_blank', rel: 'noopener' }, it.product.title) : it.product.title)],
 				['پلن', isShop(it) && it.plan],
 				['افزودنی‌ها', addonsOf(it).length > 0 && h('ul', { class: 'op-tags' }, addonsOf(it).map((n) => h('li', { class: 'op-tag is-amber' }, '🧩 ', n)))],

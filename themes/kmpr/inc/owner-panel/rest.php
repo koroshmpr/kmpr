@@ -112,6 +112,7 @@ function kmpr_panel_badges()
         'live'     => kmpr_panel_live_rooms_count(),
         'roadmap'  => function_exists('kmpr_roadmap_inbox_count') ? kmpr_roadmap_inbox_count() : 0,
         'channels' => function_exists('kmpr_ch_failed_24h') ? kmpr_ch_failed_24h() : 0,
+        'subs'     => kmpr_panel_subs_pending(),
         'feedback' => function_exists('kmpr_gfb_counts') ? kmpr_gfb_counts()['new'] : 0,
     );
 }
@@ -153,8 +154,19 @@ add_action('rest_api_init', function () {
 
     $r('games', 'GET', 'kmpr_panel_rest_games');
     $r('games/(?P<id>\d+)', 'POST', 'kmpr_panel_rest_game_update');
+    $r('games/(?P<id>\d+)/guide', 'GET', 'kmpr_panel_rest_game_guide');
     $r('games/(?P<id>\d+)/reset', 'POST', 'kmpr_panel_rest_game_reset');
     $r('games/(?P<id>\d+)/logo', 'POST', 'kmpr_panel_rest_game_logo');
+
+    $r('records', 'GET', 'kmpr_panel_rest_records', array('game' => $int + array('default' => 0), 'offset' => $int + array('default' => 0), 'search' => array('type' => 'string', 'default' => ''), 'order' => array('type' => 'string', 'enum' => array('new', 'top'), 'default' => 'new')));
+    $r('records/(?P<id>\d+)', 'DELETE', 'kmpr_panel_rest_record_delete');
+    $r('subs', 'GET', 'kmpr_panel_rest_subs');
+    $r('subs', 'POST', 'kmpr_panel_rest_subs_settings');
+    $r('subs/(?P<id>\d+)', 'POST', 'kmpr_panel_rest_sub_request', array('action' => array('type' => 'string', 'enum' => array('approve', 'reject'), 'required' => true)));
+    $r('subs/' . $pid, 'POST', 'kmpr_panel_rest_sub_grant', array('months' => array('type' => 'integer', 'minimum' => 1, 'maximum' => 36, 'required' => true), 'nick' => array('type' => 'string', 'default' => '')));
+    $r('subs/' . $pid, 'DELETE', 'kmpr_panel_rest_sub_revoke');
+    $r('arcade', 'GET', 'kmpr_panel_rest_arcade');
+    $r('arcade', 'POST', 'kmpr_panel_rest_arcade_update');
 
     $r('players', 'GET', 'kmpr_panel_rest_players', array(
         'search' => array('type' => 'string', 'default' => ''),
@@ -518,6 +530,7 @@ function kmpr_panel_rest_game_update(WP_REST_Request $req)
             }
         }
     }
+    kmpr_panel_game_guide_save($id, $p);
     clean_post_cache($id);
     kmpr_game_bust_cache($id);
     return kmpr_panel_game_item(get_post($id), kmpr_panel_games_agg(), kmpr_panel_am_sum(7), kmpr_panel_am_sum(30));

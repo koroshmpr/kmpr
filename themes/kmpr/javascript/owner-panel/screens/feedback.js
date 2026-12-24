@@ -3,7 +3,7 @@
  * Detail sheet at /panel/feedback/<id>/ (the button in the Telegram / Bale message opens it). Opening = «دیده‌شده».
  * Server: inc/games-feedback-panel.php.
  */
-import { h, fill, icon, num, fa, ago, sheet, toast, skeleton, errorBox, empty, chips, copyText, confirmBox } from '../ui.js';
+import { h, fill, icon, num, fa, ago, sheet, toast, skeleton, errorBox, empty, chips, picker, seg, copyText, confirmBox } from '../ui.js';
 import { api } from '../api.js';
 
 const TONE = { idea: 'is-sky', crit: 'is-amber', bug: 'is-bad', love: 'is-good', game: 'is-arcade' };
@@ -20,7 +20,7 @@ export default {
 
 		/* ---------- messages ---------- */
 		const list = h('ul', { class: 'op-list' });
-		const filters = h('div', { style: { display: 'grid', gap: '8px' } });
+		const filters = h('div', { class: 'op-toolbar is-split' });
 		const notice = h('div');
 		const more = h('button', { type: 'button', class: 'op-btn is-ghost', hidden: true, onClick: () => load() }, 'بیشتر');
 
@@ -55,14 +55,14 @@ export default {
 
 		function drawFilters(total) {
 			fill(filters,
-				chips([{ value: 'all', label: 'همه', count: total }, ...st.statuses.map((s) => ({ value: s.key, label: s.label, count: s.count }))], st.status, (v) => {
+				picker('وضعیت', [{ value: 'all', label: 'همه وضعیت‌ها', n: total }, ...st.statuses.map((s) => ({ value: s.key, label: s.label, n: s.count }))], st.status, (v) => {
 					st.status = v;
 					load(true);
-				}, 'فیلتر وضعیت'),
-				chips([{ value: 'all', label: 'همه نوع‌ها' }, ...st.kinds.map((k) => ({ value: k.key, label: k.label, count: k.count }))], st.kind, (v) => {
+				}),
+				picker('نوع پیام', [{ value: 'all', label: 'همه نوع‌ها' }, ...st.kinds.map((k) => ({ value: k.key, label: k.label, n: k.count }))], st.kind, (v) => {
 					st.kind = v;
 					load(true);
-				}, 'فیلتر نوع پیام'),
+				}),
 			);
 		}
 
@@ -207,7 +207,7 @@ export default {
 			await load(true);
 		}
 
-		fill(el, chips([{ value: 'messages', label: 'پیام‌ها' }, { value: 'ratings', label: 'امتیاز بازی‌ها' }], st.tab, (v) => {
+		fill(el, seg([{ value: 'messages', label: 'پیام‌ها' }, { value: 'ratings', label: 'امتیاز بازی‌ها' }], st.tab, (v) => {
 			st.tab = v;
 			draw();
 		}, 'بخش'), body);

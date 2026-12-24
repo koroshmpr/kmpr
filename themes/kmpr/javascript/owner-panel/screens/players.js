@@ -44,7 +44,6 @@ export default {
 		const st = { search: '', order: 'last_seen', next: 0, loading: false, total: null, gen: 0 };
 		const list = h('ul', { class: 'op-list', 'aria-label': 'فهرست بازیکنان' });
 		const count = h('p', { class: 'op-lead', 'aria-live': 'polite' });
-		const sources = h('details', { class: 'op-card op-fold', hidden: true });
 		const sentinel = h('div', { class: 'op-sentinel', 'aria-hidden': 'true' });
 		const searchInput = h('input', { type: 'search', class: 'op-input op-search__input', placeholder: 'جستجوی نام مستعار یا شناسه…', 'aria-label': 'جستجوی بازیکن', enterkeyhint: 'search', autocomplete: 'off' });
 		let detail = null;
@@ -74,7 +73,6 @@ export default {
 					st.total = r.total;
 					srcRows = r.sources || [];
 					facets = r.facets || facets;
-					drawSources(srcRows);
 					drawActive();
 					count.textContent = active().length ? `${num(r.total)} بازیکن با این فیلتر` : st.search ? `${num(r.total)} نتیجه برای «${st.search}»` : `${num(r.total)} بازیکن ثبت شده`;
 				}
@@ -105,9 +103,8 @@ export default {
 
 		function drawActive() {
 			const on = active();
-			filterBtn.classList.toggle('is-primary', on.length > 0);
-			filterBtn.classList.toggle('is-ghost', !on.length);
-			fill(filterBtn, icon('filter', 16), on.length ? `فیلتر (${num(on.length)})` : 'فیلتر');
+			fill(filterBtn, icon('filter', 20), on.length ? h('span', { class: 'op-badge' }, num(on.length)) : null);
+			filterBtn.setAttribute('aria-label', on.length ? `فیلتر و مرتب‌سازی، ${num(on.length)} فیلتر روشن` : 'فیلتر و مرتب‌سازی');
 			activeBar.hidden = !on.length;
 			fill(
 				activeBar,
@@ -119,7 +116,7 @@ export default {
 		}
 
 		function openFilters() {
-			const f = { ...filter };
+			const f = { ...filter, order: st.order };
 			const s = sheet('فیلتر بازیکنان', h('div'));
 			const pick = (k) => (v) => (f[k] = v);
 			const draw = () =>
@@ -128,6 +125,7 @@ export default {
 					h(
 						'div',
 						{ class: 'op-filter' },
+						select('مرتب‌سازی', ORDERS, f.order, pick('order')),
 						select('چه کسانی', KINDS, f.kind, pick('kind')),
 						select('زمان (آخرین فعالیت؛ برای تازه‌وارد: اولین بازدید)', PERIODS, f.period, pick('period')),
 						select('دستگاه', SYSTEMS, f.os, pick('os')),
@@ -138,11 +136,18 @@ export default {
 					h(
 						'div',
 						{ class: 'op-actions' },
-						h('button', { type: 'button', class: 'op-btn is-primary', onClick: () => { filter = f; s.close(); reset(); } }, 'نمایش'),
-						h('button', { type: 'button', class: 'op-btn is-ghost', onClick: () => { Object.assign(f, NONE); draw(); } }, 'پاک کردن فیلترها'),
+						h('button', { type: 'button', class: 'op-btn is-primary', onClick: () => { const { order, ...rest } = f; st.order = order; filter = rest; s.close(); reset(); } }, 'نمایش'),
+						h('button', { type: 'button', class: 'op-btn is-ghost', onClick: () => { Object.assign(f, NONE, { order: 'last_seen' }); draw(); } }, 'پاک کردن فیلترها'),
 					),
 				);
 			draw();
+		}
+
+		function openTools() {
+			const s = sheet('پاک‌سازی فهرست', h('div', { class: 'op-toggles' }, [
+				['بازیکن‌های تست', 'اول فهرستشان را می‌بینید، بعد حذف', cleanTests],
+				['بازیکن‌های غیرفعال', 'کسانی که مدت‌هاست نیامده‌اند', prune],
+			].map(([t, hint, fn]) => h('button', { type: 'button', class: 'op-link-row', onClick: () => { s.close(); fn(); } }, h('span', null, t, h('small', null, hint)), icon('chevron', 18)))));
 		}
 
 		/* ---------- test players ---------- */
@@ -190,42 +195,9 @@ export default {
 			sync();
 		}
 
-		const filterBtn = h('button', { type: 'button', class: 'op-btn is-sm is-ghost', onClick: openFilters });
+		const filterBtn = h('button', { type: 'button', class: 'op-iconbtn', onClick: openFilters });
+		const toolsBtn = h('button', { type: 'button', class: 'op-iconbtn', 'aria-label': 'پاک‌سازی فهرست', onClick: openTools }, icon('broom', 20));
 		const activeBar = h('div', { class: 'op-chips', hidden: true });
-
-		/** «از کجا آمده‌اند»: one row per link; a tap lists its players. */
-		function drawSources(rows) {
-			sources.hidden = !rows.length;
-			fill(
-				sources,
-				h('summary', { class: 'op-card__title' }, 'از کجا آمده‌اند'),
-				h(
-					'ul',
-					{ class: 'op-src' },
-					rows.map((s) =>
-						h(
-							'li',
-							null,
-							h(
-								'button',
-								{
-									type: 'button',
-									class: 'op-src__b',
-									'aria-pressed': String(filter.src === s.src),
-									onClick: () => {
-										filter.src = filter.src === s.src ? '' : s.src;
-										reset();
-									},
-								},
-								h('strong', null, s.label),
-								h('span', null, num(s.visits), ' بازدید · ', num(s.browser), ' رسیده به مرورگر گوشی · ', num(s.players), ' بازیکن · ', num(s.apps), ' با اپ'),
-							),
-						),
-					),
-				),
-				h('p', { class: 'op-card__note' }, '۳۰ روز اخیر. هر گوشی روزی یک بار شمرده می‌شود. روی هر ردیف بزنید تا بازیکنانش را ببینید.'),
-			);
-		}
 
 		function row(p) {
 			const name = p.nickname || '(بدون نام)';
@@ -247,11 +219,10 @@ export default {
 						'span',
 						{ class: 'op-player__main' },
 						h('strong', { class: 'op-player__name' }, name),
-						h('span', { class: 'op-player__sub' }, 'سطح ', num(p.level), ' · ', h('bdi', { dir: 'rtl' }, num(p.xp), ' XP'), ' · ', num(p.plays), ' دست'),
-						p.env ? h('span', { class: 'op-player__sub' }, p.env) : null,
-						p.src ? h('span', { class: 'op-tag is-sky' }, 'از ' + p.src) : null,
+						h('span', { class: 'op-player__sub' }, p.plays ? num(p.plays) + ' دست · سطح ' + num(p.level) : 'بدون بازی', p.env ? ' · ' + p.env : ''),
+						p.src ? h('span', { class: 'op-player__sub' }, 'از ' + p.src) : null,
 					),
-					h('span', { class: 'op-player__side' }, h('span', { class: 'op-wld', title: 'برد / باخت / مساوی', 'aria-label': `برد ${num(p.wins)}، باخت ${num(p.losses)}، مساوی ${num(p.draws)}` }, h('b', { class: 'is-w' }, num(p.wins)), h('i', null, '/'), h('b', { class: 'is-l' }, num(p.losses)), h('i', null, '/'), h('b', null, num(p.draws))), h('small', null, ago(p.lastSeen.ts))),
+					h('span', { class: 'op-player__side' }, ago(p.lastSeen.ts)),
 				),
 			);
 			li.dataset.pid = p.pid;
@@ -298,7 +269,7 @@ export default {
 				),
 				h(
 					'dl',
-					{ class: 'op-stats is-4' },
+					{ class: 'op-dl' },
 					st2('کل دست‌ها', num(p.plays)),
 					st2('آنلاین (ب/ب/م)', `${num(p.wins)} / ${num(p.losses)} / ${num(p.draws)}`),
 					st2('دستاورد', num(p.ach)),
@@ -323,14 +294,14 @@ export default {
 					{ class: 'op-actions' },
 					h('button', { type: 'button', class: 'op-btn is-ghost', onClick: () => rename(p) }, icon('edit', 16), 'تغییر نام'),
 					h('button', { type: 'button', class: 'op-btn is-ghost', onClick: () => resetScores(p) }, icon('trophy', 16), 'ریست امتیازها'),
-					h('button', { type: 'button', class: 'op-btn is-danger', onClick: () => remove(p) }, icon('trash', 16), 'حذف بازیکن'),
+					h('button', { type: 'button', class: 'op-btn is-ghost is-danger-text', onClick: () => remove(p) }, icon('trash', 16), 'حذف بازیکن'),
 				),
 				h('p', { class: 'op-card__note' }, 'تاریخچه کامل و دستاوردها فقط در مرورگر خود بازیکن نگه‌داری می‌شود.'),
 			);
 		}
 
 		function st2(label, value, sub = '') {
-			return h('div', { class: 'op-stat' }, h('dt', null, label), h('dd', null, value, sub ? h('small', null, sub) : null));
+			return [h('dt', null, label), h('dd', null, value, sub ? h('small', { class: 'op-muted' }, ' · ', sub) : null)];
 		}
 
 		function patchRow(p) {
@@ -424,14 +395,8 @@ export default {
 		}
 
 		fill(el, 
-			h('div', { class: 'op-toolbar' }, h('label', { class: 'op-search' }, icon('search', 18), searchInput), filterBtn),
+			h('div', { class: 'op-toolbar is-line' }, h('label', { class: 'op-search' }, icon('search', 18), searchInput), filterBtn, toolsBtn),
 			activeBar,
-			chips(ORDERS, st.order, (v) => {
-				st.order = v;
-				reset();
-			}, 'مرتب‌سازی'),
-			sources,
-			h('details', { class: 'op-card op-fold' }, h('summary', { class: 'op-card__title' }, 'پاک‌سازی فهرست'), h('div', { class: 'op-actions' }, h('button', { type: 'button', class: 'op-btn is-ghost is-sm', onClick: cleanTests }, icon('broom', 16), 'پاک کردن تست‌ها'), h('button', { type: 'button', class: 'op-btn is-ghost is-sm', onClick: prune }, icon('trash', 16), 'حذف غیرفعال‌ها'))),
 			count,
 			list,
 			sentinel,

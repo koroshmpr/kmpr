@@ -77,6 +77,9 @@ const ICONS = {
 	plus: 'M12 5v14M5 12h14',
 	roadmap: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
 	megaphone: 'M3 11l18-5v12L3 14zM11.6 16.8a3 3 0 1 1-5.8-1.6',
+	menu: 'M4 7h16M4 12h16M4 17h10',
+	pass: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v12',
+	sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 	clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
 };
 
@@ -87,7 +90,7 @@ export function icon(name, size = 20, cls = '') {
 	svg.setAttribute('viewBox', '0 0 24 24');
 	svg.setAttribute('fill', 'none');
 	svg.setAttribute('stroke', 'currentColor');
-	svg.setAttribute('stroke-width', '2');
+	svg.setAttribute('stroke-width', '1.75');
 	svg.setAttribute('stroke-linecap', 'round');
 	svg.setAttribute('stroke-linejoin', 'round');
 	svg.setAttribute('aria-hidden', 'true');
@@ -276,7 +279,9 @@ export function sheet(title, body, { onClose, wide = false } = {}) {
 		dlg.style.transform = '';
 		if (dy > 90) close();
 	});
+	dlg.tabIndex = -1;
 	dlg.showModal();
+	dlg.focus(); // the sheet itself, not a ring around its close button
 	return { close, body: content, el: dlg, setTitle: (t) => (head.querySelector('h2').textContent = t) };
 }
 
@@ -309,8 +314,8 @@ export function sw(checked, label, onChange, { disabled = false } = {}) {
 	return b;
 }
 
-export function chips(options, value, onPick, label) {
-	const wrap = h('div', { class: 'op-chips', role: 'radiogroup', 'aria-label': label });
+export function chips(options, value, onPick, label, cls = '') {
+	const wrap = h('div', { class: 'op-chips' + cls, role: 'radiogroup', 'aria-label': label });
 	const draw = (v) => {
 		clear(wrap);
 		for (const o of options) {
@@ -330,6 +335,16 @@ export function chips(options, value, onPick, label) {
 	};
 	draw(value);
 	return wrap;
+}
+
+/** Segmented control: two to four short choices that share one track. */
+export const seg = (options, value, onPick, label) => chips(options, value, onPick, label, ' is-seg');
+
+/** Quiet inline select for toolbars; the label is for screen readers. */
+export function picker(label, options, value, onPick) {
+	const f = select(label, options, value, onPick);
+	f.classList.add('op-picker');
+	return f;
 }
 
 /** Labelled native select: options = [{value, label, n?}]. */

@@ -13,22 +13,29 @@ import feedback from './screens/feedback.js';
 import roadmap from './screens/roadmap.js';
 import channels from './screens/channels.js';
 import settings from './screens/settings.js';
+import records from './screens/records.js';
+import subs from './screens/subs.js';
+import arcade from './screens/arcade.js';
 
-const SCREENS = { home, games, players, online, revenue, requests, feedback, roadmap, channels, settings };
+const SCREENS = { home, games, players, online, revenue, requests, feedback, roadmap, channels, settings, records, subs, arcade };
 const NAV = [
 	{ key: 'home', path: '', label: 'خانه', icon: 'home' },
 	{ key: 'games', path: 'games/', label: 'بازی‌ها', icon: 'games' },
 	{ key: 'players', path: 'players/', label: 'بازیکنان', icon: 'players' },
 	{ key: 'online', path: 'online/', label: 'آنلاین', icon: 'online', badge: 'live' },
-	{ key: 'revenue', path: 'revenue/', label: 'درآمد', icon: 'revenue' },
-	{ key: 'requests', path: 'requests/', label: 'درخواست‌ها', icon: 'requests', badge: 'requests' },
-	{ key: 'feedback', path: 'feedback/', label: 'بازخوردها', icon: 'chat', badge: 'feedback' },
-	{ key: 'roadmap', path: 'roadmap/', label: 'نقشه راه', icon: 'roadmap', badge: 'roadmap' },
-	{ key: 'channels', path: 'channels/', label: 'کانال‌ها', icon: 'megaphone', badge: 'channels' },
-	{ key: 'settings', path: 'settings/', label: 'تنظیمات', icon: 'settings' },
+	{ key: 'records', path: 'records/', label: 'رکوردها', icon: 'trophy', group: 'گیم‌سنتر' },
+	{ key: 'feedback', path: 'feedback/', label: 'بازخوردها', icon: 'chat', badge: 'feedback', group: 'گیم‌سنتر' },
+	{ key: 'subs', path: 'subs/', label: 'اشتراک‌ها', icon: 'pass', badge: 'subs', group: 'گیم‌سنتر' },
+	{ key: 'revenue', path: 'revenue/', label: 'درآمد', icon: 'revenue', group: 'گیم‌سنتر' },
+	{ key: 'arcade', path: 'arcade/', label: 'تنظیمات گیم‌سنتر', icon: 'sliders', group: 'گیم‌سنتر' },
+	{ key: 'requests', path: 'requests/', label: 'درخواست‌ها', icon: 'requests', badge: 'requests', group: 'سایت' },
+	{ key: 'channels', path: 'channels/', label: 'کانال‌ها', icon: 'megaphone', badge: 'channels', group: 'سایت' },
+	{ key: 'roadmap', path: 'roadmap/', label: 'نقشه راه', icon: 'roadmap', badge: 'roadmap', group: 'سایت' },
+	{ key: 'settings', path: 'settings/', label: 'تنظیمات پنل', icon: 'settings', group: 'سایت' },
 ];
+const GROUPS = ['گیم‌سنتر', 'سایت'];
 const TABS = ['home', 'games', 'players', 'online'];
-const MORE = ['revenue', 'requests', 'feedback', 'roadmap', 'channels', 'settings'];
+const MORE = NAV.filter((n) => n.group).map((n) => n.key);
 
 const state = { badges: boot.badges || {}, current: null, instance: null, key: null, pushedDetail: false, installEvt: null };
 const app = document.getElementById('op-app');
@@ -54,7 +61,7 @@ const side = h(
 	'aside',
 	{ class: 'op-side', 'aria-label': 'منوی پنل' },
 	h('a', { href: boot.base, class: 'op-brand', 'data-nav': 'home' }, h('span', { class: 'op-brand__logo', 'aria-hidden': 'true' }, 'K'), h('span', null, h('strong', null, 'پنل مدیریت'), h('small', null, 'kmpr.ir'))),
-	h('nav', { class: 'op-side__nav' }, NAV.map((n) => navLink(n, 'op-side__link'))),
+	h('nav', { class: 'op-side__nav' }, NAV.filter((n) => !n.group).map((n) => navLink(n, 'op-side__link')), GROUPS.map((g) => [h('p', { class: 'op-side__group' }, g), NAV.filter((n) => n.group === g).map((n) => navLink(n, 'op-side__link'))])),
 	h(
 		'div',
 		{ class: 'op-side__foot' },
@@ -65,8 +72,8 @@ const side = h(
 	),
 );
 
-const moreItem = { key: 'more', label: 'بیشتر', icon: 'more' };
-const moreBtn = h('button', { type: 'button', class: 'op-tab', 'data-key': 'more', 'aria-haspopup': 'dialog', onClick: openMore }, icon('more', 22), h('span', { class: 'op-tab__label' }, moreItem.label), badge('more'));
+const moreItem = { key: 'more', label: 'بیشتر', icon: 'menu' };
+const moreBtn = h('button', { type: 'button', class: 'op-tab', 'data-key': 'more', 'aria-haspopup': 'dialog', onClick: openMore }, icon('menu', 22), h('span', { class: 'op-tab__label' }, moreItem.label), badge('more'));
 const tabs = h('nav', { class: 'op-tabs', 'aria-label': 'منوی اصلی' }, NAV.filter((n) => TABS.includes(n.key)).map((n) => navLink(n, 'op-tab')), moreBtn);
 
 const top = h(
@@ -103,16 +110,23 @@ function openMore() {
 	const list = h(
 		'div',
 		{ class: 'op-more' },
-		NAV.filter((n) => MORE.includes(n.key)).map((n) =>
-			h('a', { href: boot.base + n.path, class: 'op-more__item', 'data-nav': n.key }, icon(n.icon, 22), h('span', null, n.label), n.badge && state.badges[n.badge] ? h('span', { class: 'op-badge' }, num(state.badges[n.badge])) : null),
-		),
+		GROUPS.map((g) => [
+			h('p', { class: 'op-side__group' }, g),
+			h(
+				'div',
+				{ class: 'op-more__grid' },
+				NAV.filter((n) => n.group === g).map((n) =>
+					h('a', { href: boot.base + n.path, class: 'op-more__tile', 'data-nav': n.key }, icon(n.icon, 22), h('span', null, n.label), n.badge && state.badges[n.badge] ? h('span', { class: 'op-badge' }, num(state.badges[n.badge])) : null),
+				),
+			),
+		]),
 		h('hr', { class: 'op-sep' }),
 		state.installEvt ? h('button', { type: 'button', class: 'op-more__item', onClick: install }, icon('download', 22), h('span', null, 'نصب اپ پنل روی گوشی')) : null,
 		h('a', { href: boot.site, class: 'op-more__item', target: '_blank', rel: 'noopener' }, icon('external', 22), h('span', null, 'مشاهده سایت')),
 		h('a', { href: boot.admin, class: 'op-more__item' }, icon('wp', 22), h('span', null, 'پیشخوان کامل وردپرس')),
 		h('a', { href: boot.logout, class: 'op-more__item' }, icon('logout', 22), h('span', null, 'خروج')),
 	);
-	const s = sheet('بیشتر', list);
+	const s = sheet('همه بخش‌ها', list);
 	list.addEventListener('click', (e) => {
 		if (e.target.closest('[data-nav]')) s.close();
 	});
@@ -122,7 +136,7 @@ export function setBadges(b) {
 	if (!b) return;
 	state.badges = { ...state.badges, ...b };
 	// «بیشتر» tab = everything waiting behind it (new requests + player feedback + roadmap inbox + channel failures in 24h).
-	const all = { ...state.badges, more: Number(state.badges.requests || 0) + Number(state.badges.feedback || 0) + Number(state.badges.roadmap || 0) + Number(state.badges.channels || 0) };
+	const all = { ...state.badges, more: ['requests', 'feedback', 'subs', 'roadmap', 'channels'].reduce((a, k) => a + Number(state.badges[k] || 0), 0) };
 	for (const [k, els] of Object.entries(badgeEls)) {
 		const n = Number(all[k] || 0);
 		for (const el of els) {

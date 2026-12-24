@@ -1,6 +1,6 @@
 /**
  * نقشه راه — per-product change inbox fed by the GitHub roadmap hook (inc/shop-roadmap.php).
- * Product chips (version, inbox count, 💰 price-review due) · tabs صندوق / بک‌لاگ / منتشرشده / نادیده ·
+ * Product chips (version, inbox count, price-review due) · tabs صندوق / بک‌لاگ / منتشرشده / نادیده ·
  * decisions per item (add to product, paid add-on with an inline price form, backlog, ignore, move open items) ·
  * «+ ایده تازه» sheet. Decisions are optimistic: the card leaves at once and comes back if the server refuses.
  *
@@ -136,7 +136,7 @@ export default {
 						load();
 					},
 				},
-				p && p.price_review_due ? h('span', { 'aria-label': 'وقت بازبینی قیمت', role: 'img' }, '💰') : null,
+				p && p.price_review_due ? h('span', { 'aria-label': 'وقت بازبینی قیمت', role: 'img' }, icon('clock', 16)) : null,
 				h('span', { class: 'op-rm__pname' }, p ? p.title : 'همه محصولات'),
 				p && p.version ? h('bdi', { class: 'op-chip__n', dir: 'ltr' }, 'v' + fa(p.version)) : null,
 				inbox ? h('span', { class: 'op-badge is-roadmap', 'aria-label': num(inbox) + ' تغییر در صندوق' }, num(inbox)) : null,
@@ -161,7 +161,7 @@ export default {
 			return h(
 				'div',
 				{ class: 'op-notice op-rm__review' },
-				h('span', { 'aria-hidden': 'true' }, '💰'),
+				icon('clock', 18),
 				h('span', { class: 'op-rm__review-text' }, h('strong', null, p.title), n ? ' — ' + num(n) + ' تغییر از آخرین بازبینی منتشر شده؛ وقت بازبینی قیمت است.' : ' — وقت بازبینی قیمت است.'),
 				btn,
 			);
@@ -169,7 +169,7 @@ export default {
 
 		/* ---------------- list ---------------- */
 		const EMPTY = {
-			inbox: ['صندوق خالی است 🎉', 'تغییرات تازه‌ی مخزن‌ها بعد از هر push این‌جا می‌آیند.'],
+			inbox: ['صندوق خالی است', 'تغییرات تازه‌ی مخزن‌ها بعد از هر push این‌جا می‌آیند.'],
 			open: ['بک‌لاگ خالی است.', 'با «ایده تازه» یک ایده اضافه کنید یا از صندوق به این‌جا بفرستید.'],
 			published: ['هنوز چیزی منتشر نشده.', 'مواردی که به محصول یا افزودنی‌ها اضافه کنید این‌جا می‌مانند.'],
 			ignored: ['موردی نادیده گرفته نشده.', ''],
@@ -248,19 +248,19 @@ export default {
 			const row = h('div', { class: 'op-rm__acts' });
 			if (s === 'inbox') {
 				row.append(
-					act('✅ افزودن به محصول', 'is-good', () => drawCard(li, it, { form: 'publish' })),
-					act('💰 افزودنی پولی', 'is-primary', () => drawCard(li, it, { form: true })),
-					act('🗂 بک‌لاگ', 'is-ghost', () => decide(li, it, 'backlog')),
-					act('✖️', 'is-ghost op-rm__x', () => decide(li, it, 'ignored'), 'نادیده گرفتن'),
+					act('افزودن به محصول', 'is-good', () => drawCard(li, it, { form: 'publish' })),
+					act('افزودنی پولی', 'is-primary', () => drawCard(li, it, { form: true })),
+					act('بک‌لاگ', 'is-ghost', () => decide(li, it, 'backlog')),
+					act(icon('close', 18), 'is-ghost op-rm__x', () => decide(li, it, 'ignored'), 'نادیده گرفتن'),
 				);
 			} else if (['backlog', 'planned', 'in_progress'].includes(s)) {
-				if (s !== 'backlog') row.append(act('🗂 بک‌لاگ', 'is-ghost', () => decide(li, it, 'backlog')));
-				if (s !== 'planned') row.append(act('📅 برنامه‌ریزی', 'is-ghost', () => decide(li, it, 'planned')));
+				if (s !== 'backlog') row.append(act('بک‌لاگ', 'is-ghost', () => decide(li, it, 'backlog')));
+				if (s !== 'planned') row.append(act('برنامه‌ریزی', 'is-ghost', () => decide(li, it, 'planned')));
 				if (s !== 'in_progress') row.append(act('🛠 در حال انجام', 'is-sky', () => decide(li, it, 'in_progress')));
 				row.append(
-					act('✅ افزودن به محصول', 'is-good', () => drawCard(li, it, { form: 'publish' })),
-					act('💰 افزودنی', 'is-ghost', () => drawCard(li, it, { form: true })),
-					act('✖️', 'is-ghost op-rm__x', () => decide(li, it, 'ignored'), 'نادیده گرفتن'),
+					act('افزودن به محصول', 'is-good', () => drawCard(li, it, { form: 'publish' })),
+					act('افزودنی', 'is-ghost', () => drawCard(li, it, { form: true })),
+					act(icon('close', 18), 'is-ghost op-rm__x', () => decide(li, it, 'ignored'), 'نادیده گرفتن'),
 				);
 			} else if (s === 'ignored') {
 				row.append(act('🗂 برگرداندن به بک‌لاگ', 'is-ghost', () => decide(li, it, 'backlog')));

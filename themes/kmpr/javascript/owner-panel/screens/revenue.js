@@ -2,7 +2,7 @@
  * درآمد — pass A/B funnel + verdict, prices / support link / surface toggles, sponsor stats,
  * advergame clicks, pre-signups (call / Telegram / WhatsApp / copy / delete, CSV export).
  */
-import { h, fill, icon, num, pct, ago, sw, toast, confirmBox, skeleton, errorBox, empty, chips, field, copyText, linkBtn, latin } from '../ui.js';
+import { h, fill, icon, num, pct, ago, sw, toast, confirmBox, skeleton, errorBox, empty, seg, field, copyText, linkBtn, latin } from '../ui.js';
 import { api } from '../api.js';
 
 const TONE = { win: ['is-good', 'نتیجه قابل اتکاست'], lean: ['is-amber', 'تمایل دارد، هنوز قطعی نیست'], wait: ['is-muted', 'در انتظار داده'] };
@@ -208,7 +208,7 @@ export default {
 		let csv = '';
 		const csvBtn = h('a', { class: 'op-btn is-ghost is-sm', href: '#', onClick: (e) => { if (!csv) e.preventDefault(); } }, icon('download', 16), 'خروجی CSV');
 		fill(el, 
-			chips([7, 30, 90].map((d) => ({ value: d, label: num(d) + ' روز' })), range, (v) => {
+			seg([7, 30, 90].map((d) => ({ value: d, label: num(d) + ' روز' })), range, (v) => {
 				range = v;
 				load();
 			}, 'بازه زمانی'),

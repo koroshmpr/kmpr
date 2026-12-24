@@ -117,7 +117,7 @@ function kmpr_panel_route()
     if (!kmpr_panel_can()) {
         status_header(403);
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دسترسی ندارید</title><body style="font-family:system-ui;background:#020617;color:#e2e8f0;display:grid;place-items:center;min-height:100vh;margin:0"><p>این بخش فقط برای مدیر سایت است. <a style="color:#fbbf24" href="' . esc_url(home_url('/')) . '">بازگشت به سایت</a></p></body></html>';
+        echo '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دسترسی ندارید</title><body style="font-family:system-ui;background:#0a0d16;color:#e2e8f0;display:grid;place-items:center;min-height:100vh;margin:0"><p>این بخش فقط برای مدیر سایت است. <a style="color:#fbbf24" href="' . esc_url(home_url('/')) . '">بازگشت به سایت</a></p></body></html>';
         exit;
     }
 
@@ -160,8 +160,8 @@ function kmpr_panel_manifest()
         'scope'            => $base,
         'display'          => 'standalone',
         'orientation'      => 'any',
-        'background_color' => '#020617',
-        'theme_color'      => '#020617',
+        'background_color' => '#0a0d16',
+        'theme_color'      => '#0a0d16',
         'icons'            => array(
             array('src' => $img . 'icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'),
             array('src' => $img . 'icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'),
@@ -205,7 +205,7 @@ function kmpr_panel_shell()
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#020617">
+<meta name="theme-color" content="#0a0d16">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
