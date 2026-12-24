@@ -19,6 +19,12 @@ function kmpr_arcade_base()
     return rtrim((string) parse_url(home_url('/'), PHP_URL_PATH), '/') . '/games/';
 }
 
+/** Offer «open in your browser, then install» to visitors coming from Instagram and other in-app browsers. */
+function kmpr_arcade_install_offer()
+{
+    return function_exists('kmpr_option_on') ? kmpr_option_on('gs_install_offer_on', true) : true;
+}
+
 /**
  * Cache version: changes whenever any arcade asset changes.
  */
@@ -224,7 +230,7 @@ add_action('rest_api_init', function () {
         'permission_callback' => '__return_true',
         'callback'            => function (WP_REST_Request $req) {
             $ev = sanitize_key((string) $req->get_param('event'));
-            if (!in_array($ev, array('prompt', 'accepted', 'dismissed', 'installed', 'ios_sheet'), true)) {
+            if (!in_array($ev, array('prompt', 'accepted', 'dismissed', 'installed', 'ios_sheet', 'inapp', 'inapp_open', 'arrive'), true)) {
                 return new WP_REST_Response(array('ok' => false), 400);
             }
             if (function_exists('kmpr_room_rate') && !kmpr_room_rate('pwa', 30, HOUR_IN_SECONDS)) {
@@ -242,7 +248,8 @@ function kmpr_arcade_pwa_stats_line()
 {
     $s = (array) get_option('kmpr_arcade_pwa_stats', array());
     $n = fn($k) => number_format_i18n((int) ($s[$k] ?? 0));
-    return 'نصب اپ (PWA): پیشنهاد نصب ' . $n('prompt') . ' · پذیرفته ' . $n('accepted') . ' · رد شده ' . $n('dismissed') . ' · نصب‌شده ' . $n('installed') . ' · راهنمای iOS ' . $n('ios_sheet');
+    return 'نصب اپ (PWA): پیشنهاد نصب ' . $n('prompt') . ' · پذیرفته ' . $n('accepted') . ' · رد شده ' . $n('dismissed') . ' · نصب‌شده ' . $n('installed') . ' · راهنمای iOS ' . $n('ios_sheet')
+        . ' · از اینستاگرام و مانند آن: دیده ' . $n('inapp') . '، زده «باز کردن در مرورگر» ' . $n('inapp_open') . '، رسیده به مرورگر ' . $n('arrive');
 }
 
 /**

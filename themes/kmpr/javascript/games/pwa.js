@@ -16,7 +16,6 @@ const html = document.documentElement;
 const mm = (q) => window.matchMedia && window.matchMedia(q).matches;
 export const isStandalone = () => mm('(display-mode: standalone)') || mm('(display-mode: window-controls-overlay)') || mm('(display-mode: fullscreen)') || window.navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isIOSSafari = () => isIOS() && /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios|opios/i.test(navigator.userAgent);
 
 const read = () => {
 	try {
@@ -48,72 +47,254 @@ const onHub = () => !!document.querySelector('[data-arcade-hub]');
 let deferred = null;
 let shownThisSession = false;
 
+/* ---------------- in-app browsers (Instagram, Facebook, Threads, Telegram …): nothing can be installed from there ---------------- */
+const UA = navigator.userAgent;
+const isAndroid = () => /android/i.test(UA);
+export const isInApp = () => !isStandalone() && (/Instagram|FBAN|FBAV|FB_IAB|Barcelona|Telegram-Android/i.test(UA) || (isAndroid() && /; wv\)/.test(UA)) || (isIOS() && !/safari/i.test(UA)));
+
+/** This page's address without tracking parameters, with the flag that opens the install guide in the real browser. */
+function installUrl() {
+	const u = new URL(location.href);
+	[...u.searchParams.keys()].forEach((k) => /^(utm_|fbclid|igsh|ig_)/i.test(k) && u.searchParams.delete(k));
+	u.searchParams.set('install', '1');
+	u.hash = '';
+	return u;
+}
+
+/** Hands the page to the phone's own browser. Resolves true when this page went to the background. */
+function openOutside() {
+	const u = installUrl();
+	const rest = u.host + u.pathname + u.search;
+	const scheme = u.protocol.replace(':', '');
+	const a = document.createElement('a');
+	a.href = isAndroid() ? `intent://${rest}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end` : `x-safari-${scheme}://${rest}`;
+	a.dataset.outside = '';
+	document.body.appendChild(a);
+	return new Promise((resolve) => {
+		let left = false;
+		const gone = () => (left = left || document.hidden);
+		document.addEventListener('visibilitychange', gone);
+		window.addEventListener('pagehide', gone);
+		a.click();
+		a.remove();
+		setTimeout(() => {
+			document.removeEventListener('visibilitychange', gone);
+			window.removeEventListener('pagehide', gone);
+			resolve(left || document.hidden);
+		}, 1600);
+	});
+}
+
+async function copyText(text) {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch (e) {
+		const t = document.createElement('textarea');
+		t.value = text;
+		t.style.cssText = 'position:fixed;top:0;opacity:0';
+		document.body.appendChild(t);
+		t.select();
+		let ok = false;
+		try {
+			ok = document.execCommand('copy');
+		} catch (err) {
+			/* blocked */
+		}
+		t.remove();
+		return ok;
+	}
+}
+
 /* ---------------- install sheet ---------------- */
+const DOTS_SVG = '<svg width="22" height="22" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const OUT_SVG = '<svg width="22" height="22" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
+const OK_SVG = '<svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const steps = (list) => `<ol class="pwa-steps">${list.map(([text, icon], i) => `<li><span class="pwa-steps__n">${(i + 1).toLocaleString('fa-IR')}</span><span>${text}</span><span class="pwa-steps__i">${icon}</span></li>`).join('')}</ol>`;
+const perksHTML = () => `<ul class="pwa-perks">${['آیکون Karcade کنار بقیه اپ‌ها', 'تمام‌صفحه، بدون نوار مرورگر', 'بازی‌های تک‌نفره بدون اینترنت هم باز می‌شوند'].map((p) => `<li><span aria-hidden="true">${OK_SVG}</span>${esc(p)}</li>`).join('')}</ul>`;
+
+function iosSteps() {
+	const v = Number((UA.match(/Version\/(\d+)/) || [])[1] || 0);
+	const share = /crios|fxios|edgios/i.test(UA)
+		? 'در نوار آدرس روی دکمه <b>اشتراک‌گذاری</b> بزنید'
+		: v >= 26
+			? 'در نوار پایین سافاری روی <b>•••</b> و بعد <b>Share</b> (اشتراک‌گذاری) بزنید'
+			: 'در نوار سافاری روی دکمه <b>اشتراک‌گذاری</b> بزنید';
+	return steps([
+		[share, SHARE_SVG],
+		['فهرست را پایین بکشید و <b>Add to Home Screen</b> (افزودن به صفحه اصلی) را بزنید', PLUS_SVG],
+		['بالای صفحه روی <b>Add</b> بزنید؛ آیکون Karcade کنار بقیه اپ‌ها می‌نشیند', OK_SVG],
+	]);
+}
+
+const inAppSteps = () =>
+	steps([
+		['بالای صفحه روی <b>سه نقطه</b> بزنید', DOTS_SVG],
+		['گزینه <b>Open in external browser</b> (باز کردن در مرورگر) را انتخاب کنید', OUT_SVG],
+	]);
+
+const VIEWS = {
+	inapp: () => ({
+		sub: 'از داخل این برنامه نصب نمی‌شود؛ اول در مرورگر گوشی بازش کنید',
+		body: `${isIOS() ? inAppSteps() : perksHTML()}
+			<p class="pwa-text" data-pwa-msg aria-live="polite" hidden></p>
+			<button type="button" class="pwa-btn" data-pwa="outside">${isIOS() ? 'باز کردن در سافاری' : 'باز کردن در مرورگر و نصب'}</button>
+			<div class="pwa-actions pwa-actions--even"><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="copy">کپی آدرس</button><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="later">همین‌جا بازی می‌کنم</button></div>`,
+	}),
+	ios: () => ({
+		sub: 'روی آیفون و آیپد در سه قدم',
+		body: `${iosSteps()}<div class="pwa-actions"><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="later">بعداً</button><button type="button" class="pwa-btn" data-pwa="close">متوجه شدم</button></div>`,
+	}),
+	manual: () => ({
+		sub: 'با دو لمس از منوی مرورگر',
+		body: `${
+			isAndroid()
+				? steps([
+						[/samsungbrowser/i.test(UA) ? 'منوی مرورگر را از <b>پایین صفحه</b> باز کنید' : 'منوی <b>سه نقطه</b> مرورگر را باز کنید', DOTS_SVG],
+						['گزینه <b>Install app</b> یا <b>Add to Home screen</b> (افزودن به صفحه اصلی) را بزنید', PLUS_SVG],
+					])
+				: '<p class="pwa-text">مرورگر شما دکمه نصب مستقیم ندارد؛ از منوی مرورگر گزینه «Install app» یا «Add to Home screen» را بزنید.</p>'
+		}<div class="pwa-actions"><button type="button" class="pwa-btn" data-pwa="close">باشه</button></div>`,
+	}),
+	prompt: () => ({
+		sub: 'رایگان و سبک؛ با یک لمس',
+		body: `${perksHTML()}<div class="pwa-actions"><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="later">بعداً</button><button type="button" class="pwa-btn" data-pwa="install">نصب اپ</button></div>`,
+	}),
+};
+
+let current = null; // the open sheet: { kind, view(kind) }
+
+const snooze = (days) => {
+	const d = read();
+	d.snooze = Date.now() + days * 86400000;
+	write(d);
+};
+
+/** Opens a sheet; the promise resolves when it closes. */
 function sheet(kind) {
 	document.querySelector('[data-pwa-sheet]')?.remove();
-	const perks = ['بازی سریع‌تر؛ بدون نوار مرورگر', 'تمام‌صفحه، درست مثل یک اپ', 'آفلاین برای بازی‌های تک‌نفره'];
-	const body =
-		kind === 'ios'
-			? `<ol class="pwa-steps">
-				<li><span class="pwa-steps__n">۱</span><span>در نوار پایین سافاری روی دکمه <b>اشتراک‌گذاری</b> بزنید</span><span class="pwa-steps__i">${SHARE_SVG}</span></li>
-				<li><span class="pwa-steps__n">۲</span><span>گزینه <b>Add to Home Screen</b> (افزودن به صفحه اصلی) را انتخاب کنید</span><span class="pwa-steps__i">${PLUS_SVG}</span></li>
-				<li><span class="pwa-steps__n">۳</span><span>بالای صفحه روی <b>Add</b> بزنید؛ آیکون Karcade کنار بقیه اپ‌ها می‌نشیند</span><span class="pwa-steps__i"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></li>
-			</ol>
-			<div class="pwa-actions"><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="later">بعداً</button><button type="button" class="pwa-btn" data-pwa="close">متوجه شدم</button></div>`
-			: kind === 'manual'
-				? `<p class="pwa-text">مرورگر شما دکمه نصب مستقیم ندارد؛ از منوی مرورگر گزینه «Install app» یا «Add to Home screen» را بزنید.</p>
-			<div class="pwa-actions"><button type="button" class="pwa-btn" data-pwa="close">باشه</button></div>`
-				: `<ul class="pwa-perks">${perks.map((p) => `<li><span aria-hidden="true">✦</span>${esc(p)}</li>`).join('')}</ul>
-			<div class="pwa-actions"><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="later">بعداً</button><button type="button" class="pwa-btn" data-pwa="install">نصب اپ</button></div>`;
 	const el = document.createElement('div');
 	el.className = 'pwa-sheet';
-	el.setAttribute('data-pwa-sheet', kind);
 	el.innerHTML = `<div class="pwa-sheet__backdrop" data-pwa="later"></div>
-		<section class="pwa-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="pwa-title">
+		<div class="pwa-point" aria-hidden="true"><svg width="44" height="56" viewBox="0 0 44 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 52C8 32 16 16 33 7"/><path d="M20 5l14 1-2 14"/></svg></div>
+		<section class="pwa-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="pwa-title" tabindex="-1">
 			<span class="pwa-sheet__grip" aria-hidden="true"></span>
 			<div class="pwa-head">
 				${ICON ? `<img src="${esc(ICON)}" width="56" height="56" alt="" class="pwa-head__icon">` : ''}
-				<div><p id="pwa-title" class="pwa-head__title">Karcade را نصب کنید</p><p class="pwa-head__sub">${kind === 'ios' ? 'روی آیفون و آیپد در سه قدم' : 'گیم‌سنتر روی صفحه اصلی گوشی یا دسکتاپ'}</p></div>
+				<div><p id="pwa-title" class="pwa-head__title">Karcade را مثل یک اپ نصب کنید</p><p class="pwa-head__sub" data-pwa-sub></p></div>
 			</div>
-			${body}
+			<div class="pwa-body" data-pwa-body></div>
 		</section>`;
+	const view = (k) => {
+		const v = VIEWS[k]();
+		if (current) current.kind = k;
+		el.setAttribute('data-pwa-sheet', k);
+		el.querySelector('[data-pwa-sub]').textContent = v.sub;
+		el.querySelector('[data-pwa-body]').innerHTML = v.body;
+		el.classList.toggle('is-pointing', k === 'inapp' && isIOS());
+	};
+	current = { kind, view };
+	view(kind);
 	document.body.appendChild(el);
 	requestAnimationFrame(() => el.classList.add('is-open'));
-	const close = () => {
-		el.classList.remove('is-open');
-		setTimeout(() => el.remove(), 300);
-	};
-	el.addEventListener('click', async (e) => {
-		const b = e.target.closest('[data-pwa]');
-		if (!b) return;
-		const act = b.dataset.pwa;
-		if (act === 'later') {
-			const d = read();
-			d.snooze = Date.now() + SNOOZE_DAYS * 86400000;
-			write(d);
-			stat('dismissed');
-			close();
-		} else if (act === 'close') close();
-		else if (act === 'install' && deferred) {
-			close();
-			deferred.prompt();
-			const choice = await deferred.userChoice.catch(() => ({ outcome: 'dismissed' }));
-			stat(choice.outcome === 'accepted' ? 'accepted' : 'dismissed');
-			if (choice.outcome !== 'accepted') {
-				const d = read();
-				d.snooze = Date.now() + SNOOZE_DAYS * 86400000;
-				write(d);
-			}
-			deferred = null;
-			syncButtons();
-		}
-	});
-	el.addEventListener('keydown', (e) => e.key === 'Escape' && close());
-	el.querySelector('.pwa-btn:last-child')?.focus({ preventScroll: true });
+	el.querySelector('.pwa-sheet__panel').focus({ preventScroll: true });
 	if (kind === 'ios') stat('ios_sheet');
+	if (kind === 'inapp') stat('inapp');
+
+	return new Promise((resolve) => {
+		const close = () => {
+			if (!current || current.view !== view) return;
+			current = null;
+			el.classList.remove('is-open');
+			setTimeout(() => el.remove(), 300);
+			resolve();
+		};
+		current.close = close;
+		const later = () => {
+			snooze(kind === 'inapp' ? 1 : SNOOZE_DAYS);
+			if (kind !== 'inapp') stat('dismissed');
+			close();
+		};
+		el.addEventListener('click', async (e) => {
+			const b = e.target.closest('[data-pwa]');
+			if (!b) return;
+			const act = b.dataset.pwa;
+			const msg = el.querySelector('[data-pwa-msg]');
+			const say = (t) => {
+				if (!msg) return;
+				msg.hidden = false;
+				msg.innerHTML = t;
+			};
+			if (act === 'later') later();
+			else if (act === 'close') close();
+			else if (act === 'copy') {
+				say((await copyText(installUrl().href)) ? 'آدرس کپی شد؛ مرورگر گوشی را باز کنید و آن را در نوار آدرس بچسبانید.' : `این آدرس را در مرورگر گوشی باز کنید: <b dir="ltr">${esc(location.host)}/games</b>`);
+			} else if (act === 'outside') {
+				stat('inapp_open');
+				if (await openOutside()) return;
+				// The host app blocked the hand-over: point at its own menu.
+				if (!isIOS() && !el.querySelector('.pwa-steps')) el.querySelector('.pwa-perks')?.insertAdjacentHTML('afterend', inAppSteps());
+				el.querySelector('.pwa-perks')?.remove();
+				el.classList.add('is-pointing', 'is-stuck');
+				say('خودکار باز نشد؛ همین دو قدم بالا را بزنید.');
+			} else if (act === 'install' && deferred) {
+				const ev = deferred;
+				deferred = null;
+				ev.prompt();
+				const choice = await ev.userChoice.catch(() => ({ outcome: 'dismissed' }));
+				stat(choice.outcome === 'accepted' ? 'accepted' : 'dismissed');
+				if (choice.outcome !== 'accepted') snooze(SNOOZE_DAYS);
+				close();
+				syncButtons();
+			}
+		});
+		el.addEventListener('keydown', (e) => e.key === 'Escape' && later());
+	});
 }
 
-const installable = () => !isStandalone() && !read().installed && (deferred || isIOSSafari());
+/**
+ * First thing on the page, before the nickname question:
+ * - inside Instagram & co.: offer to open the page in the phone's own browser;
+ * - arrived there with ?install=1: offer the installation itself.
+ */
+async function firstSheet() {
+	const q = new URLSearchParams(location.search);
+	const arrived = q.has('install');
+	const inApp = isInApp();
+	// In the app's browser the flag stays in the address, so its own «open in browser» carries it along.
+	if (arrived && !inApp) {
+		q.delete('install');
+		const s = q.toString();
+		history.replaceState(history.state, '', location.pathname + (s ? `?${s}` : '') + location.hash);
+	}
+	if ((window.kmprGames || {}).installOffer === '0' || isStandalone()) return;
+	// Invitations go straight to the game.
+	if (q.has('room') || q.has('create')) return;
+	if (inApp) {
+		if ((read().snooze || 0) > Date.now()) return;
+		history.replaceState(history.state, '', installUrl().href);
+		await sheet('inapp');
+		return;
+	}
+	if (!arrived || read().installed) return;
+	stat('arrive');
+	shownThisSession = true;
+	if (isIOS()) return void (await sheet('ios'));
+	for (let i = 0; i < 12 && !deferred; i++) await new Promise((r) => setTimeout(r, 100));
+	// Chrome may allow the one-tap button only later; the open guide then turns into it by itself.
+	await sheet(deferred ? 'prompt' : 'manual');
+}
+
+function installedToast() {
+	const t = document.createElement('div');
+	t.className = 'pwa-update pwa-update--ok';
+	t.setAttribute('role', 'status');
+	t.innerHTML = `${OK_SVG}<span>نصب شد؛ Karcade روی صفحه اصلی گوشی است</span>`;
+	document.body.appendChild(t);
+	setTimeout(() => t.remove(), 5000);
+}
+
+const installable = () => !isStandalone() && !read().installed && (deferred || isIOS() || isInApp());
 
 function syncButtons() {
 	const can = installable();
@@ -121,8 +302,9 @@ function syncButtons() {
 }
 
 function openInstall() {
-	if (deferred) sheet('prompt');
-	else if (isIOSSafari()) sheet('ios');
+	if (isInApp()) sheet('inapp');
+	else if (deferred) sheet('prompt');
+	else if (isIOS()) sheet('ios');
 	else sheet('manual');
 }
 
@@ -418,6 +600,7 @@ export function initPwa() {
 			stat('prompt');
 		}
 		syncButtons();
+		if (current && current.kind === 'manual') current.view('prompt');
 		if (onHub()) maybeEncourage();
 	});
 	window.addEventListener('appinstalled', () => {
@@ -427,7 +610,8 @@ export function initPwa() {
 		deferred = null;
 		stat('installed');
 		syncButtons();
-		document.querySelector('[data-pwa-sheet]')?.remove();
+		current?.close();
+		installedToast();
 	});
 	window.addEventListener('kmpr:game-over', () => {
 		const x = read();
@@ -442,8 +626,9 @@ export function initPwa() {
 	prefetch();
 	pageLoader();
 	// Not while speculatively prerendered: wait until the visitor actually sees the page.
-	if (document.prerendering) document.addEventListener('prerenderingchange', () => devicePlayer(), { once: true });
-	else devicePlayer();
+	const start = () => firstSheet().catch(() => {}).then(devicePlayer);
+	if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true });
+	else start();
 	syncButtons();
 	// Auto-suggest only on the hub (game pages: right after leaving a finished game, never over the start screen).
 	if (onHub()) maybeEncourage();

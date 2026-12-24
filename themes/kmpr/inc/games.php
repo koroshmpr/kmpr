@@ -361,6 +361,7 @@ add_action('acf/include_fields', function () {
             $o('gs_rating_on', 'امتیاز ستاره‌ای بازی‌ها', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'ستاره‌ها در صفحه هر بازی و صفحه پایان. میانگین از ۳ امتیاز به بالا نشان داده می‌شود.')),
             $o('gs_feedback_on', 'انتقاد و پیشنهاد در صفحه هر بازی', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'فرم «انتقاد و پیشنهاد». پیام‌ها در «بازی‌ها › بازخوردها» و پنل ذخیره و به تلگرام و بله فرستاده می‌شوند.')),
             $o('gs_suggest_on', 'پیشنهاد بازی تازه در Karcade', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'فرم «چه بازی‌ای بسازم؟» پایین صفحه بازی‌ها.')),
+            $o('gs_install_offer_on', 'پیشنهاد نصب به کسانی که از اینستاگرام می‌آیند', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'داخل اینستاگرام و برنامه‌های مانند آن، اول پیشنهاد باز کردن در مرورگر گوشی و بعد نصب Karcade روی صفحه اصلی نشان داده می‌شود. لینک با ?install=1 هم همین راهنمای نصب را باز می‌کند.')),
             array('key' => 'field_kmpr_game_opt_tab4', 'label' => 'ذخیره‌سازی', 'type' => 'tab'),
             array('key' => 'field_kmpr_game_opt_gs_storage', 'name' => 'gs_storage', 'label' => 'حالت ذخیره‌سازی', 'type' => 'radio', 'layout' => 'vertical', 'default_value' => 'light', 'choices' => array(
                 'light' => 'سبک (پیش‌فرض): فقط رکوردها و جدول برترین‌ها روی سرور',
@@ -532,6 +533,7 @@ add_action('wp_enqueue_scripts', function () {
         'nonce'    => is_user_logged_in() ? wp_create_nonce('wp_rest') : '',
         'storage'  => kmpr_games_storage_mode(),
         'appIcon'  => get_template_directory_uri() . '/public/images/arcade/icon-192.png',
+        'installOffer' => kmpr_arcade_install_offer() ? '1' : '0',
         'snapTtl'  => (function () {
             $v = function_exists('get_field') ? get_field('gs_snapshot_hours', 'option') : null;
             return ($v === null || $v === '' || $v === false) ? 12 : max(0, (float) $v);

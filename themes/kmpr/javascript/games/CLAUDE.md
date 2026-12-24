@@ -170,3 +170,8 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - UI: `template-parts/games/maker.php` (`#feedback`, first card under the game on phones), pause screen + end screen (stars from the 2nd finished round, `api.endExtras`), hub form `suggest.php` (`#suggest`; links in ⋮, footer, under the grid). JS `lib/feedback.js`; it stops its own key events at window capture, so typing never plays a game.
 - Owner: `/panel/feedback/`, wp-admin «بازی‌ها › بازخوردها» (messages, ratings, bots), dashboard widget. `-notify.php` sends after the response to the owner's private chat on Telegram + Bale (site bots by default, own bot / chat optional), retries 5 min / 30 min / 3 h.
 - Switches: `gs_rating_on`, `gs_feedback_on`, `gs_suggest_on`. Test: `tools/game-qc/new-games/feedback.test.js [--sizes=390]` (local only, writes rows).
+
+## 2026-12-24 — install offer for visitors from Instagram
+- `pwa.js firstSheet()` runs before the nickname dialog. In-app browser (`isInApp()`) → sheet `inapp`: Android `intent://`, iPhone `x-safari-https://` (Instagram sometimes blocks it, so its own menu steps are shown from the start), copy address. The address gets `?install=1`, so «Open in external browser» carries it.
+- In the real browser `?install=1` opens the install guide (`ios` / `prompt` / `manual`; `manual` turns into the one-tap button when `beforeinstallprompt` arrives). Skipped for `?room=` / `?create=`, installed apps, 1 day after «همین‌جا بازی می‌کنم».
+- Switch `gs_install_offer_on`; counters in the storage box line. Test: `tools/game-qc/new-games/install-offer.test.js [screenshotDir]`.

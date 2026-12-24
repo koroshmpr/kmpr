@@ -919,6 +919,60 @@ html.is-standalone body {
 .pwa-sheet.is-open .pwa-sheet__panel {
 	transform: none;
 }
+.pwa-sheet__panel {
+	max-height: 100%;
+	outline: none;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.pwa-body {
+	display: grid;
+	gap: 0.75rem;
+}
+.pwa-actions--even {
+	grid-template-columns: 1fr 1fr;
+}
+.pwa-actions--even .pwa-btn {
+	padding-inline: 0.75rem;
+	font-size: 0.875rem;
+}
+/* arrow towards the host app's own menu (top right on both platforms) */
+.pwa-point {
+	position: absolute;
+	top: calc(0.9rem + env(safe-area-inset-top));
+	right: 0.9rem;
+	color: #fbbf24;
+	opacity: 0;
+	transition: opacity 0.3s 0.25s;
+}
+.pwa-sheet.is-open.is-pointing .pwa-point {
+	opacity: 1;
+	animation: pwa-point 1.3s ease-in-out infinite;
+}
+.pwa-sheet.is-stuck .pwa-steps li {
+	border-color: rgb(245 158 11 / 0.55);
+}
+.pwa-sheet.is-stuck [data-pwa-msg] {
+	color: #fbbf24;
+	font-weight: 700;
+}
+@keyframes pwa-point {
+	50% {
+		transform: translate(5px, -7px);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.pwa-sheet.is-open.is-pointing .pwa-point {
+		animation: none;
+	}
+}
+.pwa-update--ok {
+	padding: 0.8rem 1.1rem;
+	color: #fff;
+}
+.pwa-update--ok svg {
+	color: #fbbf24;
+}
 .pwa-sheet__grip {
 	align-self: center;
 	width: 2.5rem;
