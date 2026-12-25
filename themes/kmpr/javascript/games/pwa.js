@@ -452,6 +452,7 @@ function appNav() {
 			openInstall();
 		})
 	);
+	window.addEventListener('kmpr:install-guide', openInstall); // an iPhone hears of invitations only as an installed app (account/push.js)
 	// Installed app: links leaving the game center open in the browser instead of the app window.
 	document.addEventListener('click', (e) => {
 		if (!isStandalone() || e.defaultPrevented) return;

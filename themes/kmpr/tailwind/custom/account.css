@@ -376,12 +376,8 @@
 .ka-menu { position: relative; }
 .ka-menu summary { list-style: none; display: grid; place-items: center; min-width: 2.75rem; }
 .ka-menu summary::-webkit-details-marker { display: none; }
-.ka-menu[open] > button { display: flex; align-items: center; position: relative; }
-.ka-menu[open] {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem;
-}
+.ka-menu__l { position: absolute; z-index: 5; top: 100%; inset-inline-end: 0; display: grid; width: 12rem; padding: 0.3rem; border-radius: 0.25rem; background: #24304a; box-shadow: 0 0.9rem 2rem rgb(0 0 0 / 0.5); }
+.ka-menu__l .ka-mini { justify-content: flex-start; width: 100%; padding-inline: 0.9rem; text-align: start; }
 .ka-inv { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; padding: 0.75rem; border-radius: 1rem; background: rgb(52 211 153 / 0.08); border: 1px solid rgb(52 211 153 / 0.25); font-size: 0.9rem; }
 .ka-pick { list-style: none; margin: 0.5rem 0 1rem; padding: 0; display: grid; gap: 0.25rem; max-height: 50dvh; overflow-y: auto; }
 .ka-pick small { display: block; font-size: 0.72rem; color: var(--ka-mute); }
@@ -467,3 +463,48 @@
 .ka-ways b { display: block; color: #f8fafc; }
 .ka-ways span { font-size: 0.9rem; line-height: 1.8; color: var(--ka-mute); }
 .ka-ways .ka-btn { min-width: 5.5rem; min-height: 2.75rem; padding: 0 0.75rem; font-size: 0.85rem; }
+
+/* ---------- «دعوت به بازی» (javascript/account/invites.js) ---------- */
+.ka-sheet--sq { display: grid; gap: 0.9rem; border-radius: 0.3rem 0.3rem 0 0; }
+@media (min-width: 640px) { .ka-sheet--sq { border-radius: 0.3rem; } }
+.ka-sheet--sq .ka-sheet__hd { padding-top: 0; }
+.ka-sheet--sq .ka-sheet__t:focus { outline: none; }
+.ka-sheet--sq :is(.ka-btn, .ka-in) { border-radius: 0.2rem; }
+.ka-sheet--sq .ka-row .ka-btn { flex: 1; }
+.ka-iv:empty { display: none; }
+.ka-iv { display: grid; gap: 0.4rem; min-width: 0; text-align: start; }
+.ka-iv p { margin: 0; }
+.ka-iv__t { font-size: 0.9rem; font-weight: 900; color: #fff; }
+.ka-iv ul, .ka-iv--all { margin: 0; padding: 0; list-style: none; }
+.ka-iv li { display: flex; align-items: center; gap: 0.7rem; min-height: 3.5rem; min-width: 0; }
+.ka-iv li + li { border-top: 1px solid var(--ka-line); }
+.ka-iv--all { gap: 0; max-height: 55dvh; overflow-y: auto; overscroll-behavior: contain; }
+.ka-iv .ka-av { width: 2.25rem; height: 2.25rem; border-radius: 0.2rem; }
+.ka-iv .ka-av.is-on::after { bottom: -0.15rem; right: -0.15rem; }
+.ka-iv__n { flex: 1; min-width: 0; }
+.ka-iv__n > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ka-iv__n b { font-size: 0.95rem; font-weight: 800; color: #fff; }
+.ka-iv__n small { font-size: 0.8rem; color: #a9b8ce; }
+.ka-iv__n small.is-on { color: #6ee7b7; }
+.ka-iv__b { flex: none; min-width: 4.5rem; min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 0.2rem; background: rgb(255 255 255 / 0.12); color: #fff; font: inherit; font-size: 0.9rem; font-weight: 900; white-space: nowrap; cursor: pointer; }
+.ka-iv__b:not(.is-ghost):hover { background: rgb(255 255 255 / 0.2); }
+.ka-iv__b.is-ghost { background: none; color: #c3cddd; }
+.ka-iv__s { flex: none; display: flex; align-items: center; min-height: 2.75rem; font-size: 0.88rem; font-weight: 800; color: #c3cddd; }
+.ka-iv__s.is-got { color: #ffd97a; }
+.ka-iv__s.is-coming { color: #6ee7b7; }
+.ka-iv__h { font-size: 0.85rem; line-height: 1.8; color: #c3cddd; }
+.ka-iv__all { justify-self: start; min-height: 2.75rem; padding: 0; border: 0; background: none; color: #ffd97a; font: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
+.ka-iv__q { display: grid; gap: 0.6rem; padding: 0.8rem 0.9rem; border-radius: 0.2rem; background: rgb(255 255 255 / 0.07); }
+.ka-iv__q p { font-size: 0.9rem; line-height: 1.8; color: #e8edf5; }
+.ka-iv__q > div { display: flex; gap: 0.4rem; }
+.ka-iv__q .ka-iv__b:not(.is-ghost) { background: var(--ka-acc); color: var(--ka-acc-ink); }
+.ka-iv :focus-visible { outline: 2px solid var(--ka-acc); outline-offset: 2px; }
+/* the button of a friend in lists and at the end of a match: words, not only an icon */
+.ka-fb.is-play { color: #ffd97a; }
+[data-kind='mini'] > .ka-fb.is-play { padding: 0 0.8rem; }
+[data-kind='mini'] > .ka-fb.is-play span { display: inline; }
+.ka-rivals .ka-fb.is-play { background: var(--ka-acc); color: var(--ka-acc-ink); }
+@media (max-width: 479px) {
+	.lb-row.is-play > .ka-fs:has(.is-play) { display: inline-flex; }
+	.lb-row.is-play:has(.ka-fb.is-play) > .lb-row__g { display: none; } /* a friend: inviting comes before «من هم» */
+}

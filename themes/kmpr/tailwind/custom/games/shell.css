@@ -786,6 +786,8 @@ body.admin-bar {
 	.mxm--wait > :is(.mxm-top, .mxm-head) { grid-column: 1 / -1; }
 	.mxm--wait > .mxm-duel { grid-row: 3 / 6; align-self: stretch; }
 	.mxm--wait > :is(.mxm-invite, .mxm-slow, .mxm-more, button) { grid-column: 2; }
+	.mxm--wait:has(.ka-iv li) > .mxm-duel { align-self: start; } /* the friends make the other half long */
+	.mxm--wait[data-gone] > button { grid-column: auto; }
 	.mxm-invite__code { padding-block: 0.1rem; }
 	.mxm-invite__code b { font-size: 1.5rem; }
 	.mxm--wait .mxm-go { min-height: 2.75rem; }

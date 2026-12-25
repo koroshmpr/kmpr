@@ -1,9 +1,9 @@
 /**
- * Reactions of an online match: six faces of «بیبو» that the other player sees for a moment beside your picture.
+ * Reactions of an online match: six faces of «بیبو» that the others see for a moment beside your picture.
  * Few on purpose: one per GAP seconds and MAX in a match (the server counts too), and whoever wants quiet switches them off
  * for good: then nothing is shown or heard.
  *
- * const rx = reactions({ api, stage, side: (mine) => element with the picture, room: () => ui.room });
+ * const rx = reactions({ api, stage, side: (mine, seat) => element with the picture, room: () => ui.room });
  * rx.button → put it beside my picture · createMatchUI({ onReact: rx.on }) · rx.show(bool) · rx.destroy()
  * Server: handler flag `react` (inc/games-online.php); the drawings: template-parts/games/gapo-symbols.php (player.php prints them).
  */
@@ -75,8 +75,8 @@ export function reactions({ api, stage, side, room }) {
 		button.setAttribute('aria-expanded', String(on));
 		if (on) place();
 	};
-	const bubble = (k, own) => {
-		const at = side(own);
+	const bubble = (k, own, seat) => {
+		const at = side(own, seat);
 		if (!at || !FACES[k]) return;
 		at.querySelectorAll('.rx-say').forEach((x) => x.remove());
 		const el = h(`<span class="rx-say${own ? ' is-own' : ''}" role="img" aria-label="${FACES[k][1]}">${draw(k)}</span>`);
@@ -135,7 +135,7 @@ export function reactions({ api, stage, side, room }) {
 					if (first && r) mine = [Date.now() - (now - t) * 1000, r[2]];
 					else if (!busy && !r && mine[1]) mine = [0, 0];
 					if (first) paint();
-				} else if (r && t > (seen[s] || 0) && !off && now - t < 6) bubble(r[0], false);
+				} else if (r && t > (seen[s] || 0) && !off && now - t < 6) bubble(r[0], false, s);
 				seen[s] = t;
 			});
 		},

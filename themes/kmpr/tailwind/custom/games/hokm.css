@@ -458,45 +458,8 @@ button.hk-won:disabled { pointer-events: none; }
 .hk-btn:disabled { opacity: 0.55; }
 .hk-btn--no { background: #33476b; color: #fff; }
 
-/* chairs: the table's lobby (lib/chairs.js; a table of another game takes over this block) */
-.hk-chairs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; width: 100%; max-width: 30rem; margin-inline: auto; direction: ltr; }
-.hk-chair { display: grid; justify-items: center; align-content: center; gap: 0.1rem; min-width: 0; min-height: 6.4rem; padding: 0.5rem 0.3rem; border-radius: 0.2rem; background: #1d2a43; border-bottom: 3px solid var(--tc); text-align: center; direction: rtl; }
-.hk-chair.is-t0 { --tc: #f5a524; }
-.hk-chair.is-t1 { --tc: #9fb4d8; }
-.hk-chairs[data-n='4'] .hk-chair.is-t0:not(.is-free) { background: #3a2f1c; }
-.hk-chairs[data-n='4'] .hk-chair.is-t0 small { color: #ffd58a; font-weight: 800; }
-.hk-chair em { margin-top: 0.15rem; font-size: 0.72rem; font-style: normal; font-weight: 700; color: #fff; text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.35); text-underline-offset: 3px; }
-.hk-chair.is-other { touch-action: manipulation; }
-.hk-chair.is-other:hover { background: #2a3b5c; }
-.hk-chair.is-other:disabled { cursor: default; }
-.hk-chair.is-other:disabled em { text-decoration: none; color: #c3cddd; }
-.hk-chair:focus-visible { outline: 3px solid #fff; }
-.hk-swap { margin: 0; padding: 0.5rem 0.7rem; border-radius: 0.2rem; background: #22314f; color: #fff; font-size: 0.85rem; line-height: 1.8; text-align: center; animation: hk-gone 0.3s var(--left, 8s) forwards; }
-.hk-swap.is-ask { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; animation: none; box-shadow: 0 0 0 2px #f5a524; }
-.hk-swap.is-ask p { grid-column: 1 / -1; margin: 0; }
-.hk-swap button { min-height: 2.75rem; border-radius: 0.2rem; background: #33476b; font-weight: 900; color: #fff; touch-action: manipulation; }
-.hk-swap [data-y='1'] { background: #f5a524; color: #1a1204; }
-@keyframes hk-gone { to { opacity: 0; visibility: hidden; } }
-.hk-chair.is-t2 { --tc: #f09aa8; }
-.hk-chairs[data-n='3'] :is(.hk-chair--1, .hk-chair--3) { grid-row: 1; }
-.hk-chairs[data-n='3'] .hk-chairs__mid { grid-area: 1 / 2; }
-.hk-chairs[data-n='3'] .hk-chair--0 { grid-row: 2; }
-.hk-chair--2 { grid-area: 1 / 2; }
-.hk-chair--1 { grid-area: 2 / 3; }
-.hk-chair--3 { grid-area: 2 / 1; }
-.hk-chair--0 { grid-area: 3 / 2; }
-.hk-chair b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; font-weight: 900; color: #fff; }
-.hk-chair small { font-size: 0.76rem; color: #c3cddd; }
-.hk-chair i { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 2px dashed var(--tc); border-radius: 0.2rem; font-style: normal; font-size: 1.4rem; font-weight: 900; color: var(--tc); }
-.hk-chair.is-free { background: #152036; touch-action: manipulation; }
-.hk-chair.is-free:hover { background: #22314f; }
-.hk-chairs__mid { grid-area: 2 / 2; display: grid; grid-template-columns: auto auto; place-content: center; gap: 0.3rem; border-radius: 0.2rem; background: #0f5f4c; }
-.hk-target { min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.8rem; border-radius: 0.2rem; font-size: 0.9rem; font-weight: 900; color: #dbe3ef; background: #26334b; }
-.hk-target[aria-pressed='true'] { color: #1a1204; background: #f5a524; }
-
 @media (orientation: landscape) and (max-height: 520px) {
 	.hk-self { bottom: 0.2rem; }
-	.hk-chair { min-height: 4.6rem; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.hk-stage * { animation: none !important; transition: none !important; }

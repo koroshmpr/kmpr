@@ -45,6 +45,8 @@ const ID = { a: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaa1', b: 'bbbbbbbb-2222-4222-8
 	const has = (p, sel, ms = 9000) => p.page.waitForSelector(sel, { timeout: ms, visible: true }).then(() => true, () => false);
 	const tap = async (p, sel) => {
 		if (!(await has(p, sel))) throw new Error(`missing ${sel}`);
+		// under the bar at the bottom: scroll the sheet like a person does
+		await p.page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); const x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (x && x.closest('.game-shell__bar')) e.scrollIntoView({ block: 'center', behavior: 'instant' }); });
 		await T.tapSel(p, sel);
 		await sleep(250);
 	};

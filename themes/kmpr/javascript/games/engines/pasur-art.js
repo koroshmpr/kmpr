@@ -1,4 +1,4 @@
-/** «پاسور»: cards (own court figures with two heads: سرباز، بی‌بی، شاه), the carpet drawn to its real size, the tea. */
+/** «پاسور»: cards (own court figures with two heads: سرباز، بی‌بی، شاه), the cloth of the table drawn to its real size, the tea. */
 import { fa } from '../lib/util.js';
 import { A, J, K, Q, rankOf, suitOf } from './pasur-rules.js';
 
@@ -12,12 +12,12 @@ const RANK = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const RANK_FA = { [J]: 'سرباز', [Q]: 'بی‌بی', [K]: 'شاه', [A]: 'آس' };
 export const cardName = (c) => `${RANK_FA[rankOf(c)] || fa(rankOf(c) + 2)} ${SUITS[suitOf(c)].name}`;
 
-const SKIN = '#efc79c';
+export const SKIN = '#efc79c';
 const SHADE = '#d9a673';
-const HAIR = '#231715';
-const GOLD = '#d29a30';
-const LIGHT = '#f4d283';
-const CREAMY = '#fff6e0';
+export const HAIR = '#231715';
+export const GOLD = '#d29a30';
+export const LIGHT = '#f4d283';
+export const CREAMY = '#fff6e0';
 /*
  * Court cards like a real pack: a framed portrait with two heads, calm faces, the index in both corners.
  * One half is drawn in 100 × 71 (the card is 100 × 142) and turned round for the other. `--cloth` and `--cloth2` = the
@@ -25,14 +25,14 @@ const CREAMY = '#fff6e0';
  */
 const FRAME = 'M39 6H94V79H61V136H6V63H39Z';
 /** Eyes that look at you, a straight nose, a closed mouth: nobody smiles. */
-const face = (lips, brow = 1.5) => `<path d="M53 27c0-8 22-8 22 0v8c0 7-5 13-11 13s-11-6-11-13z" fill="${SKIN}"/><path d="M71 24c4 2 4 6 4 11 0 6-4 11-8.5 12.6C71 43 72 34 71 24z" fill="${SHADE}" opacity=".55"/>
+export const face = (lips, brow = 1.5) => `<path d="M53 27c0-8 22-8 22 0v8c0 7-5 13-11 13s-11-6-11-13z" fill="${SKIN}"/><path d="M71 24c4 2 4 6 4 11 0 6-4 11-8.5 12.6C71 43 72 34 71 24z" fill="${SHADE}" opacity=".55"/>
 	<path d="M54.5 29.2c2.5-2 5.5-2 8 .1M65.5 29.3c2.5-2.1 5.5-2.1 8-.1" fill="none" stroke="${HAIR}" stroke-width="${brow}" stroke-linecap="round"/>
 	<path d="M55.5 33.2c1.7-2 4.6-2 6.2.1-1.7 1.3-4.6 1.3-6.2-.1zM66.3 33.3c1.6-2.1 4.5-2.1 6.2-.1-1.6 1.4-4.5 1.4-6.2.1z" fill="#fff"/><circle cx="58.7" cy="33" r="1.25" fill="${HAIR}"/><circle cx="69.3" cy="33" r="1.25" fill="${HAIR}"/><path d="M55 33.2c1.8-2.4 5.2-2.5 7 0M66 33.2c1.8-2.5 5.2-2.4 7 0" fill="none" stroke="${HAIR}" stroke-width="1.05" stroke-linecap="round"/>
 	<path d="M64.3 31.5v6.3l-1.7.6" fill="none" stroke="#b77f4f" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>${lips}`;
 const hand = (x, y) => `<path d="M${x - 5} ${y - 4}h9a2.5 2.5 0 0 1 2.5 2.5v5A3.5 3.5 0 0 1 ${x + 3} ${y + 7}h-8z" fill="${SKIN}"/><path d="M${x - 4} ${y}h8M${x - 4} ${y + 3.3}h8" stroke="#b77f4f" stroke-width=".8"/>`;
 /* robe: shoulders, a lined opening, a gold hem; `in` = what is seen under it */
 const robe = (inner) => `<path d="M0 71C4 56 24 51 48 47h32c10 2 18 9 20 24z" fill="var(--cloth)"/><path d="M50 46h28L68 71H58z" fill="${inner}"/><path d="M50 46l8 25M78 46 68 71" stroke="${GOLD}" stroke-width="3"/><path d="M6 66C14 58 28 55 44 52M84 52c5 2 9 6 11 11" fill="none" stroke="${GOLD}" stroke-width="1.6" stroke-dasharray="3 2.4"/>`;
-const neck = `<path d="M58 42h12v8l-6 5-6-5z" fill="${SHADE}"/>`;
+export const neck = `<path d="M58 42h12v8l-6 5-6-5z" fill="${SHADE}"/>`;
 const SOLDIER = `<path d="M87 71V20" stroke="#7a4a21" stroke-width="2.6"/><path d="M87 7l4.5 9.5L87 23l-4.5-6.5z" fill="#cfd6e2" stroke="#5b6478" stroke-width=".9"/><path d="M83 24.5h8" stroke="var(--cloth)" stroke-width="3"/>
 	<path d="M50 26c-2 9-2 15 1 19h26c3-4 3-10 1-19z" fill="${HAIR}"/>${robe('var(--cloth2)')}<path d="M55 57h18M56.5 62h15M58 67h12" stroke="${LIGHT}" stroke-width="1.7"/>${neck}
 	${face(`<path d="M64 40.2c-2.4-1-5.2-.6-7 1.1 2.4.7 4.9.6 7-.2 2.1.8 4.6.9 7 .2-1.8-1.7-4.6-2.1-7-1.1z" fill="${HAIR}"/><path d="M61.7 43.3h4.6" stroke="#a5483f" stroke-width="1.3" stroke-linecap="round"/>`, 1.8)}
@@ -63,7 +63,7 @@ export function cardFace(c) {
 /** Tea seen from above: saucer, glass, a spoon and two lumps of sugar. */
 export const TEA = `<svg class="ps-tea" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="53" cy="56" rx="43" ry="42" fill="#000" opacity=".28"/><circle cx="50" cy="50" r="42" fill="#f7f1e4"/><circle cx="50" cy="50" r="38" fill="none" stroke="#2f7f8c" stroke-width="3" stroke-dasharray="7 4"/><circle cx="50" cy="50" r="33" fill="none" stroke="#c9a24b" stroke-width="1.5"/><circle cx="50" cy="50" r="24" fill="#e9dfca"/><circle cx="50" cy="49" r="21" fill="#fff" opacity=".7"/><circle cx="50" cy="49" r="18.5" fill="#a8380f"/><circle cx="50" cy="49" r="18.5" fill="none" stroke="#7a2208" stroke-width="2.5"/><path d="M38 44a13 13 0 0 1 12-8" stroke="#ffb66e" stroke-width="3" fill="none" stroke-linecap="round"/><g class="ps-steam" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M44 46c-4-5 4-8 0-14"/><path d="M55 47c-4-5 4-8 0-14"/></g><g transform="rotate(38 74 74)"><rect x="70" y="50" width="4" height="34" rx="2" fill="#c8ccd2"/><ellipse cx="72" cy="86" rx="5" ry="7" fill="#dfe3e8"/></g><rect x="15" y="60" width="11" height="11" rx="1.5" fill="#fff" stroke="#d9cfba" transform="rotate(-18 20 65)"/><rect x="24" y="70" width="10" height="10" rx="1.5" fill="#fff" stroke="#d9cfba" transform="rotate(14 29 75)"/></svg>`;
 
-/* ---------- the carpet, w × h px ---------- */
+/* ---------- the cloth of the table (a carpet), w × h px ---------- */
 const NAVY = '#1c2748';
 const CREAM = '#efdcb4';
 const RED = '#94202f';
@@ -71,11 +71,10 @@ const TEAL = '#2f7f8c';
 const rose = (x, y, r, i, a = RED) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="ps-ros" style="--k:${i}">${[0, 45, 90, 135].map((d) => `<ellipse rx="${r.toFixed(1)}" ry="${(r * 0.4).toFixed(1)}" transform="rotate(${d})" fill="${CREAM}"/>`).join('')}<circle r="${(r * 0.6).toFixed(1)}" fill="${a}"/><circle r="${(r * 0.27).toFixed(1)}" fill="${GOLD}"/></g></g>`;
 const leaf = (x, y, r, d) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${d}) scale(${(r / 10).toFixed(2)})"><path d="M-9 0C-5-7 5-7 9 0 5 7-5 7-9 0Z" fill="${TEAL}"/><path d="M-9 0h18" stroke="${CREAM}" stroke-width="1.3"/></g>`;
 export function rugSvg(w, h) {
-	const f = 7; // fringe
 	const tall = h > w;
-	const [X, Y, W, H] = tall ? [0, f, w, h - 2 * f] : [f, 0, w - 2 * f, h];
-	const b = Math.max(17, Math.min(34, Math.min(W, H) * 0.068)); // navy border
-	const e = Math.max(5, b * 0.24); // outer red edge
+	const [X, Y, W, H] = [0, 0, w, h];
+	const b = Math.max(15, Math.min(28, Math.min(W, H) * 0.05)); // navy border
+	const e = Math.max(3, b * 0.2); // outer red edge
 	const m = e + b / 2;
 	const r = b * 0.34;
 	let out = '';
@@ -107,10 +106,7 @@ export function rugSvg(w, h) {
 	const tw = Math.min(F.w * 0.36, F.h * 0.36);
 	const petal = Array.from({ length: 16 }, (_, k) => { const a = (k * Math.PI) / 8; const z = k % 2 ? 0.86 : 1; return `${(Math.cos(a) * tw * z * (tall ? 0.82 : 1)).toFixed(1)} ${(Math.sin(a) * tw * z * (tall ? 1 : 0.82)).toFixed(1)}`; });
 	const toranj = `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})" opacity=".5"><path d="M${petal.join('L')}Z" fill="#7a1726" stroke="${GOLD}" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/><path d="M${petal.join('L')}Z" transform="scale(.66)" fill="${NAVY}" fill-opacity=".5" stroke="${CREAM}" stroke-opacity=".35" stroke-width="1.5"/></g>`;
-	const n = Math.floor((tall ? W : H) / 5);
-	const fr = Array.from({ length: n }, (_, k) => { const p = 2.5 + k * 5; return tall ? `M${p} ${f + 1}V0M${p} ${h - f - 1}V${h}` : `M${f + 1} ${p}H0M${w - f - 1} ${p}H${w}`; }).join('');
 	return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><pattern id="ps-boteh" width="46" height="52" patternUnits="userSpaceOnUse"><g fill="none" stroke="#c9505a" stroke-opacity=".38" stroke-width="1.4"><path id="ps-bt" d="M12 20C5 18 5 8 12 7c5-.6 8-3 7-5 5 5 3 17-7 18Z"/><circle cx="11.5" cy="13.5" r="2.2"/><path d="M35 46c-7-2-7-12 0-13 5-.6 8-3 7-5 5 5 3 17-7 18Z"/><circle cx="34.5" cy="39.5" r="2.2"/></g><g fill="#e0a24a" fill-opacity=".28"><circle cx="34" cy="13" r="1.5"/><circle cx="11" cy="39" r="1.5"/></g></pattern></defs>
-		<path d="${fr}" stroke="${CREAM}" stroke-width="1.7" stroke-linecap="round" opacity=".85"/>
 		${box(0, '#6d1522')}${box(e - 1.5, CREAM)}${box(e, NAVY)}${out}${corners}${box(g, CREAM)}${box(g + 1.5, '#b9812f')}${box(g + 3, 'none', `stroke="#6d1522" stroke-width="2" stroke-dasharray="4 4"`)}${box(g + 5, RED)}
 		<rect x="${F.x}" y="${F.y}" width="${Math.max(0, F.w)}" height="${Math.max(0, F.h)}" fill="url(#ps-boteh)"/>${lach}${toranj}</svg>`;
 }

@@ -1560,6 +1560,7 @@ export function mount(stage, api) {
 			${kit.heading(v.public && n < 2 ? 'منتظر بازیکن…' : 'میز حکم', three ? 'هر کس برای خودش بازی می‌کند. جای خالی را ربات پر می‌کند.' : 'روبه‌رویی‌ها با هم یارند. جای خالی را ربات پر می‌کند.')}
 			${three ? `<div class="hk-chairs" data-n="3">${[1, 2, 0].map(chair).join('')}<span class="hk-chairs__mid" aria-hidden="true">${mid}</span></div>` : chairsHtml(v, mid)}
 			<p class="mxm-err" data-mx-err role="alert"></p>
+			${n < 2 ? kit.invite : '' /* alone: calling somebody comes first */}
 			${v.host ? `<div class="mxm-opts"><div class="flex items-center justify-between gap-3 flex-wrap"><span class="text-sm font-bold text-slate-300">بازی تا چند امتیاز؟</span><div class="flex gap-1.5" role="group" aria-label="بازی تا چند امتیاز؟">${TARGETS.map(([t, l]) => `<button type="button" class="hk-target" data-tb="target" data-t="${t}" aria-pressed="${s.target === t}">${l}</button>`).join('')}</div></div></div>` : `<p class="mxm-sub">بازی تا ${fa(s.target)} امتیاز</p>`}
 			${
 				s.go
@@ -1569,8 +1570,8 @@ export function mount(stage, api) {
 						: `<p class="mxm-sub" role="status">هر وقت ${esc(host.nick)} شروع را بزند، بازی شروع می‌شود.</p>`
 			}
 			${three ? '' : mixHtml(v)}
-			${kit.invite}
-			${n < 2 ? '<button type="button" class="mxm-small" data-tb="bots">فعلاً با ربات‌ها بازی می‌کنم</button>' : ''}
+			${n < 2 ? '' : kit.invite}
+			${n < 2 ? '<button type="button" class="mxm-small" data-tb="bots">تا بیایند با ربات‌ها بازی می‌کنم</button>' : ''}
 			<button type="button" class="mxm-small" data-mx="cancel">از این میز می‌روم</button>`;
 	};
 	L.on(ui.root, 'click', (e) => {
@@ -1578,7 +1579,7 @@ export function mount(stage, api) {
 		if (!b || !ui.room) return;
 		api.sfx('click');
 		const a = b.dataset.tb;
-		if (a === 'bots') return ui.enter({ type: 'ai', level: 'medium', options: { v: variant === 'three' ? 'three' : 'four' } });
+		if (a === 'bots') return ui.meanwhile({ type: 'ai', level: 'medium', options: { v: variant === 'three' ? 'three' : 'four' } });
 		b.disabled = a === 'start' || a === 'again';
 		ui.room.move(chairMove(b.dataset) || (a === 'target' ? { a: 'opts', target: Number(b.dataset.t) } : { a })).then((res) => {
 			b.disabled = false;

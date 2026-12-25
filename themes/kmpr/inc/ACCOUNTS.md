@@ -1,7 +1,7 @@
 # Visitor accounts + friends
 
 Files: `inc/accounts.php` (accounts, sync, linking, REST, /account/ route, header button, assets),
-`inc/accounts-friends.php` (friends), `template-parts/account/page.php`, `javascript/account/{index,sync,ui,friends,doors,toast}.js`
+`inc/accounts-friends.php` (friends), `inc/accounts-invites.php` (invitations), `inc/accounts-push.php` (Web Push), `template-parts/account/page.php`, `javascript/account/{index,sync,ui,friends,doors,invites,push,toast}.js`
 → `public/js/account.js`, `tailwind/custom/account.css` → `public/css/account.css` (`npm run production:account`).
 Hooks into shared code (small edits): `do_action('kmpr_account_button', 'site'|'games')` in the two headers (button rendered only for 'games' — owner's choice),
 `kmpr:profile-reload` listener in `games/lib/store.js`, «ورود / ثبت‌نام» line in the `pwa.js` nickname dialog.
@@ -75,7 +75,8 @@ anonymous uuid.
 `POST logout` · `GET me` · `POST sync {pid, data}` · `POST profile {name} | {email, password}` · `POST password {current, password}` ·
 `POST reset/request {login}` (e-mail via `wp_mail`; action `kmpr_acct_reset_sent($uid, $url)` for a future SMS) · `POST reset/confirm {u, key, password}`.
 Friends: `GET friends` · `POST friends/request {handle|code|player}` · `POST friends/who {players[]}` (guests too) · `friends/seen {players[]}` · `friends/respond {id, accept}` · `friends/remove {id}` ·
-`friends/block {id, unblock?}` · `friends/settings {handle?, findable?, new_link?}` · `friends/invite {to[], game, code?}` · `friends/invite/dismiss {code}`.
+`friends/block {id, unblock?}` · `friends/settings {handle?, findable?, new_link?}` · `friends/invite {to[], game, code?}` · `friends/invite/dismiss {code}` ·
+`friends/invite/ack {inv, s: got|coming|no}` (public: the number is the key) · `GET friends/invite/about?inv=&code=` · `GET friends/push` · `friends/push/device {sub}` · `friends/push/forget {endpoint}` · `friends/push/settings {on?, quiet?, tz?, mute?, muted?}`.
 
 Name in games: `kmpr_acct_game_name($uid)`; users who can manage the site keep a separate nickname in user meta `kmpr_game_nick`, so changing it never touches their display name.
 
@@ -104,10 +105,22 @@ Logic, states and taps: `javascript/account/doors.js`; styles `.ka-fs/.ka-fb` in
 - «دیروز اینجا بود» = `last_seen_at` of the players table, friends only.
 - Tests: `tools/game-qc/new-games/friends.test.js [p360|d1280]` (three members, a guest; accounts on only for its own cookie through a temporary mu-plugin), rules `friends-rules.php` after `friends-seed.php`.
 
+### «دعوت به بازی» and its notification (2026-12-25)
+- Places: friends tab (`data-inv` → which game?), online list of the lobby (`friendSlot(…, { play: true })`), waiting room of every room game and table (`inviteSlot(view)` in lib/friend-button.js, drawn by `inviteBox()` of lib/match.js: a new game gets it for nothing), end of a match when the friend has left (`again`, through `friendRow(view)`). Friends only. The share link always stays beside it.
+- One invitation = transient `kmpr_fi_{32 hex}` (12 h), the number stands in the link: `?room=CODE&by=N&inv=…` (`by` = whose partner, inc/games-chairs.php). States `sent → got → coming | no`; the inviter's poll of the room carries them with `?inv=1` (asked only while somebody is invited) → event `kmpr:invite-state`.
+- One sound per friend in 3 minutes (`KMPR_INVITE_GAP`): a new room within that time moves the same invitation there; whoever came to the last one can be invited again at once. Muted, switched off, quiet hours, no device: the inviter always sees «فرستاده شد», never the reason.
+- «یک دست دیگر», «تو دعوتش کن», «کدام بازی؟» = `kmprFriends.start(friendId, gameId)`: the server keeps the wish, then the event `kmpr:room-wanted` (cancelable; lib/match.js opens a room in place) or the page of the game with `?create=1`.
+- Tapped too late: the join fails → `kmprFriends.missed(code)` → the room where the friend waits now, else the page «تو دعوتش کن».
+- Robot meanwhile: `robotMeanwhile()` in lib/match.js; a table calls `ui.meanwhile({ type: 'ai', … })` and comes back as soon as a second person sits there. The strip says «دارد می‌آید» / «الان نمی‌تواند».
+- Question for the permission: `offerPush()` after the first friend or invitation, one own line, once per device (localStorage `ka_push`), never on arrival. iPhone outside of the installed app → the guide (`kmpr:install-guide`, pwa.js). Settings: `[data-inv-set]` in me.php, user meta `kmpr_inv_set` { off, quiet, tz, mute }.
+- Web Push: VAPID pair in option `kmpr_push_keys` (made on first use, not autoloaded, never print or commit it; deleting it makes every device subscribe again on its next visit), devices in `{prefix}kmpr_push_subs` (6 per member; gone on 404/410, five refusals, signing out there, a new password, 180 days). Only https addresses of the browsers' own services (`kmpr_push_endpoint_ok`). Sent after the answer (`fastcgi_finish_request` / LiteSpeed, else a cron event). Payload `{ n, g, u }` = nickname, game, way in: nothing else belongs there. Counters for the owner: «حساب کاربران» in the settings (does the host reach Google / Mozilla / Apple?).
+- Worker: `public/js/arcade-sw.js` (`push`, `notificationclick`). A page in front of the player says it itself (`kmpr-invite`), an idle tab is used again (`kmpr-free`). The owner's panel has its own worker.
+- Tests (tools/game-qc/new-games): `push-crypto.test.js` (vector of RFC 8291, decryption in Node), `invites-rules.test.js` (server, with a fake push service), `invites.test.js [p360|p390|d1280] [me,play,table,ios]`. The fake address needs the constant `KMPR_PUSH_TEST` and localhost. Not together with friends.test.js: same accounts.
+
 ### JS API for games (e.g. the draw-and-guess game)
 ```js
 window.kmprFriends.available            // logged-in visitor + friends on
-await window.kmprFriends.invite(game, roomCode)   // game = post id or engine slug; opens a friend picker
+await window.kmprFriends.invite(game, roomCode)   // game = post id or engine slug; opens the list of friends with their states
 window.dispatchEvent(new CustomEvent('kmpr:friends-invite', { detail: { game, code } })) // same, fire-and-forget
 window.kmprFriends.open()               // /games/me/friends/ (or login sheet when anonymous)
 window.kmprAccounts.open('login'|'register') // auth sheet; any element with [data-acct-open] does the same

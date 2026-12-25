@@ -128,6 +128,8 @@ require_once KMPR_INC . 'arcade-monetize.php'; // Game Center demand test: «پ�
 require_once KMPR_INC . 'arcade-support.php'; // /games/support/ (goal + supporters) and the «لذت بردی؟» dialog
 require_once KMPR_INC . 'accounts.php'; // visitor accounts: password login, one identity + synced data on every device (master switch)
 require_once KMPR_INC . 'accounts-friends.php'; // friends list, online status, «دعوت به بازی» (needs accounts.php)
+require_once KMPR_INC . 'accounts-invites.php'; // an invitation on its way: states, notification, settings of the invited
+require_once KMPR_INC . 'accounts-push.php'; // Web Push: keys, encryption, devices, sending
 
 /**
  * Content sync bridge: applies queued kmpr_sync_* meta written by remote tools (MCP) via core APIs

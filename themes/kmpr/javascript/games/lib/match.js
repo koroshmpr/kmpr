@@ -29,7 +29,7 @@
  *   clock: 25            // online: seconds of a turn (server: `clock` of the handler, state.dl): a ring around the picture that
  *                        // empties, the last ten seconds in words, and a line when the time played for me
  *   ownBar: true         // the engine draws the players bar itself
- * An option may have when(variant, kind) → bool.
+ * An option may have when(variant, kind) → bool, online: true (the room knows it too) and note: 'one line under it'.
  * });
  */
 import { Room } from './rooms.js';
@@ -37,7 +37,7 @@ import { store } from './store.js';
 import { online, api as rest } from './api.js';
 import { avatarSvg } from './avatar.js';
 import { esc, fa, h } from './util.js';
-import { friendSlot, friendRow } from './friend-button.js';
+import { friendSlot, friendRow, inviteSlot } from './friend-button.js';
 
 const BTN = 'inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded font-black text-sm whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 export const BTN_PRIMARY = `${BTN} bg-secondary hover:bg-amber-500 text-slate-950`;
@@ -106,6 +106,7 @@ export function createMatchUI(stage, api, cfg) {
 						)
 						.join('')}
 				</div>
+				${o.note ? `<p class="mxm-hint w-full">${esc(o.note)}</p>` : ''}
 			</div>`
 			)
 			.join('');
@@ -256,9 +257,9 @@ export function createMatchUI(stage, api, cfg) {
 			<p data-mx-confirm-text></p>
 			<div><button type="button" class="mxm-small" data-mx="confirm-no">نه، برگرد</button><button type="button" class="mxm-small mxm-small--primary" data-mx="confirm-yes">بله</button></div>
 		</div>`;
-	// Only settings that count for that mode: online rooms know `best_of`; `color` is the side against the robot.
+	// Only settings that count for that mode: online rooms know `best_of` and options with `online`; `color` is the side against the robot.
 	const rounds = (kind) => {
-		const list = (cfg.options || []).filter((o) => (!o.when || o.when(options.v, kind)) && (kind === 'online' ? o.key === 'best_of' : kind === 'ai' || o.key !== 'color'));
+		const list = (cfg.options || []).filter((o) => (!o.when || o.when(options.v, kind)) && (kind === 'online' ? o.key === 'best_of' || o.online : kind === 'ai' || o.key !== 'color'));
 		return list.length ? `<div class="mxm-opts">${optionChips(list)}</div>` : '';
 	};
 	const nickField = () => `<div class="mxm-nick">
@@ -572,6 +573,7 @@ export function createMatchUI(stage, api, cfg) {
 		const url = shareUrl(view);
 		const text = `بیا با هم «${document.title.split('|')[0].trim()}» بازی کنیم! کد اتاق: ${view.code}`;
 		return `<div class="mxm-invite">
+				${inviteSlot(view)}
 				<p class="mxm-invite__code"><span>کد اتاق</span><b dir="ltr" data-code>${esc(view.code)}</b></p>
 				<button type="button" class="mxm-go" data-mx="copy" data-url="${esc(url)}"${view.public ? '' : ' data-autofocus'}>کپی لینک دعوت</button>
 				<div class="mxm-invite__more">
@@ -602,6 +604,37 @@ export function createMatchUI(stage, api, cfg) {
 		statusEl.textContent = cfg.friends ? 'منتظر دوستت…' : 'منتظر حریف…';
 		tick();
 	};
+
+	/* an invitation of a friend whose room is gone: no error, now I can invite */
+	const gonePage = (f, code) => {
+		if (f.url) return void window.location.replace(f.url); // waits in a newer room by now
+		resetCurrent();
+		askSize = !!cfg.variants && code === 'no_room'; // which table it was, nobody knows any more
+		showLayer(`<div class="mxm mxm--wait" data-gone ${color('online')}>
+			${heading(`${esc(f.name)} دیگر منتظر نیست`, code === 'full' ? 'جای خالی پر شد یا بازی تمام شده. می‌خواهی تو دعوتش کنی؟' : 'کمی دیر شد و اتاقش بسته شد. می‌خواهی تو دعوتش کنی؟')}
+			<button type="button" class="mxm-go" data-mx="ask-back" data-id="${esc(f.id)}" data-autofocus>تو دعوتش کن</button>
+			<button type="button" class="mxm-small" data-mx="leave">کار دیگری می‌کنم</button>
+		</div>`, 'mid');
+		statusEl.textContent = '';
+	};
+	let askSize = false;
+	/** «تو دعوتش کن», «یک دست دیگر» (account/invites.js): the server knows whom to invite as soon as the new room stands. */
+	const onWanted = (e) => {
+		if (!cfg.online || !root.isConnected || Number(e.detail.game) !== Number(api.gameId)) return;
+		e.preventDefault();
+		resetCurrent();
+		history.replaceState(null, '', window.location.pathname);
+		if (askSize) return void fromHubVariant('create');
+		show('online');
+		startOnline('create');
+	};
+	window.addEventListener('kmpr:room-wanted', onWanted);
+	const onInvited = (e) => {
+		const el = bg && e.detail.code === bg.code && bgEl.querySelector('span:not(.mx-dots)');
+		const x = el && (e.detail.list.find((f) => f.s === 'coming') || e.detail.list.find((f) => f.s === 'no'));
+		if (x) el.textContent = `${x.name} ${x.s === 'coming' ? 'دارد می‌آید' : 'الان نمی‌تواند'}`;
+	};
+	window.addEventListener('kmpr:invite-state', onInvited);
 
 	/* «تا بیاید با ربات بازی می‌کنم»: the room stays open behind a robot game (its own variable, so engines never see it) */
 	let bg = null;
@@ -634,7 +667,8 @@ export function createMatchUI(stage, api, cfg) {
 		room = wire(r);
 		onRoom(r.view || view);
 	};
-	const robotMeanwhile = () => {
+	/** `own`: the robot game to play (a table chooses it itself: ui.meanwhile). */
+	const robotMeanwhile = (own = null) => {
 		const r = room;
 		if (!r) return;
 		room = null;
@@ -642,19 +676,22 @@ export function createMatchUI(stage, api, cfg) {
 		let found = false;
 		r.onPresence = () => {};
 		r.onError = (res) => {
-			if (bg !== r || !res || res.code !== 'no_room') return;
+			if (bg !== r || !res || (res.code !== 'no_room' && !(r.table && res.code === 'auth'))) return;
 			dropBg();
 			api.toast('دیگر منتظر حریف نیستیم: اتاق بسته شد.', 'warn');
 		};
 		r.onState = (v) => {
-			if (bg !== r || v.status === 'waiting') return;
-			if (v.status !== 'playing') return r.onError({ code: 'no_room' });
+			if (bg !== r) return;
+			if (r.table && !['expired', 'closed'].includes(v.status)) {
+				if (v.state.ph === 'lobby' && v.players.filter((p) => !p.left).length < 2) return;
+			} else if (v.status === 'waiting') return;
+			else if (v.status !== 'playing') return r.onError({ code: 'no_room' });
 			if (found) return;
 			found = true;
 			bgArrived(r, v);
 		};
 		const last = lastRead().level;
-		enter(cfg.ai ? { type: 'ai', level: (cfg.ai.find((l) => l.id === last) || cfg.ai[0]).id } : { type: 'solo' });
+		enter(own || cfg.ai ? own || { type: 'ai', level: (cfg.ai.find((l) => l.id === last) || cfg.ai[0]).id } : { type: 'solo' });
 		paintBg();
 	};
 
@@ -849,6 +886,9 @@ export function createMatchUI(stage, api, cfg) {
 				room = null;
 			}
 			const msg = (res && res.code === 'rate' && 'پشت سر هم زیاد امتحان کردی. چند دقیقه صبر کن و دوباره بزن.') || (kind === 'join' && JOIN_ERR[res && res.code]) || (res && res.message) || 'وصل نشد. دوباره بزن.';
+			const from = kind === 'join' && JOIN_ERR[res && res.code] && window.kmprFriends?.missed ? await window.kmprFriends.missed(code).catch(() => null) : null;
+			if (!root.isConnected || room) return;
+			if (from) return gonePage(from, res.code);
 			if (layer.hidden || !layer.querySelector('[data-mx-err]')) return onlineAgain(msg);
 			buttons.forEach((b) => (b.disabled = false));
 			if (pressed) pressed.innerHTML = label;
@@ -1037,6 +1077,10 @@ export function createMatchUI(stage, api, cfg) {
 			guard(() => startOnline(act));
 		} else if (act === 'back') show(cfg.variants && view === 'home' ? 'variant' : 'home', view);
 		else if (act === 'robot') robotMeanwhile();
+		else if (act === 'ask-back') {
+			b.disabled = true;
+			window.kmprFriends.start(b.dataset.id, Number(api.gameId)).finally(() => (b.disabled = false));
+		}
 		else if (act === 'bg-cancel') dropBg();
 		else if (act === 'continue') hideLayer();
 		else if (act === 'confirm-yes') {
@@ -1156,6 +1200,8 @@ export function createMatchUI(stage, api, cfg) {
 		},
 		status,
 		enter,
+		/** A table waits for its second player: a robot game until then, the table stays open behind it. */
+		meanwhile: (m) => robotMeanwhile(m),
 		/** Engine start(opts) helper: { join } → room, { mode } → that mode directly, else the menu. */
 		start(opts = {}) {
 			if (opts.join) return this.join(opts.join);
@@ -1179,6 +1225,8 @@ export function createMatchUI(stage, api, cfg) {
 			faceObs.forEach((o) => o.disconnect());
 			window.removeEventListener('pagehide', onHide);
 			window.removeEventListener('keydown', onEsc, true);
+			window.removeEventListener('kmpr:room-wanted', onWanted);
+			window.removeEventListener('kmpr:invite-state', onInvited);
 			clearTimeout(liveT);
 			clearTimeout(waitT);
 			dropBg();

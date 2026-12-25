@@ -12,9 +12,16 @@ foreach (array_unique($uids) as $u) {
         $wpdb->delete(kmpr_games_players_table(), array('player_id' => $pid));
         $wpdb->delete(kmpr_chat_table(), array('pid' => substr(hash('sha256', $pid), 0, 10)));
     }
-    foreach (array('frq', 'fwho') as $k) {
+    foreach (array('frq', 'fwho', 'fidev') as $k) {
         kmpr_acct_reset_count($k, $k === 'fwho' ? 'u' . $u : (string) $u);
     }
+    foreach ((array) (get_transient('kmpr_fout_' . $u) ?: array()) as $i) { // invitations of the test before
+        delete_transient('kmpr_fi_' . $i);
+    }
+    foreach ($uids as $w) {
+        delete_transient("kmpr_figap_{$u}_{$w}");
+    }
+    delete_transient('kmpr_fout_' . $u);
     delete_transient('kmpr_finv_' . $u);
     delete_transient('kmpr_fint_' . $u);
     wp_delete_user($u);

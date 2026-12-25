@@ -107,6 +107,24 @@ $wait  = '<p class="me-wait" role="status"><i></i><i></i><i></i><span class="sr-
                                 <?= $ic('install', 24); // phpcs:ignore ?><span><b>نصب گیم‌سنتر</b><small>مثل یک اپ روی صفحهٔ گوشی یا کامپیوترت می‌نشیند.</small></span><em>نصب</em>
                             </button>
                         </div>
+                        <?php if (isset($tabs['friends'])) : // filled and painted by javascript/account/push.js ?>
+                            <h3>دعوت دوستان</h3>
+                            <div class="me-card me-inv" data-inv-set="<?= esc_attr(wp_json_encode(kmpr_inv_set_out(get_current_user_id()))); ?>">
+                                <button type="button" class="me-opt" role="switch" aria-checked="true" data-inv-sw="on">
+                                    <?= $ic('users', 24); // phpcs:ignore ?><span><b>دعوت به بازی</b><small>خاموش باشد، هیچ دعوتی به تو نمی‌رسد.</small></span><i class="me-sw" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="me-opt" role="switch" aria-checked="false" data-inv-sw="here">
+                                    <?= $ic('bell', 24); // phpcs:ignore ?><span><b>خبر روی این دستگاه</b><small>وقتی سایت بسته است هم دعوت دوستت برسد.</small></span><i class="me-sw" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="me-opt" role="switch" aria-checked="false" data-inv-sw="quiet">
+                                    <?= $ic('moon', 24); // phpcs:ignore ?><span><b>ساعت آرامش</b><small>در این ساعت‌ها هیچ خبری به گوشی‌ات نمی‌آید.</small></span><i class="me-sw" aria-hidden="true"></i>
+                                </button>
+                                <div class="me-hours" data-inv-hours hidden><label>از <select name="from" aria-label="شروع ساعت آرامش"></select></label><label>تا <select name="to" aria-label="پایان ساعت آرامش"></select></label></div>
+                                <a class="me-opt" href="<?= esc_url(kmpr_me_url('friends')); ?>" data-inv-mute>
+                                    <?= $ic('mute', 24); // phpcs:ignore ?><span><b>بی‌صدا کردن یک دوست</b><small>کنار اسم هر دوست، در سه‌نقطه، می‌شود فقط دعوت او را بی‌صدا کرد.</small></span><?= $ic('chev', 20); // phpcs:ignore ?>
+                                </a>
+                            </div>
+                        <?php endif; ?>
                         <h3>حساب</h3>
                         <div class="me-card">
                             <?php if ($member) : ?>

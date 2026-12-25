@@ -9,6 +9,8 @@
 import { C, call } from './sync.js';
 import { esc, fa, openAuth } from './ui.js';
 import { toast } from './toast.js';
+import { offerPush } from './push.js';
+import { playing } from './invites.js';
 
 const on = !!(C.rest && C.friends);
 const WORD = { add: 'دوست شویم', sent: 'فرستاده شد', asked: 'قبول دوستی', friends: 'دوست هستید' };
@@ -19,23 +21,31 @@ const MAN = '<circle cx="9.500" cy="8" r="4"/><path d="M2.500 20.500a7 7 0 0 1 1
 const PLUS = svg(`${MAN}<path d="M19 13.500v7M15.500 17h7"/>`);
 const CHECK = svg(`${MAN}<path d="m15.500 17.500 2.500 2.500 4.500-5"/>`);
 const ICON = { add: PLUS, asked: PLUS, sent: CHECK, friends: CHECK };
+const PLAY = svg('<rect x="2.500" y="7" width="19" height="11" rx="2"/><path d="M7 10.500v4M5 12.500h4M15.500 12.500h.01M18 11h.01"/>');
 
 const known = new Map(); // public id → state, '' = no button
 const mine = new Set(); // changed by my own tap on this page: «دوست هستید» stays to be seen, also in short places
 const asking = new Set();
 let timer = 0;
 
-/** `mini`: an icon only (rows, the bar of a match), nothing for friends · `named`: the name on the button · `member`: not for guests. */
-export function slot(id, { name = '', mini = false, named = false, member = false } = {}) {
+/**
+ * `mini`: an icon only (rows, the bar of a match), nothing for friends · `named`: the name on the button · `member`: not for guests ·
+ * `play`: friends get «دعوت به بازی» · `again`: game id, friends get «یک دست دیگر» (a new room with an invitation, invites.js).
+ */
+export function slot(id, { name = '', mini = false, named = false, member = false, play = false, again = 0 } = {}) {
 	if (!on || !/^[0-9a-f]{10}$/.test(id || '') || (member && !C.user)) return '';
 	clearTimeout(timer);
 	timer = setTimeout(scan, 0); // the caller puts the HTML on the page first
 	const kind = mini ? 'mini' : named ? 'named' : '';
-	return `<span class="ka-fs" data-friend="${id}" data-name="${esc(name)}" data-kind="${kind}">${inner(id, name, kind)}</span>`;
+	return `<span class="ka-fs" data-friend="${id}" data-name="${esc(name)}" data-kind="${kind}"${again ? ` data-again="${Number(again)}"` : play ? ' data-play' : ''}>${inner(id, name, kind, again ? 'again' : play ? 'play' : '')}</span>`;
 }
 
-function inner(id, name, kind) {
+function inner(id, name, kind, play) {
 	const s = known.get(id);
+	if (s === 'friends' && play) {
+		const word = play === 'play' ? 'دعوت' : `یک دست دیگر${name ? ` با <bdi>${esc(name)}</bdi>` : ''}`;
+		return `<button type="button" class="ka-fb is-play" data-friend-play aria-label="${play === 'play' ? `دعوت ${esc(name)} به بازی` : `یک دست دیگر با ${esc(name)}`}">${PLAY}<span>${word}</span></button>`;
+	}
 	if (!s || (kind === 'mini' && s === 'friends' && !mine.has(id))) return '';
 	const done = s === 'sent' || s === 'friends';
 	const label = name ? WITH[s](name) : WORD[s];
@@ -46,7 +56,7 @@ function inner(id, name, kind) {
 const slots = () => [...document.querySelectorAll('[data-friend]')];
 function paint() {
 	slots().forEach((el) => {
-		const html = inner(el.dataset.friend, el.dataset.name, el.dataset.kind);
+		const html = inner(el.dataset.friend, el.dataset.name, el.dataset.kind, el.dataset.again ? 'again' : 'play' in el.dataset ? 'play' : '');
 		if (el._html === html || (el._html === undefined && el.innerHTML === html)) return;
 		const had = el.contains(document.activeElement);
 		el.innerHTML = el._html = html;
@@ -88,6 +98,7 @@ async function ask(id) {
 		mine.add(id);
 		learn(id, r.state);
 		paint();
+		offerPush();
 		if (r.state === 'friends') changed();
 	} else if (r.code === 'not_found' || r.code === 'my_block') learn(id, '');
 	return r;
@@ -168,12 +179,6 @@ const seen = {
 };
 const key = (a) => `${C.user.id}.${a.player}.${a.t}`;
 
-/** A game is running and nothing lies over it: questions wait. */
-const playing = () => {
-	const s = document.querySelector('[data-game-shell]');
-	return !!s && !['idle', 'over', 'loading', 'error'].includes(s.dataset.state) && !document.querySelector('.mx-layer:not([hidden])');
-};
-
 /** «قبول دوستی» in words is in front of me already (the end of a match with them). */
 const inSight = (id) => [...document.querySelectorAll(`[data-friend="${id}"]:not([data-kind="mini"]) .is-asked`)].some((e) => e.getClientRects().length);
 
@@ -203,6 +208,7 @@ function tell() {
 					learn(a.player, 'friends');
 					badge((r.incoming || []).length);
 					changed();
+					offerPush();
 				}
 				toast(r.ok ? `حالا با <b>${esc(a.name)}</b> دوستی.` : esc(r.message), [], 5000);
 			},

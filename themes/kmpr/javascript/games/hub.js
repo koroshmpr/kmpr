@@ -741,7 +741,7 @@ function presence() {
 		const rows = [...rest].sort((a, b) => rank(a) - rank(b));
 		const html = rows.slice(0, all ? 40 : SHORT).map((u) => {
 			const g = u.where !== 'hub' && games.find((x) => x.engine === u.where);
-			return `<li class="lb-row${g ? ' is-play' : ''}" data-k="${esc(u.id)}">${avatarSvg(u.id, u.avatar || {}, 44)}<span><b>${esc(u.nick)}${u.me ? ' (تو)' : ''}</b><small>${u.where === 'hub' ? 'توی لابی می‌چرخد' : `دارد «${esc(u.title)}» بازی می‌کند`}</small></span>${g && !u.me ? `<a href="${esc(g.url)}" class="lb-row__g" aria-label="بازی ${esc(g.title)} را باز کن">${g.cover || g.shot ? `<img src="${esc(g.cover || g.shot)}" width="80" height="50" alt="" loading="lazy" decoding="async">` : ''}<i>من هم</i></a>` : ''}${u.me ? '' : friendSlot(u.id, { name: u.nick, mini: true })}</li>`;
+			return `<li class="lb-row${g ? ' is-play' : ''}" data-k="${esc(u.id)}">${avatarSvg(u.id, u.avatar || {}, 44)}<span><b>${esc(u.nick)}${u.me ? ' (تو)' : ''}</b><small>${u.where === 'hub' ? 'توی لابی می‌چرخد' : `دارد «${esc(u.title)}» بازی می‌کند`}</small></span>${g && !u.me ? `<a href="${esc(g.url)}" class="lb-row__g" aria-label="بازی ${esc(g.title)} را باز کن">${g.cover || g.shot ? `<img src="${esc(g.cover || g.shot)}" width="80" height="50" alt="" loading="lazy" decoding="async">` : ''}<i>من هم</i></a>` : ''}${u.me ? '' : friendSlot(u.id, { name: u.nick, mini: true, play: true })}</li>`;
 		}).join('') + (others || waiting.size ? '' : '<li class="lb-empty">هنوز کس دیگری نیامده. یک بازی انتخاب کن و دوستت را بیاور، یا توی گپ پیام بگذار.</li>');
 		soft(list, html);
 		more.hidden = rows.length <= SHORT;

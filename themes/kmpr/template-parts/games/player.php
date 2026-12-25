@@ -32,7 +32,7 @@ $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', '
                         </div>
                     <?php endif; ?>
                     <div class="gst__b">
-                        <p class="gst__meta"><span><?= esc_html($g['genre'] ?: 'بازی'); ?></span><span><?= esc_html($g['diff_label']); ?></span><?php if ($is_match) : ?><span><?= $g['engine'] === 'hokm' ? 'دو تا چهار نفره، با ربات یا آنلاین' : ($g['engine'] === 'mench' ? 'دو تا چهار نفره، با ربات یا آنلاین' : ($g['engine'] === 'dor' ? '۴ تا ۸ نفر با یک گوشی' : ($g['engine'] === 'golchin' ? 'تکی یا آنلاین' : ($g['engine'] === 'rafigh' ? 'دونفره، با یک گوشی یا آنلاین' : (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'تکی، دونفره یا آنلاین' : 'با ربات یا دونفره'))))); ?></span><?php endif; ?></p>
+                        <p class="gst__meta"><span><?= esc_html($g['genre'] ?: 'بازی'); ?></span><span><?= esc_html($g['diff_label']); ?></span><?php if ($is_match) : ?><span><?= in_array($g['engine'], array('hokm', 'pasur'), true) ? 'دو تا چهار نفره، با ربات یا آنلاین' : ($g['engine'] === 'mench' ? 'دو تا چهار نفره، با ربات یا آنلاین' : ($g['engine'] === 'dor' ? '۴ تا ۸ نفر با یک گوشی' : ($g['engine'] === 'golchin' ? 'تکی یا آنلاین' : ($g['engine'] === 'rafigh' ? 'دونفره، با یک گوشی یا آنلاین' : (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'تکی، دونفره یا آنلاین' : 'با ربات یا دونفره'))))); ?></span><?php endif; ?></p>
                         <p class="game-screen__title"><?= esc_html($g['title']); ?></p>
                         <?php if ($g['tagline']) : ?><p class="game-screen__text"><?= esc_html($g['tagline']); ?></p><?php endif; ?>
                         <div data-challenge></div>

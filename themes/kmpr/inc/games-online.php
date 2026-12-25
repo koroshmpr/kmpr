@@ -561,7 +561,7 @@ function kmpr_room_housekeep($room)
             return $r;
         });
     }
-    // (rooms with their own rules, such as naqqash and hokm3 / hokm4, have no handler here and are never judged as a duel)
+    // (rooms with their own rules, such as naqqash, hokm3 / hokm4 and pasur3 / pasur4, have no handler here and are never judged as a duel)
     if ($room['status'] === 'playing' && empty($room['state']['over']) && !empty(kmpr_game_room_handlers()[$room['engine']])) {
         $away = (int) (kmpr_game_room_handlers()[$room['engine']]['away'] ?? 45); // seconds without a heartbeat = forfeit
         foreach (array(0, 1) as $seat) {
@@ -614,7 +614,7 @@ function kmpr_room_view($room, $seat)
         // No seat token: games with hidden state (picks, answers) only show the public result.
         $state = array_intersect_key($state, array_flip(array('over', 'winner', 'score', 'series', 'round', 'best_of', 'need', 'opts', 'forfeit')));
     } elseif (!$h) {
-        $state = null; // rooms with their own routes (naqqash, hokm3, hokm4): their state is only shown there
+        $state = null; // rooms with their own routes (naqqash, hokm3, hokm4, pasur3, pasur4): their state is only shown there
     }
     $now     = time();
     $players = array();
@@ -847,7 +847,7 @@ function kmpr_games_waiting_rooms($game_id = 0)
             'code'   => $r['code'],
             'game'   => (int) $r['game_id'],
             'engine' => kmpr_game_engine_for((int) $r['game_id']) ?: $r['engine'], // the game's own engine …
-            'kind'   => $r['engine'], // … and the kind of room (hokm: `hokm` two players, `hokm3` / `hokm4` a table)
+            'kind'   => $r['engine'], // … and the kind of room (hokm: `hokm` two players, `hokm3` / `hokm4` a table; pasur the same way)
             'title'  => get_the_title((int) $r['game_id']),
             'url'    => add_query_arg('room', $r['code'], get_permalink((int) $r['game_id'])),
             'host'   => $host['nick'] ?? 'مهمان',
@@ -932,7 +932,7 @@ add_action('rest_api_init', function () {
             }
             $opts = array();
             foreach ((array) $req->get_param('options') as $k => $v) {
-                if (in_array($k, array('best_of', 'color', 'time', 'size'), true)) {
+                if (in_array($k, array('best_of', 'color', 'time', 'size', 'len', 'help'), true)) {
                     $opts[$k] = is_numeric($v) ? (int) $v : sanitize_key((string) $v);
                 }
             }

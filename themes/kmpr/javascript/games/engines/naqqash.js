@@ -222,6 +222,7 @@ export function mount(stage, api) {
 			stats.down += txt.length;
 			data = JSON.parse(txt);
 			if (!res.ok && data) data.ok = false;
+			if (data && data.inv && room) window.dispatchEvent(new CustomEvent('kmpr:invite-state', { detail: { code: room.code, list: data.inv } }));
 		} catch (e) {
 			data = { ok: false, code: 'net', message: 'اتصال برقرار نشد.' };
 		}
@@ -258,7 +259,7 @@ export function mount(stage, api) {
 		if (qBusy) return schedule();
 		queued(async () => {
 			const r = room;
-			if (r && !r.solo) handle(await call('GET', `/${r.code}`, { query: { since: r.cur, v: r.v } }), r);
+			if (r && !r.solo) handle(await call('GET', `/${r.code}`, { query: { since: r.cur, v: r.v, ...(window.kmprFriends?.asks?.(r.code) ? { inv: '1' } : {}) } }), r);
 		}).finally(schedule);
 	};
 	const act = (a, extra = {}) =>
@@ -380,8 +381,15 @@ export function mount(stage, api) {
 		const res = await call('POST', `/${code}/join`, { body: me() });
 		busyBtns(false);
 		if (!adopt(res)) {
+			// an invitation of a friend whose room is gone: their new room, or I invite
+			const f = window.kmprFriends?.missed ? await window.kmprFriends.missed(code).catch(() => null) : null;
+			if (f && f.url) return void window.location.replace(f.url);
 			showMenu(res.code === 'no_room' ? '' : code);
-			menuErr(res.message || 'ورود به اتاق ممکن نشد.');
+			menuErr(f ? `${f.name} دیگر منتظر نیست.` : res.message || 'ورود به اتاق ممکن نشد.');
+			if (!f) return;
+			const b = h(`<button type="button" class="nq-btn nq-btn--pri">دعوت از ${esc(f.name)}</button>`);
+			b.addEventListener('click', () => window.kmprFriends.start(f.id, api.gameId));
+			layer.querySelector('.nq-actions').prepend(b);
 		}
 	};
 	const resumeRoom = () => {

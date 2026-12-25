@@ -1,7 +1,7 @@
 /**
  * The four chairs of an online table before the start: opposite = partner, colours = teams (server: inc/games-chairs.php,
- * `view.state.chairs`). «حکم چهارنفره» uses it; another table for four needs the same view, the block «chairs» of
- * tailwind/custom/games/hokm.css and `chairMove()` in its click handler.
+ * `view.state.chairs`). «حکم» and «پاسور» for four use it; another table for four needs the same view, tailwind/custom/games/chairs.css
+ * (loaded on every games page) and `chairMove()` in its click handler.
  */
 import { playerAvatar } from './match.js';
 import { esc } from './util.js';

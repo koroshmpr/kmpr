@@ -15,6 +15,7 @@
  * response (rest_post_dispatch) — no new polling on game pages. «دعوت به بازی» either sends a room code directly
  * (JS API window.kmprFriends.invite) or leaves an "intent" that is fulfilled when the inviter's next online room
  * is created (POST /games/rooms, or the tables: /games/mench, /games/hokm4 …).
+ * From the moment an invitation goes out: inc/accounts-invites.php (states, notification, settings).
  *
  * @package KMPR
  */
@@ -270,10 +271,16 @@ function kmpr_fr_seen_text($utc)
     return 'خیلی وقت است نیامده';
 }
 
-/** The invitations as my browser gets them. */
+/** The invitations as my browser gets them. `quiet` = from somebody I muted: in the list, without a toast. */
 function kmpr_fr_invites_out($uid)
 {
-    return array_map(fn($i) => array('from' => kmpr_fr_public((int) $i['from'])) + $i, kmpr_fr_invites($uid));
+    if (kmpr_inv_set($uid)['off']) {
+        return array();
+    }
+    $friends = kmpr_fr_friends($uid);
+    $gone    = fn($i) => strlen($i['code']) === 6 && !kmpr_inv_open($i['code']); // a room that is closed by now
+    $list    = array_filter(kmpr_fr_invites($uid), fn($i) => in_array((int) $i['from'], $friends, true) && !$gone($i));
+    return array_values(array_map(fn($i) => array('from' => kmpr_fr_public((int) $i['from']), 'quiet' => kmpr_inv_muted($uid, $i['from'])) + $i, $list));
 }
 
 function kmpr_fr_invites($uid)
@@ -289,21 +296,21 @@ function kmpr_fr_invites($uid)
     return $out;
 }
 
-function kmpr_fr_push_invite($from, $to, $game_id, $code)
+/** Puts an invitation ($r of kmpr_inv_send) on the list of the invited: one per inviter, the newest counts. */
+function kmpr_fr_push_invite($r)
 {
-    $fu   = get_userdata($from);
-    $list = kmpr_fr_invites($to);
-    $list = array_values(array_filter($list, fn($i) => !((int) $i['from'] === (int) $from)));
+    $list   = array_values(array_filter(kmpr_fr_invites($r['to']), fn($i) => (int) $i['from'] !== $r['from']));
     $list[] = array(
-        'code'  => $code,
-        'from'  => (int) $from,
-        'name'  => $fu ? kmpr_acct_game_name($fu) : '',
-        'game'  => (int) $game_id,
-        'title' => get_the_title($game_id),
-        'url'   => add_query_arg('room', $code, get_permalink($game_id)),
+        'id'    => $r['id'],
+        'code'  => $r['code'],
+        'from'  => $r['from'],
+        'name'  => kmpr_acct_game_name($r['from']),
+        'game'  => $r['game'],
+        'title' => get_the_title($r['game']),
+        'url'   => $r['url'],
         't'     => time(),
     );
-    set_transient('kmpr_finv_' . $to, array_slice($list, -10), KMPR_INVITE_TTL);
+    set_transient('kmpr_finv_' . $r['to'], array_slice($list, -10), KMPR_INVITE_TTL);
 }
 
 /** Published games that have an online-room mode. */
@@ -369,7 +376,11 @@ function kmpr_fr_rest_list(WP_REST_Request $req)
     $in  = array_keys(kmpr_fr_incoming($uid));
     $out = array_keys(kmpr_fr_ids($uid, 'kmpr_freq_out'));
     cache_users(array_merge($ids, $in, $out));
-    $friends = array_values(array_filter(array_map(fn($id) => kmpr_fr_card($id, $pre, true), $ids)));
+    $mute    = kmpr_inv_set($uid)['mute'];
+    $friends = array_values(array_filter(array_map(function ($id) use ($pre, $mute) {
+        $c = kmpr_fr_card($id, $pre, true);
+        return $c && in_array($id, $mute, true) ? $c + array('mute' => true) : $c;
+    }, $ids)));
     usort($friends, fn($a, $b) => ($b['online'] <=> $a['online']) ?: strcmp($a['name'], $b['name']));
     $blocked = array_values(array_filter(array_map(fn($id) => kmpr_fr_card($id), array_map('intval', kmpr_fr_ids($uid, 'kmpr_blocked')))));
     return kmpr_acct_no_store(array(
@@ -559,6 +570,9 @@ function kmpr_fr_rest_invite(WP_REST_Request $req)
     if (!$to || !$game) {
         return kmpr_acct_err('دوست یا بازی معتبر نیست.', 400, 'bad');
     }
+    if (function_exists('kmpr_game_is_off') && kmpr_game_is_off($game)) {
+        return kmpr_acct_err('این بازی فعلاً برای کار فنی بسته است.', 423, 'off');
+    }
     $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $req->get_param('code')));
     if ($code !== '') {
         if (strlen($code) < 4 || strlen($code) > 12) {
@@ -570,13 +584,15 @@ function kmpr_fr_rest_invite(WP_REST_Request $req)
             if (!in_array($pid, array_column((array) $room['players'], 'pid'), true)) {
                 return kmpr_acct_err('فقط بازیکن‌های همین اتاق می‌توانند دعوت کنند.', 403, 'room');
             }
+            $game = (int) $room['game_id']; // the room knows best what is played there
         }
+        $new = 0;
         foreach (array_slice($to, 0, 10) as $t) {
             if (!kmpr_fr_is_blocked($t, $uid)) {
-                kmpr_fr_push_invite($uid, $t, $game, $code);
+                $new += kmpr_inv_send($uid, $t, $game, $code)['new'] ? 1 : 0;
             }
         }
-        return kmpr_acct_no_store(array('ok' => true, 'sent' => count($to)));
+        return kmpr_acct_no_store(array('ok' => true, 'sent' => count($to), 'new' => $new, 'inv' => kmpr_inv_mine($uid, $code)));
     }
     // No room yet: remember the intent; the inviter's next room for this game delivers it.
     set_transient('kmpr_fint_' . $uid, array('to' => array_slice($to, 0, 10), 'game' => $game, 't' => time()), 10 * MINUTE_IN_SECONDS);
@@ -615,17 +631,18 @@ add_filter('rest_post_dispatch', function ($response, $server, $request) {
         $data['friendAsks'] = array_map(fn($id) => $person($id) + array('t' => (int) $in[$id]), array_slice(array_keys($in), 0, 5));
         $data['friendNews'] = array_values(array_filter(array_map($person, array_keys($news)), fn($p) => $p['name'] !== ''));
         $response->set_data($data);
-    } elseif (preg_match('#^/kmpr/v1/games/(rooms|mench|hokm\d)$#', $route) && $request->get_method() === 'POST') { // two players, or a table with its own routes
+    } elseif (preg_match('#^/kmpr/v1/games/(draw/)?[a-z0-9]+$#', $route) && $request->get_method() === 'POST' && !empty($response->get_data()['token'])) { // a room was made: two players, or a table with its own routes
         $intent = get_transient('kmpr_fint_' . $uid);
         $data   = $response->get_data();
         if (is_array($intent) && !empty($data['code']) && (int) $intent['game'] === (int) $request->get_param('game')) {
             delete_transient('kmpr_fint_' . $uid);
             foreach ($intent['to'] as $t) {
                 if (in_array((int) $t, kmpr_fr_friends($uid), true) && !kmpr_fr_is_blocked($t, $uid)) {
-                    kmpr_fr_push_invite($uid, (int) $t, (int) $intent['game'], (string) $data['code']);
+                    kmpr_inv_send($uid, (int) $t, (int) $intent['game'], (string) $data['code']);
                 }
             }
             $data['invited'] = count($intent['to']);
+            $data['inv']     = kmpr_inv_mine($uid, (string) $data['code']);
             $response->set_data($data);
         }
     }

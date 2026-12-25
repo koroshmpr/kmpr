@@ -15,6 +15,9 @@
     <symbol id="kc-i-face" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4Z"/><path d="M9 9v.500M15 9v.500M9 12.500c1.800 1.300 4.200 1.300 6 0"/></g></symbol>
     <symbol id="kc-i-install" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="kc-i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v1.500"/></g></symbol>
+    <symbol id="kc-i-bell" viewBox="0 0 24 24"><path d="M5 17V11a7 7 0 0 1 14 0v6l1.500 1.500h-17ZM10 21h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="kc-i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="kc-i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4ZM16 9.500l5 5M21 9.500l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="kc-i-exit" viewBox="0 0 24 24"><path d="M10 4H5v16h5M20 12H10M16 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <?php get_template_part('template-parts/games/gapo-symbols'); // «بیبو» ?>
 </svg>

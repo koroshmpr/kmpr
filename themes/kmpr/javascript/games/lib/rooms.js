@@ -149,7 +149,7 @@ export class Room {
 	}
 	/** A face for the others to see; games whose handler has `react`. */
 	async react(key) {
-		const res = await online.react(this.code, this.token, key).catch(() => null);
+		const res = await this.net.react(this.code, this.token, key).catch(() => null);
 		if (res && res.ok && !this.dead) this.onReact(res.re, res.now, this.seat);
 		return res;
 	}

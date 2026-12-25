@@ -852,7 +852,7 @@ export function mount(stage, api) {
 			${n < 2 && !v.public ? kit.invite : start}
 			${v.host ? `<div class="mn-sets">${set('size', 'چند نفره؟', [[2, '۲'], [3, '۳'], [4, '۴']])}${set('bots', 'جای خالی', [[0, 'خالی بماند'], [1, 'ربات بنشیند']])}${set('goal', 'طول بازی', [[2, 'کوتاه، ۲ مهره'], [4, 'کامل، ۴ مهره']])}</div>` : `<p class="mxm-sub">${opts.goal === 4 ? 'بازی کامل: هر چهار مهره باید برسد.' : 'بازی کوتاه: هر که زودتر دو مهره برساند.'}</p>`}
 			${n < 2 && !v.public ? start : kit.invite}
-			${n < 2 ? '<button type="button" class="mxm-small" data-tb="robots">فعلاً با ربات بازی می‌کنم</button>' : ''}
+			${n < 2 ? '<button type="button" class="mxm-small" data-tb="robots">تا بیایند با ربات بازی می‌کنم</button>' : ''}
 			<button type="button" class="mxm-small" data-mx="cancel">از این میز می‌روم</button>`;
 	};
 	L.on(ui.root, 'click', (e) => {
@@ -860,7 +860,7 @@ export function mount(stage, api) {
 		if (!b || !ui.room) return;
 		api.sfx('click');
 		const a = b.dataset.tb || 'back';
-		if (a === 'robots') return ui.enter({ type: 'ai', level: 'medium', options: { players: 4 } });
+		if (a === 'robots') return ui.meanwhile({ type: 'ai', level: 'medium', options: { players: 4 } });
 		const once = ['start', 'again', 'more'].includes(a);
 		if (once) b.disabled = true;
 		ui.room

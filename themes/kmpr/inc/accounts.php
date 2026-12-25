@@ -64,6 +64,7 @@ add_action('acf/init', function () {
             array('key' => 'field_kmpr_acct_days', 'name' => 'acct_session_days', 'label' => 'ماندگاری ورود با «مرا به خاطر بسپار» (روز)', 'type' => 'number', 'min' => 1, 'max' => 365, 'default_value' => 60, 'wrapper' => array('width' => '33')),
             array('key' => 'field_kmpr_friends_on', 'name' => 'friends_on', 'label' => 'فهرست دوستان فعال باشد', 'type' => 'true_false', 'ui' => 1, 'default_value' => 1, 'wrapper' => array('width' => '33'),
                 'instructions' => 'فقط وقتی حساب کاربری روشن است کار می‌کند.'),
+            array('key' => 'field_kmpr_push_note', 'name' => '', 'label' => 'خبر دعوت روی گوشی دوستان', 'type' => 'message', 'message' => ''), // filled in inc/accounts-push.php
         ),
         'location' => array(array(array('param' => 'options_page', 'operator' => '==', 'value' => 'acf-options-accounts'))),
     ));

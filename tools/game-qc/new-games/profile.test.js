@@ -116,7 +116,7 @@ async function me(b) {
 	for (const view of ['member', 'admin']) {
 		const m = await P.person(b, view, size);
 		await P.go(m, '/games/me/settings/');
-		const s = await m.evaluate(() => ({ tabs: [...document.querySelectorAll('[data-me-tab]')].map((x) => x.dataset.meTab).join(), mail: document.querySelector('[data-me-mail]').textContent, pass: document.querySelector('a.me-opt').getAttribute('href').endsWith('/account/#ka-sec-t'), out: !!document.querySelector('[data-me-logout]') }));
+		const s = await m.evaluate(() => ({ tabs: [...document.querySelectorAll('[data-me-tab]')].map((x) => x.dataset.meTab).join(), mail: document.querySelector('[data-me-mail]').textContent, pass: document.querySelector('a.me-opt[href*="/account/"]').getAttribute('href').endsWith('/account/#ka-sec-t'), out: !!document.querySelector('[data-me-logout]') }));
 		ok(s.tabs === ',ranks,medals,friends,settings' && s.mail === 'qc@example.com' && s.pass && s.out, `${view}: account in the settings, friends tab`, s);
 		await fit(m, `${view} settings`);
 		await P.go(m, '/games/me/friends/');

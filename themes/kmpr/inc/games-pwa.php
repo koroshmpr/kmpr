@@ -93,6 +93,7 @@ add_action('init', function () {
             'offline'  => $base . 'offline/',
             'precache' => array_merge($a['urls'], array($base . 'offline/', $base)),
             'theme'    => (string) parse_url(get_template_directory_uri(), PHP_URL_PATH),
+            'friends'  => (string) wp_make_link_relative(rest_url('kmpr/v1/account/friends')),
             'uploads'  => (string) parse_url(wp_get_upload_dir()['baseurl'], PHP_URL_PATH),
         ), JSON_UNESCAPED_SLASHES) . ";\n";
         if (file_exists($src)) {

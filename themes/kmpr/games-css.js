@@ -17,7 +17,7 @@ const esbuild = require('esbuild');
 const postcss = require('postcss');
 
 const SRC = path.join(__dirname, 'tailwind/custom/games');
-const SHARED = ['shell', 'hub', 'lobby', 'page', 'hub-mobile', 'karcade', 'single', 'chrome'];
+const SHARED = ['shell', 'hub', 'lobby', 'page', 'hub-mobile', 'karcade', 'single', 'chrome', 'chairs'];
 const TEASER = /^(hg|gc-card|gc-tile|gc-chip|gc-art|gc-ico|gp)(?![a-z])/;
 const TARGET = ['chrome100', 'safari15', 'firefox100'];
 

@@ -2,6 +2,6 @@
   "a": "#a81f30", "b": "#4d0f1a", "ink": "#fff3dc", "shadow": "#16120f", "hl": "#f0b94a",
   "pattern": "dots", "patA": 8,
   "size": 104, "tag": "یازده بساز، سور بزن",
-  "shot": "wide", "focus": [50, 50], "zoom": 1,
+  "shot": "wide", "focus": [47, 20], "zoom": 1.22,
   "art": { "x": -3, "y": 12, "w": 60, "rot": -5, "ar": 1.2 }
 }

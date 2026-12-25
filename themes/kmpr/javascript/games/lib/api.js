@@ -37,6 +37,7 @@ async function roomReq(path, { method = 'GET', body, query, token } = {}) {
 	const base = (cfg().rest || '/wp-json/kmpr/v1/games').replace(/\/$/, '');
 	const url = new URL(base + path, window.location.origin);
 	if (query) Object.entries(query).forEach(([k, v]) => v !== undefined && url.searchParams.set(k, v));
+	if (method === 'GET' && token && window.kmprFriends?.asks?.(path.slice(-6))) url.searchParams.set('inv', '1'); // how my invitations into this room stand
 	const headers = { Accept: 'application/json' };
 	if (body) headers['Content-Type'] = 'application/json';
 	if (cfg().nonce) headers['X-WP-Nonce'] = cfg().nonce;
@@ -49,6 +50,7 @@ async function roomReq(path, { method = 'GET', body, query, token } = {}) {
 		data = { ok: false, message: 'پاسخ نامعتبر از سرور' };
 	}
 	if (!res.ok && data) data.ok = false;
+	if (data && data.inv) window.dispatchEvent(new CustomEvent('kmpr:invite-state', { detail: { code: data.code || path.slice(-6), list: data.inv } }));
 	return data || { ok: false };
 }
 
@@ -72,6 +74,7 @@ export const online = {
 		join: (code, body) => roomReq(`${at}/${code}/join`, { method: 'POST', body }),
 		state: (code, token, v) => roomReq(`${at}/${code}`, { token, query: { v } }),
 		move: (code, token, v, move) => roomReq(`${at}/${code}/move`, { method: 'POST', token, body: { v, move } }),
+		react: (code, token, r) => roomReq(`${at}/${code}/react`, { method: 'POST', token, body: { r } }),
 		leave: (code, token) => roomReq(`${at}/${code}/leave`, { method: 'POST', token, body: {} }),
 	}),
 	create: (body) => roomReq('/rooms', { method: 'POST', body }),
