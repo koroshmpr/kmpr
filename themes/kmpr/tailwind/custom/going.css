@@ -1,6 +1,7 @@
-/* A tapped game says at once that it is on its way (javascript/games/lib/going.js); sizes follow the card, small buttons show only the blocks */
-.gk-is-going { position: relative; overflow: hidden; pointer-events: none; }
-.gk-go { position: absolute; inset: 0; z-index: 20; display: block; container-type: size; border-radius: inherit; background: rgb(6 9 20 / 0.84); color: #fff; animation: gk-in 0.12s ease-out; }
+/* A tapped game says at once that it is on its way (javascript/games/lib/going.js); sizes follow the card, small buttons show only the blocks.
+   Only transform / opacity move: those go on while the browser is already waiting for the next page. */
+.gk-is-going { overflow: hidden; pointer-events: none; animation: gk-press 0.34s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.gk-go { position: absolute; inset: 0; z-index: 20; display: block; container-type: size; border-radius: inherit; background: rgb(6 9 20 / 0.84); color: #fff; box-shadow: inset 0 0 0 3px #f5a524; animation: gk-in 0.12s ease-out; }
 .gk-go__in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(0.9rem, 9cqh); }
 .gk-go__b { display: flex; align-items: flex-end; gap: 0.35rem; }
 .gk-go__b i { width: clamp(0.5rem, 6cqmin, 1.1rem); aspect-ratio: 1; background: #f5a524; animation: gk-hop 0.48s cubic-bezier(0.3, 0, 0.6, 1) infinite alternate; }
@@ -8,7 +9,12 @@
 .gk-go__b i:nth-child(3) { background: #ff6b7d; animation-delay: 0.28s; }
 .gk-go__t { max-width: 92%; font-size: clamp(0.8rem, 7.5cqw, 1.1rem); font-weight: 900; line-height: 1.6; text-align: center; text-shadow: none; }
 @container (max-height: 4.5rem) { .gk-go__in { background: rgb(6 9 20 / 0.8); } .gk-go__t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* The line at the top of the window: fast at first, then slower, never full before the game is there */
+.gk-bar { position: fixed; z-index: 2147483000; top: env(safe-area-inset-top, 0px); inset-inline: 0; height: 4px; pointer-events: none; background: rgb(6 9 20 / 0.6); }
+.gk-bar::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to left, #ff6b7d, #f5a524 45%, #38e0c8); transform-origin: right; transform: scaleX(0.94); animation: gk-run 9s cubic-bezier(0.08, 0.75, 0.2, 1); }
+@keyframes gk-press { 40% { transform: scale(0.94); } }
+@keyframes gk-run { from { transform: scaleX(0.04); } }
 @keyframes gk-in { from { opacity: 0; } }
 @keyframes gk-hop { from { transform: translateY(35%); } to { transform: translateY(-75%); } }
-@media (prefers-reduced-motion: reduce) { .gk-go { animation: none; } .gk-go__b i { animation: gk-dim 0.9s ease-in-out infinite alternate; } }
+@media (prefers-reduced-motion: reduce) { .gk-go, .gk-is-going { animation: none; } .gk-go__b i { animation: gk-dim 0.9s ease-in-out infinite alternate; } }
 @keyframes gk-dim { to { opacity: 0.35; } }

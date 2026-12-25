@@ -3,7 +3,7 @@
  * of every game page. The player's own page is profile.js.
  * Only network polling: lobby every 6s while the tab is visible and the lobby is on screen.
  */
-import { going } from './lib/going.js';
+import { leave } from './lib/going.js';
 import { store } from './lib/store.js';
 import { api as rest, online } from './lib/api.js';
 import { avatarSvg } from './lib/avatar.js';
@@ -293,17 +293,14 @@ function quickPlay() {
 		a.classList.add('is-rolling');
 		const t = $('.gc-now__t', a), reel = $('[data-quick-reel]', a);
 		const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (!reel || calm) return void (going(a), (location.href = g.url));
+		if (!reel || calm) return leave(a, g.url);
 		// a drum of posters that slows down and stops on the pick
 		const stops = [...Array(7)].map(() => pool[Math.floor(Math.random() * pool.length)]).concat(g);
 		reel.innerHTML = `<span class="kc-reel__drum">${stops.map((x) => `<img src="${esc(x.shot || x.cover)}" width="800" height="500" alt="">`).join('')}</span>`;
 		if (label) label.textContent = 'ببینیم چه درمی‌آید…';
 		requestAnimationFrame(() => requestAnimationFrame(() => reel.firstChild.classList.add('is-go')));
 		setTimeout(() => t && (t.textContent = g.title), 1150);
-		setTimeout(() => {
-			going(a);
-			location.href = g.url;
-		}, 1750);
+		setTimeout(() => leave(a, g.url), 1750);
 	});
 }
 
@@ -317,10 +314,7 @@ function machine() {
 		b.classList.add('is-go');
 		$('b', b).textContent = g.title;
 		$('small', b).textContent = 'این یکی مال تو؛ برویم!';
-		setTimeout(() => {
-			going(b);
-			location.href = g.url;
-		}, calm ? 0 : 1100);
+		setTimeout(() => leave(b, g.url), calm ? 0 : 1100);
 	});
 }
 

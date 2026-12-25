@@ -7,7 +7,7 @@ import initHomeCourses from './home-courses';
 import initHomeKarcade from './home-karcade';
 import initPlayNudge from './play-nudge';
 import initFooterGame from './footer-game';
-import { watchGoing } from './games/lib/going';
+import { isGame, leave, watchGoing } from './games/lib/going';
 
 window.Alpine = Alpine;
 Alpine.plugin(intersect);
@@ -117,7 +117,9 @@ window.themeSearch = function (types = {}) {
             const item = this.list[this.cursor] || this.list[0];
             if (item) {
                 this.remember();
-                window.location.href = item.url;
+                const row = this.$root.querySelector(`[data-sr="${Math.max(0, this.list.indexOf(item))}"] a`);
+                if (row && isGame(new URL(item.url, window.location.href))) leave(row, item.url);
+                else window.location.href = item.url;
             } else if (this.query.trim().length >= 2) {
                 this.remember();
                 window.location.href = this.fullUrl();

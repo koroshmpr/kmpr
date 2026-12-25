@@ -418,5 +418,5 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## Cards: words inside, and «می‌رویم به بازی…»
 - A card whose picture is drawn in HTML (`.kc-secret`, `.kc-mach`) sizes its words with container units, like a poster; in a small cell only the name stays. Never fixed `rem` there.
-- `lib/going.js` + `tailwind/custom/going.css` (part of style.css, all pages): a tap on any link to a game puts the loader on the card in the same moment; `going(el)` for buttons that leave by script. No download may start after the tap. Genre pages, profile and the like keep the full page loader of `pwa.js`.
+- `lib/going.js` + `tailwind/custom/going.css` (part of style.css, all pages): a tap on any link to a game puts the loader on the card in the same moment; `leave(el, url)` for buttons that leave by script, never `going()` + `location.href`: Safari stops drawing the old page the moment a navigation starts, so the loader must be on the screen before (≈160 ms). Inline in <head> through `going-entry.js`. With it runs `.gk-bar` at the top of the window (inside the open modal, if the card is in one). Only CSS animations of transform / opacity: they go on while the next page is on its way. No download may start after the tap. Genre pages, profile and the like keep the full page loader of `pwa.js`.
 - Test: `cards.test.js [w320|p360|p390|t768|d1280]`.

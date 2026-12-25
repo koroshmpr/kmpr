@@ -75,6 +75,16 @@ function kmpr_theme_preload_fonts()
 add_action('wp_head', 'kmpr_theme_preload_fonts', 1);
 
 /**
+ * Loader on a tapped game card (javascript/games/lib/going.js), inline so that it answers from the first moment (≈1.5KB).
+ */
+add_action('wp_head', function () {
+    $file = get_template_directory() . '/public/js/going.js';
+    if (is_readable($file)) {
+        echo '<script id="kmpr-going">' . file_get_contents($file) . "</script>\n";
+    }
+}, 5);
+
+/**
  * Shared-element page transitions (cross-document View Transitions, Chrome/Edge 126+, Safari 18.2+; others just navigate).
  * Old page (pageswap): the clicked card's title / picture get the names vt-title / vt-media.
  * New page (pagereveal): the page H1 ([data-vt-title], else main h1) and [data-vt-media] take the same names,

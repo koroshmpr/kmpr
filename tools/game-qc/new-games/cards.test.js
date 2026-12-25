@@ -18,7 +18,8 @@ const R = T.reporter('cards'), want = process.argv.slice(2).filter((x) => SIZES[
 		}, name === 'p390' || name === 'w320' ? 1 : 0);
 		await page.setBypassServiceWorker(true);
 		await page.setRequestInterception(true);
-		page.on('request', (r) => (/\/secrets?\b|presence/.test(r.url()) && r.method() === 'POST' ? r.abort() : r.continue()));
+		let held = false; // true = the next page does not come (204: the browser stays here), to look at the loader
+		page.on('request', (r) => held && r.isNavigationRequest() ? r.respond({ status: 204 }) : held && /\/games\/[a-z0-9-]+\/$/.test(r.url()) ? r.abort() : (/\/secrets?\b|presence/.test(r.url()) && r.method() === 'POST' ? r.abort() : r.continue()));
 		await page.goto(`${T.BASE}/games/`, { waitUntil: 'load', timeout: 90000 });
 		await page.waitForSelector('[data-secret="dance"]', { timeout: 20000 });
 		await sleep(900);
@@ -56,7 +57,8 @@ const R = T.reporter('cards'), want = process.argv.slice(2).filter((x) => SIZES[
 		x = await out();
 		R.ok(!x.length, `${name}: also with the longest name`, x.join(' · '));
 		// a tap: at once on the card, and it stays there (the page is held back here to look at it)
-		await page.evaluate(() => { window.held = true; window.addEventListener('click', (e) => window.held && e.preventDefault()); });
+		held = true;
+		await page.evaluate(() => document.querySelectorAll('script[type="speculationrules"]').forEach((x) => x.remove())); // a page made ready in advance would come in spite of that
 		const card = '.kc-wall__item:nth-child(9) a';
 		await page.$eval(card, (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
 		await sleep(400);
@@ -70,8 +72,21 @@ const R = T.reporter('cards'), want = process.argv.slice(2).filter((x) => SIZES[
 		const s = await page.$eval('.kc-btn .gk-go', (g) => g.querySelector('.gk-go__t').getBoundingClientRect().width).catch(() => -1);
 		await page.screenshot({ path: `${T.OUT}/cards-${name}-button.png` });
 		R.ok(s >= 0 && s < 3, `${name}: a small button shows only the blocks`, String(s));
+		R.ok((await page.$$('.gk-bar')).length === 1, `${name}: the line at the top runs`);
+		// the modal «بازی‌ها»: on the tapped card, and the line inside the modal
+		await page.evaluate(() => { window.dispatchEvent(new Event('pageshow')); document.getElementById('gh-switcher').showModal(); });
+		await sleep(600);
+		const at = await page.evaluate(() => { const r = document.querySelectorAll('.gsw__card:not(.is-current)')[4].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+		if (touch) await page.touchscreen.tap(...at);
+		else await page.mouse.click(...at);
+		await sleep(450);
+		const m = await page.evaluate(() => { const g = document.querySelector('.gsw__card .gk-go'), l = document.querySelector('#gh-switcher > .gk-bar'), t = g && g.querySelector('.gk-go__t'); if (!g || !l) return null; const r = l.getBoundingClientRect(); return { top: Math.round(Math.min(r.top, Math.abs(r.top - document.getElementById('gh-switcher').getBoundingClientRect().top))), w: Math.round(r.width), win: document.documentElement.clientWidth, t: t.getBoundingClientRect().width > 40 && t.scrollWidth <= t.clientWidth + 1 }; });
+		await page.screenshot({ path: `${T.OUT}/cards-${name}-modal.png` });
+		R.ok(m && m.t && m.top < 5 && m.w >= m.win - 20, `${name}: the same in the modal of all games`, JSON.stringify(m));
+		await page.evaluate(() => { window.dispatchEvent(new Event('pageshow')); document.getElementById('gh-switcher').close(); });
 		// now for real: the machine leaves by itself and says it; coming back finds nothing on the cards
-		await page.evaluate(() => { window.held = false; new MutationObserver(() => document.querySelector('.kc-mach .gk-go') && sessionStorage.setItem('said', '1')).observe(document.querySelector('.kc-mach'), { childList: true, subtree: true }); });
+		held = false;
+		await page.evaluate(() => { new MutationObserver(() => document.querySelector('.kc-mach .gk-go') && sessionStorage.setItem('said', '1')).observe(document.querySelector('.kc-mach'), { childList: true, subtree: true }); });
 		const wait = page.waitForNavigation({ timeout: 30000 }).catch(() => null);
 		await page.evaluate(() => document.querySelector('.kc-mach').click());
 		await wait;
