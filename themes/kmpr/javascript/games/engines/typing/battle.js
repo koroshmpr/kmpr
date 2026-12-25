@@ -1,5 +1,5 @@
 /**
- * «هجوم» and «بادکنک» of «تایپ کد». Words ride on things that move; typing a word removes it.
+ * «هجوم» and «بادکنک» of «پنجه آتشین». Words ride on things that move; typing a word removes it.
  * horde: they walk up the street to your desk, wave after wave. balloon: 75 s, no lives, the red ones must be left alone.
  */
 import { createCanvas, createLoop } from '../../lib/canvas.js';

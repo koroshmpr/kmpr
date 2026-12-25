@@ -1,0 +1,35 @@
+/** Profile picture picker: groups, choice, colour, kept after a reload. Shots out/pick-<size>-<n>.png. node avatar-picker.test.js [size] */
+const { launch, BASE, OUT, SIZES, sleep } = require('./_lib');
+const [n, w, h, touch] = SIZES.find((s) => s[0] === (process.argv[2] || 'p390'));
+(async () => {
+	const b = await launch(), p = await b.newPage(), errs = [];
+	let bad = 0; const ok = (v, t) => { if (!v) bad++; console.log(v ? '  ok ' : 'FAIL ', t); };
+	p.on('pageerror', (e) => errs.push(e.message));
+	await p.setViewport({ width: w, height: h, isMobile: touch, hasTouch: touch, deviceScaleFactor: 2 });
+	await p.goto(BASE + '/games/', { waitUntil: 'domcontentloaded', timeout: 90000 });
+	await p.waitForSelector('.gc-hello[open]', { timeout: 40000 }); await sleep(500);
+	await p.screenshot({ path: `${OUT}/pick-${n}-hello.png` });
+	const five = await p.$$eval('.gc-hello__av', (l) => l.map((x) => x.dataset.st));
+	ok(five.length === 5 && new Set(five).size === 5, 'five different faces at the start: ' + five.join(' '));
+	await p.evaluate(() => { document.querySelectorAll('.gc-hello__av')[2].click(); document.querySelector('.gc-hello input').value = 'QC عکس ' + Math.floor(Math.random() * 999); document.querySelector('.gc-hello form').requestSubmit(); });
+	await sleep(900);
+	const av = () => p.evaluate(() => JSON.parse(localStorage.kmpr_arcade_v1).avatar);
+	ok((await av()).style === five[2], 'the chosen one is kept');
+	const tab = async () => { if (!/games\/me/.test(p.url())) await p.goto(BASE + '/games/me/', { waitUntil: 'domcontentloaded', timeout: 90000 }); await p.waitForSelector('[data-profile="avatar"] svg', { timeout: 20000 }); await sleep(700); await p.evaluate(() => document.querySelector('[data-profile-edit]').click()); await sleep(600); };
+	await tab();
+	const st = await p.evaluate(() => { const d = document.querySelector('[data-profile-dialog]'); return { on: d.querySelectorAll('.pf-face[aria-pressed=true]').length, n: d.querySelectorAll('.pf-face').length, small: [...d.querySelectorAll('.pf-face, .pf-hue, .pf-tabs button')].filter((x) => { const r = x.getBoundingClientRect(); return r.height < 43.5 || r.width < 30; }).length, wide: d.scrollWidth > d.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, tall: [d.scrollHeight, d.clientHeight] }; });
+	ok(st.on === 1 && st.n === 12, 'opens on the group of the present face'); ok(!st.small && !st.wide, 'touch sizes, no sideways scroll ' + JSON.stringify(st));
+	await p.screenshot({ path: `${OUT}/pick-${n}-1.png` });
+	await p.evaluate(() => { document.querySelector('[data-group="animals"]').click(); }); await sleep(600);
+	await p.evaluate(() => { document.querySelector('[data-style="roobah"]').click(); document.querySelector('[data-hue="200"]').click(); }); await sleep(400);
+	ok(await p.$eval('[data-edit-name]', (e) => e.textContent) === 'روباه', 'name of the choice'); await p.screenshot({ path: `${OUT}/pick-${n}-2.png` });
+	await p.evaluate(() => document.querySelector('[data-profile-save]').click());
+	await p.waitForFunction(() => !document.querySelector('[data-profile-dialog]').open, { timeout: 15000 }).catch(async () => ok(false, 'save: ' + await p.$eval('[data-profile-err]', (e) => e.textContent) + ' ' + await p.$eval('[data-profile-save]', (e) => e.dataset.state))); await sleep(900);
+	await p.screenshot({ path: `${OUT}/pick-${n}-3.png` });
+	await p.reload({ waitUntil: 'domcontentloaded' }); await sleep(2500);
+	const id = await p.evaluate(() => JSON.parse(localStorage.kmpr_arcade_v1).id);
+	const srv = await p.evaluate(async (id) => (await (await fetch('/wp-json/kmpr/v1/games/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: id }) })).json()), id);
+	ok(JSON.stringify(await av()) === '{"style":"roobah","hue":200}' && /roobah/.test(JSON.stringify(srv)), 'kept here and on the server ' + JSON.stringify(srv).slice(0, 90));
+	ok(!errs.length, 'no script errors ' + errs.join('|')); console.log(`${n} ${bad ? bad + ' FAILED' : 'all pass'}  id ${id}`);
+	b.process().kill('SIGKILL'); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.log(e); process.exit(1); });

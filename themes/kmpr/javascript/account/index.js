@@ -3,7 +3,7 @@
  * dashboard switch is on). Sync runs first, before the games module reads the arcade profile.
  */
 import { C, bootSync } from './sync.js';
-import { openAuth, renderPage } from './ui.js';
+import { openAuth, renderPage, logout } from './ui.js';
 import { initFriends } from './friends.js';
 import { initShopRequests } from './shop.js';
 
@@ -22,7 +22,7 @@ if (C.rest) {
 			initShopRequests(page); // «درخواست‌های خرید من» (signed-in + shop on only)
 		}
 		initFriends();
-		window.kmprAccounts = { open: openAuth, get user() { return C.user; } };
+		window.kmprAccounts = { open: openAuth, logout, get user() { return C.user; } };
 	};
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
 	else ready();

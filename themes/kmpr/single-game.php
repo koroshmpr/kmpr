@@ -47,11 +47,14 @@ while (have_posts()) :
                 <p class="gs-top__meta">
                     <?php $gr = kmpr_gr_on() ? kmpr_game_rating($g['id']) : null; if ($gr && $gr['show']) : ?><a href="#feedback" class="gs-top__rate" aria-label="<?= esc_attr('امتیاز ' . kmpr_fa_num(number_format($gr['avg'], 1, '٫', '')) . ' از ۵'); ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8Z"/></svg><?= esc_html(kmpr_fa_num(number_format($gr['avg'], 1, '٫', ''))); ?></a><?php endif; ?>
                     <?php if ($g['genre']) : ?><a href="<?= esc_url($g['genre_url']); ?>"><?= esc_html($g['genre']); ?></a><?php endif; ?>
-                    <span><?= esc_html($g['diff_label']); ?></span>
+                    <span class="gs-top__diff"><?= esc_html($g['diff_label']); ?></span>
                     <?php if ($is_online) : ?><span class="gs-top__on">آنلاین</span><?php endif; ?>
                     <?php if ($proof) : ?><span class="gs-top__more"><?= esc_html(kmpr_game_num($plays)); ?> دست بازی‌شده</span><?php endif; ?>
                     <span class="gs-top__here" data-here-wrap hidden><b data-here>۰</b> نفر اینجا</span>
                 </p>
+                <?php if (!$off) : // «بازی‌های من» (lib/fav.js) ?>
+                    <button type="button" class="fav gs-top__fav" data-fav="<?= esc_attr($g['engine']); ?>" data-fav-me="<?= esc_url(kmpr_me_url()); ?>" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300 4.300 12.700a4.900 4.900 0 0 1 0-7 4.950 4.950 0 0 1 7 0l.7.7.7-.7a4.950 4.950 0 0 1 7 0 4.900 4.900 0 0 1 0 7Z" stroke-width="2" stroke-linejoin="round"/></svg><span data-fav-t>به بازی‌های من</span></button>
+                <?php endif; ?>
                 <?php if (!$off && ($g['how'] || $g['controls'])) : ?>
                     <div id="gs-how" popover class="gs-pop">
                         <p class="gs-pop__t">چطور بازی کنم؟</p>
@@ -122,7 +125,7 @@ while (have_posts()) :
                     <section class="gs-card gs-o-stats" aria-labelledby="mystats-title" style="--accent: <?= esc_attr($g['accent_hex']); ?>">
                         <div class="flex items-center justify-between gap-3">
                             <h2 id="mystats-title" class="gs-card__t">آمار و دستاوردهای تو</h2>
-                            <a href="<?= esc_url(get_post_type_archive_link('game')); ?>#profile" class="inline-flex min-h-11 items-center text-sm font-bold text-secondary hover:underline">پروفایل</a>
+                            <a href="<?= esc_url(kmpr_me_url()); ?>" class="inline-flex min-h-11 items-center text-sm font-bold text-secondary hover:underline">پروفایل</a>
                         </div>
                         <div data-player-stats data-engine="<?= esc_attr($g['engine']); ?>" class="min-h-40">
                             <p class="text-sm text-slate-400">در حال بارگذاری آمار…</p>

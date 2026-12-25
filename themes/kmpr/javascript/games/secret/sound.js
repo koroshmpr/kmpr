@@ -86,6 +86,8 @@ export function sound(on, base) {
 		/** Beats of the music that can be heard now, or null. */
 		beat: () => (now && !held && ac.state === 'running' ? now.beat + (ac.currentTime - (ac.outputLatency || 0) - now.t) / now.spb : null),
 		play: (name, vol = 0.2, o = {}) => safe(() => { ready(); fol.play(name, { vol, ...o }); }),
+		/** Other instruments on the same context and behind the same switch (maestro/sound.js): fn(ac, out). */
+		raw: (fn) => safe(() => { ready(); return fn(ac, out); }),
 		say: (words, mood) => safe(() => { ready(); const [b, at] = voice(words, mood), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = 0.4; s.connect(g).connect(out); s.start(); return at; }),
 		rain(v) {
 			safe(() => {

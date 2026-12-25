@@ -1,17 +1,19 @@
 /**
- * Game Center hub: player profile (avatar editor, XP/level, badges, recent),
- * "your best" on cards, continue playing, daily challenge, online lobby, top players.
+ * Game Center hub: "your best" on cards, continue playing, daily challenge, online lobby; also the header
+ * of every game page. The player's own page is profile.js.
  * Only network polling: lobby every 6s while the tab is visible and the lobby is on screen.
  */
 import { store } from './lib/store.js';
 import { api as rest, online } from './lib/api.js';
-import { avatarSvg, AVATAR_STYLES, AVATAR_HUES } from './lib/avatar.js';
-import { CATALOG } from './catalog.js';
+import { avatarSvg } from './lib/avatar.js';
+import { playDays } from './lib/streak.js';
 import { fa, esc } from './lib/util.js';
 import { drawHero } from './lib/hero.js';
 import { wallLight } from './lib/wall-light.js';
 import { gapo } from './lib/gapo.js';
 import { secrets } from './lib/secrets.js';
+import { lobbyChat } from './lib/lobby-chat.js';
+import { friendSlot } from './lib/friend-button.js';
 import { askStage } from './lib/ask-stage.js';
 import { hubMusic } from './lib/hub-music.js';
 
@@ -19,7 +21,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 let games = [];
-let serverProfile = null;
 
 const gameByEngine = (e) => games.find((g) => g.engine === e);
 
@@ -228,86 +229,6 @@ function starfield() {
 }
 
 
-function profileCard() {
-	const el = $('[data-arcade-profile]');
-	if (!el) return;
-	const p = store.player;
-	const set = (k, v, html = false) => {
-		const n = el.querySelector(`[data-profile="${k}"]`);
-		if (n) n[html ? 'innerHTML' : 'textContent'] = v;
-	};
-	let plays = 0;
-	let records = 0;
-	let got = 0;
-	Object.keys(CATALOG).forEach((slug) => {
-		const g = p.games[slug];
-		if (!g) return;
-		plays += g.plays;
-		got += g.ach.length;
-		if (g.best > 0) records++;
-	});
-	const sp = serverProfile;
-	const xp = sp ? sp.xp : p.xp || 0;
-	const level = sp ? sp.level : p.level || 1;
-	const floor = sp ? sp.level_floor : 40 * (level - 1) ** 2;
-	const next = sp ? sp.level_next : 40 * level ** 2;
-	const pct = Math.max(0, Math.min(100, ((xp - floor) / Math.max(1, next - floor)) * 100));
-	set('avatar', avatarSvg(p.hash || p.id, p.avatar || {}, 64), true);
-	set('name', p.nickname || 'بازیکن مهمان');
-	set('level', fa(level));
-	set('xp-text', `${fa(xp)} XP · ${fa(Math.max(0, next - xp))} تا سطح بعد`);
-	set('plays', fa(sp ? Math.max(plays, sp.total_plays || 0) : plays));
-	set('records', fa(records));
-	set('ach', fa(got));
-	set('wl', sp ? `${fa(sp.wins)}` : '۰');
-	const bar = el.querySelector('[data-profile="xp-bar"]');
-	if (bar) {
-		bar.setAttribute('aria-valuenow', String(Math.round(pct)));
-		bar.firstElementChild.style.width = pct + '%';
-	}
-}
-
-function badges() {
-	const el = $('[data-badges]');
-	if (!el) return;
-	const p = store.player;
-	const remote = new Set();
-	let total = 0;
-	let got = 0;
-	// SVG medals grouped by game: tier ring (bronze → silver → gold by order), the game's cartoon icon inside.
-	const TIERS = [['#d97706', '#fcd34d'], ['#94a3b8', '#f1f5f9'], ['#eab308', '#fef08a']];
-	const inner = (svg) => (/<svg[^>]*>([\s\S]*)<\/svg>/.exec(svg || '') || [])[1] || '';
-	const medal = (g, i, on) => {
-		const [ring, light] = TIERS[Math.min(2, Math.floor(i / 2))];
-		const acc = (g && g.accent) || '#f59e0b';
-		return `<svg viewBox="0 0 48 58" width="44" height="53" aria-hidden="true" class="ab-medal">
-			<path d="M12 2h9l5 16h-9zM36 2h-9l-5 16h9z" fill="${acc}" stroke="#16120f" stroke-width="2" stroke-linejoin="round"/>
-			<circle cx="24" cy="36" r="19" fill="${ring}" stroke="#16120f" stroke-width="2.5"/>
-			<circle cx="24" cy="36" r="14.5" fill="${light}" stroke="#16120f" stroke-width="1.5"/>
-			<g transform="translate(13.5 25.5) scale(.33)">${inner(g && g.icon)}</g>
-			<path d="M16 26a11 11 0 0 1 8-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
-			${on ? '' : '<g><circle cx="38" cy="48" r="7" fill="#1e293b" stroke="#16120f" stroke-width="1.5"/><path d="M35.5 47v-1.5a2.5 2.5 0 0 1 5 0V47" stroke="#94a3b8" stroke-width="1.5" fill="none"/><rect x="34.5" y="47" width="7" height="4.5" rx="1" fill="#94a3b8"/></g>'}
-		</svg>`;
-	};
-	el.innerHTML = Object.entries(CATALOG)
-		.map(([slug, c]) => {
-			const g = gameByEngine(slug);
-			let mine = 0;
-			const items = c.achievements
-				.map((a, i) => {
-					total++;
-					const on = (p.games[slug] && p.games[slug].ach.includes(a.id)) || remote.has(`${slug}:${a.id}`);
-					if (on) { got++; mine++; }
-					return `<li class="arcade-badge${on ? ' is-on' : ''}" title="${esc(a.title + ': ' + a.desc)}">${medal(g, i, on)}<span class="ab-name">${esc(a.title)}</span><span class="sr-only">${esc(a.desc)} ${on ? '(باز شده)' : '(قفل)'}</span></li>`;
-				})
-				.join('');
-			return `<li class="ab-game"><p class="ab-game__t">${esc(c.title)} <span>${fa(mine)}/${fa(c.achievements.length)}</span></p><ul class="ab-row">${items}</ul></li>`;
-		})
-		.join('');
-	const c = $('[data-badges-count]');
-	if (c) c.textContent = `${fa(got)} از ${fa(total)}`;
-}
-
 function continuePlaying() {
 	const el = $('[data-continue]');
 	if (!el) return;
@@ -396,36 +317,12 @@ function machine() {
 	});
 }
 
-/* ---------- play streak: distinct days with a finished game on this device (own key; store.recent keeps only 12) ---------- */
+/* ---------- play streak (lib/streak.js) ---------- */
 function streak() {
 	const el = $('[data-gc-streak]');
 	if (!el) return;
-	const K = 'kmpr_gc_days';
-	const day = (t) => new Date(t).toLocaleDateString('en-CA');
-	let days = [];
-	try {
-		days = JSON.parse(localStorage.getItem(K) || '[]');
-	} catch (e) {
-		days = [];
-	}
 	const p = store.player;
-	(p.recent || []).forEach((r) => r.t && days.push(day(r.t)));
-	Object.values(p.games || {}).forEach((g) => g && g.at && days.push(day(g.at)));
-	days = [...new Set(days)].sort().slice(-60);
-	try {
-		localStorage.setItem(K, JSON.stringify(days));
-	} catch (e) {
-		/* private mode */
-	}
-	const has = new Set(days);
-	const today = day(Date.now());
-	let n = 0;
-	const cur = new Date();
-	if (!has.has(today)) cur.setDate(cur.getDate() - 1); // the streak stays alive until the end of today
-	while (has.has(day(cur))) {
-		n++;
-		cur.setDate(cur.getDate() - 1);
-	}
+	const { day, has, today, n } = playDays();
 	let played = 0;
 	let records = 0;
 	games.forEach((g) => {
@@ -467,27 +364,6 @@ function streak() {
 	if (bar) bar.style.width = `${Math.round((played / Math.max(1, games.length)) * 100)}%`;
 }
 
-function recentList() {
-	const el = $('[data-recent]');
-	const list = (store.player.recent || []).filter((r) => gameByEngine(r.e));
-	if (!el || !list.length) return;
-	el.innerHTML = list
-		.slice(0, 6)
-		.map((r) => {
-			const gm = gameByEngine(r.e);
-			const badge =
-				r.type === 'match'
-					? `<span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-black ${r.r === 'win' ? 'bg-emerald-500/15 text-emerald-300' : r.r === 'draw' ? 'bg-sky-500/15 text-sky-300' : 'bg-rose-500/15 text-rose-300'}">${r.r === 'win' ? 'برد' : r.r === 'draw' ? 'مساوی' : 'باخت'}</span>`
-					: `<span class="shrink-0 text-sm font-black text-amber-300">${fa(r.s)}</span>`;
-			const when = new Date(r.t).toLocaleDateString('fa-IR', { month: 'long', day: 'numeric' });
-			return `<li><a href="${esc(gm.url)}" class="flex items-center gap-3 p-3 min-h-11 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/25 transition-colors">
-				<span class="min-w-0 flex-1"><span class="block text-sm font-black text-white truncate">${esc(gm.title)}</span><span class="block text-xs text-slate-400">${r.type === 'match' ? 'آنلاین مقابل ' + esc(r.o || 'حریف') : 'تک‌نفره'} · ${when}</span></span>
-				${badge}
-			</a></li>`;
-		})
-		.join('');
-}
-
 async function sync() {
 	try {
 		const res = await rest.player(store.player.id);
@@ -495,7 +371,6 @@ async function sync() {
 		if (res.player) store.set('hash', res.player);
 		(res.games || []).forEach((g) => g.engine && store.merge(g.engine, g));
 		if (res.profile) {
-			serverProfile = { ...res.profile, total_plays: res.total_plays };
 			if (!store.player.nickname && res.profile.nickname) store.set('nickname', res.profile.nickname);
 			if (!store.player.avatar && res.profile.avatar) store.set('avatar', res.profile.avatar);
 		}
@@ -508,64 +383,41 @@ async function sync() {
 function renderAll() {
 	headerBar();
 	bests();
-	profileCard();
-	badges();
 	continuePlaying();
 	daily();
 	streak();
-	recentList();
 }
 
-/* ---------- editor ---------- */
-function editor() {
-	const dlg = $('[data-profile-dialog]');
-	const btn = $('[data-profile-edit]');
-	if (!dlg || !btn || !dlg.showModal) {
-		if (btn) btn.hidden = true;
-		return;
-	}
-	let draft = {};
-	const preview = () => {
-		$('[data-edit-preview]', dlg).innerHTML = avatarSvg(store.player.hash || store.player.id, draft, 64);
-		$$('[data-style]', dlg).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === draft.style)));
-		$$('[data-hue]', dlg).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.hue) === draft.hue)));
-	};
-	$('[data-edit-styles]', dlg).innerHTML = AVATAR_STYLES.map((s) => `<button type="button" class="arcade-choice" data-style="${s.id}" aria-pressed="false"><span data-style-prev="${s.id}"></span>${esc(s.label)}</button>`).join('');
-	$('[data-edit-hues]', dlg).innerHTML = AVATAR_HUES.map((h) => `<button type="button" class="arcade-hue" data-hue="${h}" aria-pressed="false" aria-label="رنگ ${fa(h)}" style="background:hsl(${h} 85% 58%)"></button>`).join('');
-	btn.addEventListener('click', () => {
-		draft = { style: 'blocks', hue: 32, ...(store.player.avatar || {}) };
-		dlg.querySelector('[name="nickname"]').value = store.player.nickname || rest.userName || '';
-		$$('[data-style-prev]', dlg).forEach((s) => (s.innerHTML = avatarSvg(store.player.hash || store.player.id, { ...draft, style: s.dataset.stylePrev }, 32)));
-		preview();
-		dlg.showModal();
+/**
+ * Changes a list the way an app does: rows that stay keep their element (and focus), the ones that move slide to their
+ * place and new ones come up softly. Rows carry data-k.
+ */
+function soft(ul, html) {
+	if (ul._html === html) return;
+	ul._html = html;
+	const lively = ul.offsetParent && ul.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const old = new Map([...ul.children].filter((el) => el.dataset.k).map((el) => [el.dataset.k, { el, y: el.offsetTop }]));
+	const tpl = document.createElement('template'), focus = document.activeElement;
+	tpl.innerHTML = html;
+	const rows = [...tpl.content.children].map((el) => {
+		const was = old.get(el.dataset.k), src = el.outerHTML;
+		if (was && was.el._src === src) return was.el;
+		el._src = src;
+		return el;
 	});
-	dlg.addEventListener('click', (e) => {
-		const s = e.target.closest('[data-style]');
-		const h = e.target.closest('[data-hue]');
-		if (s) draft.style = s.dataset.style;
-		if (h) {
-			draft.hue = Number(h.dataset.hue);
-			$$('[data-style-prev]', dlg).forEach((n) => (n.innerHTML = avatarSvg(store.player.hash || store.player.id, { ...draft, style: n.dataset.stylePrev }, 32)));
-		}
-		if (s || h) preview();
-		if (e.target === dlg) dlg.close('cancel');
-	});
-	dlg.addEventListener('close', async () => {
-		if (dlg.returnValue !== 'save') return;
-		const nick = dlg.querySelector('[name="nickname"]').value.trim().slice(0, 24);
-		if (nick) store.set('nickname', nick);
-		store.set('avatar', draft);
-		renderAll();
-		const res = await online.profile({ player_id: store.player.id, nickname: nick || undefined, avatar: draft }).catch(() => null);
-		if (res && res.ok && res.profile) {
-			serverProfile = { ...serverProfile, ...res.profile };
-			if (res.profile.player) store.set('hash', res.profile.player);
-			renderAll();
-		}
+	ul.replaceChildren(...rows);
+	if (focus && ul.contains(focus)) focus.focus({ preventScroll: true });
+	if (!lively) return;
+	let i = 0;
+	rows.forEach((el) => {
+		const was = old.get(el.dataset.k), dy = was ? was.y - el.offsetTop : 0;
+		if (dy) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
+		else if (!was) el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: Math.min(i++, 6) * 35, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
 	});
 }
 
 /* ---------- lobby + top players ---------- */
+let waiting = new Set(); // players with an open room: they stand in the list above, not twice
 function lobbyStart() {
 	const box = $('[data-lb-start]');
 	if (!box) return;
@@ -595,6 +447,13 @@ function lobbyStart() {
 	});
 	const form = $('[data-lb-code]');
 	const err = $('[data-lb-err]');
+	const opener = $('[data-lb-code-open]');
+	opener.addEventListener('click', () => {
+		const on = form.hidden;
+		form.hidden = !on;
+		opener.setAttribute('aria-expanded', String(on));
+		if (on) form.code.focus({ preventScroll: true }); // asked for by this tap
+	});
 	form.addEventListener('submit', async (e) => {
 		e.preventDefault();
 		const code = form.code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -636,14 +495,11 @@ function lobby() {
 					w.hidden = !n;
 					w.textContent = n ? `${fa(n)} نفر منتظر` : '';
 				});
-				const html = res.rooms.length
-					? res.rooms
-							.map(
-								(r) => `<li class="lb-row">${avatarSvg(r.player || r.code, r.avatar || {}, 44)}<span><b>${esc(r.host)}${mine(r) ? ' (تو)' : ''}</b><small>منتظر حریف در «${esc(r.title)}»</small></span>${mine(r) ? '' : `<a href="${esc(r.url)}" class="lb-btn lb-btn--main" rel="nofollow" aria-label="برو تو: بازی ${esc(r.title)} با ${esc(r.host)}">برو تو</a>`}</li>`
-							)
-							.join('')
-					: '<li class="lb-empty">الان کسی منتظر نیست. «حریف پیدا کن» را بزن تا اسم تو اینجا بیاید و بقیه بتوانند وارد شوند.</li>';
-				if (el._html !== html) el.innerHTML = el._html = html; // unchanged list: keep focus, no repaint
+				const html = res.rooms.map((r) => `<li class="lb-row is-wait" data-k="${esc(r.code)}">${avatarSvg(r.player || r.code, r.avatar || {}, 44)}<span><b>${esc(r.host)}${mine(r) ? ' (تو)' : ''}</b><small>منتظر حریف در «${esc(r.title)}»</small></span>${mine(r) ? '' : `<a href="${esc(r.url)}" class="lb-btn lb-btn--main" rel="nofollow" aria-label="برو تو: بازی ${esc(r.title)} با ${esc(r.host)}">بازی کن</a>`}</li>`).join('');
+				el.hidden = !html;
+				waiting = new Set(res.rooms.map((r) => r.player));
+				window.dispatchEvent(new Event('kmpr:lobby-rooms'));
+				soft(el, html);
 			}
 		} catch (e) {
 			/* ignore */
@@ -652,42 +508,15 @@ function lobby() {
 	};
 	new IntersectionObserver((en) => {
 		visible = en[en.length - 1].isIntersecting; // several entries can arrive together: the last one is now
-		if (visible) load();
-		else clearTimeout(timer);
+		if (visible) {
+			load();
+			window.dispatchEvent(new Event('kmpr:lobby-open')); // who is here: now, not at the next beat
+		} else clearTimeout(timer);
 	}).observe(el.closest('.lb') || el); // the whole pane: the game row above also shows who waits
 	document.addEventListener('visibilitychange', () => !document.hidden && visible && load());
 }
 
-async function topPlayers() {
-	const el = $('[data-top-players]');
-	if (!el) return;
-	const io = new IntersectionObserver(async (en) => {
-		if (!en[0].isIntersecting) return;
-		io.disconnect();
-		try {
-			const res = await online.topPlayers();
-			if (!res || !res.ok) return;
-			el.innerHTML = res.rows.length
-				? res.rows
-						.map(
-							(r, i) => `<li class="flex items-center gap-3 p-3 rounded-2xl ${r.player === store.player.hash ? 'bg-secondary/10 border-secondary/50' : 'bg-white/[0.03] border-white/10'} border">
-							<span class="kc-rank${i < 3 ? ' kc-rank--' + (i + 1) : ''}">${fa(i + 1)}</span>
-							${avatarSvg(r.player, r.avatar, 40)}
-							<span class="min-w-0 flex-1"><span class="block text-sm font-black text-white truncate">${esc(r.nickname)}${(r.badges || []).map((b) => ` <span class="game-badge">${esc(b)}</span>`).join('')}</span><span class="block text-xs text-slate-400">سطح ${fa(r.level)} · ${fa(r.wins)} برد آنلاین</span></span>
-							<span class="shrink-0 text-sm font-black text-amber-300">${fa(r.xp)} XP</span>
-						</li>`
-						)
-						.join('')
-				: '<li class="text-sm text-slate-400 py-6 text-center rounded-2xl border border-dashed border-white/10">هنوز کسی امتیاز تجربه نگرفته؛ اولین نفر باشید!</li>';
-		} catch (e) {
-			/* ignore */
-		}
-	});
-	io.observe(el);
-}
-
-
-/* ---------------- tabs: games / lobby / ranks (hash-addressable, view-transition switch) ---------------- */
+/* ---------------- tabs: games / lobby (hash-addressable, both slide) ---------------- */
 function tabs() {
 	const bar = $('[data-gc-tabs]');
 	if (!bar) return;
@@ -696,53 +525,67 @@ function tabs() {
 	const ink = bar.querySelector('.gc-tabs__ink');
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	let current = 'games';
-	let busy = false;
+	let running = [];
 	const moveInk = () => {
 		const t = tabsEls.find((x) => x.dataset.tab === current);
 		if (!t || !ink) return;
 		ink.style.width = `${t.offsetWidth}px`;
 		ink.style.transform = `translateX(${t.offsetLeft}px)`;
 	};
+	const reach = {}; // where every tab was scrolled to
+	const dock = $('[data-gdock-ink]');
+	const moveDock = () => {
+		if (!dock) return;
+		const t = document.querySelector(`.gdock [data-gh-tab="${current}"]`);
+		if (t && t.offsetWidth) dock.style.cssText = `width:${t.offsetWidth}px;transform:translateX(${t.offsetLeft}px)`;
+	};
+	const line = $('[data-gh-ink]');
+	const moveLine = () => {
+		const t = line && document.querySelector(`.gh__nav [data-gh-tab="${current}"]`);
+		if (t && t.offsetWidth) line.style.cssText = `width:${t.offsetWidth}px;transform:translateX(${t.getBoundingClientRect().left - line.parentElement.getBoundingClientRect().left}px)`;
+	};
+	const slide = 'cubic-bezier(0.32, 0.72, 0, 1)';
 	const show = (name, animate = true) => {
 		if (!panes.some((p) => p.dataset.pane === name)) name = 'games';
 		if (name === current && animate) return;
-		const swap = () => {
-			current = name;
-			panes.forEach((p) => (p.hidden = p.dataset.pane !== name));
-			tabsEls.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
-			document.querySelectorAll('[data-gh-tab]').forEach((a) => (a.dataset.ghTab === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-			moveInk();
-			window.dispatchEvent(new CustomEvent('kmpr:hub-tab', { detail: { tab: name } }));
-		};
-		if (!animate || reduced) return swap();
-		// Direction-aware, GPU-only transition (View Transitions API; CSS fallback elsewhere).
+		const from = panes.find((p) => p.dataset.pane === current), to = panes.find((p) => p.dataset.pane === name);
 		const order = tabsEls.map((t) => t.dataset.tab);
-		document.documentElement.dataset.gcDir = order.indexOf(name) > order.indexOf(current) ? 'next' : 'prev';
-		// Keep the reader at the top of the panel area (just under the sticky header).
-		const curPane = panes.find((p) => p.dataset.pane === current);
-		const head = document.querySelector('.gh');
-		const top = curPane ? curPane.getBoundingClientRect().top + window.scrollY - (head ? head.getBoundingClientRect().bottom : 70) - 12 : 0;
-		const run = () => {
-			swap();
-			if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
-		};
-		if (document.startViewTransition) {
-			busy = true;
-			document.documentElement.classList.add('gc-vt');
-			const vt = document.startViewTransition(run);
-			vt.finished.finally(() => {
-				busy = false;
-				document.documentElement.classList.remove('gc-vt');
-			});
-		} else {
-			run();
-			const pane = panes.find((p) => p.dataset.pane === name);
-			pane.classList.remove('is-enter');
-			void pane.offsetWidth;
-			pane.classList.add('is-enter');
+		const dir = order.indexOf(name) > order.indexOf(current) ? -1 : 1; // right to left: the next tab stands on the left
+		const y = window.scrollY, box = from.getBoundingClientRect();
+		const lively = animate && !reduced && from !== to && from.animate;
+		if (lively) {
+			running.forEach((a) => a.finish());
+			// the old tab stays where it is seen while the new one comes in; both move on the GPU
+			from.style.cssText = `position:fixed;top:${box.top}px;left:${box.left}px;width:${box.width}px;margin:0;pointer-events:none;z-index:0`;
+			document.documentElement.classList.add('gc-slide');
 		}
+		if (animate) reach[current] = y;
+		current = name;
+		panes.forEach((p) => p !== (lively ? from : null) && (p.hidden = p !== to));
+		// a tab shown again starts its entrances again (words of the hero): straight to their end, only the slide is to be seen
+		if (lively) to.querySelectorAll('.kc-feat').forEach((f) => f.getAnimations({ subtree: true }).forEach((x) => x.animationName && x.effect.getComputedTiming().iterations !== Infinity && x.finish()));
+		tabsEls.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+		document.querySelectorAll('[data-gh-tab]').forEach((a) => (a.dataset.ghTab === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+		moveInk();
+		moveDock();
+		moveLine();
+		if (animate) window.scrollTo({ top: reach[name] || 0, behavior: 'instant' });
+		window.dispatchEvent(new CustomEvent('kmpr:hub-tab', { detail: { tab: name } }));
+		if (!lively) return;
+		const w = window.innerWidth; // like a pager: both move together, the whole way, no fading
+		const out = from.animate([{ transform: 'none' }, { transform: `translateX(${-dir * w}px)` }], { duration: 420, easing: slide, fill: 'forwards' });
+		const come = to.animate([{ transform: `translateX(${dir * w}px)` }, { transform: 'none' }], { duration: 420, easing: slide });
+		running = [out, come];
+		const tidy = () => {
+			out.cancel();
+			from.style.cssText = '';
+			from.hidden = from.dataset.pane !== current;
+			if (running.includes(come)) running = [];
+			if (!running.length) document.documentElement.classList.remove('gc-slide');
+		};
+		come.finished.then(tidy, tidy);
 	};
-	// Lobby / ranks = real history entries (back works); «بازی‌ها» goes back to the hub entry when it can.
+	// The lobby = a real history entry (back works); «بازی‌ها» goes back to the hub entry when it can.
 	const go = (name) => {
 		if (name === current) return;
 		if (name === 'games' && history.state && history.state.gcTab) history.back();
@@ -759,7 +602,6 @@ function tabs() {
 		const t = e.target.closest('[data-tab]');
 		if (!t) return;
 		e.preventDefault();
-		if (busy) return;
 		go(t.dataset.tab);
 	});
 	bar.addEventListener('keydown', (e) => {
@@ -770,9 +612,11 @@ function tabs() {
 		n.focus();
 		n.click();
 	});
-	// In-page links to old anchors (#leaders, #lobby, #profile…) open the right tab.
+	// Links to old anchors open the right tab or page.
 	const fromHash = () => {
 		const h = location.hash.slice(1);
+		const page = { ranks: 'ranks/', leaders: 'ranks/', profile: 'me/', medals: 'me/medals/', badges: 'me/medals/', friends: 'me/friends/' }[h]; // pages of their own since 2026-12-25
+		if (page) return location.replace(new URL(page, location.href.split('#')[0]));
 		const pane = panes.find((p) => p.dataset.pane === h || (h && p.querySelector(`#${CSS.escape(h)}`)));
 		if (pane) show(pane.dataset.pane, false);
 	};
@@ -785,14 +629,9 @@ function tabs() {
 	document.querySelectorAll('[data-gh-tab]').forEach((a) =>
 		a.addEventListener('click', (e) => {
 			const k = a.dataset.ghTab;
-			if (k === 'profile' && phone()) {
-				// Phones: the HUD lives in «رتبه‌ها»; the profile tab opens the editor right away.
-				e.preventDefault();
-				$('[data-profile-edit]')?.click();
-				return;
-			}
 			if (!panes.some((p) => p.dataset.pane === k)) return;
 			e.preventDefault();
+			if (k === current) return window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' }); // like an app: the open tab again = to its top
 			go(k);
 		})
 	);
@@ -801,16 +640,16 @@ function tabs() {
 		const h = location.hash.slice(1);
 		show(panes.some((p) => p.dataset.pane === h) ? h : 'games');
 	});
-	window.addEventListener('resize', moveInk);
+	window.addEventListener('resize', () => (moveInk(), moveDock(), moveLine()));
 	fromHash();
 	moveInk();
-	if (location.hash === '#profile' && phone()) {
-		history.replaceState(null, '', '#games');
-		setTimeout(() => $('[data-profile-edit]')?.click(), 300);
-	}
+	moveDock();
+	moveLine();
+	document.fonts?.ready.then(moveLine);
+	// the number of players online arrives later and widens «لابی»: whatever changes a row, its line is measured again
+	const ro = new ResizeObserver(() => (moveInk(), moveDock(), moveLine()));
+	[...tabsEls, ...document.querySelectorAll('.gh__nav a, .gdock [data-gh-tab]')].forEach((x) => ro.observe(x));
 }
-
-const phone = () => window.matchMedia('(max-width: 1023.98px)').matches;
 
 /* ---------------- phones: one game grid filtered by the sticky genre chips (no reload, #cat-<slug>) ---------------- */
 function gridFilter() {
@@ -880,29 +719,43 @@ function gridFilter() {
 	if (m) apply(decodeURIComponent(m[1]), false);
 }
 
-/* ---------------- presence list (data comes from pwa.js heartbeats) ---------------- */
+/* ---------------- who is here and what they play (data comes from pwa.js heartbeats): players of a game first ---------------- */
+const SHORT = 6;
 function presence() {
 	const list = $('[data-online]');
+	const more = $('[data-online-more]');
 	const counts = document.querySelectorAll('[data-online-count]');
 	const label = $('[data-online-label]');
-	window.addEventListener('kmpr:presence', (e) => {
-		const d = e.detail || {};
+	let d = null, all = false;
+	const paint = () => {
+		if (!d) return;
 		counts.forEach((c) => {
 			c.textContent = fa(d.count || 0);
 			c.hidden = false;
 		});
-		if (label) label.textContent = `${fa(d.count || 0)} نفر`;
+		const rest = (d.online || []).filter((u) => !waiting.has(u.id));
+		const others = (d.online || []).filter((u) => !u.me).length;
+		if (label) label.textContent = others ? `${fa(d.count || 0)} نفر اینجاست` : 'الان فقط تو اینجایی';
 		if (!list) return;
-		const html = (d.online || []).some((u) => !u.me)
-			? d.online
-					.map((u) => {
-						const g = u.where !== 'hub' && games.find((x) => x.engine === u.where);
-						return `<li class="lb-row">${avatarSvg(u.id, u.avatar || {}, 44)}<span><b>${esc(u.nick)}${u.me ? ' (تو)' : ''}</b><small>${u.where === 'hub' ? 'در صفحه بازی‌ها' : `مشغول «${esc(u.title)}»`}</small></span>${g && !u.me ? `<a href="${esc(g.url)}" class="lb-btn">همین بازی</a>` : ''}</li>`;
-					})
-					.join('')
-			: '<li class="lb-empty">الان جز تو کسی آنلاین نیست. لینک دعوت بساز و برای دوستت بفرست، یا تا کسی بیاید با ربات بازی کن.</li>';
-		if (list._html !== html) list.innerHTML = list._html = html;
+		const rank = (u) => (u.me ? 2 : u.where === 'hub' ? 1 : 0);
+		const rows = [...rest].sort((a, b) => rank(a) - rank(b));
+		const html = rows.slice(0, all ? 40 : SHORT).map((u) => {
+			const g = u.where !== 'hub' && games.find((x) => x.engine === u.where);
+			return `<li class="lb-row${g ? ' is-play' : ''}" data-k="${esc(u.id)}">${avatarSvg(u.id, u.avatar || {}, 44)}<span><b>${esc(u.nick)}${u.me ? ' (تو)' : ''}</b><small>${u.where === 'hub' ? 'توی لابی می‌چرخد' : `دارد «${esc(u.title)}» بازی می‌کند`}</small></span>${g && !u.me ? `<a href="${esc(g.url)}" class="lb-row__g" aria-label="بازی ${esc(g.title)} را باز کن">${g.cover || g.shot ? `<img src="${esc(g.cover || g.shot)}" width="80" height="50" alt="" loading="lazy" decoding="async">` : ''}<i>من هم</i></a>` : ''}${u.me ? '' : friendSlot(u.id, { name: u.nick, mini: true })}</li>`;
+		}).join('') + (others || waiting.size ? '' : '<li class="lb-empty">هنوز کس دیگری نیامده. یک بازی انتخاب کن و دوستت را بیاور، یا توی گپ پیام بگذار.</li>');
+		soft(list, html);
+		more.hidden = rows.length <= SHORT;
+		more.textContent = all ? 'کمتر' : `${fa(rows.length - SHORT)} نفر دیگر`;
+	};
+	more?.addEventListener('click', () => {
+		all = !all;
+		paint();
 	});
+	window.addEventListener('kmpr:presence', (e) => {
+		d = e.detail || {};
+		paint();
+	});
+	window.addEventListener('kmpr:lobby-rooms', paint);
 }
 
 /* spotlight: animated pixel Korosh (running in place) when the featured game has no cover */
@@ -924,13 +777,12 @@ export function initHub() {
 		games = [];
 	}
 	renderAll();
-	editor();
 	spotlight();
 	rails();
 	starfield();
 	lobbyStart();
 	lobby();
-	topPlayers();
+	lobbyChat();
 	tabs();
 	presence();
 	heroArt();
@@ -945,5 +797,5 @@ export function initHub() {
 	// nothing of the hub moves or paints behind a secret game
 	window.addEventListener('kmpr:hub-hush', (e) => $('[data-arcade-hub]').classList.toggle('is-hushed', e.detail));
 	window.addEventListener('kmpr:profile-changed', () => renderAll());
-	sync();
+	if (!$('[data-me]')) sync(); // the profile page asks for more and merges it itself (profile.js)
 }

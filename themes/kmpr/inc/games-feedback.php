@@ -5,9 +5,9 @@
  * - Stars (1–5): one changeable vote per player and game, table `kmpr_game_ratings`; totals cached on the game post
  *   (`_gr_n`, `_gr_sum`). Shown publicly from KMPR_GR_MIN votes on (a lone 5★ says nothing).
  * - Written message → private post type `game_feedback` (kinds: idea, crit, bug, love, game). `game` = a request for a
- *   new game, sent from the hub (no `_gfb_game`).
+ *   new game, sent from the hub (no `_gfb_game`). `_gfb_hub` = a message about the whole game center (hub: 1, any other kind).
  * - REST: POST kmpr/v1/games/rate {game, player_id, stars}
- *         POST kmpr/v1/games/feedback {game, kind, text, contact?, stars?, env?} · {kind:'game', title, text?, mode?, contact?}
+ *         POST kmpr/v1/games/feedback {game | hub: 1, kind, text, contact?, stars?, env?} · {kind:'game', title, text?, mode?, contact?}
  * - Owner: games-feedback-notify.php (Telegram + Bale), games-feedback-admin.php (wp-admin), games-feedback-panel.php (/panel/feedback/).
  * - Switches in «بازی‌ها › تنظیمات آرشیو › صفحه هر بازی»: gs_feedback_on (messages), gs_rating_on (stars), gs_suggest_on (hub).
  *
@@ -209,8 +209,9 @@ function kmpr_gfb_rest(WP_REST_Request $req)
     if ($req->get_param('mood')) {
         return array('ok' => true); // pages cached before the stars existed
     }
-    $game = $is_new ? 0 : (int) $req->get_param('game');
-    if (!$is_new && !kmpr_game_engine_for($game)) {
+    $hub  = !$is_new && $req->get_param('hub');
+    $game = $is_new || $hub ? 0 : (int) $req->get_param('game');
+    if (!$is_new && !$hub && !kmpr_game_engine_for($game)) {
         return kmpr_game_error('بازی پیدا نشد.', 404, 'no_game');
     }
     $text = trim(sanitize_textarea_field((string) $req->get_param('text')));
@@ -242,11 +243,12 @@ function kmpr_gfb_rest(WP_REST_Request $req)
     $id    = wp_insert_post(array(
         'post_type'    => 'game_feedback',
         'post_status'  => 'private',
-        'post_title'   => wp_slash($is_new ? 'بازی تازه · ' . $want : $kinds[$kind] . ' · ' . get_the_title($game)),
+        'post_title'   => wp_slash($is_new ? 'بازی تازه · ' . $want : $kinds[$kind] . ' · ' . ($hub ? 'گیم‌سنتر' : get_the_title($game))),
         'post_content' => wp_slash($text),
         'meta_input'   => wp_slash(array(
             '_gfb_status'  => 'new',
             '_gfb_game'    => $game,
+            '_gfb_hub'     => $hub ? 1 : 0,
             '_gfb_kind'    => $kind,
             '_gfb_want'    => $want,
             '_gfb_mode'    => $is_new && isset($modes[$mode]) ? $mode : '',
@@ -290,7 +292,8 @@ function kmpr_gfb_item($id)
         'kind'    => $kind,
         'label'   => $kinds[$kind],
         'status'  => $status,
-        'game'    => $game && get_post_status($game) ? array('id' => $game, 'title' => get_the_title($game), 'url' => get_permalink($game)) : null,
+        'game'    => $m('hub') ? array('id' => 0, 'title' => 'گیم‌سنتر', 'url' => get_post_type_archive_link('game')) : ($game && get_post_status($game) ? array('id' => $game, 'title' => get_the_title($game), 'url' => get_permalink($game)) : null),
+        'hub'     => (bool) $m('hub'),
         'want'    => (string) $m('want'),
         'mode'    => kmpr_gsug_modes()[$m('mode')] ?? '',
         'stars'   => (int) $m('stars'),

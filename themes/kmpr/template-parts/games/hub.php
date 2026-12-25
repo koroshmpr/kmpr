@@ -3,7 +3,7 @@
  * Karcade — game center hub (/games/) and genre archives (/games/genre/{slug}/).
  * Hero with five picks that change on every visit, «امروز» (daily challenge · continue · random game), then the poster
  * wall: every game on one screen or two, filtered in place by the chips above it. One support card at the end.
- * Lobby and ranks stay as hash tabs (#lobby, #ranks — header nav + phone dock switch them).
+ * The lobby is a hash tab (#lobby — header nav + phone dock switch it); ranks (/games/ranks/) and profile (/games/me/) are pages.
  * SVG icons only (sprite below) — no emoji, no icon fonts. Every game stays a plain crawlable link; ItemList JSON-LD at the end.
  *
  * @var array $args ['term' => WP_Term|null]
@@ -40,8 +40,7 @@ foreach ($ids as $id) {
     $t          = wp_get_post_terms($id, 'game_category', array('fields' => 'slugs'));
     $cats[$id]  = implode(' ', is_wp_error($t) ? array() : $t);
     $cats[$id] .= ($is_on($id) ? ' online' : '') . (in_array($id, array_slice($by_date, 0, 10), true) ? ' new' : '') . (in_array($id, $hot_ids, true) ? ' hot' : '');
-    $d          = kmpr_game_data($id, 'medium_large');
-    $catalog[]  = array('id' => $id, 'engine' => $d['engine'], 'title' => $d['title'], 'url' => $d['url'], 'cover' => $d['poster'] ?: ($d['cover']['url'] ?? ''), 'shot' => $d['shot'], 'accent' => $d['accent_hex'], 'genre' => $d['genre'], 'online' => $is_on($id), 'icon' => kmpr_game_icon_svg($d['engine']));
+    $catalog[]  = kmpr_games_catalog_item($id, $is_on($id));
 }
 $title = $term ? $term->name : kmpr_game_opt('ga_title');
 $text  = $term ? ($term->description ?: 'بازی‌های ژانر ' . $term->name . '؛ همه را خودم از صفر با جاوااسکریپت ساخته‌ام.') : kmpr_game_opt('ga_text');
@@ -95,7 +94,6 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
             <nav class="kc-tabs" role="tablist" aria-label="بخش‌های Karcade" data-gc-tabs hidden>
                 <a href="#games" role="tab" data-tab="games" aria-selected="true">بازی‌ها</a>
                 <a href="#lobby" role="tab" data-tab="lobby" aria-selected="false">لابی</a>
-                <a href="#ranks" role="tab" data-tab="ranks" aria-selected="false">رتبه‌ها</a>
             </nav>
         <?php endif; ?>
 
@@ -263,20 +261,19 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
         <?php if (!$term) : ?>
             <!-- Pane: lobby -->
             <section class="gc-pane" id="lobby" role="tabpanel" data-pane="lobby" aria-label="لابی" hidden>
-                <div class="kc-pane-head"><h2>لابی</h2><p>اینجا با آدم واقعی بازی می‌کنی، نه با ربات.</p></div>
+                <?php /* Order (owner, 2026-12-25): who is here and what they play → start a game → chat. */ ?>
+                <div class="kc-pane-head lb-head"><h2>لابی</h2><p class="lb-count"><i aria-hidden="true"></i><span data-online-label>نگاه می‌کنم کی اینجاست…</span></p></div>
                 <div class="lb">
-                    <section class="lb-how" aria-labelledby="lb-how-t">
-                        <h3 id="lb-how-t">چطور کار می‌کند؟</h3>
-                        <ol>
-                            <li><b>یک بازی انتخاب کن</b></li>
-                            <li><b>«حریف پیدا کن» را بزن</b> اگر کسی نباشد، منتظر می‌مانی تا برسد.</li>
-                            <li><b>بازی خودش شروع می‌شود</b></li>
-                        </ol>
+                    <section class="lb-box lb-who" aria-labelledby="lb-on-t">
+                        <h3 id="lb-on-t">کی چه بازی می‌کند؟</h3>
+                        <ul class="lb-list" data-lobby aria-live="polite" hidden></ul>
+                        <ul class="lb-list" data-online aria-live="polite"><li class="lb-row is-ghost"><i></i><span></span></li><li class="lb-row is-ghost"><i></i><span></span></li></ul>
+                        <button type="button" class="lb-more" data-online-more hidden></button>
                     </section>
 
                     <?php if ($online_ids) : $lb0 = kmpr_game_data($online_ids[0], 'thumbnail')['url']; ?>
                     <section class="lb-start" aria-labelledby="lb-start-t" data-lb-start>
-                        <h3 id="lb-start-t">چه بازی‌ای؟</h3>
+                        <h3 id="lb-start-t">با یک نفر بازی کن</h3>
                         <div class="lb-games" role="radiogroup" aria-labelledby="lb-start-t">
                             <?php foreach ($online_ids as $k => $rid) :
                                 $rd = kmpr_game_data($rid, 'thumbnail');
@@ -292,126 +289,42 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                         <div class="lb-go">
                             <a class="lb-btn lb-btn--main" data-lb-find href="<?= esc_url(add_query_arg('find', '1', $lb0)); ?>" rel="nofollow">حریف پیدا کن</a>
                             <a class="lb-btn" data-lb-invite href="<?= esc_url(add_query_arg('create', '1', $lb0)); ?>" rel="nofollow">دوستم را دعوت می‌کنم</a>
-                            <form class="lb-code" data-lb-code>
-                                <label for="lb-code">کد دارم:</label>
-                                <input id="lb-code" name="code" dir="ltr" maxlength="6" placeholder="کد دعوت" autocomplete="off" autocapitalize="characters" spellcheck="false">
-                                <button type="submit" class="lb-btn">برو تو</button>
-                            </form>
                         </div>
+                        <p class="lb-note">اگر کسی منتظر نباشد، اسم تو در فهرست بالا می‌آید تا یکی وارد شود.</p>
+                        <?php /* The field is not on the page until it is asked for: nothing can put the keyboard up by itself. */ ?>
+                        <button type="button" class="lb-code-open" data-lb-code-open aria-expanded="false" aria-controls="lb-code-form">کد دعوت دارم</button>
+                        <form class="lb-code" id="lb-code-form" data-lb-code hidden>
+                            <label class="sr-only" for="lb-code">کد دعوت</label>
+                            <input id="lb-code" name="code" dir="ltr" maxlength="6" placeholder="کد ۶ حرفی" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                            <button type="submit" class="lb-btn">برو تو</button>
+                        </form>
                         <p class="lb-err" data-lb-err role="alert"></p>
                     </section>
                     <?php endif; ?>
 
-                    <section class="lb-box" aria-labelledby="lb-rooms-t">
-                        <h3 id="lb-rooms-t">منتظر حریف‌اند</h3>
-                        <ul class="lb-list" data-lobby aria-live="polite"><li class="lb-empty">نگاه می‌کنم کی منتظر است…</li></ul>
-                    </section>
-                    <section class="lb-box" aria-labelledby="lb-on-t">
-                        <h3 id="lb-on-t">الان آنلاین <small data-online-label></small></h3>
-                        <ul class="lb-list lb-list--scroll" data-online aria-live="polite"><li class="lb-empty">نگاه می‌کنم کی آنلاین است…</li></ul>
-                        <p class="lb-note">برای بازی با یک نفر مشخص، «دوستم را دعوت می‌کنم» را بزن و لینک را خودت برایش بفرست.</p>
-                    </section>
-                </div>
-            </section>
-
-            <!-- Pane: ranks, profile & challenge -->
-            <section class="gc-pane" id="ranks" role="tabpanel" data-pane="ranks" aria-label="رتبه‌ها و پروفایل" hidden>
-                <div class="kc-pane-head"><h2>رتبه‌ها و پروفایل</h2><p>سطح و نشان‌های تو، برترین بازیکن‌ها و چالش امروز</p></div>
-                <section class="gc-hud" id="profile" aria-label="پروفایل بازیکن" data-arcade-profile>
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="gc-hud__avatar" data-profile="avatar"></span>
-                        <div class="min-w-0">
-                            <p class="text-base sm:text-lg font-black text-white truncate leading-tight" data-profile="name">بازیکن مهمان</p>
-                            <p class="text-xs sm:text-sm text-slate-300 truncate">سطح <b class="text-amber-300" data-profile="level">۱</b>، <span data-profile="xp-text">۰ XP</span></p>
+                    <section class="lb-box lb-chat" aria-labelledby="lb-chat-t" data-chat>
+                        <div class="lb-chat__h">
+                            <h3 id="lb-chat-t">گپ لابی</h3>
+                            <small>پیام‌ها بعد از یک روز پاک می‌شوند</small>
+                            <button type="button" class="lb-chat__mod" data-chat-toggle hidden></button>
                         </div>
-                    </div>
-                    <div class="gc-hud__xp">
-                        <div class="game-xp" role="progressbar" aria-label="پیشرفت تا سطح بعد" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-profile="xp-bar"><span style="width:0%"></span></div>
-                    </div>
-                    <dl class="gc-hud__stats">
-                        <div><dt>بازی</dt><dd data-profile="plays">۰</dd></div>
-                        <div><dt>رکورد</dt><dd data-profile="records">۰</dd></div>
-                        <div><dt>نشان</dt><dd data-profile="ach">۰</dd></div>
-                        <div><dt>برد</dt><dd data-profile="wl">۰</dd></div>
-                    </dl>
-                    <button type="button" class="gc-hud__btn" data-profile-edit><?= $ic('user'); // phpcs:ignore ?><span>ویرایش پروفایل</span></button>
-                </section>
-                <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start mt-5">
-                    <div class="xl:col-span-4 flex flex-col gap-5">
-                        <?php if ($daily) :
-                            $dg = kmpr_game_data($daily['id'], 'medium'); ?>
-                            <div class="gc-panel gc-panel--daily" data-daily data-engine="<?= esc_attr($daily['engine']); ?>" data-target="<?= (int) $daily['target']; ?>">
-                                <p class="inline-flex items-center gap-2 text-xs font-black text-secondary"><?= $ic('target', 16); // phpcs:ignore ?> چالش امروز، <?= esc_html(shamsi_date('j F', time())); ?></p>
-                                <h3 class="mt-2 text-lg font-black text-white leading-8">در «<?= esc_html($dg['title']); ?>» به <span class="text-amber-300"><?= esc_html(kmpr_game_num($daily['target'])); ?></span> امتیاز برسید</h3>
-                                <div class="mt-4 flex items-center justify-between gap-3 flex-wrap">
-                                    <p class="text-sm text-slate-300">امروز: <b class="text-white text-base" data-daily-best>—</b> <span class="text-emerald-300 font-black" data-daily-done hidden>انجام شد</span></p>
-                                    <a href="<?= esc_url($dg['url']); ?>" class="kc-btn kc-btn--p kc-btn--sm">قبول چالش</a>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-                        <?php if (kmpr_games_server_scores()) : ?>
-                            <div class="gc-panel scroll-mt-24" id="leaders">
-                                <div class="flex items-center justify-between gap-3 mb-3">
-                                    <h3 class="flex items-center gap-2 text-lg font-black text-white"><span class="text-secondary"><?= $ic('cup'); // phpcs:ignore ?></span> برترین بازیکن‌ها</h3>
-                                    <span class="text-xs text-slate-400">بر اساس XP</span>
-                                </div>
-                                <ol class="flex flex-col gap-2" data-top-players>
-                                    <li class="text-sm text-slate-400 py-5 text-center rounded-2xl border border-dashed border-white/10">در حال بارگذاری…</li>
-                                </ol>
-                            </div>
-                        <?php endif; ?>
-                        <?php do_action('kmpr_games_hub_slot', 'sidebar', $term); ?>
-                    </div>
-                    <div class="xl:col-span-8 min-w-0">
-                        <section class="gc-panel" aria-label="نشان‌ها و بازی‌های اخیر">
-                            <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                                <div class="lg:col-span-3">
-                                    <div class="flex items-center justify-between gap-3 mb-3">
-                                        <h3 class="text-lg font-black text-white">نشان‌های من</h3>
-                                        <span class="text-sm text-slate-300" data-badges-count></span>
-                                    </div>
-                                    <ul data-badges></ul>
-                                </div>
-                                <div class="lg:col-span-2">
-                                    <h3 class="text-lg font-black text-white mb-3">بازی‌های اخیر</h3>
-                                    <ul class="flex flex-col gap-2" data-recent>
-                                        <li class="text-sm text-slate-400 py-5 text-center rounded-2xl border border-dashed border-white/10">هنوز سابقه‌ای ثبت نشده است.</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
+                        <div class="lb-chat__log" data-chat-log role="log" aria-live="polite" tabindex="0" aria-label="پیام‌ها"><p class="lb-empty">پیام‌ها را می‌آورم…</p></div>
+                        <button type="button" class="lb-chat__new" data-chat-new hidden>پیام تازه</button>
+                        <form class="lb-chat__f" data-chat-form>
+                            <label class="sr-only" for="lb-chat-in">پیام تو</label>
+                            <input id="lb-chat-in" name="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="یک چیزی بگو…">
+                            <button type="submit" class="lb-chat__send" aria-label="فرستادن پیام"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12 4 4.5l3 7.5-3 7.5zM7 12h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" transform="matrix(-1 0 0 1 25 0)"/></svg></button>
+                        </form>
+                        <p class="lb-err" data-chat-err role="alert"></p>
+                    </section>
                 </div>
             </section>
-            <script>(function(){var h=location.hash.slice(1),p=document.querySelectorAll('[data-pane]'),t=null;if(!h)return;try{p.forEach(function(x){if(x.dataset.pane===h||x.querySelector('#'+CSS.escape(h)))t=x;});}catch(e){}if(t)p.forEach(function(x){x.hidden=x!==t;});})();</script>
-        <?php endif; ?>
-    </div>
 
-    <!-- Profile editor -->
-    <dialog class="arcade-dialog" data-profile-dialog aria-labelledby="profile-dialog-title">
-        <form method="dialog" class="flex flex-col gap-5" data-profile-form>
-            <div class="flex items-center justify-between gap-3">
-                <h2 id="profile-dialog-title" class="text-xl font-black text-white">پروفایل بازیکن</h2>
-                <button value="cancel" class="inline-flex items-center justify-center size-11 rounded-2xl bg-white/[0.05] border border-white/10 text-slate-200" aria-label="بستن"><?= $ic('close'); // phpcs:ignore ?></button>
-            </div>
-            <div class="flex items-center gap-4">
-                <span class="shrink-0" data-edit-preview></span>
-                <div class="flex-1 min-w-0">
-                    <label for="arcade-nick" class="block text-sm font-bold text-slate-300 mb-1.5">نام مستعار</label>
-                    <input id="arcade-nick" name="nickname" maxlength="24" class="game-nick__input w-full" autocomplete="nickname" placeholder="مثلاً: کدنویس شب">
-                </div>
-            </div>
-            <fieldset>
-                <legend class="text-sm font-bold text-slate-300 mb-2">سبک آواتار</legend>
-                <div class="grid grid-cols-4 gap-2" data-edit-styles></div>
-            </fieldset>
-            <fieldset>
-                <legend class="text-sm font-bold text-slate-300 mb-2">رنگ</legend>
-                <div class="flex flex-wrap gap-2" data-edit-hues></div>
-            </fieldset>
-            <p class="text-xs text-slate-400 leading-6">پروفایل با یک شناسه تصادفی روی همین مرورگر ساخته می‌شود؛ بدون ثبت‌نام و بدون اطلاعات شخصی.</p>
-            <button value="save" class="kc-btn kc-btn--p justify-center">ذخیره پروفایل</button>
-        </form>
-    </dialog>
+            <!-- Pane: ranks & challenge (the player's own page is /games/me/) -->
+            <?php // Addresses in old messages: ranks and profile have their own pages since 2026-12-25. ?>
+            <script>(function(){var h=location.hash.slice(1),to={ranks:'<?= esc_js(kmpr_ranks_url()); ?>',leaders:'<?= esc_js(kmpr_ranks_url()); ?>',profile:'<?= esc_js(kmpr_me_url()); ?>',medals:'<?= esc_js(kmpr_me_url('medals')); ?>',badges:'<?= esc_js(kmpr_me_url('medals')); ?>',friends:'<?= esc_js(kmpr_me_url('friends')); ?>'}[h],p=document.querySelectorAll('[data-pane]'),t=null;if(!h)return;if(to){location.replace(to);return;}try{p.forEach(function(x){if(x.dataset.pane===h||x.querySelector('#'+CSS.escape(h)))t=x;});}catch(e){}if(t)p.forEach(function(x){x.hidden=x!==t;});})();</script>
+        <?php endif; ?>
+        <?php get_template_part('template-parts/games/hub-feedback'); ?>
+    </div>
 </div>
 <?= kmpr_games_archive_schema($ids); // phpcs:ignore WordPress.Security.EscapeOutput -- JSON-LD built with wp_json_encode. ?>

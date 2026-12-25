@@ -232,11 +232,23 @@ function kmpr_acct_initials($name)
     return $i !== '' ? $i : '؟';
 }
 
+/** The name a member plays with: their own nickname, else the account's name. Changing it never touches display_name (= author name on the site). */
+function kmpr_acct_game_name($user)
+{
+    $user = is_object($user) ? $user : get_userdata((int) $user);
+    if (!$user) {
+        return '';
+    }
+    $nick = trim((string) get_user_meta($user->ID, 'kmpr_game_nick', true));
+    return mb_substr($nick !== '' ? $nick : $user->display_name, 0, 24);
+}
+
 function kmpr_acct_user_public($user)
 {
     return array(
         'id'       => (int) $user->ID,
         'name'     => $user->display_name,
+        'nick'     => kmpr_acct_game_name($user),
         'initials' => kmpr_acct_initials($user->display_name),
         'handle'   => (string) get_user_meta($user->ID, 'kmpr_handle', true),
         'findable' => get_user_meta($user->ID, 'kmpr_findable', true) !== '0',
@@ -252,12 +264,43 @@ function kmpr_acct_user_public($user)
  * Synced data: one small JSON per user, monotonic merge
  * ====================================================================== */
 
-/** Which localStorage keys travel with the account (besides the arcade profile). */
+/**
+ * Which localStorage keys travel with the account (besides the arcade profile).
+ * 'keys' + 'prefixes': plain values and lists, merged by the generic rule (kmpr_acct_merge_val).
+ * 'rules': saved objects where that rule would break something (a star row is not a list, today's guesses are not a maximum):
+ *   only   = the fields that travel; the others (sound, names, key map…) stay on the device
+ *   pos    = rows merged place by place: numbers max, texts: the device's own unless empty
+ *   groups = [[by…], [take…]]: the fields `take` come together from the side that is further by `by` (list = its length); a tie = the device
+ * The same rules run in the browser: javascript/account/sync.js.
+ */
 function kmpr_acct_sync_keys()
 {
     return apply_filters('kmpr_acct_sync_keys', array(
-        'keys'     => array('kmpr_lessons_done'),
+        'keys'     => array(
+            'kmpr_lessons_done', 'kmpr_gc_days', 'kmpr_fav', 'kmpr_merge_tile', 'kmpr_pxr_best', 'kmpr_sping_best',
+            // Bibo and the secret games
+            'kmpr_secrets', 'kmpr_secrets_sent', 'kmpr_gapo_found', 'kmpr_gapo_dreamt', 'kmpr_gapo_heard', 'kmpr_bibo_abc', 'kmpr_bibo_free',
+            'kmpr_gapo_guard', 'kmpr_gapo_story', 'kmpr_gapo_dream', 'kmpr_gapo_versus', 'kmpr_gapo_maestro', 'kmpr_gapo_dance',
+        ),
         'prefixes' => array('kmpr_kr_'),
+        'rules'    => array(
+            'kmpr_gapo_dream_p'   => array('only' => array('stars', 'day', 'run', 'met'), 'pos' => array('stars'), 'groups' => array(array(array('day', 'run'), array('day', 'run')))),
+            'kmpr_gapo_versus_p'  => array('only' => array('open', 'mem'), 'groups' => array(array(array('open'), array('mem')))),
+            'kmpr_gapo_maestro_p' => array('only' => array('stars', 'songs', 'seen'), 'pos' => array('stars', 'songs')),
+            'kmpr_gapo_dance_p'   => array('only' => array('stars', 'seen'), 'pos' => array('stars')),
+            'kmpr_bibo_tree'      => array('only' => array('n', 'day'), 'groups' => array(array(array('n'), array('n', 'day')))),
+            'kmpr_golchin_v1'     => array('only' => array('lvl', 'book', 'cur', 'ord'), 'groups' => array(array(array('lvl'), array('cur')))),
+            'kmpr_kashi_v1'       => array('only' => array('cur', 'max', 'st', 'nh'), 'groups' => array(array(array('max'), array('cur', 'nh')))),
+            'kmpr_vazhe_v1'       => array(
+                'only'   => array('day', 'g', 'end', 'sub', 'streak', 'max', 'last', 'dist', 'lost', 'train', 'seen'),
+                'pos'    => array('dist'),
+                'groups' => array(array(array('day', 'end', 'g'), array('day', 'g', 'end', 'sub')), array(array('last', 'streak'), array('last', 'streak'))),
+            ),
+            'kmpr_piano_v1'       => array('only' => array('songs', 'free')),
+            'kmpr_fd_v1'          => array('only' => array('won')),
+            'kmpr_rafigh_v1'      => array('only' => array('done')),
+            'kmpr_style_v1'       => array('only' => array('days', 'votes')),
+        ),
     ));
 }
 
@@ -267,7 +310,7 @@ function kmpr_acct_kv_allowed($k)
         return false;
     }
     $s = kmpr_acct_sync_keys();
-    if (in_array($k, $s['keys'], true)) {
+    if (in_array($k, $s['keys'], true) || isset($s['rules'][$k])) {
         return true;
     }
     foreach ($s['prefixes'] as $p) {
@@ -276,6 +319,23 @@ function kmpr_acct_kv_allowed($k)
         }
     }
     return false;
+}
+
+/** A saved object with a rule keeps only the fields that travel; null = nothing usable in it. */
+function kmpr_acct_kv_strip($k, $v)
+{
+    $rule = kmpr_acct_sync_keys()['rules'][$k] ?? null;
+    if (!$rule) {
+        return $v;
+    }
+    $o   = json_decode($v, false);
+    $out = new stdClass();
+    foreach ($rule['only'] as $f) {
+        if (is_object($o) && property_exists($o, $f)) {
+            $out->$f = $o->$f;
+        }
+    }
+    return get_object_vars($out) ? wp_json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
 }
 
 function kmpr_acct_clean_blob($in)
@@ -305,7 +365,10 @@ function kmpr_acct_clean_blob($in)
     }
     foreach (array_slice((array) ($in['kv'] ?? array()), 0, 100, true) as $k => $v) {
         if (kmpr_acct_kv_allowed($k) && is_scalar($v) && strlen((string) $v) <= 8000) {
-            $out['kv'][$k] = (string) $v;
+            $v = kmpr_acct_kv_strip($k, (string) $v);
+            if ($v !== null) {
+                $out['kv'][$k] = $v;
+            }
         }
     }
     if (!empty($in['avatar']) && is_array($in['avatar'])) {
@@ -360,10 +423,56 @@ function kmpr_acct_merge_val($a, $b)
     return $a;
 }
 
-function kmpr_acct_merge_kv($a, $b)
+/** Two saved objects by their rule (see kmpr_acct_sync_keys): $a = the account's, $b = the device's. Mirror of mergeRule() in sync.js. */
+function kmpr_acct_merge_rule($a, $b, $rule)
 {
-    $da = json_decode($a, false);
-    $db = json_decode($b, false);
+    $out = new stdClass();
+    foreach ($rule['only'] as $f) {
+        $x = $a->$f ?? null;
+        $y = $b->$f ?? null;
+        if (in_array($f, $rule['pos'] ?? array(), true) && is_array($x) && is_array($y)) {
+            $m = array();
+            for ($i = 0, $n = min(500, max(count($x), count($y))); $i < $n; $i++) {
+                $p   = $x[$i] ?? null;
+                $q   = $y[$i] ?? null;
+                $m[] = is_string($p) && is_string($q) ? ($q !== '' ? $q : $p) : kmpr_acct_merge_val($p, $q);
+            }
+            $out->$f = $m;
+        } elseif ($x !== null || $y !== null) {
+            $out->$f = kmpr_acct_merge_val($x, $y);
+        }
+    }
+    $size = function ($v) {
+        return is_array($v) ? count($v) : (is_int($v) || is_float($v) ? $v : 0);
+    };
+    foreach ($rule['groups'] ?? array() as $g) {
+        $from = $b;
+        foreach ($g[0] as $f) {
+            $d = $size($a->$f ?? null) - $size($b->$f ?? null);
+            if ($d) {
+                $from = $d > 0 ? $a : $b;
+                break;
+            }
+        }
+        foreach ($g[1] as $f) {
+            if (isset($from->$f)) {
+                $out->$f = $from->$f;
+            } else {
+                unset($out->$f);
+            }
+        }
+    }
+    return $out;
+}
+
+function kmpr_acct_merge_kv($a, $b, $k = '')
+{
+    $da   = json_decode($a, false);
+    $db   = json_decode($b, false);
+    $rule = kmpr_acct_sync_keys()['rules'][$k] ?? null;
+    if ($rule && is_object($da) && is_object($db)) {
+        return wp_json_encode(kmpr_acct_merge_rule($da, $db, $rule), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
     if (($da === null && $a !== 'null') || ($db === null && $b !== 'null')) {
         return $a !== '' ? $a : $b; // opaque strings: first (server) wins
     }
@@ -391,7 +500,7 @@ function kmpr_acct_merge($a, $b)
         );
     }
     foreach ($b['kv'] as $k => $v) {
-        $a['kv'][$k] = isset($a['kv'][$k]) ? kmpr_acct_merge_kv($a['kv'][$k], $v) : $v;
+        $a['kv'][$k] = isset($a['kv'][$k]) ? kmpr_acct_merge_kv($a['kv'][$k], $v, $k) : $v;
     }
     if (!empty($b['avatar'])) {
         $a['avatar'] = $b['avatar'];
@@ -438,8 +547,8 @@ function kmpr_acct_link($uid, $device_pid)
         }
     }
 
-    // Leaderboards / profile show the account's name; rows carry the user id.
-    $name = mb_substr($user->display_name, 0, 24);
+    // Leaderboards / profile show the member's nickname; rows carry the user id.
+    $name = kmpr_acct_game_name($user);
     if (function_exists('kmpr_games_table')) {
         $wpdb->query($wpdb->prepare('UPDATE ' . kmpr_games_table() . ' SET nickname = %s, user_id = %d WHERE player_id = %s', $name, $uid, $acc)); // phpcs:ignore
     }
@@ -447,6 +556,22 @@ function kmpr_acct_link($uid, $device_pid)
         $wpdb->query($wpdb->prepare('UPDATE ' . kmpr_games_players_table() . ' SET nickname = %s, user_id = %d WHERE player_id = %s', $name, $uid, $acc)); // phpcs:ignore
     }
     return $acc;
+}
+
+/** A new nickname for a member: kept on the user, copied to every row of theirs. */
+function kmpr_acct_set_game_nick($uid, $nick)
+{
+    global $wpdb;
+    if ($nick === kmpr_acct_game_name($uid)) {
+        return;
+    }
+    update_user_meta($uid, 'kmpr_game_nick', $nick);
+    foreach (array('kmpr_games_table', 'kmpr_games_players_table') as $t) {
+        if (function_exists($t)) {
+            $wpdb->update($t(), array('nickname' => $nick), array('user_id' => $uid));
+        }
+    }
+    delete_transient('kmpr_games_top_players');
 }
 
 /** Fold everything stored under $old into $new (scores = best, plays/XP summed, subscription kept). */
@@ -748,7 +873,14 @@ add_filter('rest_request_before_callbacks', function ($response, $handler, $requ
         $request->set_param('player_id', $pid);
     }
     if ($request->get_param('nickname') !== null) {
-        $request->set_param('nickname', mb_substr(wp_get_current_user()->display_name, 0, 24));
+        $nick = '';
+        if (preg_match('#^/kmpr/v1/games/profile$#', $request->get_route())) { // the profile form: the only place that changes it
+            $nick = mb_substr(kmpr_acct_clean_name($request->get_param('nickname')), 0, 24);
+            if (mb_strlen($nick) >= 2) {
+                kmpr_acct_set_game_nick($uid, $nick);
+            }
+        }
+        $request->set_param('nickname', mb_strlen($nick) >= 2 ? $nick : kmpr_acct_game_name($uid));
     }
     return $response;
 }, 10, 3);
@@ -985,6 +1117,7 @@ function kmpr_acct_rest_profile(WP_REST_Request $req)
             return kmpr_acct_err('نام باید دست‌کم ۲ حرف باشد.', 400, 'name');
         }
         wp_update_user(array('ID' => $u->ID, 'display_name' => $name, 'nickname' => $name));
+        delete_user_meta($u->ID, 'kmpr_game_nick'); // one name again: the one just written
         if (function_exists('kmpr_games_table')) {
             $wpdb->update(kmpr_games_table(), array('nickname' => $name), array('user_id' => $u->ID));
         }
@@ -1185,6 +1318,7 @@ add_action('wp_enqueue_scripts', function () {
         'rest'    => esc_url_raw(rest_url('kmpr/v1/account')),
         'ajax'    => esc_url_raw(admin_url('admin-ajax.php')),
         'page'    => esc_url_raw(home_url('/account/')),
+        'friendsPage' => function_exists('kmpr_me_url') ? esc_url_raw(kmpr_me_url('friends')) : '',
         'games'   => esc_url_raw(get_post_type_archive_link('game') ?: home_url('/games/')),
         'keys'    => kmpr_acct_sync_keys(),
         'friends' => function_exists('kmpr_friends_on') && kmpr_friends_on(),

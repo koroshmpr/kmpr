@@ -1,5 +1,5 @@
 /**
- * «آزمون سرعت» of «تایپ کد» — 60-second typing test in a small code editor (JS snippets, Persian sentences, or mixed).
+ * «آزمون سرعت» of «پنجه آتشین» — 60-second typing test in a small code editor (JS snippets, Persian sentences, or mixed).
  * A real (transparent) <input> captures typing so mobile keyboards and Persian IMEs work.
  * Hardware keyboards: the wrong layout (Persian/English) is translated by physical key, so mixed mode needs no switching.
  * Score = round(netWPM × accuracy² × 10), capped at 3000. While running it shows what is already earned.

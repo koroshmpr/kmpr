@@ -55,13 +55,31 @@ async function roomReq(path, { method = 'GET', body, query, token } = {}) {
 export const online = {
 	profile: (body) => roomReq('/profile', { method: 'POST', body }),
 	presence: (body) => roomReq('/presence', { method: 'POST', body }),
-	topPlayers: () => roomReq('/top-players'),
+	bye: (body) => navigator.sendBeacon && navigator.sendBeacon((cfg().rest || '/wp-json/kmpr/v1/games').replace(/\/$/, '') + '/presence', new Blob([JSON.stringify(body)], { type: 'application/json' })),
+	/** Everything of «پروفایل من» in one answer (inc/games-me.php). */
+	me: (player_id) => roomReq('/me', { method: 'POST', body: { player_id } }),
+	/** My place on one board (inc/games-ranks.php). */
+	myPlace: (body) => roomReq('/ranks/me', { method: 'POST', body }),
 	lobby: (game) => roomReq('/rooms/lobby', { query: { game } }),
+	chat: (after) => roomReq('/chat', { query: { after } }),
+	chatSend: (body) => roomReq('/chat', { method: 'POST', body }),
+	chatReport: (body) => roomReq('/chat/report', { method: 'POST', body }),
+	chatAdmin: (body) => roomReq('/chat/admin', { method: 'POST', body }),
+	/** The same calls for rooms with their own routes, e.g. roomsAt('/hokm4') (inc/games-hokm-table.php). */
+	roomsAt: (at) => ({
+		create: (body) => roomReq(at, { method: 'POST', body }),
+		quick: (body) => roomReq(`${at}/quick`, { method: 'POST', body }),
+		join: (code, body) => roomReq(`${at}/${code}/join`, { method: 'POST', body }),
+		state: (code, token, v) => roomReq(`${at}/${code}`, { token, query: { v } }),
+		move: (code, token, v, move) => roomReq(`${at}/${code}/move`, { method: 'POST', token, body: { v, move } }),
+		leave: (code, token) => roomReq(`${at}/${code}/leave`, { method: 'POST', token, body: {} }),
+	}),
 	create: (body) => roomReq('/rooms', { method: 'POST', body }),
 	quick: (body) => roomReq('/rooms/quick', { method: 'POST', body }),
 	join: (code, body) => roomReq(`/rooms/${code}/join`, { method: 'POST', body }),
 	state: (code, token, v) => roomReq(`/rooms/${code}`, { token, query: { v } }),
 	move: (code, token, v, move) => roomReq(`/rooms/${code}/move`, { method: 'POST', token, body: { v, move } }),
+	react: (code, token, r) => roomReq(`/rooms/${code}/react`, { method: 'POST', token, body: { r } }),
 	rematch: (code, token) => roomReq(`/rooms/${code}/rematch`, { method: 'POST', token, body: {} }),
 	leave: (code, token) => roomReq(`/rooms/${code}/leave`, { method: 'POST', token, body: {} }),
 };

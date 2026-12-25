@@ -84,12 +84,12 @@ $kf_latest = get_posts(array(
 ));
 
 $kf_games_url = post_type_exists('game') ? (get_post_type_archive_link('game') ?: home_url('/games/')) : '';
-$kf_game_covers = array();
+$kf_game_pool = array(); // a dozen games; the browser takes one it did not show lately (javascript/footer-game.js)
 if ($kf_games_url) {
-    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 3, 'fields' => 'ids', 'no_found_rows' => true, 'orderby' => array('menu_order' => 'ASC', 'date' => 'DESC'), 'meta_key' => '_thumbnail_id')) as $gid) {
-        $src = wp_get_attachment_image_src(get_post_thumbnail_id($gid), 'medium_large');
+    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 12, 'fields' => 'ids', 'no_found_rows' => true, 'orderby' => 'rand')) as $gid) {
+        $src = kmpr_game_shot_url($gid) ?: get_the_post_thumbnail_url($gid, 'medium_large');
         if ($src) {
-            $kf_game_covers[] = array('src' => $src[0], 'alt' => get_the_title($gid));
+            $kf_game_pool[] = array(wp_make_link_relative($src), get_the_title($gid), wp_make_link_relative(get_permalink($gid)));
         }
     }
 }
@@ -248,7 +248,7 @@ $kf_wa_svg = '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" f
                 <?php endif; ?>
 
                 <?php if ($kf_games_url && $kf_games_n) : ?>
-                    <a href="<?= esc_url($kf_games_url); ?>" class="kf-game group relative isolate flex items-center gap-4 min-h-[7.5rem] overflow-hidden rounded-3xl border border-fuchsia-400/20 bg-slate-900 p-4 md:p-6 lg:p-5 self-start md:self-stretch lg:self-start lg:col-span-4 lg:col-start-1 lg:row-start-2 hover:border-fuchsia-400/45 transition-colors" aria-label="<?= esc_attr(kmpr_field('footer_games_title', null, 'option') . ' — ورود به گیم‌سنتر (' . kmpr_fa_num($kf_games_n) . ' بازی)'); ?>">
+                    <a href="<?= esc_url($kf_games_url); ?>" data-kf-game="<?= esc_attr(wp_json_encode($kf_game_pool, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); ?>" class="kf-game group relative isolate flex items-center gap-4 min-h-[7.5rem] overflow-hidden rounded-3xl border border-fuchsia-400/20 bg-slate-900 p-4 md:p-6 lg:p-5 self-start md:self-stretch lg:self-start lg:col-span-4 lg:col-start-1 lg:row-start-2 hover:border-fuchsia-400/45 transition-colors" aria-label="<?= esc_attr(kmpr_field('footer_games_title', null, 'option') . ' — ورود به گیم‌سنتر (' . kmpr_fa_num($kf_games_n) . ' بازی)'); ?>">
                         <span class="kf-game__pad relative grid place-items-center size-16 shrink-0 rounded-2xl bg-fuchsia-500/10 text-fuchsia-300" aria-hidden="true">
                             <svg width="44" height="44" class="shrink-0" viewBox="0 0 48 48" fill="none">
                                 <path d="M15 14h18a10 10 0 0 1 9.8 12l-1.5 7.4a4.6 4.6 0 0 1-8 2.1L30 32H18l-3.3 3.5a4.6 4.6 0 0 1-8-2.1L5.2 26A10 10 0 0 1 15 14Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2"/>
@@ -259,16 +259,11 @@ $kf_wa_svg = '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" f
                         </span>
                         <span class="min-w-0 flex-1 flex flex-col gap-1 me-28 sm:me-32">
                             <span class="text-[11px] font-black text-fuchsia-300">گیم‌سنتر · <?= esc_html(kmpr_fa_num($kf_games_n)); ?> بازی</span>
-                            <span class="text-base font-black text-white"><?= esc_html(kmpr_field('footer_games_title', null, 'option')); ?></span>
+                            <span class="text-base font-black text-white" data-kf-title><?= esc_html(kmpr_field('footer_games_title', null, 'option')); ?></span>
                             <span class="text-xs leading-5 text-slate-300"><?= esc_html(kmpr_field('footer_games_text', null, 'option')); ?></span>
-                            <span class="inline-flex items-center gap-1.5 mt-1.5 text-xs font-bold text-fuchsia-300">ورود به گیم‌سنتر<?= $kf_arrow; // phpcs:ignore ?></span>
+                            <span class="inline-flex items-center gap-1.5 mt-1.5 text-xs font-bold text-fuchsia-300"><span data-kf-go>ورود به گیم‌سنتر</span><?= $kf_arrow; // phpcs:ignore ?></span>
                         </span>
-                        <?php if ($kf_game_covers) : ?>
-                            <span class="kf-game__art pointer-events-none absolute inset-y-0 end-0 -z-10 w-32 sm:w-36 overflow-hidden" aria-hidden="true">
-                                <img src="<?= esc_url($kf_game_covers[0]['src']); ?>" alt="<?= esc_attr($kf_game_covers[0]['alt']); ?>" width="768" height="432" loading="lazy" decoding="async"
-                                     class="absolute top-0 left-0 h-full w-auto max-w-none opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100 motion-reduce:transition-none origin-left">
-                            </span>
-                        <?php endif; ?>
+                        <span class="kf-game__art pointer-events-none absolute inset-y-0 end-0 -z-10 w-32 sm:w-36 overflow-hidden" aria-hidden="true" data-kf-art></span>
                     </a>
                 <?php endif; ?>
         </div>

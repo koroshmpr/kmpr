@@ -11,6 +11,9 @@
 .kmpr-fab { view-transition-name: tabbar-fab; }
 ::view-transition-group(tabbar), ::view-transition-group(tabbar-fab) { animation: none; z-index: 3; }
 
+/* menu items: no frame round the focused one, its colour shows it */
+:is(#header nav a, .kmpr-tab):focus-visible { outline: none; box-shadow: none; color: var(--color-secondary); }
+
 /* Frosted-glass pill + floating action button (quiet, legible on any background) */
 .kmpr-glass {
 	background: rgb(15 23 42 / 0.62);

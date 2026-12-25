@@ -25,11 +25,15 @@ const saveToken = (code, token) => {
 };
 
 export class Room {
-	constructor({ gameId, onState, onPresence, onError }) {
+	/** `net`: other routes with the same calls (online.roomsAt) = a table for more than two people. */
+	constructor({ gameId, onState, onPresence, onError, net }) {
 		this.gameId = gameId;
+		this.net = net || online;
+		this.table = !!net;
 		this.onState = onState || (() => {});
 		this.onPresence = onPresence || (() => {});
 		this.onError = onError || (() => {});
+		this.onReact = () => {}; // lib/reactions.js
 		this.code = '';
 		this.token = '';
 		this.seat = null;
@@ -52,13 +56,15 @@ export class Room {
 	}
 
 	async create(isPublic, options = {}) {
-		return this._adopt(await online.create({ game: this.gameId, public: isPublic, options, ...this.me() }));
+		return this._adopt(await this.net.create({ game: this.gameId, public: isPublic, options, ...this.me() }));
 	}
 	async quick() {
-		return this._adopt(await online.quick({ game: this.gameId, ...this.me() }));
+		return this._adopt(await this.net.quick({ game: this.gameId, ...this.me() }));
 	}
 	async join(code) {
-		return this._adopt(await online.join(code, this.me()));
+		const q = new URLSearchParams(window.location.search); // an invitation says who invites (tables with partners)
+		const by = (q.get('room') || '').toUpperCase() === code && q.get('by') ? { by: q.get('by') } : {};
+		return this._adopt(await this.net.join(code, { ...this.me(), ...by }));
 	}
 
 	_adopt(res) {
@@ -75,6 +81,7 @@ export class Room {
 
 	_apply(res) {
 		if (this.dead || !res || !res.ok) return;
+		if (res.re) this.onReact(res.re, res.now, res.seat ?? this.seat);
 		if (res.changed === false) {
 			if (this.view && res.online) {
 				let changed = false;
@@ -98,7 +105,8 @@ export class Room {
 		clearTimeout(this.timer);
 		if (!this.alive) return;
 		// Hidden tab: slow heartbeat only (keeps the seat from being treated as abandoned).
-		const base = document.hidden ? 15000 : this.view && this.view.status === 'waiting' ? 1500 : 850;
+		const own = !document.hidden && this.net.pace && this.view ? this.net.pace(this.view) : 0; // a table may need fewer polls
+		const base = document.hidden ? 15000 : own || (this.view && this.view.status === 'waiting' ? 1500 : 850);
 		this.timer = setTimeout(() => this.poll(), base + Math.min(8000, this.fails * 1500));
 	}
 
@@ -106,13 +114,13 @@ export class Room {
 		if (!this.alive || !this.code) return;
 		if (now) clearTimeout(this.timer);
 		try {
-			const res = await online.state(this.code, this.token, this.v);
+			const res = await this.net.state(this.code, this.token, this.v);
 			if (res && res.ok) {
 				this.fails = 0;
 				this._apply(res);
 			} else {
 				this.fails++;
-				if (res && res.code === 'no_room') {
+				if (res && (res.code === 'no_room' || (this.table && res.code === 'auth'))) {
 					this.alive = false;
 					this.onError(res);
 					return;
@@ -128,7 +136,7 @@ export class Room {
 		if (this.busy) return { ok: false, code: 'busy' };
 		this.busy = true;
 		try {
-			const res = await online.move(this.code, this.token, this.v, move);
+			const res = await this.net.move(this.code, this.token, this.v, move);
 			if (res && res.ok) this._apply(res);
 			else {
 				this.onError(res);
@@ -138,6 +146,12 @@ export class Room {
 		} finally {
 			this.busy = false;
 		}
+	}
+	/** A face for the others to see; games whose handler has `react`. */
+	async react(key) {
+		const res = await online.react(this.code, this.token, key).catch(() => null);
+		if (res && res.ok && !this.dead) this.onReact(res.re, res.now, this.seat);
+		return res;
 	}
 	async rematch() {
 		const res = await online.rematch(this.code, this.token);
@@ -150,7 +164,7 @@ export class Room {
 		clearTimeout(this.timer);
 		if (!this.code || !this.token) return;
 		try {
-			await online.leave(this.code, this.token);
+			await this.net.leave(this.code, this.token);
 		} catch (e) {
 			/* ignore */
 		}

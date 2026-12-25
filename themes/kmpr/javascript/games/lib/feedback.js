@@ -1,7 +1,8 @@
 /**
  * Player → maker: stars, criticism / suggestions of a game, and «which game should I build?».
  *   initFeedback()   the card on a game page ([data-fbx]) and the form on the hub ([data-suggest])
- *   openFeedback()   the same form in a dialog, for the pause / end screens (also works in fullscreen)
+ *   openFeedback()   the same form in a dialog, for the pause / end screens (also works in fullscreen) and, without a game,
+ *                    about the whole game center ([data-hub-say], template-parts/games/hub-feedback.php)
  *   rate() / myStars() / countEnd()   used by the end screen in shell.js
  * Server: inc/games-feedback.php.
  */
@@ -109,7 +110,7 @@ function bind(form, build, done, onDone) {
 const message = (game, extra) => (f) => {
 	const text = f.elements.text.value.trim();
 	if (text.length < 3) return { error: 'پیامت را بنویس.', field: f.elements.text };
-	return { game, kind: f.querySelector('[name=kind]:checked').value, text, stars: myStars(game), env: env(extra) };
+	return { ...(game ? { game, stars: myStars(game) } : { hub: 1 }), kind: f.querySelector('[name=kind]:checked').value, text, env: env(extra) };
 };
 const THANKS = 'پیامت رسید. ممنون که وقت گذاشتی!';
 
@@ -182,6 +183,10 @@ export function initFeedback() {
 	const own = (e) => e.target.closest && e.target.closest('[data-fbx], [data-suggest], .gfb') && e.stopImmediatePropagation();
 	['keydown', 'keyup', 'keypress'].forEach((t) => window.addEventListener(t, own, true));
 	document.querySelectorAll('[data-fbx]').forEach(card);
+	document.querySelector('[data-hub-say]')?.addEventListener('click', (e) => {
+		const b = e.target.closest('[data-say-kind]');
+		if (b) openFeedback({ title: 'گیم‌سنتر', kind: b.dataset.sayKind, context: `hub ${location.hash}`, opts: e.currentTarget.querySelector('[data-say-kinds]').innerHTML });
+	});
 	document.querySelectorAll('[data-suggest]').forEach((f) =>
 		bind(
 			f,
@@ -196,9 +201,8 @@ export function initFeedback() {
 }
 
 /** host: element the dialog lives in (the game frame while playing, so it also shows in fullscreen). */
-export function openFeedback({ game, title, kind = 'idea', host = document.body, context = '' }) {
+export function openFeedback({ game = 0, title, kind = 'idea', host = document.body, context = '', opts = document.querySelector('[data-fbx] .fbx-kinds')?.outerHTML || '' }) {
 	host.querySelector(':scope > dialog.gfb')?.remove();
-	const opts = document.querySelector('[data-fbx] .fbx-kinds')?.outerHTML || '';
 	const d = h(`<dialog class="gfb" aria-labelledby="gfb-t">
 		<div class="gfb__head"><p id="gfb-t" class="gfb__t">درباره «${esc(title)}»</p><button type="button" class="gfb__x" data-x aria-label="بستن"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 		<form class="fbx-form" novalidate>

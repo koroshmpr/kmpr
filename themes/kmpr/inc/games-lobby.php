@@ -3,7 +3,8 @@
  * Game Center lobby: live presence («چه کسی آنلاین است») + generated 2D cover art for games without an image.
  *
  * Presence = one short-lived transient (≤ 60 rows, 70s TTL per row). Clients (javascript/games/pwa.js) heartbeat
- * every 25s while the tab is visible and get the online list back in the same request — no extra polling endpoint.
+ * while the tab is visible (every 8 s in the lobby, 12 s elsewhere, 25 s during a game) and get the online list and the
+ * public rooms that wait for somebody back in the same request — no extra polling endpoint. `bye` = the tab was closed.
  *
  * @package KMPR
  */
@@ -42,7 +43,11 @@ function kmpr_games_rest_presence(WP_REST_Request $req)
         $nick  = mb_substr(sanitize_text_field((string) $req->get_param('nickname')), 0, 24);
         $where = sanitize_key((string) $req->get_param('where'));
         $where = ($where === 'hub' || isset(kmpr_game_engines()[$where])) ? $where : 'hub';
-        if ($nick !== '') {
+        if ($req->get_param('bye')) {
+            if (($list[$me]['w'] ?? '') === $where && $now - (int) $list[$me]['t'] > 1) { // not when the next page already said hello
+                unset($list[$me]);
+            }
+        } elseif ($nick !== '') {
             $list[$me] = array(
                 'n' => $nick,
                 'a' => function_exists('kmpr_game_avatar_clean') ? kmpr_game_avatar_clean($req->get_param('avatar')) : array(),
@@ -67,7 +72,14 @@ function kmpr_games_rest_presence(WP_REST_Request $req)
         }
         $out[] = array('id' => $k, 'nick' => $row['n'], 'avatar' => $row['a'], 'where' => $w, 'title' => $w === 'hub' ? 'در لابی' : $titles[$w], 'me' => $k === $me);
     }
-    $res = rest_ensure_response(array('ok' => true, 'count' => count($out), 'online' => array_slice($out, 0, 40)));
+    $rooms = kmpr_games_waiting_rooms();
+    $res   = rest_ensure_response(array(
+        'ok'      => true,
+        'count'   => count($out),
+        'online'  => array_slice($out, 0, 40),
+        'waiting' => array_values(array_filter($rooms, fn($r) => $r['player'] !== $me)),
+        'hosting' => $me !== '' && in_array($me, array_column($rooms, 'player'), true), // waits himself: no invitations over it
+    ));
     $res->header('Cache-Control', 'no-store');
     return $res;
 }
@@ -81,7 +93,7 @@ function kmpr_game_glyph($engine)
         'korosh-run' => '🕶️', 'tehran-metro' => '🚇', 'qahvechi' => '☕', 'debugger' => '🐛', 'bug-breaker' => '🧱', 'dice-poker' => '🎲', 'cinema-quiz' => '🎬', 'piano' => '🎹', 'foosball' => '⚽', 'esm-famil' => '✏️', 'rhythm-code' => '🎵', 'math-sprint' => '➗', 'tehran-taxi' => '🚕', 'caspian-fishing' => '🎣', 'mench' => '🎲', 'naqqash' => '🖌️', 'ice-caravan' => '🧊', 'bi-seda' => '🤫', 'jump-scene' => '🎬', 'laleh-zar' => '🔎', 'desert-train' => '🚂', 'simorgh-station' => '🛰️', 'cheragh' => '🔦', 'cut-scene' => '🎬', 'ramz-name' => '🗝️', 'server-ping' => '📶', 'bits' => '0️⃣', 'jota' => '🚀', 'bug-hunter' => '🐞', 'type-code' => '⌨️', 'stack-memory' => '🧠', 'pixel-runner' => '🏃', 'hex-hunter' => '🎨',
         'snake' => '🐍', 'sky-shooter' => '✈️', 'xo' => '❌', 'rps15' => '✊', 'chess' => '♟️', 'color-race' => '🟧',
         'iran-quiz' => '🧭', 'haft-sin' => '🌱', 'air-hockey' => '🏒', 'penalty' => '⚽', 'basket' => '🏀',
-        'slide-puzzle' => '🧩', 'sudoku' => '🔢', 'hanoi' => '🗼', 'dor' => '🔄', 'film-duel' => '🎬', 'hokm' => '👑', 'takhte' => '🎲', 'vazhe' => '✏️', 'merge' => '🔗', 'haft-sang' => '🎯', 'kashi' => '🧩',
+        'slide-puzzle' => '🧩', 'sudoku' => '🔢', 'hanoi' => '🗼', 'dor' => '🔄', 'style' => '👗', 'film-duel' => '🎬', 'golchin' => '💐', 'rafigh' => '☕', 'hokm' => '👑', 'takhte' => '🎲', 'pasur' => '🃏', 'vazhe' => '✏️', 'merge' => '🔗', 'haft-sang' => '🎯', 'kashi' => '🧩',
     );
     return $map[$engine] ?? '🎮';
 }
@@ -145,8 +157,12 @@ function kmpr_game_icon_svg($engine)
         'dice-poker'   => '<rect x="8" y="14" width="28" height="28" rx="6" fill="#fff" ' . $o . ' transform="rotate(-12 22 28)"/><circle cx="16" cy="22" r="3" fill="#16120f"/><circle cx="23" cy="29" r="3" fill="#16120f"/><circle cx="30" cy="36" r="3" fill="#16120f"/><rect x="30" y="24" width="26" height="26" rx="6" fill="#2dd4bf" ' . $o . ' transform="rotate(10 43 37)"/><circle cx="38" cy="31" r="3" fill="#16120f"/><circle cx="48" cy="43" r="3" fill="#16120f"/><circle cx="38" cy="43" r="3" fill="#16120f"/><circle cx="48" cy="31" r="3" fill="#16120f"/>',
         'bug-breaker'  => '<rect x="8" y="10" width="14" height="9" rx="2" fill="#a3e635" ' . $o . '/><rect x="25" y="10" width="14" height="9" rx="2" fill="#f472b6" ' . $o . '/><rect x="42" y="10" width="14" height="9" rx="2" fill="#a3e635" ' . $o . '/><circle cx="34" cy="34" r="6" fill="#fff" ' . $o . '/><rect x="18" y="46" width="28" height="8" rx="4" fill="#94a3b8" ' . $o . '/>',
         'dor' => '<circle cx="32" cy="34" r="21" fill="#fff" ' . $o . '/><path d="M32 34V21M32 34l9 6" fill="none" stroke="#16120f" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="8" r="5" fill="#fbbf24" ' . $o . '/><circle cx="56" cy="34" r="5" fill="#38bdf8" ' . $o . '/><circle cx="32" cy="58" r="5" fill="#fbbf24" ' . $o . '/><circle cx="8" cy="34" r="5" fill="#38bdf8" ' . $o . '/>',
+        'style' => '<path d="M32 17v-3a5 5 0 1 0-5-5" fill="none" ' . $o . '/><path d="M32 17 12 28l-4 24 9 2 2-15v17h26V39l2 15 9-2-4-24z" fill="#d59f31" ' . $o . '/><path d="M25 20.500 32 33l7-12.500-7-3.500z" fill="#fff" ' . $o . '/><path d="M32 33v23" ' . $o . '/><path d="M19 41h26" stroke="#1f6453" stroke-width="5"/>',
         'film-duel' => '<rect x="6" y="14" width="36" height="26" rx="5" fill="#38bdf8" ' . $o . '/><rect x="22" y="26" width="36" height="26" rx="5" fill="#fb7185" ' . $o . '/><path d="M36 33v12l10-6z" fill="#fff" ' . $o . '/>',
+        'golchin' => '<path d="M22 34h20l-3 22H25z" fill="#f3e3c7" ' . $o . '/><path d="M32 34V22M27 35l-9-12M37 35l9-12" stroke="#16120f" stroke-width="3" stroke-linecap="round"/><path d="M32 4c4 3 5 5 5 8 3-2 6-1 8 1-1 6-6 11-13 11s-12-5-13-11c2-2 5-3 8-1 0-3 1-5 5-8z" fill="#e23b2e" ' . $o . '/><circle cx="15" cy="22" r="8" fill="#ffd23f" ' . $o . '/><circle cx="15" cy="22" r="2.8" fill="#7c4a22"/><circle cx="49" cy="22" r="8" fill="#8f82ee" ' . $o . '/><circle cx="49" cy="22" r="2.8" fill="#ffd23f"/>',
+        'rafigh' => '<path d="M10 24h22v18q0 8-8 8h-6q-8 0-8-8z" fill="#d65a31" ' . $o . '/><path d="M10 29H6q-3 0-3 5t3 5h4" fill="none" ' . $o . '/><path d="M34 27h22c0 15-4 23-11 23s-11-8-11-23z" fill="#1f9aa6" ' . $o . '/><path d="M56 31c6-1 6 9-2 10" fill="none" ' . $o . '/><path d="M17 34v1M25 34v1M41 36v1M49 36v1" stroke="#16120f" stroke-width="4" stroke-linecap="round"/><path d="M18 41q3 3 6 0M42 43q3 2 6 0" fill="none" stroke="#16120f" stroke-width="2.6" stroke-linecap="round"/><path d="M19 17q-4-4 0-8M45 19q4-4 0-8M32 15V6" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" fill="none"/>',
         'hokm' => '<rect x="10" y="14" width="26" height="38" rx="4" fill="#fff" ' . $o . ' transform="rotate(-12 23 33)"/><rect x="26" y="12" width="28" height="40" rx="4" fill="#fff" ' . $o . ' transform="rotate(8 40 32)"/><path d="M40 24c-3-5-10-2-8 3 1 3 5 6 7 9 3-2 7-5 8-8 2-5-5-8-7-4z" fill="#ef4444" ' . $o . '/>',
+        'pasur' => '<rect x="6" y="8" width="52" height="48" rx="4" fill="#b3202f" ' . $o . '/><path d="M12 14h40v36H12z" fill="none" stroke="#fcd34d" stroke-width="2.5" stroke-dasharray="4 3"/><rect x="16" y="18" width="20" height="28" rx="3" fill="#fff" ' . $o . ' transform="rotate(-10 26 32)"/><rect x="30" y="17" width="20" height="28" rx="3" fill="#fff" ' . $o . ' transform="rotate(9 40 31)"/><path d="M40 22.500a4 4 0 0 0-3.400 6.100 4 4 0 1 0 2.700 6.300L38.500 39h3.800l-1-4.200a4 4 0 1 0 2.300-6.300A4 4 0 0 0 40 22.500z" fill="#16120f"/><path d="M26 26l5 6.500-5 6.500-5-6.500z" fill="#ef4444"/>',
         'takhte' => '<rect x="7" y="10" width="50" height="44" rx="5" fill="#92400e" ' . $o . '/><path d="M12 14l5 17 5-17zM24 14l5 17 5-17zM36 50l5-17 5 17zM24 50l5-17 5 17z" fill="#fde68a"/><circle cx="47" cy="21" r="6" fill="#fff" ' . $o . '/><circle cx="17" cy="43" r="6" fill="#16120f" ' . $o . '/>',
         'vazhe' => '<rect x="6" y="20" width="16" height="22" rx="4" fill="#22c55e" ' . $o . '/><rect x="24" y="20" width="16" height="22" rx="4" fill="#fbbf24" ' . $o . '/><rect x="42" y="20" width="16" height="22" rx="4" fill="#94a3b8" ' . $o . '/>',
         'merge' => '<rect x="8" y="8" width="22" height="22" rx="5" fill="#38bdf8" ' . $o . '/><rect x="34" y="8" width="22" height="22" rx="5" fill="#38bdf8" ' . $o . '/><rect x="16" y="34" width="32" height="22" rx="5" fill="#fbbf24" ' . $o . '/><path d="M19 30l8 8M45 30l-8 8" ' . $o . ' fill="none"/>',

@@ -1,0 +1,15 @@
+{
+  "a": "#a6dccb",
+  "b": "#2a9d97",
+  "ink": "#221e1c",
+  "hl": "#d9512c",
+  "pattern": "stripes",
+  "patA": 7,
+  "title": "استایل\nروز",
+  "size": 104,
+  "tw": 38,
+  "shot": "wide",
+  "focus": [100, 50],
+  "zoom": 1,
+  "art": { "x": 8, "y": 6, "w": 41, "rot": -4, "ar": 0.765 }
+}

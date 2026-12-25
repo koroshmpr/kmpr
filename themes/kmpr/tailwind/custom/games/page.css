@@ -431,13 +431,3 @@ a.gc-now__card:active {
 	color: #94a3b8;
 }
 
-/* ranks «برترین بازیکن‌ها»: fixed-height scroll box (rows arrive async → no shift of the panels below) */
-[data-top-players] {
-	height: 23rem;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	scrollbar-width: thin;
-}
-[data-top-players] > li:only-child {
-	margin-block: auto;
-}

@@ -235,6 +235,7 @@ module.exports = {
 		overMs: 40000,
 	},
 	'stack-memory': { overMs: 60000 },
+	style: { over: false }, // new-games/style.test.js
 	'film-duel': { over: false }, // full matches: new-games/film-duel.test.js
 	// party game with its own setup and result screens; full games are covered by new-games/dor.test.js
 	dor: { over: false, matchStart: async (H) => { await H.tapSel('.dr [data-do="start"]'); await H.sleep(700); } },
@@ -246,7 +247,11 @@ module.exports = {
 		play: hokmPlay,
 		toOver: hokmPlay,
 		matchStart: async (H) => {
-			if (await H.page.$('.mxm-card[data-card="ai"][data-open="false"]')) {
+			if (await H.page.$('[data-mx-variant="four"]')) {
+				await H.tapSel('[data-mx-variant="four"]');
+				await H.sleep(450);
+			}
+			if (await H.page.$('.mxm-card[data-card="ai"][data-open="false"], [data-mx-card="ai"]')) {
 				await H.tapSel('[data-mx-card="ai"]');
 				await H.sleep(450);
 			}

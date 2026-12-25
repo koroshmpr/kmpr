@@ -27,7 +27,7 @@ api: `setRatio(desk, mobile)`, `setScore`, `hud({level,lives,extra})`, `sfx(name
 - Perks implemented: «مشترک ویژه» leaderboard badge, no game-over upsells (`html.is-sub`), gift days, renew dialog. Games stay free for everyone.
 
 ## Hub v2 / lobby (2026-11-09)
-- Hub (`template-parts/games/hub.php`) = tabs `#games` / `#lobby` / `#ranks` (`data-pane`), pixel-wipe switch in `hub.js tabs()`; header (`header-bar.php` `data-gh-tab`) + dock switch tabs in place. Rails = one per `game_category` term + «آنلاین با دوستان».
+- Hub (`template-parts/games/hub.php`) = tabs `#games` / `#lobby` (`data-pane`; ranks and profile are pages, see «Profile and ranks»), pixel-wipe switch in `hub.js tabs()`; header (`header-bar.php` `data-gh-tab`) + dock switch tabs in place. Rails = one per `game_category` term + «آنلاین با دوستان».
 - Device nickname: `pwa.js devicePlayer()` asks once (dialog `.gc-hello`), stores in `kmpr_arcade_v1`, then presence heartbeat every 25s → `POST kmpr/v1/games/presence` (`inc/games-lobby.php`, transient, 70s TTL) → event `kmpr:presence`.
 - Lobby «ساخت اتاق» → `game-url?create=1` → shell calls `api._matchUI.create()`.
 - No cover image → `kmpr_game_art_html()` generated 2D art (glyph per engine in `kmpr_game_glyph()`).
@@ -45,7 +45,7 @@ api: `setRatio(desk, mobile)`, `setScore`, `hud({level,lives,extra})`, `sfx(name
 - 26 games. New: `tehran-metro` (runner), `qahvechi` (coffee bar), `debugger` (rotate code-flow), `foosball` (match AI/local), `esm-famil` (Iranian word game). `korosh-run` renamed «کوروش و ارتش باگ‌ها» (slug kept).
 - Hero = hand-made pixel art in `lib/hero.js` (`drawHero(ctx, cx, top, size, form, frame, face)`): aviators, beard, open overshirt (colour = form) over black tee with yellow «{}». Used by korosh-run + tehran-metro.
 - korosh-run: 6 enemy types (bug, clock, hopper, spam, virus=don't stomp, turret), moving + crumbling platforms, 1 hidden 1UP per stage (block over a pit or cracked-wall alcove `F`), ▼ server → bonus room with ▼ exit server → you pop out of an exit tower; DEPLOY button goal; jetpack = 1 extra jump + 0.7 s glide; shots at knee height. Walls ≤ 3 tiles (jump apex ≈ 3.9).
-- Cards: vertical `.gc-card` with cartoon SVG icons `kmpr_game_icon_svg()` (inc/games-lobby.php); badges = SVG medals grouped per game (hub.js `badges()`).
+- Cards: vertical `.gc-card` with cartoon SVG icons `kmpr_game_icon_svg()` (inc/games-lobby.php); badges = SVG medals grouped per game (profile.js `badges()`).
 - Archive query shows up to 100 games (no pagination).
 
 ## Later the same day
@@ -74,12 +74,12 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## 2026-11-24 — hub «الان چی بازی کنم؟», support card v2, games across the site
 - Hub games tab: `.gc-now` strip under the spotlight (daily challenge card · «یک بازی شانسی» prefers unplayed games · «پیشرفت من» play-streak from localStorage `kmpr_gc_days` + tried/records meter). JS: `hub.js daily()/quickPlay()/streak()`; CSS `tailwind/custom/games/page.css`.
-- Hash tabs (#lobby/#ranks) are chosen pre-paint by an inline script in hub.php; online list + top players are fixed-height scroll boxes (no CLS).
+- The hash tab (#lobby) is chosen pre-paint by an inline script in hub.php; the same script sends old hashes (#ranks, #leaders, #profile, #medals…) to their pages.
 - Support card (`kmpr_am_render_support_card`): kicker, «حمایت صرف این‌ها می‌شود» (`am_support_uses`), optional suggested amounts (`am_support_tiers` amount|label, `{amount}` in the URL), pass link (sub on), thank-you state 30 days after a click (`kmpr_am_thx`), subscribers (`html.is-sub`) see a member thank-you instead of asks. Hub: wide card at the end of the games tab (`after_rails`); single game: after the scores in the sidebar.
 - `inc/games-promo.php` + `template-parts/games/promo.php`: «یک دست بازی» strip on 404 + end of articles + `[kmpr_games count title games]`; settings «بازی‌ها › تنظیمات آرشیو › گیم‌سنتر در سایت» (master + per-place switches, games, categories). The 404 nudge popup is skipped when the strip is shown.
 
 ## 2026-11-24 — 3 new games (seeder `$ver = 8`)
-- `mench` «منچ» (iranian, `kind: 'match'`, AI easy/medium/«زرنگ» + local, option 2/4 players; no online — the server has no move validator for it). DOM board: SVG background (`boardSvg()`), pieces = absolutely positioned `.mn-tok`, dice in the centre (≥44px). Tap anywhere near a piece = nearest movable one; keys Space/Enter + 1–4. Rules: 6 = exit + extra roll, nothing on the track yet = three tries per turn, capture (not on ★/start squares) = extra roll, finishing = extra roll, three 6s burn the turn. AI timers hold while paused. Score only vs AI (400/900/1600 × 1.5 for 4P + captures).
+- `mench` «منچ» (iranian, `kind: 'match'`, AI easy/medium/«زرنگ» + local, option 2/4 players; online: see «منچ» online at the end). DOM board: SVG background (`boardSvg()`), pieces = absolutely positioned `.mn-tok`, dice in the centre (≥44px). Tap anywhere near a piece = nearest movable one; keys Space/Enter + 1–4. Rules: 6 = exit + extra roll, nothing on the track yet = three tries per turn, capture (not on ★/start squares) = extra roll, finishing = extra roll, three 6s burn the turn. AI timers hold while paused. Score only vs AI (400/900/1600 × 1.5 for 4P + captures).
 - `server-ping` «پینگ سرور» (arcade, canvas): one-thumb timing ring — tap while the packet is in the port; perfect = centre third; ports shrink, golden ports, drift from level 4.
 - `bits` «صفر و یک» (puzzle): binary logic grid (Takuzu-style), generator + unique-solution solver in the engine, 8 boards 6×6 → 8×8, per-board clock, hint (−20 s).
 - Each engine sets `stage.kmprDebug = inst` (read-only QC hook). Tests: `tools/game-qc/new-games/<slug>.test.js` (`NODE_PATH=../../korosh-qc/node_modules node mench.test.js`), screenshots in `new-games/out/`.
@@ -94,7 +94,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## 2026-11-25 — hub on phones = game app (< 1024px; desktop unchanged)
 - `tailwind/custom/games/hub-mobile.css`: short spotlight, «الان چی بازی کنم؟» as one swipe row, sticky glass genre chips (`.gc-chipbar[data-gc-chips]`), only «ادامه بازی» + «تازه‌ها» rails (app-icon size; rails get `.gc-rail--{new|hot|online|genre|term}`), then ONE app-icon grid `.gc-all` (all game links in HTML; `li[data-cats="slugs [online]"]`). HUD shows only in «رتبه‌ها»; one money block (`after_hero` pass hidden when `after_rails` exists); B2B CTA = one line `.gc-cta__line`.
-- `hub.js gridFilter()`: chips filter the grid on phones only (desktop chips stay genre-page links), hash `#cat-<slug>`; dock/header «پروفایل» on phones opens the profile editor.
+- `hub.js gridFilter()`: chips filter the grid on phones only (desktop chips stay genre-page links), hash `#cat-<slug>`; dock/header «پروفایل» leads to /games/me/.
 - Dock (`template-parts/games/dock.php`): glass pill بازی‌ها/لابی/رتبه‌ها/پروفایل, auto-hide on scroll down (inline script, `.is-away` = transform only). `.gc-pane` gets its view-transition-name only during a tab switch (`html.gc-vt`) — a permanent name kills the chips' backdrop blur.
 
 ## 2026-12-02 — «باگ‌شکن» + «پوکر تاس» (seeder `$ver = 10`)
@@ -229,6 +229,12 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Never use `fill: 'forwards'` on his moves: a finished animation kept holding him and he jumped to a corner. `halt()` cancels everything before a new act; bubble and props follow him.
 - `lib/hub-music.js`: starts softly when the visitor reaches the games (after the first tap or key, a browser rule), stays off once switched off. Events `kmpr:hub-music`, `kmpr:hub-hush`; hushed while a game is open, so two songs never play together.
 
+- Who he is, «نینو», scenes and the next games: `BIBO-STORY.md`. Kind and simple: small mouth, one or two tiny teeth, pink cheeks; never rows of teeth. All faces on one sheet: `gapo-faces.sheet.js`.
+- `lib/gapo-story.js`: `stage()` = where this player is in the secret games; every third idle mood shows that place. Nino (`kmpr_gapo_nino` {t,next,met,ache,gap}): first after 5 minutes on the page, then every 25 to 45. After her `blue()` (asks for silence, forgets, wants the music back) and `remember()` (head down, broken heart, `data-blue`). He never switches the music himself. A touch while `data-blue` = comfort, opens `maestro` for who has `versus`.
+- Language (`lib/gapo-words.js`): `MEAN` = meaning of every key of `PHRASE` (a new phrase needs a line there), `kmpr_gapo_heard` = what this visitor heard. The class in his house (`#talk`) has the alphabet and the notebook; once seen (`kmpr_bibo_abc`) the bubbles on the board carry the meaning. Test: `gapo-class`.
+- Asking for the music: a newcomer is led to the button (`invite`); who knows it (`known()` in `lib/gapo-nudge.js`: pressed before or shown twice) only gets pointed at from a distance, then one mood of a deck. In `headset` the hub's song leaks softly out of his headphones (`leak()`, needs a touch on the page first); play pressed meanwhile = headphones off and the song goes on from the same note (`cue` in `hub-music.js`). While it stays quiet he comes back after 30, 60, 120 and then every 180 s (`GAPS` in `gapo.js`); switching it off by hand starts that anew. Test: `gapo-nudge`.
+- Touches alternate between a fight (`FIGHTS` in `gapo-acts.js`) and an ordinary act. Test events on `[data-parade]`: `kmpr:gapo-stage`, `kmpr:gapo-nino`, `kmpr:gapo-pang`. Tests: `gapo-story`, `gapo-blue`, `gapo-fights`.
+
 ## Secret games (`lib/secrets.js`)
 - `LIST`: one entry per game (achievement, why it opened, card art, loader), key `kmpr_secrets`. `unlock(key)` shows the achievement; the card joins the wall (tag «مخفی») and the box under the running board. First one: `guard`, 12 taps on Bibo. The next ones open one after another by achievements.
 
@@ -259,6 +265,24 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Report: stage 1–5 = hands won, 6 = endless played; score = most turns in the endless hand (`kmpr_gapo_versus`).
 - Test: `gapo-versus.test.js [size] [--shots]`.
 
+### «استاد بیبو» (`secret/gapo-maestro.js` + `secret/maestro/`, id `maestro`)
+- Way in: a touch while the broken heart is over him and `versus` was found (`lib/gapo.js`). Eight lessons, then songs of the day without end (`ofDay(today(), n)`, Tehran date, no stars).
+- `rules.js` pure: `lay` (what he shows / what the player plays), `ear`, `fit` (the player's own timing kept, only the speed taken out), `loose` (free bars), `arrange` (the band), `pack` · `songs.js` all melodies, eight beats a phrase, one chord per two beats · `sound.js` felt piano and band, computed, no samples · `bibo.js` + `face.js` he · `view.js` stage, paper, keys. Styles: `gapo-maestro.css` (raise `V` in `shell.js`).
+- Modes, one per lesson: `forget` (a gap that was heard earlier in the same lesson), `blind` (the baton points one key beside, always the same way within a phrase, the sound is right), `duo`, `left`, `back`, `free`.
+- Reactions: `GLAD` / `UPSET` in `bibo.js`, by size, from decks. A new one: ≤ 2 s, ends in his box (the test measures both), uses `play` / `wait` (never a bare timer: `halt()` and a hidden tab must stop it). Only `throw` is longer, and the player goes on meanwhile.
+- One clock (`at`, `after`, `cue`) for notes, picture and waits; sounds are handed over 70 ms early. A new scene: `flow()` first, it forgets everything that was planned.
+- The song is for somebody; the interface never says so (BIBO-STORY.md). Keys: `kmpr_gapo_maestro` = all stars (0–24), `kmpr_gapo_maestro_p` = { stars, songs, seen }. Report: stage 1–8 = lesson, 9 = song of the day.
+- Test: `gapo-maestro.test.js [size|calm] [--shots] [--rules]`, `QC_DEV=1` as above.
+
+### «هم‌پای بیبو» (`secret/gapo-dance-game.js` + `secret/dance/`, id `dance`)
+- Way in: `lib/gapo.js`, four taps on the beat while he dances to the hub's music, once `maestro` was found. Seven practices; the player moves his cardboard partner. The first visit starts at once with practice 1, without a list and without a clock.
+- `rules.js` pure (steps, modes `same` `flip` `lead` `copy` `recall`, `dark`; windows in beats; `PRACTICE`) · `music.js` pure (`tunes` = the song this player made in «استاد بیبو», or his own; `phrase` = the band) · `couple.js` the two of them and their twins in the mirror · `art.js`. Band: `maestro/sound.js`. Clock: `secret/clock.js`.
+- A phrase = 8 beats (he shows on 0 2 4 6, dances on 1 3 5 7) + 4 beats of break; a solo (a dance of `lib/gapo-dance.js`) gets 4 more. No arrows: his body is the only sign.
+- Motion never jumps: change a joint only with `pose` / `play` / `move` / `style`; they carry over what is on the screen (`join`). A change of place is walked, a jump starts and ends in the knees, what goes up is put `down`. `place` is for the dark.
+- `MISS` / `SLIP` (≤ 2.75 beats, then the dance goes on) and `JOY` (< 4 beats) are names in `ACT`, drawn from decks. The test measures length, picture edges and leaps.
+- Nobody says for whom he practises, also not in the ending (BIBO-STORY.md). Keys: `kmpr_gapo_dance` = all stars (0–21), `kmpr_gapo_dance_p` = { stars, seen }. Report: stage 1–7.
+- Test: `gapo-dance-game.test.js [size|calm] [rules|first|good|bad|end] [--shots]`, parts of about a minute, `QC_DEV=1` as above.
+
 ### «خواب بیبو» (`secret/gapo-dream.js` + `secret/dream/`, id `dream`)
 - `gapo-dream.js` = screens, input, waking, ending · `dream/rules.js` = the rules, pure and deterministic (`load`, `turn`, `solve`) · `dream/levels.js` = 12 levels · `dream/make.js` = level of the day · `dream/view.js` = drawing. Styles: `gapo-dream.css` (raise `V` in `shell.js`). `shell.js` = parts every secret game shares (page, base styles, storage, mute): use it, do not copy it.
 - A turn = the world turns 90°, everything loose falls. One more turn is remembered while he moves. The snake makes one step per turn. Waking starts the level again.
@@ -273,8 +297,104 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Three cards `[data-mx-card]`: robot, friend (link or code), random rival. `?find=1` goes straight to the search. A robot game can run while waiting and switches when a person arrives. `naqqash` has its own menu.
 - Tests: `online-flow.test.js [size] [slugs]` (all states of the sheet and the lobby), `online-play.test.js [slug] [sizeA] [sizeB]` (a whole match for two). Do not build while they run: the chunks change under them.
 
+- Turn time for a room game: `'clock' => array(time, slow, bot, show)` in its handler (`kmpr_room_with_clock()` in `inc/games-online.php`) + `clock: <seconds>` in `createMatchUI` (ring `.mx.is-timed`). xo 25/8 s, dice-poker 30/7 s. When time is up the bot plays for the seat, only with what that player can see. Test: `online-clock.test.js --php`, `online-clock.test.js xo|dice-poker [sizeA] [sizeB]`.
+
+## A word about the whole game center
+- `template-parts/games/hub-feedback.php` (`#say`, `[data-hub-say]`) → `openFeedback({ game: 0 })` → `inc/games-feedback.php` with `hub: 1` (meta `_gfb_hub`, own Telegram topic `hub`). Test: `hub-say.test.js [p360|d1280]`.
+
+## Sticky things and the WordPress bar
+- `--kc-bar` (`chrome.css`) = 32px for a signed-in owner on wide screens, otherwise unset. Every sticky `top` under the header adds `var(--kc-bar, 0px)`.
+
 ## Start card (`.gst` in `player.php`, `single.css`)
 - Picture + icon sticker, meta chips, name, one button `.gst__go`, desktop keys or one touch hint. Two columns from 700px, or from 520px when the stage is low (landscape phones). Without a shot: `.is-plain`. The button must be on screen at every size.
 
 ## Update notice (`pwa.js`)
 - A waiting service worker takes over silently on a page open for less than 10 minutes. The notice is only for older pages, once a day, never in a game (`game-focus`). A click shows the busy state and reloads once, after 2.5 s even if the worker does not answer.
+
+## «پرونده لاله‌زار» (`engines/laleh-zar.js` + `engines/laleh/`)
+- `cases.js` = pure rules: clues, `solve(c, known?, cleared?)`, `plan(n)` (how cases grow), `makeCase(n)` (returns only cases with exactly one answer). Modes: `liar` (one witness lies in everything), `mask` (one visible thing changed after the theft; clues tell the old look), `duo` (two culprits). Special case every 5th.
+- `cast.js` = ten witnesses, figure + voice (`%` = the clue) · `mug.js` = suspects · `props.js` = stolen things, headlines, clue pictures · `street.js` = the street: still part cached per size, `lights()` every frame. Styles in `cine.css` (`.lz*`; `.lz__time` and `.lz__face` are shared with `ramz-name`).
+- «یا … یا …» may be read as one or both: true for exactly one in the story, solved as «at least one». Every new sentence form needs its reader in the test (`read()`), which solves the cases from the Persian text alone.
+- Card counts are 6, 8 or 12 only, so rows are always full. A question costs 4 s (free in case 1), a wrong arrest a life and 15 s.
+- A tap picks a photo; the buttons under it arrest or strike out. No dead ends: the last photo cannot be struck out, `hint()` helps after 12 s without a step (from what the player has heard, never the secret), `coach()` teaches in the first case only (`kmpr_laleh-zar_taught`).
+- The street is a backdrop: signs and lamps only in the gaps between witnesses. `mug.js` draws a suspect so that every clue is readable at 56 px.
+- Test: `laleh-zar.test.js` (rules only) · `laleh-zar.test.js p360,l844,d1280 [--shots]`.
+
+## «گل‌چین» (`engines/golchin.js`, `golchin-rules.js`, `golchin-flowers.js`, `inc/games-golchin.php`)
+- Four stems per vase, move the top stems of one kind; four alike are tied and leave. Buds, tied vases and the order slip come with later shelves. No lives, no timer; one helper vase per shelf.
+- `golchin-rules.js` is pure; `level(n)` returns only shelves its solver finished. The PHP file has the same rules: change both, `--rules` compares them on thousands of moves.
+- Online: the server deals three shelves and replays every move `{a:'mv',k,s}`; the rival sees only the number of bouquets. Progress: `kmpr_golchin_v1` = { lvl, book, cur, ord }.
+- `cfg.solo` and `cfg.friends` of `createMatchUI` came with these two games (first card starts directly / no strangers).
+- Order of the flowers must be seen at a glance: front (lowest) = next, bright with a rim (`.is-next`, all that would be lifted together), those behind darker step by step (`--lit`), picked ones come out to the front (`.is-out`). `.gl-shop` is isolated: flowers use z-index up to 63.
+- Test: `golchin.test.js --rules --api` · `golchin.test.js p360 p390 l844 d1280`.
+
+## «حکم» (`engines/hokm.js`, `engines/hokm/{rules,air,cards,piles,guard}.js`, `inc/games-hokm.php`, `inc/games-hokm-table.php`)
+- Two, three or four players, one game model (`newGame` / `gameMove` / `gameView` / `botMove`), written twice: `rules.js` and `KMPR_HOKM_*` in PHP. Change both, then `hokm.test.js --rules` (rules, leaks, time limit, REST, bots card for card).
+- Two: the hakem burns 3, the other 2; then strictly in turn, the hakem first (11 turns to 10). `acts` = 1 kept / 0 refused is all the other one learns; `up`, `saw` are private. `dl` = time limit (`dt` = its length, for the ring), then the server decides like the bot (`tick`).
+- Three: without the 2 of clubs, 17 cards; 7 tricks win; two players at 6 → the round ends and the third one wins (`tie`), so nobody has 8. Tables: engines `hokm3` / `hokm4`, bots fill, 30 s away = the bot plays; silent once = a card is played and the next turn has 6 s, twice = the bot stays until they play.
+- Everything is drawn from a *view*: `sync` → `advance` shows one missing step at a time. Never put a hand, the pile or burnt cards of the other in a view.
+- Cards move only through `air.js` (`fly`, `later`, `settle` lands everything at once); a tap skips, «تندتر» halves all times (`kmpr_hokm_fast`). `piles.js` = how won tricks are laid out: only add at the end, the number is saved and sent. `guard.js` = the rival's hand when somebody reaches for their tricks.
+- Partners in the lobby of four: `inc/games-chairs.php` + `lib/chairs.js` (invitation link with `by`, requests to change places, mixing); made for any table with four chairs. Test: `hokm-chairs.php`, part `partners`.
+- Not moves (`kmpr_hokm_aside`: no turn, no clock, may fail silently): `lay` = only the owner arranges, `ask`/`yes`/`no` = which partner keeps the tricks (`kp`, once a hand), `peek` (`pk`).
+- Tests: `hokm.test.js [size] [duel,three,four,online,table,table3,links] [--long]`; `hokm-box.js` = what may not touch what on the table (add new things there).
+
+## «استایل روز» (`engines/style.js`, `style-data.js`, `style-rules.js`, `style-art.js`, `inc/games-style.php`)
+- One theme per Tehran day (66 themes). Outfit = 28-character code; score 100 = theme 45 + colour 35 + balance 20. Never score the body, skin or hair. H and S are always worn.
+- `style-data.js` is the only source of wardrobe and themes: never reorder (codes are positions), then run `style.test.js --data` (writes `inc/data/style.json`). JS and PHP rules must stay equal: `--rules`.
+- Runway: table `kmpr_game_looks`, 3 days, REST `games/style/{pair,look,vote,top}`; pairs are signed. Filler looks always carry «ویترین کارکید» and are never ranked.
+- Duel: room handler `style`, 3 themes × 90 s; the rival's look leaves the server only when both are ready. Drafts are sent every 7 s, so a sleeping phone still has a look. The robot uses `suggest()` with 1, 5 or 40 tries.
+- Own home screen instead of the match sheet; `localStorage` `kmpr_style_v1` = face, today's look, days, votes.
+- Test: `style.test.js --rules --api` one at a time · `style.test.js [p360 p390 l844 d1280]` · `p390 --extra` · `--shots`.
+
+## «پاسور» (`engines/pasur.js`, `pasur-rules.js`, `pasur-art.js`, `inc/games-pasur.php`)
+- Four cards each, six deals; capture is obligatory. Sur = the table cleared by one card, never by a jack or in the last deal. One hand, or to 62 (room option `best_of` = 1 or 62). Rules and points are constants in `pasur-rules.js` and `KMPR_PS_*` in PHP: change both, `--rules` compares them.
+- The screen is drawn only from a view (`viewOf` = `kmpr_room_pasur_view`): `ev` = last move, `res` = last finished hand. Never put the other hand, the pile or its order in a view.
+- The choice tray opens under the finger: a click counts only when its press began with the tray open (`stray()`), otherwise the opening tap picks a set.
+- `cfg.resultCap` (ms) of `createMatchUI` came with this game: how long the result screen may wait for the sheet of the last hand (default 4000, here 26000).
+- Time online: `dl` in the view (40 s a card, 12 s for somebody who was late last time); then `tick` lets `kmpr_ps_bot()` play with what that player can know (`ev.a`). The engine shows it as a ring around the picture. `KMPR_PS_TIME` = `TURN` in pasur.js.
+- Reactions (`lib/reactions.js`, any two-player room game): handler flag `'react' => true` + `rx.button`, `rx.tray`, `onReact: rx.on`. Six faces, one per 8 s, 10 a match (server counts too), switch «ری‌اکشن‌ها» = `kmpr_reactions` '0' in localStorage. They do not raise the version of a room, so a move on its way never gets stale.
+- Test: `pasur.test.js --rules --api` · `pasur.test.js --bot --extra --online [--full] --sizes=p360,p390,l844,d1280` · `QC_DEV=pasur` = the sources without a build.
+- Court cards: two heads, calm faces (nobody smiles), index in both corners, one half drawn in 100 × 71 (`court()` in `pasur-art.js`). Look at all of them with `pasur-cards.sheet.js`; then take the shots and the poster again.
+
+## «منو می‌شناسی؟» (`engines/rafigh.js`, `rafigh-questions.js`, `rafigh-art.js`, `inc/games-rafigh.php`)
+- Ten rounds for two: the one a question is about answers, the friend guesses, both see it. One phone or online by invitation, no bot, no strangers, no loser.
+- Questions: one line each with `{to her|about her}`; ids go by place, so add only at the end of a pack plus a digit in `KMPR_RF_OPTS`. Nothing about bodies, politics, religion or love life.
+- The server shows a choice to the other seat only when both are in and forgets it with the next round; a room keeps ids and hits. `used` travels to the rematch.
+- Room handler keys that came with it: `friends` (never public), `left` (what a walk-out means), `wait` and `away` (seconds). `createMatchUI`: `note`, `ownResult`.
+- Test: `rafigh.test.js --rules --api` · `rafigh.test.js p360 p390 l844 d1280` (`--online` = only the two-page part).
+
+## Profile and ranks (2026-12-25)
+- Two pages. `/games/me/` + `/{ranks|medals|friends|settings}/` = the player's own area (inc/games-me.php, template me.php, `profile.js`): tabs change by pushState, the server prints the open one, unknown tab → overview, guest on `friends/` → /account/ (keeps `?add=`). `/games/ranks/` + `/{game}/` (`?period=week`) = the leaderboards (inc/games-ranks.php, ranks.php, `ranks.js`): printed on the server, JS adds the visitor's place. CSS of both: `profile.css` (loaded there only); icons: me-icons.php.
+- URLs only through `kmpr_me_url($tab)` / `kmpr_ranks_url($slug, $period)`; JS `lib/ranks.js boardUrl()`. New tab = `kmpr_me_tabs()` + a panel in me.php. Changed a rule → raise `KMPR_ME_REWRITE` (flushes once by itself). `me` and `ranks` are refused as game slugs.
+- Data: POST `games/me {player_id}` (rows with rank + the one above, XP place) and `games/ranks/me {player_id, game, period}` (neighbours). Order everywhere = `kmpr_me_order()`: score, then who had it first, then id. XP has no weekly number, so only the boards of games have «این هفته». Others = nickname + picture + public hash, never an id.
+- First tab, top: «ادامهٔ بازی» (`[data-me-go]`: `lib/snap.js unfinished()` = saved runs with a state, newest first, up to three; none → the last played game as «یک دست دیگر») and «بازی‌های من» (`[data-me-mine]`). «آخرین بازی‌ها» = one row per game, without the games of the first card. Room before the first paint: `.is-known`, `.has-favs`, `--r3`, `--r5` (inline script in me.php; heights in profile.css).
+- Favourites = `lib/fav.js`, localStorage `kmpr_fav` {engine: ms * 2 + (1 in, 0 out)}: the account keeps the larger number, so the last change wins, removals too. Never delete a key, write through `toggleFav()`. Any `<button data-fav="engine">` works by itself (`data-fav-t` = visible words, else `data-fav-of` = name for the label, `data-fav-me` = profile link of the first-time line); lists listen to `kmpr:fav`. A game taken out in the profile stays dimmed until the page is left. The list of games in the header shows them first while its search box is empty (header-bar.php, reads the key itself).
+- /games/me/ is no-store and the service worker keeps neither page. Boards with fewer than 3 players are noindex.
+- Editor of name + picture = `lib/profile-editor.js` (one code path); reactions switch = `lib/reactions.js reactionsOn/setReactions`.
+- Phones: `lib/keyboard.js` sets `--kb` (height of the open keyboard) for the editor and the list of games; room for the answers is kept from the first paint by `.is-known` / `.is-duel` (inline scripts in me.php, ranks.php; heights in profile.css: measure again after a change of those cards). In a dialog form only the save button may be a submit button: Enter presses the first one. The open list of games hides the dock (and on its side the header).
+- Medals: the first three games are open, the others one line each. The card of the secret games stands last until one is found (`LIST.some(has)`), always with «بازی مخفی» and a lock (no keyhole: that would be a hint).
+- «دوست شویم» beside a player = `lib/friend-button.js friendSlot(publicId, opts)` / `friendRow(view)`; everything behind it: `inc/ACCOUNTS.md`.
+- Tests: `fav.test.js [sizes]` (favourites, going on, switched-off game; the rule between devices is in `accounts-qc/sync-rules.cjs`); `profile.test.js me|phone|ranks [size]` (phone = tasks with a finger; seeds and deletes its own rows; can run side by side with QC_KEEP=1), pictures `profile-look.js`; a member without an account = `profile-member.php` (in memory only).
+
+## Lobby, app feel (2026-12-25)
+- Chat: `inc/games-chat.php` (24 h, 200 rows, no links or phone numbers, reports) + `lib/lobby-chat.js`. Owner deletes / mutes / closes from the lobby.
+- Waiting players: presence answers `waiting` + `hosting`; `lib/waiting.js` shows the number on «لابی», a dot on the back link and a card with «بازی کن». Heartbeat 8 s in the lobby, 12 s elsewhere, 25 s in a game; `bye` beacon on leaving.
+- Pictures: `lib/avatar.js`, 48 characters in 4 groups (ids a–z, checked by `kmpr_game_avatar_clean`). Old styles map to a character by seed.
+- Owner's nickname in games = user meta `kmpr_game_nick`, not the display name.
+- Movement = sideways by direction: hub tabs (pager, `[data-gh-ink]`), game pages and the whole site (`motion.css` vt-*, types set by `kmpr_vt_shared_script`). Cards morph only when a card was clicked. No focus frame on menu items, colour instead.
+- Lists in the lobby go through `soft(ul, html)` in `hub.js`: only what changed moves.
+- Footer game card: random of 12, never the same twice in a row, picture loaded 350 px before the footer (`javascript/footer-game.js`).
+- Tests: `lobby`, `waiting`, `avatar-picker`, `slide` (`tools/game-qc/new-games/`). Run them one after another: profile saves are rate-limited.
+
+## Room on the server, backups, progress across devices (2026-12-25)
+- `inc/games-storage.php` = «بازی‌ها › حافظه و بکاپ» (option `kmpr_store`). Ceiling of the players' data (all `kmpr_*` tables + their user meta): 80 % = owner told once a week + stricter cleanup of guests; 100 % = `kmpr_store_blocks()` stops NEW guest rows (score answer `full`). Members are never cleaned away: every new cleanup query must skip `kmpr_store_members_sql()`.
+- Daily `kmpr_bk_daily` (04:30): whole database as one `.sql.gz` in `wp-content/kmpr-backups-{random}/` (git-ignored, closed by .htaccess, `kmpr_bk_closed()` checks it from outside). Restore fills `…_kr` tables and swaps them in one RENAME. Test (LOCAL only): `tools/accounts-qc/store-test.txt`.
+- Saved progress of a NEW game: add its localStorage key to `kmpr_acct_sync_keys()` (inc/accounts.php: `keys` for numbers/lists, `rules` for objects), check with `tools/accounts-qc/sync-rules.cjs`.
+
+## «منچ» online (`engines/mench.js`, `inc/games-mench.php`)
+- A table for 2 to 4 with its own routes `/games/mench…` (like hokm4, own copy of the table code). `createMatchUI`: `cfg.table` = a table without variants, `room.pace(view)` = ms until the next poll, `tableResult({ seen })` = already counted.
+- The state holds the board plus `log` (last 120 events) and `n`: `1–6` throw, `a–d` piece, `m` on for the places, `x` nobody left. The page replays the log through the offline code, then compares with the server (`netSnap()` repairs, `_net.bad` counts). Rules exist in PHP and JS: change both.
+- The die is thrown inside the request of the player whose turn it is; every move carries `n`, an old number is refused. No cron: any request moves the table on (`kmpr_mn_tick`).
+- 30 s per turn, then the bot plays that turn; the second time in a row it keeps the chair until «back». 30 s without a heartbeat = away.
+- The board is turned so that everybody's own yard is bottom left.
+- Test: `mench-online.test.js --rules` · `[p360 p390 l844 d1280] [online|table|places|links|replay]` one part at a time · `d1280 shots` = the card pictures · old modes `mench.test.js [size]`.

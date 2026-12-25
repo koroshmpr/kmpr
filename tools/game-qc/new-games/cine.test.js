@@ -52,16 +52,14 @@ const BOTS = {
 	'laleh-zar': function (max, skill) {
 		const d = document.querySelector('[data-stage]').kmprDebug, G = d.game, k = d.k; d.loop.stop();
 		let t = 0, bad = 0, n = 0;
-		for (let i = 0; i < 60; i++) { const c = G.makeCase(i % 14); if (!c) { bad++; continue; } const need = c.liar ? c.clues.length - 1 : c.clues.length; if (c.people.filter((p) => c.clues.filter((q) => q.f(p)).length >= need).length !== 1) bad++; }
+		for (let i = 0; i < 60; i++) { const c = G.makeCase(i % 20); if (!c || G.solve(c).length !== 1) bad++; } // more in laleh-zar.test.js
 		while (!k.ended && n < max) {
-			const s = G.s;
-			document.querySelectorAll('[data-ask]').forEach((b, i) => document.querySelector(`[data-ask="${i}"]`).click());
-			d.step(1); for (let i = 0; i < 20; i++) d.step(1);
-			const who = skill ? s.c.guilty : (s.c.guilty + 1 + n) % s.c.people.length;
-			document.querySelector(`[data-face="${who}"]`).click();
-			document.querySelector('[data-act2="catch"]').click();
+			if (k.open) { document.querySelector('.cn__panel [data-do]').click(); continue; }
+			const s = G.s, arrest = (i) => { if (s.got.has(i)) return; if (s.sel !== i) document.querySelector(`[data-face="${i}"]`).click(); document.querySelector('[data-act2="catch"]').click(); };
+			s.c.clues.forEach((q, i) => { G.ask(q.w); const b = document.querySelector(`[data-q="${i}"]`); b && b.click(); });
+			for (let i = 0; i < 21; i++) d.step(1);
+			if (skill) s.c.who.forEach(arrest); else arrest(s.c.people.find((p) => !s.c.who.includes(p.i) && !s.wrong.has(p.i)).i);
 			t += 21; n++;
-			if (k.open) document.querySelector('.cn__panel [data-do]').click();
 		}
 		return { t, ended: k.ended, badCases: bad, solved: G.s.solved, score: Math.round(k.score) };
 	},

@@ -160,9 +160,12 @@ function kmpr_gfb_send_net($net, $html, $buttons = array(), $topic = array())
     return array((bool) $r[0], (string) $r[1]);
 }
 
-/** One topic per game; requests for new games share the topic «new». */
+/** One topic per game, one for the game center itself; requests for new games share the topic «new». */
 function kmpr_gfb_topic_of($it)
 {
+    if (!empty($it['hub'])) {
+        return array('hub', 'گیم‌سنتر');
+    }
     return $it['kind'] === 'game' || empty($it['game']['id']) ? array('new', 'new') : array((string) $it['game']['id'], $it['game']['title']);
 }
 

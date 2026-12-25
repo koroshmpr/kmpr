@@ -1,5 +1,5 @@
 /**
- * Sound of «تایپ کد»: no samples and no stock beeps. Every correct letter plucks a string (Karplus-Strong), so typing
+ * Sound of «پنجه آتشین»: no samples and no stock beeps. Every correct letter plucks a string (Karplus-Strong), so typing
  * plays the tune; the band (bass, hand drum, second voice) joins in as the streak grows. Each look has its own key sound,
  * instrument and room. Timing and loudness are never exactly the same twice, like a person playing.
  */

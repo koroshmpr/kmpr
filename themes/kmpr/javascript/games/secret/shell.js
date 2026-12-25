@@ -1,6 +1,6 @@
 /** What the secret games share around the picture: stylesheets on demand, a locked page, the icons, one switch for the sound. */
 export const MUTE = 'kmpr_gapo_mute';
-const V = { 'gapo-guard': 3, 'gapo-dream': 1, 'gapo-versus': 1 }; // raise when the stylesheet changes
+const V = { 'gapo-guard': 3, 'gapo-dream': 1, 'gapo-versus': 1, 'gapo-maestro': 1, 'gapo-dance': 1 }; // raise when the stylesheet changes
 export const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 export const write = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
 /** Sound is on unless it was muted here, or, before that was ever touched, in the hub. */

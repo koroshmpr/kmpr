@@ -1,4 +1,4 @@
-/** Four looks of «تایپ کد», all our own drawings: a night alley of sleepwalkers, neon scrap robots, doodles of a school notebook, a deep-sea town. */
+/** Four looks of «پنجه آتشین», all our own drawings: a night alley of sleepwalkers, neon scrap robots, doodles of a school notebook, a deep-sea town. */
 import { box, disc, poly, seg, text, INK, TAU } from '../cine-kit.js';
 
 export const STYLES = {

@@ -1,0 +1,1 @@
+var e=(n,r={})=>window.kmprFriends&&window.kmprFriends.slot?window.kmprFriends.slot(n,r):"",o=n=>{let r=(n&&n.players||[]).filter(s=>s.seat!==n.seat),t=r.map(s=>e(s.player,{name:s.nick,named:r.length>1})).join("");return t&&`<div class="ka-rivals">${t}</div>`};export{e as a,o as b};

@@ -123,91 +123,6 @@
 	border-color: #f59e0b;
 }
 
-/* ---------- player HUD ---------- */
-.gc-hud {
-	display: grid;
-	grid-template-columns: 1fr auto;
-	grid-template-areas: 'who btn' 'xp xp' 'stats stats';
-	align-items: center;
-	gap: 0.75rem 1rem;
-	padding: 0.9rem 1rem;
-	border-radius: 1.5rem;
-	background: linear-gradient(180deg, rgb(15 23 42 / 0.85), rgb(15 23 42 / 0.6));
-	border: 1px solid rgb(255 255 255 / 0.1);
-	backdrop-filter: blur(14px);
-	box-shadow: 0 20px 50px -25px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.05);
-}
-.gc-hud > :first-child {
-	grid-area: who;
-}
-.gc-hud__xp {
-	grid-area: xp;
-}
-.gc-hud__stats {
-	grid-area: stats;
-	display: grid;
-	grid-template-columns: repeat(4, 1fr);
-	gap: 0.4rem;
-}
-.gc-hud__stats > div {
-	display: flex;
-	flex-direction: column-reverse;
-	align-items: center;
-	padding: 0.35rem 0.25rem;
-	border-radius: 0.9rem;
-	background: rgb(255 255 255 / 0.03);
-	border: 1px solid rgb(255 255 255 / 0.07);
-}
-.gc-hud__stats dt {
-	font-size: 0.75rem;
-	font-weight: 700;
-	color: #94a3b8;
-}
-.gc-hud__stats dd {
-	font-size: 1rem;
-	font-weight: 900;
-	color: #fff;
-}
-.gc-hud__avatar {
-	flex-shrink: 0;
-	width: 3rem;
-	height: 3rem;
-	border-radius: 0.9rem;
-	display: grid;
-	place-items: center;
-	background: rgb(255 255 255 / 0.05);
-	box-shadow: 0 0 0 2px rgb(245 158 11 / 0.5), 0 0 24px -4px rgb(245 158 11 / 0.6);
-	overflow: hidden;
-}
-.gc-hud__btn {
-	grid-area: btn;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.4rem;
-	min-height: 2.75rem;
-	padding: 0 1.1rem;
-	border-radius: 999px;
-	font-size: 0.875rem;
-	font-weight: 900;
-	color: #020617;
-	background: #f59e0b;
-	white-space: nowrap;
-	transition: background-color 0.2s;
-}
-.gc-hud__btn:hover {
-	background: #fbbf24;
-}
-@media (min-width: 1024px) {
-	.gc-hud {
-		grid-template-columns: auto minmax(10rem, 1fr) auto auto;
-		grid-template-areas: 'who xp stats btn';
-		padding: 0.8rem 1rem;
-	}
-	.gc-hud__stats {
-		grid-template-columns: repeat(4, 4.5rem);
-	}
-}
 .gc-stat {
 	display: flex;
 	flex-direction: column-reverse;
@@ -576,81 +491,6 @@
 	opacity: 1;
 }
 
-/* ---------- side panels ---------- */
-.gc-panel {
-	padding: 1.25rem;
-	border-radius: 1.5rem;
-	background: rgb(15 23 42 / 0.6);
-	border: 1px solid rgb(255 255 255 / 0.09);
-	backdrop-filter: blur(10px);
-}
-.gc-panel--daily {
-	background: linear-gradient(135deg, rgb(217 119 6 / 0.2), rgb(15 23 42 / 0.75) 60%);
-	border-color: rgb(245 158 11 / 0.35);
-}
-
-/* ---------- dialog + badges (profile) ---------- */
-.arcade-dialog {
-	width: min(32rem, calc(100vw - 2rem));
-	max-height: calc(100dvh - 2rem);
-	margin: auto;
-	padding: 1.5rem;
-	border-radius: 1.75rem;
-	border: 1px solid rgb(255 255 255 / 0.12);
-	background: #0f172a;
-	color: #f1f5f9;
-	box-shadow: 0 40px 100px -20px rgb(0 0 0 / 0.9);
-}
-.arcade-dialog::backdrop {
-	background: rgb(2 6 23 / 0.75);
-	backdrop-filter: blur(6px);
-}
-.arcade-choice {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.3rem;
-	min-height: 2.9rem;
-	padding: 0.5rem;
-	border-radius: 1rem;
-	border: 1px solid rgb(255 255 255 / 0.1);
-	background: rgb(255 255 255 / 0.03);
-	font-size: 0.75rem;
-	font-weight: 800;
-	color: #e2e8f0;
-}
-.arcade-choice[aria-pressed='true'] {
-	border-color: #f59e0b;
-	background: rgb(245 158 11 / 0.12);
-}
-.arcade-hue {
-	width: 2.75rem;
-	height: 2.75rem;
-	border-radius: 999px;
-	border: 3px solid transparent;
-}
-.arcade-hue[aria-pressed='true'] {
-	border-color: #fff;
-}
-.arcade-badge {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	aspect-ratio: 1;
-	border-radius: 0.75rem;
-	font-size: 1.15rem;
-	background: rgb(255 255 255 / 0.03);
-	border: 1px solid rgb(255 255 255 / 0.07);
-	filter: grayscale(1);
-	opacity: 0.35;
-}
-.arcade-badge.is-on {
-	filter: none;
-	opacity: 1;
-	border-color: rgb(245 158 11 / 0.4);
-	background: rgb(245 158 11 / 0.08);
-}
-
 /* ---------- game header / footer ---------- */
 
 /* mobile dock — frosted-glass pill like the site tab bar (no opacity/filter/will-change here: it would kill the blur) */
@@ -809,17 +649,30 @@ html.game-lock .gh {
 	animation: none;
 	z-index: 3;
 }
+/* From page to page like an app: into a game = the new page comes from the left over the old one, back = the old one again
+   (types set in inc/games-pwa.php; browsers without types get the first two rules). */
 :root:has(body.is-arcade)::view-transition-old(root) {
-	animation: 180ms ease-in both arcade-out;
+	animation: 300ms cubic-bezier(0.32, 0.72, 0, 1) both arcade-under;
 }
 :root:has(body.is-arcade)::view-transition-new(root) {
-	animation: 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both arcade-in;
+	animation: 380ms cubic-bezier(0.32, 0.72, 0, 1) both arcade-over;
 }
-@keyframes arcade-out {
-	to { opacity: 0; transform: translateY(-10px); }
+:root:has(body.is-arcade):active-view-transition-type(kc-back)::view-transition-old(root) {
+	z-index: 1;
+	animation-name: arcade-off;
 }
-@keyframes arcade-in {
-	from { opacity: 0; transform: translateY(14px); }
+:root:has(body.is-arcade):active-view-transition-type(kc-back)::view-transition-new(root) {
+	animation-name: arcade-from-under;
+}
+@keyframes arcade-under { to { transform: translateX(28%); opacity: 0.35; } }
+@keyframes arcade-over { from { transform: translateX(-100%); } }
+@keyframes arcade-off { to { transform: translateX(-100%); } }
+@keyframes arcade-from-under { from { transform: translateX(28%); opacity: 0.35; } }
+@media (min-width: 1024px) {
+	@keyframes arcade-under { to { transform: translateX(14%); opacity: 0; } }
+	@keyframes arcade-over { from { transform: translateX(-22%); opacity: 0; } }
+	@keyframes arcade-off { to { transform: translateX(-22%); opacity: 0; } }
+	@keyframes arcade-from-under { from { transform: translateX(14%); opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
 	:root:has(body.is-arcade)::view-transition-old(root),

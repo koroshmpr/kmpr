@@ -6,6 +6,9 @@
 /backups-dup-lite/
 /backups-dup-pro/
 /updraft/
+# database backups of inc/games-storage.php: this repo is PUBLIC
+/kmpr-backups-*/
+*.sql.gz
 /upgrade/
 /upgrade-temp-backup/
 /uploads/

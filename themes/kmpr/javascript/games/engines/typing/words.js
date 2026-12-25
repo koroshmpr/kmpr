@@ -1,4 +1,4 @@
-/** Word packs of «تایپ کد»: every pack is a list of words by length (short / middle / long) and phrases for the bosses and the race. */
+/** Word packs of «پنجه آتشین»: every pack is a list of words by length (short / middle / long) and phrases for the bosses and the race. */
 const w = (s) => s.trim().split(/\s+/);
 const p = (s) => s.trim().split(/\s*\|\s*/);
 

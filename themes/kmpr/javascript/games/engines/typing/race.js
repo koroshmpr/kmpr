@@ -1,4 +1,4 @@
-/** «مسابقه» of «تایپ کد»: type three sentences, your typewriter car races two others. Wrong letters are dropped and cost speed. */
+/** «مسابقه» of «پنجه آتشین»: type three sentences, your typewriter car races two others. Wrong letters are dropped and cost speed. */
 import { createCanvas, createLoop } from '../../lib/canvas.js';
 import { Particles } from '../../lib/fx.js';
 import { fa, clamp, shuffle, esc } from '../../lib/util.js';

@@ -400,7 +400,7 @@
 }
 .ka-toast {
 	padding: 0.9rem 1rem;
-	border-radius: 1.1rem;
+	border-radius: 0.25rem;
 	background: #172036;
 	border: 1px solid rgb(245 158 11 / 0.35);
 	color: var(--ka-text);
@@ -410,4 +410,60 @@
 .ka-toast p { margin: 0; font-size: 0.9rem; line-height: 1.9; }
 .ka-toast__a { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
 .ka-toast__a:empty { display: none; }
-.ka-toast .ka-btn { min-height: 2.75rem; padding: 0.4rem 1.1rem; font-size: 0.85rem; }
+.ka-toast .ka-btn { border-radius: 0.2rem; min-height: 2.75rem; padding: 0.4rem 1.1rem; font-size: 0.85rem; }
+
+/* ---------- «دوست شویم» wherever players meet (javascript/account/doors.js) ---------- */
+.ka-fs:empty { display: none !important; }
+.ka-fs { flex: none; display: inline-flex; max-width: 100%; }
+.ka-fb {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	min-width: 2.75rem;
+	max-width: 100%;
+	min-height: 2.75rem;
+	padding: 0 0.85rem;
+	border: 0;
+	border-radius: 0.2rem;
+	background: rgb(255 255 255 / 0.09);
+	color: #f1f5f9;
+	font: inherit;
+	font-size: 0.85rem;
+	font-weight: 800;
+	line-height: 1.3;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color 0.18s, color 0.18s;
+}
+.ka-fb svg { flex: none; }
+.ka-fb span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ka-fb.is-asked { background: var(--ka-acc); color: var(--ka-acc-ink); }
+.ka-fb:is(.is-sent, .is-friends) { background: none; color: #9fb0c7; cursor: default; }
+.ka-fb.is-friends { color: #6ee7b7; }
+.ka-fb.is-busy { opacity: 0.55; }
+.ka-fb:focus { outline: none; }
+.ka-fb:focus-visible { outline: 2px solid var(--ka-acc); outline-offset: 2px; }
+@media (hover: hover) {
+	.ka-fb.is-add:hover { background: rgb(255 255 255 / 0.17); color: #fff; }
+	.ka-fb.is-asked:hover { filter: brightness(1.08); }
+}
+/* icon only: rows and the bar of a match */
+[data-kind='mini'] > .ka-fb { padding: 0; }
+[data-kind='mini'] > .ka-fb.is-add { background: none; color: #a9b8ce; }
+[data-kind='mini'] span { display: none; }
+.lb-row > .ka-fs { flex: none; }
+@media (max-width: 479px) { .lb-row.is-play > .ka-fs { display: none; } } /* no room beside the picture of the game */
+/* the end of a match: one place per rival */
+.ka-rivals { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.ka-rivals:not(:has(.ka-fb)) { display: none; }
+
+.ka-ways { display: grid; gap: 0.25rem; }
+.ka-ways p { margin: 0; line-height: 1.9; color: #cbd5e1; }
+.ka-ways ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.ka-ways li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.75rem 0; }
+.ka-ways li + li { border-top: 1px solid var(--ka-line); }
+.ka-ways svg { color: #fbbf24; }
+.ka-ways b { display: block; color: #f8fafc; }
+.ka-ways span { font-size: 0.9rem; line-height: 1.8; color: var(--ka-mute); }
+.ka-ways .ka-btn { min-width: 5.5rem; min-height: 2.75rem; padding: 0 0.75rem; font-size: 0.85rem; }

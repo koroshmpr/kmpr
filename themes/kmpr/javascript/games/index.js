@@ -18,6 +18,9 @@ const boot = () => {
 		shells.forEach((el) => catalog.then(({ ENGINE_LOADERS }) => ENGINE_LOADERS[el.dataset.engine] && ENGINE_LOADERS[el.dataset.engine]().catch(() => {})));
 		import('./shell.js').then(({ createShell }) => shells.forEach((el) => createShell(el)));
 	}
+	if (document.querySelector('[data-fav]')) import('./lib/fav.js');
+	if (document.querySelector('[data-me]')) import('./profile.js').then(({ initProfile }) => initProfile());
+	if (document.querySelector('[data-ranks]')) import('./ranks.js').then(({ initRanks }) => initRanks());
 	if (document.querySelector('[data-fbx], [data-suggest]')) import('./lib/feedback.js').then(({ initFeedback }) => initFeedback());
 	if (document.querySelector('[data-bibo-world]')) import('./bibo-world.js').then(({ initWorld }) => initWorld());
 	if (document.querySelector('[data-arcade-hub], [data-game-best], [data-arcade-profile], [data-gh]')) {

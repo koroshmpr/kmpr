@@ -2,9 +2,10 @@
  * Local-first sync of the visitor's browser data with their account.
  *
  * Synced: the arcade profile `kmpr_arcade_v1` (id, nickname, avatar, per-game best/plays/time/achievements)
- * + whitelisted localStorage keys (window.kmprAccount.keys: e.g. kmpr_kr_* story progress, kmpr_lessons_done).
+ * + whitelisted localStorage keys (window.kmprAccount.keys: story progress, lessons, secret games, saved progress of single games).
  * Merge = monotonic (numbers max, lists union, maps per key) — same rules as the server (inc/accounts.php),
- * so syncing in any order on any device converges and never lowers a value.
+ * so syncing in any order on any device converges and never lowers a value. Saved objects of single games have their own
+ * rule (keys.rules, explained at kmpr_acct_sync_keys()).
  */
 export const C = window.kmprAccount || {};
 const PROFILE = 'kmpr_arcade_v1';
@@ -44,8 +45,12 @@ const put = (k, v) => {
 
 export function isSyncKey(k) {
 	const s = C.keys || { keys: [], prefixes: [] };
-	return s.keys.includes(k) || s.prefixes.some((p) => k.startsWith(p));
+	return s.keys.includes(k) || !!ruleOf(k) || s.prefixes.some((p) => k.startsWith(p));
 }
+const ruleOf = (k) => {
+	const r = (C.keys && C.keys.rules) || {};
+	return Object.prototype.hasOwnProperty.call(r, k) ? r[k] : null;
+};
 
 export function readProfile() {
 	try {
@@ -83,7 +88,42 @@ function mergeVal(a, b) {
 	}
 	return a;
 }
-function mergeKv(a, b) {
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+/** Only the fields that travel (rule.only), in one fixed order; null = nothing usable. */
+function strip(rule, v) {
+	let o = null;
+	try {
+		o = JSON.parse(v);
+	} catch (e) {
+		/* broken: not sent */
+	}
+	const out = {};
+	if (isObj(o)) rule.only.forEach((f) => f in o && (out[f] = o[f]));
+	return Object.keys(out).length ? JSON.stringify(out) : null;
+}
+/** Mirror of kmpr_acct_merge_rule(): a = the account's, b = this device's. The device's other fields stay as they are. */
+function mergeRule(a, b, rule) {
+	const out = { ...b };
+	rule.only.forEach((f) => {
+		const x = a[f] ?? null, y = b[f] ?? null;
+		if ((rule.pos || []).includes(f) && Array.isArray(x) && Array.isArray(y)) {
+			out[f] = Array.from({ length: Math.min(500, Math.max(x.length, y.length)) }, (_, i) => {
+				const p = x[i] ?? null, q = y[i] ?? null;
+				return typeof p === 'string' && typeof q === 'string' ? q || p : mergeVal(p, q);
+			});
+		} else if (x !== null || y !== null) out[f] = mergeVal(x, y);
+	});
+	const size = (v) => (Array.isArray(v) ? v.length : typeof v === 'number' ? v : 0);
+	(rule.groups || []).forEach(([by, take]) => {
+		const f = by.find((q) => size(a[q]) !== size(b[q])), from = f && size(a[f]) > size(b[f]) ? a : b;
+		take.forEach((q) => {
+			if (from[q] !== undefined && from[q] !== null) out[q] = from[q];
+			else delete out[q];
+		});
+	});
+	return out;
+}
+function mergeKv(a, b, k) {
 	if (a === null || a === undefined) return b;
 	if (b === null || b === undefined) return a;
 	let da;
@@ -94,6 +134,8 @@ function mergeKv(a, b) {
 	} catch (e) {
 		return a !== '' ? a : b;
 	}
+	const rule = ruleOf(k);
+	if (rule && isObj(da) && isObj(db)) return JSON.stringify(mergeRule(da, db, rule));
 	const m = mergeVal(da, db);
 	return typeof m === 'string' ? a : JSON.stringify(m);
 }
@@ -121,7 +163,9 @@ export function collect() {
 	if (LS) {
 		for (let i = 0; i < LS.length; i++) {
 			const k = LS.key(i);
-			if (k && isSyncKey(k)) kv[k] = get(k);
+			if (!k || !isSyncKey(k)) continue;
+			const rule = ruleOf(k), v = rule ? strip(rule, get(k)) : get(k);
+			if (v !== null) kv[k] = v;
 		}
 	}
 	const out = { v: 1, games, kv };
@@ -149,7 +193,7 @@ export function apply(blob) {
 	Object.entries(blob.kv || {}).forEach(([k, v]) => {
 		if (!isSyncKey(k)) return;
 		const cur = get(k);
-		const m = mergeKv(v, cur);
+		const m = mergeKv(v, cur, k);
 		if (m !== cur) {
 			put(k, m);
 			changed = true;
@@ -186,7 +230,7 @@ export function adopt(user, pid, data) {
 	}
 	const device = p.id;
 	p.id = pid || p.id;
-	p.nickname = user.name;
+	p.nickname = user.nick || user.name;
 	p.acct = user.id;
 	writeProfile(p);
 	apply(data);
@@ -313,7 +357,7 @@ export function bootSync() {
 				rawSet.call(this, k, v);
 				if (this === LS && (k === PROFILE || isSyncKey(k))) {
 					dirty = true;
-					schedule(4000);
+					schedule(ruleOf(k) ? 15000 : 4000); // these games save after every move
 				}
 			};
 		}

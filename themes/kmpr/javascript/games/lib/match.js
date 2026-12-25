@@ -6,6 +6,9 @@
  * const ui = createMatchUI(stage, api, {
  *   ai: [{ id, label }],               // AI levels (omit → no AI mode)
  *   local: true, online: true,
+ *   solo: { title, desc, go, color, pic, wait }   // a mode for one person, first card; onStart({ type: 'solo' }). `wait` = button while a room waits
+ *   friends: true                      // online only by invitation: no random rival, the other one is called «دوستت»
+ *   note: 'one line under «با کی بازی می‌کنی؟»' · ownResult: true (the engine draws the end of an online match itself)
  *   options: [{ key, label, choices: [[value, label]], value }],   // e.g. best_of
  *   onStart(mode)        // { type:'ai', level, options } | { type:'local', options } | { type:'online', room, view }
  *   onRoomState(view)    // every online state change (view.state = engine state, view.seat = my seat)
@@ -15,6 +18,18 @@
  *                        // towards them (see «face to face» below). 'sides' = the board's players sit left / right in portrait
  *                        // (backgammon); 'plain' = class only, the engine turns its own pieces (mench).
  *   faceActs: [[selector, shared?]]  // the engine's own buttons to mirror into both strips (engine code stays the same)
+ *   variants: [{ id, title, desc, go, pic, look?, ways?, room? }]   // first question of the sheet (hokm: two or four players);
+ *                        // the choice travels as options.v. look = { ai | online: [title, desc, button] }, ways = { title, quick: [h, p, button],
+ *                        // invite: [h, p, button] }, room = { engine, path, lobby(view, kit) → html } for a table with its own routes.
+ *   variantDefault: id   // for saved games from before the variants
+ *   table: { look?, ways?, room }   // no variants, but every online game is a table for more than two (mench); same keys as a variant.
+ *                        // room.pace(view) → ms until the next poll (0 = the usual)
+ *   onLobby(view)        // a table went (back) to its lobby
+ *   onReact(re, now, seat)   // reactions of the seats, see lib/reactions.js (server: handler flag `react`)
+ *   clock: 25            // online: seconds of a turn (server: `clock` of the handler, state.dl): a ring around the picture that
+ *                        // empties, the last ten seconds in words, and a line when the time played for me
+ *   ownBar: true         // the engine draws the players bar itself
+ * An option may have when(variant, kind) → bool.
  * });
  */
 import { Room } from './rooms.js';
@@ -22,6 +37,7 @@ import { store } from './store.js';
 import { online, api as rest } from './api.js';
 import { avatarSvg } from './avatar.js';
 import { esc, fa, h } from './util.js';
+import { friendSlot, friendRow } from './friend-button.js';
 
 const BTN = 'inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded font-black text-sm whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 export const BTN_PRIMARY = `${BTN} bg-secondary hover:bg-amber-500 text-slate-950`;
@@ -54,6 +70,10 @@ export function createMatchUI(stage, api, cfg) {
 	const menuBtn = $('[data-mx="menu"]');
 	const options = {};
 	(cfg.options || []).forEach((o) => (options[o.key] = o.value));
+	if (cfg.variants) options.v = cfg.variants[0].id;
+	const variant = () => (cfg.variants && cfg.variants.find((x) => x.id === options.v)) || cfg.table || {};
+	/** Engine name of the online rooms of the chosen variant. */
+	const roomKind = (x = variant()) => (x.room ? x.room.engine : api.engine);
 
 	let room = null;
 	let started = false;
@@ -107,8 +127,8 @@ export function createMatchUI(stage, api, cfg) {
 		local: `${man(28, '#e9b48c', '#2b1d18', '#fff3dc')}${man(92, '#c98d62', '#5b2f1c', '#22335c')}<rect x="47" y="44" width="26" height="28" rx="3" fill="#10131f"/><rect x="50" y="48" width="20" height="20" fill="#ffd166"/><path d="M54 52l5 5m0-5-5 5" stroke="#10131f" stroke-width="2.200" stroke-linecap="round"/><circle cx="65" cy="62.500" r="3" fill="none" stroke="#10131f" stroke-width="2.200"/>`,
 		online: `<path d="M30 14C46 2 74 2 90 14" fill="none" stroke="#d9ffe9" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/><circle cx="60" cy="5.500" r="5" fill="#ffd166"/>${man(24, '#c98d62', '#1d1a26', '#ffd166')}${man(96, '#f0c29c', '#7a3b1d', '#e8f1fb')}<path d="M60 24v40" stroke="#063d29" stroke-width="3" stroke-dasharray="5 5"/>`,
 	};
-	const pic = (id) => `<svg class="mxm-pic" viewBox="10 0 100 72" aria-hidden="true" focusable="false">${PICS[id]}</svg>`;
-	const STEPS = ['حالت', 'حریف', 'بازی'];
+	const pic = (id) => (id === 'solo' && cfg.solo.pic) || `<svg class="mxm-pic" viewBox="10 0 100 72" aria-hidden="true" focusable="false">${PICS[id]}</svg>`;
+	const STEPS = ['حالت', cfg.friends ? 'دوست' : 'حریف', 'بازی'];
 	const steps = (now) => `<ol class="mxm-steps" aria-label="مرحله ${fa(now)} از ${fa(3)}">${STEPS.map((t, i) => `<li class="${i + 1 < now ? 'is-done' : i + 1 === now ? 'is-now' : ''}"${i + 1 === now ? ' aria-current="step"' : ''}><i>${i + 1 < now ? ICONS.check : fa(i + 1)}</i><span>${t}</span></li>`).join('')}</ol>`;
 	const sheetTop = (now, back = '') => `<div class="mxm-top">${back ? `<button type="button" class="mxm-back" data-mx="${back}">${ICONS.back}<span>برگشت</span></button>` : ''}${steps(now)}</div>`;
 	const heading = (title, sub = '') => `<div class="mxm-head"><h2 class="mxm-title" tabindex="-1">${title}</h2>${sub ? `<p class="mxm-sub">${sub}</p>` : ''}</div>`;
@@ -216,16 +236,20 @@ export function createMatchUI(stage, api, cfg) {
 			? `<div class="mxm-seg" role="radiogroup" aria-label="جای نشستن">${[[1, 'روبه‌روی هم'], [0, 'کنار هم']].map(([v, l]) => `<button type="button" role="radio" class="mxm-seg__opt" data-mx-face="${v}" aria-checked="${String(facePref() === !!v)}">${l}</button>`).join('')}</div><p class="mxm-hint">روبه‌روی هم: دستگاه وسط، دکمه‌های هر نفر جلوی خودش</p>`
 			: '';
 
+	const LOSE = cfg.friends ? 'اگر الان بروی، بازی برای هر دوی شما تمام می‌شود. ' : 'اگر الان بروی، این بازی را می‌بازی. ';
 	let pending = null; // action waiting for "replace current game?" confirmation
 
 	const localTitle = dev(cfg.localTitle || 'دو نفره روی همین دستگاه');
-	const modeLabel = (m) => (m.type === 'ai' ? 'با ربات' : m.type === 'local' ? localTitle : 'آنلاین');
+	const modeLabel = (m) => (cfg.variants ? `${variantOf(m).title}، ` : '') + (m.type === 'solo' ? cfg.solo.title : m.type === 'ai' ? 'با ربات' : m.type === 'local' ? localTitle : 'آنلاین');
+	const variantOf = (m) => cfg.variants.find((x) => x.id === (m.options || {}).v) || variant();
+	const look = (id) => (variant().look && variant().look[id]) || LOOK[id];
 	const hasCurrent = () => !!mode;
-	const modes = [cfg.ai && 'ai', cfg.local && 'local', cfg.online && 'online'].filter(Boolean);
+	const modes = [cfg.solo && 'solo', cfg.ai && 'ai', cfg.local && 'local', cfg.online && 'online'].filter(Boolean);
 	const LOOK = {
+		solo: cfg.solo && [cfg.solo.title, cfg.solo.desc, cfg.solo.go || 'شروع', cfg.solo.color || '#7a4a1c'],
 		ai: ['با ربات', 'حریفت کامپیوتر است. سختی‌اش را خودت انتخاب می‌کنی.', 'انتخاب سختی', '#1b57a6'],
 		local: [localTitle, dev(cfg.localDesc || 'نوبتی، با کسی که کنارت نشسته.'), 'دو نفره بازی می‌کنیم', '#a8480f'],
-		online: ['آنلاین با آدم واقعی', 'حریف پیدا کن، یا دوستت را با لینک دعوت کن.', 'انتخاب حریف', '#0c6b49'],
+		online: cfg.friends ? ['آنلاین با یک دوست', 'هر کس با گوشی خودش؛ یک لینک برایش می‌فرستی.', 'دعوت دوست', '#0c6b49'] : ['آنلاین با آدم واقعی', 'حریف پیدا کن، یا دوستت را با لینک دعوت کن.', 'انتخاب حریف', '#0c6b49'],
 	};
 	const color = (id) => `style="--c:${LOOK[id][3]}"`;
 	const confirmBox = () => `<div class="mxm-confirm" data-mx-confirm hidden role="alertdialog" aria-label="تأیید">
@@ -234,7 +258,7 @@ export function createMatchUI(stage, api, cfg) {
 		</div>`;
 	// Only settings that count for that mode: online rooms know `best_of`; `color` is the side against the robot.
 	const rounds = (kind) => {
-		const list = (cfg.options || []).filter((o) => (kind === 'online' ? o.key === 'best_of' : kind === 'ai' || o.key !== 'color'));
+		const list = (cfg.options || []).filter((o) => (!o.when || o.when(options.v, kind)) && (kind === 'online' ? o.key === 'best_of' : kind === 'ai' || o.key !== 'color'));
 		return list.length ? `<div class="mxm-opts">${optionChips(list)}</div>` : '';
 	};
 	const nickField = () => `<div class="mxm-nick">
@@ -243,30 +267,56 @@ export function createMatchUI(stage, api, cfg) {
 		</div>`;
 	const errLine = () => '<p class="mxm-err" data-mx-err role="alert"></p>';
 
-	/* step 1: which mode */
-	const homeView = () => {
+	/* before everything else, for games with variants: two or four players? */
+	let intent = ''; // «ساخت اتاق» of the lobby: what to do once the variant is known
+	const currentBox = (cur, summary) => `<div class="mxm-current">
+						<button type="button" class="mxm-continue" data-mx="continue" data-autofocus>${ICONS.play}<span><b>ادامه همین بازی</b><small>${esc(summary)}</small></span></button>
+						${cur.type === 'online' ? '<button type="button" class="mxm-small mxm-small--danger" data-mx="leave-room">خروج از بازی</button>' : ''}
+					</div>`;
+	const summaryOf = (cur) => [modeLabel(cur), cfg.summary ? cfg.summary() : (statusEl.textContent || '').trim()].filter(Boolean).join('، ');
+	const variantView = () => {
 		const cur = mode;
-		const curSummary = cur ? [modeLabel(cur), cfg.summary ? cfg.summary() : (statusEl.textContent || '').trim()].filter(Boolean).join('، ') : '';
+		const last = lastRead().v;
+		const first = cfg.variants.some((x) => x.id === last) ? last : cfg.variants[0].id;
+		showLayer(
+			`<div class="mxm">
+				${cur ? currentBox(cur, summaryOf(cur)) : sheetTop(1)}
+				${heading(cur ? 'یا یک بازی تازه:' : cfg.variantTitle || 'چند نفره؟')}
+				<div class="mxm-cards" data-n="${cfg.variants.length}">
+					${cfg.variants
+						.map((x) => `<button type="button" class="mxm-card" data-mx-variant="${esc(x.id)}" style="--c:${x.color}"${!cur && x.id === first ? ' data-autofocus' : ''}>
+							<svg class="mxm-pic" viewBox="10 0 100 72" aria-hidden="true" focusable="false">${x.pic}</svg>
+							<span class="mxm-card__text"><b>${x.title}</b><span>${x.desc}</span></span>
+							<span class="mxm-card__go">${x.go}</span>
+						</button>`)
+						.join('')}
+				</div>
+				${confirmBox()}
+			</div>`,
+			'wide'
+		);
+	};
+
+	/* step 1: which mode */
+	const homeView = (back = '') => {
+		const cur = back ? null : mode; // with variants the running game was offered one step earlier
 		const last = lastRead().card;
 		const first = modes.includes(last) ? last : modes[0];
 		showLayer(
 			`<div class="mxm">
 				${
 					cur
-						? `<div class="mxm-current">
-						<button type="button" class="mxm-continue" data-mx="continue" data-autofocus>${ICONS.play}<span><b>ادامه همین بازی</b><small>${esc(curSummary)}</small></span></button>
-						${cur.type === 'online' ? '<button type="button" class="mxm-small mxm-small--danger" data-mx="leave-room">خروج از بازی</button>' : ''}
-					</div>`
-						: sheetTop(1)
+						? currentBox(cur, summaryOf(cur))
+						: sheetTop(back ? 2 : 1, back)
 				}
-				${heading(cur ? 'یا یک بازی تازه:' : 'با کی بازی می‌کنی؟')}
+				${heading(cur ? 'یا یک بازی تازه:' : 'با کی بازی می‌کنی؟', cur ? '' : cfg.note)}
 				<div class="mxm-cards" data-n="${modes.length}">
 					${modes
 						.map((id) => {
-							const [title, desc, go] = LOOK[id];
+							const [title, desc, go] = look(id);
 							return `<button type="button" class="mxm-card" data-card="${id}" data-open="false" data-mx-card="${id}" aria-expanded="false" ${color(id)}${!cur && id === first ? ' data-autofocus' : ''}>
 							${pic(id)}
-							<span class="mxm-card__text"><b>${title}</b><span>${desc}</span>${id === 'online' ? liveLine() : ''}</span>
+							<span class="mxm-card__text"><b>${title}</b><span>${desc}</span>${id === 'online' && !cfg.friends ? liveLine() : ''}</span>
 							<span class="mxm-card__go">${go}</span>
 						</button>`;
 						})
@@ -319,7 +369,7 @@ export function createMatchUI(stage, api, cfg) {
 			try {
 				const res = await online.lobby(api.gameId);
 				if (res && res.ok) {
-					n = (res.rooms || []).filter((r) => r.player !== store.player.hash).length;
+					n = (res.rooms || []).filter((r) => r.player !== store.player.hash && (!cfg.variants || (r.kind || r.engine) === roomKind())).length;
 					const pr = window.kmprPresence;
 					const others = pr ? Math.max(0, (pr.count || 0) - ((pr.online || []).some((u) => u.me) ? 1 : 0)) : 0;
 					text = n ? `${fa(n)} نفر همین حالا منتظر حریف است` : others ? `الان کسی منتظر این بازی نیست (${fa(others)} نفر دیگر آنلاین است)` : 'الان کسی منتظر این بازی نیست';
@@ -338,27 +388,33 @@ export function createMatchUI(stage, api, cfg) {
 	};
 	const onlineView = (back, code = '') => {
 		const nick = store.player.nickname || rest.userName;
+		const ways = {
+			title: cfg.friends ? 'با کدام دوستت؟' : 'حریفت کیست؟',
+			quick: ['همین حالا یک حریف پیدا کن', 'هر کسی که منتظر باشد حریفت می‌شود. اگر کسی نباشد، منتظر می‌مانی تا یکی برسد.', 'حریف پیدا کن'],
+			invite: ['دوستم را دعوت می‌کنم', 'یک لینک می‌گیری و برایش می‌فرستی. وقتی بازش کند، بازی خودش شروع می‌شود.', 'لینک دعوت بساز'],
+			...variant().ways,
+		};
 		showLayer(
 			`<div class="mxm mxm-card-open" data-card="online" data-open="true" ${color('online')}>
 			${sheetTop(2, back)}
-			${heading(code ? 'به یک بازی دعوت شده‌ای' : 'حریفت کیست؟', code ? 'اسمت را بنویس و «برو تو» را بزن.' : '')}
+			${heading(code ? 'به یک بازی دعوت شده‌ای' : ways.title, code ? 'اسمت را بنویس و «برو تو» را بزن.' : '')}
 			${nickField()}
 			${errLine()}
 			<div class="mxm-ways">
 				${
 					code
 						? ''
-						: `<section class="mxm-way">
-					<h3>${ICONS.find}<span>همین حالا یک حریف پیدا کن</span></h3>
-					<p>هر کسی که منتظر باشد حریفت می‌شود. اگر کسی نباشد، منتظر می‌مانی تا یکی برسد.</p>
+						: `${cfg.friends ? '' : `<section class="mxm-way">
+					<h3>${ICONS.find}<span>${ways.quick[0]}</span></h3>
+					<p>${ways.quick[1]}</p>
 					${liveLine()}
-					<button type="button" class="mxm-go" data-mx="quick"${nick ? ' data-autofocus' : ''}>حریف پیدا کن</button>
-				</section>
+					<button type="button" class="mxm-go" data-mx="quick"${nick ? ' data-autofocus' : ''}>${ways.quick[2]}</button>
+				</section>`}
 				<section class="mxm-way">
-					<h3>${ICONS.link}<span>دوستم را دعوت می‌کنم</span></h3>
-					<p>یک لینک می‌گیری و برایش می‌فرستی. وقتی بازش کند، بازی خودش شروع می‌شود.</p>
+					<h3>${ICONS.link}<span>${ways.invite[0]}</span></h3>
+					<p>${ways.invite[1]}</p>
 					${rounds('online')}
-					<button type="button" class="mxm-go" data-mx="create">لینک دعوت بساز</button>
+					<button type="button" class="mxm-go" data-mx="create">${ways.invite[2]}</button>
 				</section>`
 				}
 				<section class="mxm-way">
@@ -380,21 +436,25 @@ export function createMatchUI(stage, api, cfg) {
 	let view = 'home';
 	const show = (id, focusBack = false) => {
 		view = id;
+		cfg.onVariant && cfg.onVariant(options.v);
 		const back = id !== 'home' && (modes.length > 1 || hasCurrent()) ? 'back' : '';
-		if (id === 'ai') aiView(back);
+		if (id === 'variant') variantView();
+		else if (id === 'ai') aiView(back);
 		else if (id === 'local') localView(back);
 		else if (id === 'online') onlineView(back);
-		else homeView();
+		else homeView(cfg.variants ? 'back' : '');
 		if (focusBack && !api.touch) layer.querySelector(`[data-mx-card="${focusBack}"]`)?.focus({ preventScroll: true });
 		live();
 	};
 	const chooser = () => {
 		statusEl.dataset.keep = '1';
 		// Only one way to play: nothing to choose, go to its own step.
-		show(modes.length === 1 && !hasCurrent() ? modes[0] : 'home');
+		intent = '';
+		show(cfg.variants ? 'variant' : modes.length === 1 && !hasCurrent() ? modes[0] : 'home');
 	};
 	const openCard = (id) => {
 		lastWrite({ card: id });
+		if (id === 'solo') return guard(() => enter({ type: 'solo' })); // nothing to choose
 		show(id);
 	};
 
@@ -403,7 +463,7 @@ export function createMatchUI(stage, api, cfg) {
 		const c = layer.querySelector('[data-mx-confirm]');
 		if (!hasCurrent() || !c) return fn();
 		pending = fn;
-		c.querySelector('[data-mx-confirm-text]').textContent = text || (mode.type === 'online' ? 'اگر الان بروی، این بازی را می‌بازی. بازی تازه شروع شود؟' : 'بازی فعلی تمام می‌شود. بازی تازه شروع شود؟');
+		c.querySelector('[data-mx-confirm-text]').textContent = text || (mode.table ? 'اگر الان بروی، ربات جایت را می‌گیرد. بازی تازه شروع شود؟' : mode.type === 'online' ? `${LOSE}بازی تازه شروع شود؟` : 'بازی فعلی تمام می‌شود. بازی تازه شروع شود؟');
 		c.hidden = false;
 		c.querySelector('[data-mx="confirm-yes"]').focus({ preventScroll: true });
 		c.scrollIntoView({ block: 'nearest' });
@@ -417,6 +477,8 @@ export function createMatchUI(stage, api, cfg) {
 		started = false;
 		lastOver = false;
 		mode = null;
+		autoN = null;
+		late = 0;
 		if (cfg.face) syncFace();
 		cfg.onMenu && cfg.onMenu();
 		api.setMode && api.setMode(null);
@@ -443,7 +505,7 @@ export function createMatchUI(stage, api, cfg) {
 		const inp = layer.querySelector('[data-mx-nick]');
 		const nick = inp ? inp.value.trim().slice(0, 24) : store.player.nickname;
 		if (!nick) {
-			setErr('اول اسمت را بنویس تا حریف بداند با کی بازی می‌کند.');
+			setErr(`اول اسمت را بنویس تا ${cfg.friends ? 'دوستت' : 'حریف'} بداند با کی بازی می‌کند.`);
 			inp && inp.focus();
 			return false;
 		}
@@ -472,10 +534,12 @@ export function createMatchUI(stage, api, cfg) {
 	};
 	const wire = (r) => {
 		r.onState = onRoom;
-		r.onPresence = (v) => renderOnlinePlayers(v);
+		if (cfg.onReact) r.onReact = cfg.onReact;
+		r.onPresence = (v) => (r.table ? onTable(v) : renderOnlinePlayers(v));
 		r.onError = (res) => {
 			if (!res) return;
 			if (res.code === 'no_room') onlineAgain(started ? 'ارتباط با این بازی قطع شد. یک حریف تازه پیدا کن.' : CLOSED);
+			else if (res.code === 'auth' && r.table) onlineAgain('جایت سر این میز خالی شد، یا همین بازی را در صفحه دیگری باز کرده‌ای.');
 			else if (res.message && res.code !== 'stale') statusEl.textContent = res.message;
 		};
 		return r;
@@ -483,7 +547,8 @@ export function createMatchUI(stage, api, cfg) {
 	const newRoom = () => {
 		dropBg();
 		if (room) room.destroy();
-		room = wire(new Room({ gameId: api.gameId }));
+		const own = variant().room;
+		room = wire(new Room({ gameId: api.gameId, net: own ? { ...online.roomsAt(own.path), pace: own.pace } : null }));
 		return room;
 	};
 
@@ -503,11 +568,10 @@ export function createMatchUI(stage, api, cfg) {
 		if (slow && s >= SLOW) slow.hidden = false;
 		waitT = setTimeout(tick, 1000);
 	};
-	const waiting = (view) => {
-		if (layer.querySelector(`[data-wait="${view.code}"]`)) return; // already on screen: keep focus, clock and scroll
+	const inviteBox = (view) => {
 		const url = shareUrl(view);
 		const text = `بیا با هم «${document.title.split('|')[0].trim()}» بازی کنیم! کد اتاق: ${view.code}`;
-		const invite = `<div class="mxm-invite">
+		return `<div class="mxm-invite">
 				<p class="mxm-invite__code"><span>کد اتاق</span><b dir="ltr" data-code>${esc(view.code)}</b></p>
 				<button type="button" class="mxm-go" data-mx="copy" data-url="${esc(url)}"${view.public ? '' : ' data-autofocus'}>کپی لینک دعوت</button>
 				<div class="mxm-invite__more">
@@ -516,6 +580,10 @@ export function createMatchUI(stage, api, cfg) {
 					<a class="mxm-small" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}" target="_blank" rel="noopener">واتس‌اپ</a>
 				</div>
 			</div>`;
+	};
+	const waiting = (view) => {
+		if (layer.querySelector(`[data-wait="${view.code}"]`)) return; // already on screen: keep focus, clock and scroll
+		const invite = inviteBox(view);
 		const mine = view.players.find((p) => p.seat === view.seat) || {};
 		waitAt = Date.now();
 		showLayer(`<div class="mxm mxm--wait" data-wait="${esc(view.code)}" ${color('online')}>
@@ -526,12 +594,12 @@ export function createMatchUI(stage, api, cfg) {
 				<span class="mxm-duel__vs"><span class="mx-dots" aria-hidden="true"><i></i><i></i><i></i></span><small data-mx-secs>${fa(0)} ثانیه</small></span>
 				<div><span class="mxm-duel__empty" aria-hidden="true">؟</span><b>${view.public ? 'حریف' : 'دوستت'}</b><small>هنوز نیامده</small></div>
 			</div>
-			${view.public ? '<p class="mxm-slow" data-mx-slow role="status" hidden>هنوز کسی نیامده. می‌توانی منتظر بمانی، یا تا آن موقع با ربات بازی کنی.</p>' : invite}
-			${cfg.ai ? `<button type="button" class="${view.public ? 'mxm-go' : 'mxm-small'}" data-mx="robot"${view.public ? ' data-autofocus' : ''}>تا بیاید با ربات بازی می‌کنم</button>` : ''}
+			${view.public ? `<p class="mxm-slow" data-mx-slow role="status" hidden>هنوز کسی نیامده. می‌توانی منتظر بمانی، یا تا آن موقع ${cfg.ai ? 'با ربات' : 'تنها'} بازی کنی.</p>` : invite}
+			${cfg.ai || cfg.solo ? `<button type="button" class="${view.public ? 'mxm-go' : 'mxm-small'}" data-mx="robot"${view.public ? ' data-autofocus' : ''}>${cfg.ai ? 'تا بیاید با ربات بازی می‌کنم' : cfg.solo.wait || 'تا بیاید تنها بازی می‌کنم'}</button>` : ''}
 			${view.public ? `<details class="mxm-more"><summary>دوستم را به همین اتاق دعوت می‌کنم</summary>${invite}</details>` : ''}
 			<button type="button" class="mxm-small" data-mx="cancel">دیگر منتظر نمی‌مانم</button>
 		</div>`, 'mid');
-		statusEl.textContent = 'منتظر حریف…';
+		statusEl.textContent = cfg.friends ? 'منتظر دوستت…' : 'منتظر حریف…';
 		tick();
 	};
 
@@ -586,7 +654,7 @@ export function createMatchUI(stage, api, cfg) {
 			bgArrived(r, v);
 		};
 		const last = lastRead().level;
-		enter({ type: 'ai', level: (cfg.ai.find((l) => l.id === last) || cfg.ai[0]).id });
+		enter(cfg.ai ? { type: 'ai', level: (cfg.ai.find((l) => l.id === last) || cfg.ai[0]).id } : { type: 'solo' });
 		paintBg();
 	};
 
@@ -595,23 +663,72 @@ export function createMatchUI(stage, api, cfg) {
 		const ps = [0, 1].map((seat) => {
 			const p = view.players.find((x) => x.seat === seat);
 			if (!p) return { name: 'در انتظار…', avatar: '<span class="size-9 rounded-xl border border-dashed border-white/20 shrink-0"></span>', sub: '', online: false, seat };
-			return { name: p.nick + (seat === me ? ' (تو)' : ''), avatar: avatarSvg(p.player, p.avatar, 36), online: p.online && !p.left, seat, sub: cfg.seatLabel ? cfg.seatLabel(seat) : '' };
+			return { friend: seat === me ? '' : friendSlot(p.player, { name: p.nick, mini: true, member: true }), name: p.nick + (seat === me ? ' (تو)' : ''), avatar: avatarSvg(p.player, p.avatar, 36), online: p.online && !p.left, seat, sub: cfg.seatLabel ? cfg.seatLabel(seat) : '' };
 		});
 		players(ps, cfg.activeSeat ? cfg.activeSeat(view) : null, view.state && view.state.series);
 		const rival = view.players.find((x) => x.seat !== me);
 		const lost = !!(started && rival && !rival.online && !rival.left && view.state && !view.state.over);
-		if (lost && !renderOnlinePlayers.lost) api.toast('<span>ارتباط حریف قطع شده. اگر تا کمی دیگر برنگردد، تو برنده می‌شوی.</span>', 'warn');
+		if (lost && !renderOnlinePlayers.lost) api.toast(cfg.friends ? '<span>ارتباط دوستت قطع شده. کمی صبر کن تا برگردد.</span>' : '<span>ارتباط حریف قطع شده. اگر تا کمی دیگر برنگردد، تو برنده می‌شوی.</span>', 'warn');
 		renderOnlinePlayers.lost = lost;
 	};
 
+	/* a table for more than two (cfg.variants[].room): the engine draws the lobby and the result, this only moves between them */
+	const onTable = (view) => {
+		if (view.status === 'expired' || view.status === 'closed') return onlineAgain(CLOSED);
+		if (view.state.ph === 'lobby') {
+			if (started || layer.hidden || !layer.querySelector('[data-lobby-of]')) {
+				started = false;
+				mode = null;
+				menuBtn.hidden = true;
+				cfg.onLobby && cfg.onLobby(view);
+				api.setMode && api.setMode({ type: 'online', code: view.code }); // a reload comes back to this chair
+			}
+			const act = layer.contains(document.activeElement) ? document.activeElement : null;
+			const key = act && ['mx', 'tb', 'c', 't'].filter((k) => act.dataset[k]).map((k) => `[data-${k}="${act.dataset[k]}"]`).join('');
+			const y = layer.scrollTop;
+			showLayer(`<div class="mxm" data-lobby-of="${esc(view.code)}" ${color('online')}>${variant().room.lobby(view, { top: sheetTop(2, 'cancel'), heading, invite: inviteBox(view) })}</div>`, 'mid');
+			layer.scrollTop = y;
+			if (key) layer.querySelector(key)?.focus({ preventScroll: true });
+			return;
+		}
+		if (!started) {
+			started = true;
+			mode = { type: 'online', table: true, room, view, options: { v: options.v } };
+			hideLayer();
+			menuBtn.hidden = false;
+			api.begin({ online: true });
+			api.setMode && api.setMode({ type: 'online', code: view.code });
+			cfg.onStart(mode);
+		}
+		cfg.onRoomState(view);
+	};
+	/** Result of a table; `html` = the engine's buttons. `seen` = this match was already counted (a reload, the places after the winner). */
+	const tableResult = ({ won, title, text, html, seen = false }) => {
+		if (!seen) {
+			store.pushRecent({ type: 'match', e: api.engine, r: won ? 'win' : 'loss', o: '' });
+			if (api.emit) api.emit('kmpr:game-over', { slug: api.engine, mode: 'online', score: 0, won, durationMs: 0 });
+			api.sfx(won ? 'level' : 'over');
+		}
+		if (won) api.unlock('online_win');
+		showLayer(`<div class="rounded bg-slate-900 border border-white/10 p-5 sm:p-6 flex flex-col gap-3 text-center shadow-2xl">
+			<p class="text-xs font-black ${won ? 'text-emerald-400' : 'text-rose-400'}">پایان بازی آنلاین</p>
+			<p class="text-3xl font-black text-white">${esc(title)}</p>
+			<p class="text-sm text-slate-300">${esc(text)}</p>
+			<div class="grid grid-cols-2 gap-2 pt-2">${html}<button type="button" class="${BTN_GHOST}" data-mx="leave">خروج</button></div>
+			${room && room.view ? friendRow(room.view) : ''}
+			${api.endExtras ? api.endExtras() : ''}
+		</div>`);
+	};
+
 	const onRoom = (view) => {
+		if (room && room.table) return onTable(view);
 		if (view.status === 'waiting') {
 			waiting(view);
 			renderOnlinePlayers(view);
 			return;
 		}
 		if (view.status === 'expired' || view.status === 'closed') {
-			onlineAgain(started ? 'این بازی بسته شد. یک حریف تازه پیدا کن.' : CLOSED);
+			onlineAgain(started ? (cfg.friends ? 'این بازی بسته شد. می‌توانی دوباره دعوتش کنی.' : 'این بازی بسته شد. یک حریف تازه پیدا کن.') : CLOSED);
 			return;
 		}
 		if (!started) {
@@ -623,13 +740,14 @@ export function createMatchUI(stage, api, cfg) {
 			api.setMode && api.setMode({ type: 'online', code: view.code });
 			cfg.onStart({ type: 'online', room, view });
 			const rival = view.players.find((p) => p.seat !== view.seat);
-			if (rival && !(view.state && view.state.over)) api.toast(`<span><b>حریفت ${esc(rival.nick)} است.</b> بازی شروع شد${cfg.seatLabel ? `؛ تو ${cfg.seatLabel(view.seat)}` : ''}</span>`);
+			if (rival && !cfg.friends && !(view.state && view.state.over)) api.toast(`<span><b>حریفت ${esc(rival.nick)} است.</b> بازی شروع شد${cfg.seatLabel ? `؛ تو ${cfg.seatLabel(view.seat)}` : ''}</span>`);
 		}
 		renderOnlinePlayers(view);
+		if (cfg.clock) clockSees(view);
 		const over = !!(view.state && view.state.over);
 		if (!over && lastOver) hideLayer();
 		cfg.onRoomState(view);
-		if (over) onlineResult(view, !lastOver);
+		if (over && !cfg.ownResult) onlineResult(view, !lastOver);
 		lastOver = over;
 	};
 
@@ -655,10 +773,10 @@ export function createMatchUI(stage, api, cfg) {
 		const waitingRematch = mine && mine.rematch;
 		const oppWants = opp && opp.rematch;
 		// Optional engine hooks so the result screen never covers the final animation:
-		//   cfg.resultDelay (ms) and/or cfg.onRoundResolved(view) → Promise (awaited, capped at 4s).
+		//   cfg.resultDelay (ms) and/or cfg.onRoundResolved(view) → Promise (awaited, capped at 4s or cfg.resultCap ms).
 		const delay = fresh ? Math.min(4000, Math.max(900, Number(cfg.resultDelay) || 0)) : 0;
 		const seq = (onlineResult.seq = (onlineResult.seq || 0) + 1);
-		const hold = fresh && typeof cfg.onRoundResolved === 'function' ? Promise.race([Promise.resolve(cfg.onRoundResolved(view)).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]) : null;
+		const hold = fresh && typeof cfg.onRoundResolved === 'function' ? Promise.race([Promise.resolve(cfg.onRoundResolved(view)).catch(() => {}), new Promise((r) => setTimeout(r, Number(cfg.resultCap) || 4000))]) : null;
 		clearTimeout(onlineResult.t);
 		const schedule = (fn) => {
 			if (hold) hold.then(() => seq === onlineResult.seq && (onlineResult.t = setTimeout(fn, 250)));
@@ -688,6 +806,7 @@ export function createMatchUI(stage, api, cfg) {
 					<button type="button" class="${BTN_GHOST}" data-mx="leave">خروج</button>
 				</div>
 				${oppLeft && !(opp.left && text) ? `<p class="text-sm text-slate-300">${opp.left ? 'حریف رفته است.' : 'ارتباط حریف قطع است؛ شاید جواب ندهد.'}</p>` : ''}
+				${friendRow(view)}
 				${api.endExtras ? api.endExtras() : ''}
 			</div>`);
 		});
@@ -708,10 +827,12 @@ export function createMatchUI(stage, api, cfg) {
 			if (kind === 'join') {
 				// Look first: the code may be wrong, closed, or belong to another game.
 				res = await online.state(code);
-				if (res && res.ok && res.engine && res.engine !== api.engine && res.share) {
+				const kinds = cfg.variants && res && cfg.variants.find((x) => roomKind(x) === res.engine);
+				if (res && res.ok && res.engine && res.engine !== api.engine && res.share && !kinds) {
 					window.location.assign(res.share);
 					return;
 				}
+				if (res && res.ok && kinds) options.v = kinds.id;
 				if (res && res.ok && (res.status === 'expired' || res.status === 'closed')) res = { ok: false, code: 'closed' };
 			}
 			if (!res || res.ok) {
@@ -737,12 +858,49 @@ export function createMatchUI(stage, api, cfg) {
 	};
 
 	/* ---------------- players bar ---------------- */
+	const status = (text, tone = '') => {
+		lastStatus = [text, tone];
+		if (cfg.face) paintFace();
+		statusEl.textContent = text;
+		statusEl.className = `text-sm sm:text-base font-bold min-h-6 truncate ${tone === 'win' ? 'text-emerald-300' : tone === 'loss' ? 'text-rose-300' : tone === 'turn' ? 'text-amber-300' : 'text-slate-200'}`;
+	};
+	/* ---------------- the time of a turn (cfg.clock) ---------------- */
+	let off = -1e9; // server clock − this clock, seconds; the quickest answer is the nearest
+	let told = 0;
+	let autoN = null; // the last move the time made that I know of
+	let late = 0;
+	const clock = () => {
+		const v = started && room && !room.table ? room.view : null;
+		const s = v && v.state;
+		const on = !!(s && s.dl && !s.over && v.status === 'playing');
+		root.classList.toggle('is-timed', on);
+		if (!on) return root.classList.remove('is-late');
+		const left = s.dl - Date.now() / 1000 - off;
+		root.classList.toggle('is-late', left <= 10);
+		root.style.setProperty('--left', Math.max(0, Math.min(1, left / cfg.clock)).toFixed(3));
+		const sec = Math.ceil(left);
+		if (s.turn !== v.seat || sec > 10 || sec < 1 || sec === told || !layer.hidden) return;
+		told = sec;
+		status(`${fa(sec)} ثانیه وقت داری`, 'turn');
+		if (sec <= 5) api.sfx([['sine', 660, 640, 0.07, 0.05, 0]]);
+	};
+	const clockT = cfg.clock ? setInterval(() => (root.isConnected ? clock() : clearInterval(clockT)), 250) : 0;
+	const clockSees = (view) => {
+		if (view.now) off = Math.max(off, view.now - Date.now() / 1000);
+		const a = view.state && view.state.auto;
+		const n = a ? a.n : 0;
+		if (autoN !== null && n > autoN && a.s === view.seat && late++ < 2) api.toast('وقتت تمام شد؛ به‌جایت بازی شد.', 'warn');
+		autoN = n;
+		clock();
+	};
+
 	const players = (list, active = null, series = null) => {
 		turnSeat = active;
 		sideList = list;
 		series2 = series;
 		root.dataset.turn = active === null ? '' : active;
 		if (cfg.face) paintFace();
+		if (cfg.ownBar) return;
 		bar.innerHTML = list
 			.map((p, i) => {
 				const on = active === p.seat;
@@ -752,6 +910,7 @@ export function createMatchUI(stage, api, cfg) {
 						<span class="block text-sm font-black text-white truncate">${esc(p.name)}</span>
 						${p.sub ? `<span class="block text-xs text-slate-400 truncate">${p.sub}</span>` : ''}
 					</span>
+					${p.friend || ''}
 				</div>`;
 			})
 			.join(series ? `<span class="text-base sm:text-lg font-black text-slate-200 tabular-nums shrink-0">${fa(series[0] || 0)} <span class="text-slate-500">:</span> ${fa(series[1] || 0)}</span>` : '');
@@ -787,11 +946,11 @@ export function createMatchUI(stage, api, cfg) {
 			room.destroy();
 			room = null;
 		}
-		if (m.type !== 'ai') dropBg();
+		if (m.type !== 'ai' && m.type !== 'solo') dropBg();
 		hideLayer();
 		menuBtn.hidden = false;
 		mode = { type: m.type, level: m.level, options: { ...options, ...(m.options || {}) } };
-		if (mode.type === 'ai') api.begin();
+		if (mode.type === 'ai' || mode.type === 'solo') api.begin();
 		api.setMode && api.setMode({ type: mode.type, level: mode.level, options: mode.options });
 		if (cfg.face) syncFace();
 		cfg.onStart(mode);
@@ -811,6 +970,17 @@ export function createMatchUI(stage, api, cfg) {
 			});
 			api.sfx('click');
 			return;
+		}
+		const vb = e.target.closest('[data-mx-variant]');
+		if (vb) {
+			api.sfx('click');
+			options.v = vb.dataset.mxVariant;
+			lastWrite({ v: options.v });
+			const go = intent;
+			intent = '';
+			if (!go) return show('home');
+			show('online');
+			return startOnline(go);
 		}
 		const cardBtn = e.target.closest('[data-mx-card]');
 		if (cardBtn) {
@@ -865,7 +1035,7 @@ export function createMatchUI(stage, api, cfg) {
 			if (!layer.querySelector('.mxm')) resetCurrent(); // «حریف تازه» on the result screen: that match is over
 			if (!saveNick()) return;
 			guard(() => startOnline(act));
-		} else if (act === 'back') show('home', view);
+		} else if (act === 'back') show(cfg.variants && view === 'home' ? 'variant' : 'home', view);
 		else if (act === 'robot') robotMeanwhile();
 		else if (act === 'bg-cancel') dropBg();
 		else if (act === 'continue') hideLayer();
@@ -879,7 +1049,7 @@ export function createMatchUI(stage, api, cfg) {
 			pending = null;
 			const c = layer.querySelector('[data-mx-confirm]');
 			if (c) c.hidden = true;
-		} else if (act === 'leave-room') guard(() => menu(), 'اگر الان بروی، این بازی را می‌بازی. می‌روی؟');
+		} else if (act === 'leave-room') guard(() => menu(), mode.table ? 'اگر الان بروی، ربات جایت را می‌گیرد. می‌روی؟' : `${LOSE}می‌روی؟`);
 		else if (act === 'menu') {
 			// In-game «منوی بازی»: never destroys the running match.
 			if (hasCurrent()) chooser();
@@ -935,14 +1105,30 @@ export function createMatchUI(stage, api, cfg) {
 	};
 	window.addEventListener('keydown', onEsc, true); // capture: runs before the shell's Esc = exit focus
 	const onHide = () => {
-		if (room && room.view && room.view.status === 'waiting') room.leave();
+		if (room && !room.table && room.view && room.view.status === 'waiting') room.leave(); // (a table frees the chair by itself)
 		if (bg) bg.leave();
 	};
 	window.addEventListener('pagehide', onHide);
+	/** With variants: a search goes where somebody waits (else the last choice), a new room asks «two or four?» first. */
+	const fromHubVariant = async (kind) => {
+		if (kind === 'create') {
+			show('variant');
+			intent = kind;
+			return;
+		}
+		const res = await online.lobby(api.gameId).catch(() => null);
+		const wait = ((res && res.rooms) || []).filter((r) => r.player !== store.player.hash).map((r) => cfg.variants.find((x) => roomKind(x) === (r.kind || r.engine))).find(Boolean);
+		if (hasCurrent() || room) return;
+		options.v = wait ? wait.id : cfg.variants.some((x) => x.id === lastRead().v) ? lastRead().v : options.v;
+		show('online');
+		startOnline(kind);
+	};
 	/** Lobby links (?create=1 / ?find=1): straight to that step; without a nickname the form asks for it first. */
 	const fromHub = (kind) => {
 		if (!cfg.online || hasCurrent()) return;
+		if (cfg.variants) return fromHubVariant(kind);
 		show('online');
+		if (cfg.friends && kind === 'quick') return; // no strangers here: the sheet offers the invitation
 		startOnline(kind);
 	};
 	api._matchUI = { open: () => (hasCurrent() ? chooser() : menu()), create: () => fromHub('create'), quick: () => fromHub('quick'), levels: (cfg.ai || []).map((l) => ({ id: l.id, label: l.label })) };
@@ -952,6 +1138,7 @@ export function createMatchUI(stage, api, cfg) {
 		board,
 		menu,
 		result,
+		tableResult,
 		hideLayer,
 		players,
 		get mode() {
@@ -967,17 +1154,13 @@ export function createMatchUI(stage, api, cfg) {
 		get face() {
 			return root.classList.contains('is-face');
 		},
-		status(text, tone = '') {
-			lastStatus = [text, tone];
-			if (cfg.face) paintFace();
-			statusEl.textContent = text;
-			statusEl.className = `text-sm sm:text-base font-bold min-h-6 truncate ${tone === 'win' ? 'text-emerald-300' : tone === 'loss' ? 'text-rose-300' : tone === 'turn' ? 'text-amber-300' : 'text-slate-200'}`;
-		},
+		status,
 		enter,
 		/** Engine start(opts) helper: { join } → room, { mode } → that mode directly, else the menu. */
 		start(opts = {}) {
 			if (opts.join) return this.join(opts.join);
 			if (opts.mode && opts.mode.type && opts.mode.type !== 'online') {
+				if (cfg.variants) options.v = cfg.variantDefault || cfg.variants[0].id;
 				if (opts.mode.options) Object.assign(options, opts.mode.options);
 				return enter(opts.mode);
 			}

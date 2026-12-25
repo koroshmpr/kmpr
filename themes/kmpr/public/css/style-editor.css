@@ -1068,22 +1068,75 @@ html {
   background-color: #0a1120;
 }
 ::view-transition-old(root) {
-  animation: vt-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
-  transform-origin: 50% 0;
+  animation: vt-under 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 ::view-transition-new(root) {
-  animation: vt-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+  animation: vt-over 0.38s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
-@keyframes vt-out {
+:root:active-view-transition-type(vt-back)::view-transition-old(root) {
+  z-index: 1;
+  animation-name: vt-off;
+}
+:root:active-view-transition-type(vt-back)::view-transition-new(root) {
+  animation-name: vt-from-under;
+}
+:root:active-view-transition-type(vt-card, vt-still)::view-transition-old(root) {
+  animation: vt-fade 0.2s ease both reverse;
+}
+:root:active-view-transition-type(vt-card, vt-still)::view-transition-new(root) {
+  animation: vt-fade 0.3s ease both;
+}
+@keyframes vt-under {
   to {
-    opacity: 0;
-    transform: scale(0.985);
+    transform: translateX(26%);
+    opacity: 0.35;
   }
 }
-@keyframes vt-in {
+@keyframes vt-over {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes vt-off {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes vt-from-under {
+  from {
+    transform: translateX(26%);
+    opacity: 0.35;
+  }
+}
+@keyframes vt-fade {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+  }
+}
+@media (min-width: 1024px) {
+  @keyframes vt-under {
+    to {
+      transform: translateX(10%);
+      opacity: 0;
+    }
+  }
+  @keyframes vt-over {
+    from {
+      transform: translateX(-16%);
+      opacity: 0;
+    }
+  }
+  @keyframes vt-off {
+    to {
+      transform: translateX(-16%);
+      opacity: 0;
+    }
+  }
+  @keyframes vt-from-under {
+    from {
+      transform: translateX(10%);
+      opacity: 0;
+    }
   }
 }
 ::view-transition-group(vt-title), ::view-transition-group(vt-media) {
@@ -1197,6 +1250,11 @@ html {
 ::view-transition-group(tabbar), ::view-transition-group(tabbar-fab) {
   animation: none;
   z-index: 3;
+}
+:is(#header nav a, .kmpr-tab):focus-visible {
+  outline: none;
+  box-shadow: none;
+  color: var(--color-secondary);
 }
 .kmpr-glass {
   background: rgb(15 23 42 / 0.62);
@@ -1624,6 +1682,28 @@ a.kf-chip:hover {
 @media (prefers-reduced-motion: reduce) {
   .kf-game__pad svg, .kf-game__btn {
     animation: none;
+  }
+}
+.kf-game__img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  opacity: 0.85;
+  animation: kf-art 0.6s ease;
+  transition: transform 0.5s, opacity 0.5s;
+  transform-origin: 0 50%;
+}
+.kf-game:hover .kf-game__img {
+  opacity: 1;
+  transform: scale(1.05);
+}
+@keyframes kf-art {
+  from {
+    opacity: 0;
+    transform: translateX(-1.2rem);
   }
 }
 .kf-game__art {
@@ -7678,9 +7758,6 @@ input::placeholder, textarea::placeholder {
 .border-collapse {
   border-collapse: collapse;
 }
-.origin-left {
-  transform-origin: 0;
-}
 .origin-top {
   transform-origin: top;
 }
@@ -10967,9 +11044,6 @@ input::placeholder, textarea::placeholder {
 }
 .opacity-80 {
   opacity: 80%;
-}
-.opacity-85 {
-  opacity: 85%;
 }
 .opacity-100 {
   opacity: 100%;
@@ -14326,9 +14400,6 @@ input::placeholder, textarea::placeholder {
   .lg\:grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .lg\:grid-cols-5 {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
   .lg\:grid-cols-12 {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
@@ -14615,14 +14686,8 @@ input::placeholder, textarea::placeholder {
   .xl\:col-span-3 {
     grid-column: span 3 / span 3;
   }
-  .xl\:col-span-4 {
-    grid-column: span 4 / span 4;
-  }
   .xl\:col-span-6 {
     grid-column: span 6 / span 6;
-  }
-  .xl\:col-span-8 {
-    grid-column: span 8 / span 8;
   }
   .xl\:col-span-9 {
     grid-column: span 9 / span 9;

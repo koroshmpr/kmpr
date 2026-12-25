@@ -42,9 +42,10 @@ const fromCache = (req, opts) => caches.match(req, opts);
 async function navigation(event) {
 	const req = event.request;
 	const cache = await caches.open(PAGES);
+	const live = /^(me|ranks)(\/|$)/.test(new URL(req.url).pathname.slice(CFG.scope.length)); // personal, or worth nothing when old: never kept
 	const network = fetch(req)
 		.then((res) => {
-			if (res && res.ok && res.type === 'basic') {
+			if (res && res.ok && res.type === 'basic' && !live) {
 				cache.put(req, res.clone()).then(() => trim(PAGES, MAX_PAGES));
 			}
 			return res;

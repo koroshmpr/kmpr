@@ -281,22 +281,32 @@
 .hp-scene { background: radial-gradient(ellipse at 50% 30%, #03140b 0%, #010604 70%); }
 
 /* ===== App-like page transitions (cross-document View Transitions; progressive enhancement) =====
-   Old page recedes like a card being stacked away; the new page slides up as a fresh sheet.
-   Header stays put. Only transform/opacity/clip-path on GPU snapshots — no layout work. */
+   Sideways like an app (right to left): deeper or further along the menu = the new page comes from the left over the old
+   one; back, up or earlier in the menu (type vt-back) = the old one leaves to the left. A clicked card that grows into the
+   next page (vt-card) and a reload (vt-still) only cross-fade. Types: kmpr_vt_shared_script in inc/assets.php.
+   Header stays put. Only transform/opacity on GPU snapshots — no layout work. */
 @view-transition { navigation: auto; }
 #header { view-transition-name: site-header; }
 ::view-transition-group(site-header) { animation: none; z-index: 3; }
 html { background-color: #0a1120; } /* never let the white UA canvas show through during transitions */
 ::view-transition { background-color: #0a1120; }
 ::view-transition-group(root) { background-color: #0a1120; }
-::view-transition-old(root) { animation: vt-out 0.2s cubic-bezier(0.4, 0, 1, 1) both; transform-origin: 50% 0; }
-::view-transition-new(root) { animation: vt-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both; }
-@keyframes vt-out {
-	to { opacity: 0; transform: scale(0.985); }
-}
-/* Short, small rise: a big slide (7vh + clip) read as the page "jumping" on every navigation. */
-@keyframes vt-in {
-	from { opacity: 0; transform: translate3d(0, 12px, 0); }
+::view-transition-old(root) { animation: vt-under 0.34s cubic-bezier(0.32, 0.72, 0, 1) both; }
+::view-transition-new(root) { animation: vt-over 0.38s cubic-bezier(0.32, 0.72, 0, 1) both; }
+:root:active-view-transition-type(vt-back)::view-transition-old(root) { z-index: 1; animation-name: vt-off; }
+:root:active-view-transition-type(vt-back)::view-transition-new(root) { animation-name: vt-from-under; }
+:root:active-view-transition-type(vt-card, vt-still)::view-transition-old(root) { animation: vt-fade 0.2s ease both reverse; }
+:root:active-view-transition-type(vt-card, vt-still)::view-transition-new(root) { animation: vt-fade 0.3s ease both; }
+@keyframes vt-under { to { transform: translateX(26%); opacity: 0.35; } }
+@keyframes vt-over { from { transform: translateX(-100%); } }
+@keyframes vt-off { to { transform: translateX(-100%); } }
+@keyframes vt-from-under { from { transform: translateX(26%); opacity: 0.35; } }
+@keyframes vt-fade { from { opacity: 0; } }
+@media (min-width: 1024px) {
+	@keyframes vt-under { to { transform: translateX(10%); opacity: 0; } }
+	@keyframes vt-over { from { transform: translateX(-16%); opacity: 0; } }
+	@keyframes vt-off { to { transform: translateX(-16%); opacity: 0; } }
+	@keyframes vt-from-under { from { transform: translateX(10%); opacity: 0; } }
 }
 /* Shared elements (named by kmpr_vt_shared_script in inc/assets.php): the clicked card's title grows into the page H1,
    its screenshot flies into the page showcase. Text is kept unstretched and pinned to the RTL start edge. */

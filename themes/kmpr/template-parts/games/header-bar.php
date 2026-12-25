@@ -17,19 +17,21 @@ $gh_count  = kmpr_games_live_count();
                     <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                 </button>
             <?php else : ?>
-                <button type="button" class="gh__icon gh__appback" data-gh-appback aria-label="بازگشت به صفحه قبل" data-home="<?= esc_url($games_url); ?>">
+                <a href="<?= esc_url($games_url); ?>" class="gh__appback" data-gh-appback aria-label="بازگشت به گیم‌سنتر">
                     <svg width="20" height="20" class="shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-4.16-3.96a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.16-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
-                </button>
+                    <span>گیم‌سنتر</span><i class="kw-dot" data-wait-dot hidden></i>
+                </a>
             <?php endif; ?>
             <a href="<?= esc_url($games_url); ?>" class="gh__brand"<?= $on_hub ? ' aria-current="page"' : ''; ?> aria-label="Karcade، خانه گیم‌سنتر">
                 <?= kmpr_karcade_mark(34); // phpcs:ignore ?>
                 <span class="gh__word" aria-hidden="true">arcade</span>
             </a>
             <nav class="gh__nav hidden lg:block" aria-label="ناوبری Karcade">
+                <?php if ($on_hub) : ?><i class="gh__ink" data-gh-ink aria-hidden="true"></i><?php endif; ?>
                 <ul class="flex items-center">
                     <li><a href="<?= esc_url($games_url); ?>#games" data-gh-tab="games"<?= $on_hub ? ' aria-current="page"' : ''; ?>>بازی‌ها</a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#lobby" data-gh-tab="lobby">لابی<b class="gh__nav-live" data-online-count hidden></b></a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#ranks" data-gh-tab="ranks">رتبه‌ها</a></li>
+                    <li><a href="<?= esc_url($games_url); ?>#lobby" data-gh-tab="lobby">لابی<b class="gh__nav-live" data-online-count hidden></b><b class="kw-n" data-wait-count hidden></b></a></li>
+                    <li><a href="<?= esc_url(kmpr_ranks_url()); ?>" data-gh-tab="ranks"<?= kmpr_is_ranks_page() ? ' aria-current="page"' : ''; ?>>رتبه‌ها</a></li>
                 </ul>
             </nav>
             <div class="gh__end">
@@ -38,7 +40,7 @@ $gh_count  = kmpr_games_live_count();
                     <span class="gh__switch-t">جستجو در <?= esc_html(kmpr_fa_num($gh_count)); ?> بازی</span>
                 </button>
                 <?php if (!is_user_logged_in()) { do_action('kmpr_account_button', 'games'); } // members reach their account from ⋮ ?>
-                <a href="<?= esc_url($games_url); ?>#profile" class="gh__player" data-gh-player aria-label="پروفایل بازیکن">
+                <a href="<?= esc_url(kmpr_me_url()); ?>" class="gh__player" data-gh-player<?= kmpr_is_me_page() ? ' aria-current="page"' : ''; ?> aria-label="پروفایل من">
                     <span class="gh__player-av" data-gh-avatar></span>
                     <span class="gh__name" data-gh-name>بازیکن مهمان</span>
                 </a>
@@ -64,12 +66,12 @@ $gh_count  = kmpr_games_live_count();
                             <span data-t>صدا: خاموش</span>
                         </button>
                         <?php if (function_exists('kmpr_acct_on') && kmpr_acct_on()) : ?>
-                            <a role="menuitem" href="<?= esc_url(home_url('/account/')); ?>" data-acct-open class="gh__menu-acct">
+                            <a role="menuitem" href="<?= esc_url(is_user_logged_in() ? kmpr_me_url('settings') : home_url('/account/')); ?>" data-acct-open class="gh__menu-acct">
                                 <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                                <?= is_user_logged_in() ? 'حساب کاربری' : 'ورود / ساخت حساب'; ?>
+                                <?= is_user_logged_in() ? 'حساب و تنظیمات' : 'ورود / ساخت حساب'; ?>
                             </a>
                         <?php endif; ?>
-                        <a role="menuitem" href="<?= esc_url($games_url); ?>#leaders">
+                        <a role="menuitem" href="<?= esc_url(kmpr_ranks_url()); ?>">
                             <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
                             جدول برترین‌ها
                         </a>
@@ -131,7 +133,7 @@ if ($gh_games) : ?>
                 $genre = ($terms && !is_wp_error($terms)) ? $terms[0]->name : '';
                 $thumb = kmpr_game_shot_url($g->ID, 'poster') ?: get_the_post_thumbnail_url($g, 'medium_large');
                 $is_cur = (int) $g->ID === (int) $gh_current; ?>
-                <li data-cats="<?= esc_attr($terms && !is_wp_error($terms) ? ' ' . implode(' ', wp_list_pluck($terms, 'term_id')) . ' ' : ''); ?>" data-gsw-item="<?= esc_attr(mb_strtolower(get_the_title($g) . ' ' . $genre . ' ' . $g->post_name)); ?>">
+                <li data-cats="<?= esc_attr($terms && !is_wp_error($terms) ? ' ' . implode(' ', wp_list_pluck($terms, 'term_id')) . ' ' : ''); ?>" data-engine="<?= esc_attr((string) get_post_meta($g->ID, 'game_engine', true)); ?>" data-gsw-item="<?= esc_attr(mb_strtolower(get_the_title($g) . ' ' . $genre . ' ' . $g->post_name . ' ' . kmpr_game_aliases($g->post_name))); ?>">
                     <a href="<?= esc_url(get_permalink($g)); ?>" class="gsw__card<?= $is_cur ? ' is-current' : ''; ?>"<?= $is_cur ? ' aria-current="page"' : ''; ?>>
                         <span class="gsw__art"><?php if ($thumb) : ?><img src="<?= esc_url($thumb); ?>" alt="" width="800" height="500" loading="lazy" decoding="async"><?php else : echo kmpr_game_art_html(kmpr_game_data($g->ID, 'medium_large')); // phpcs:ignore -- same generated art as the hub cards
                         endif; ?></span>
@@ -152,10 +154,23 @@ if ($gh_games) : ?>
     const q = d.querySelector('[data-gsw-q]'), empty = d.querySelector('[data-gsw-empty]'), items = [...d.querySelectorAll('[data-gsw-item]')];
     const cats = [...d.querySelectorAll('[data-gsw-cat]')];
     let cat = '';
-    const norm = (t) => t.toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s]+/g, '');
+    const norm = (t) => t.toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[آأإ]/g, 'ا').replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 1776).replace(/[\u200c\s]+/g, '');
     items.forEach((li) => { li.dataset.gswItem = norm(li.dataset.gswItem); });
     const clear = d.querySelector('[data-gsw-clear]');
-    const filter = () => { const t = norm(q.value); clear.hidden = !q.value; let n = 0; items.forEach((li) => { const ok = (!t || li.dataset.gswItem.includes(t)) && (!cat || li.dataset.cats.includes(` ${cat} `)); li.hidden = !ok; n += ok; }); empty.hidden = n > 0; };
+    // Empty search box: «بازی‌های من» first (lib/fav.js), then the usual order.
+    const grid = d.querySelector('.gsw__grid');
+    let sorted = '';
+    const mineFirst = (on) => {
+        let fav = {};
+        try { fav = (on && JSON.parse(localStorage.getItem('kmpr_fav') || '{}')) || {}; } catch (e) { /* private mode */ }
+        const at = (li) => (fav[li.dataset.engine] % 2 === 1 ? fav[li.dataset.engine] : 0);
+        const mine = items.filter(at).sort((a, b) => at(b) - at(a)), key = mine.map((li) => li.dataset.engine).join();
+        if (key === sorted) return;
+        sorted = key;
+        items.forEach((li) => li.classList.toggle('is-fav', mine.includes(li)));
+        grid.append(...mine, ...items.filter((li) => !mine.includes(li)));
+    };
+    const filter = () => { const t = norm(q.value); mineFirst(!t); clear.hidden = !q.value; let n = 0; items.forEach((li) => { const ok = (!t || li.dataset.gswItem.includes(t)) && (!cat || li.dataset.cats.includes(` ${cat} `)); li.hidden = !ok; n += ok; }); empty.hidden = n > 0; };
     const setCat = (c) => { cat = c; cats.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gswCat === c))); filter(); };
     cats.forEach((b) => b.addEventListener('click', () => { setCat(b.dataset.gswCat); d.querySelector('.gsw__grid').scrollTop = 0; }));
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -8,7 +8,7 @@ $g = $args['game'] ?? null;
 if (!$g) {
     return;
 }
-$is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', 'air-hockey', 'penalty', 'foosball', 'mench', 'dice-poker', 'naqqash', 'hokm', 'takhte', 'dor', 'film-duel'), true);
+$is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', 'air-hockey', 'penalty', 'foosball', 'mench', 'dice-poker', 'naqqash', 'hokm', 'takhte', 'pasur', 'dor', 'golchin', 'rafigh', 'film-duel', 'style'), true);
 ?>
 <div class="game-shell" data-game-shell data-game-id="<?= (int) $g['id']; ?>" data-engine="<?= esc_attr($g['engine']); ?>" data-url="<?= esc_url($g['url']); ?>" data-hub="<?= esc_url(get_post_type_archive_link('game')); ?>" data-title="<?= esc_attr($g['title']); ?>" data-shot="<?= esc_url($g['shot']); ?>"<?= function_exists('kmpr_gfb_on') && kmpr_gfb_on() ? ' data-fb="1"' : ''; ?><?= kmpr_gr_on() ? ' data-rate="1"' : ''; ?><?php if (!empty($g['next'])) : ?> data-next="<?= esc_attr(wp_json_encode($g['next'])); ?>"<?php endif; ?> style="--accent: <?= esc_attr($g['accent_hex']); ?>">
     <div class="game-shell__frame" data-frame>
@@ -20,6 +20,7 @@ $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', '
             <div class="hud-pill hud-pill--extra" data-hud-wrap="extra" hidden><span data-hud="extra-label"></span><b data-hud="extra"></b></div>
         </div>
         <div class="game-shell__viewport">
+            <?php if (!empty(kmpr_game_room_handlers()[$g['engine']]['react'])) : // faces of lib/reactions.js ?><svg width="0" height="0" style="position:absolute" aria-hidden="true"><?php get_template_part('template-parts/games/gapo-symbols'); ?></svg><?php endif; ?>
             <div class="game-shell__stage" data-stage tabindex="-1" aria-label="<?= esc_attr('صفحه بازی ' . $g['title']); ?>"></div>
             <?php if ($g['shot']) : ?><img class="game-shell__poster" src="<?= esc_url($g['shot']); ?>" width="800" height="500" alt="" fetchpriority="high" decoding="async"><?php endif; ?>
             <div class="game-shell__overlay game-shell__overlay--start" data-overlay>
@@ -31,7 +32,7 @@ $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', '
                         </div>
                     <?php endif; ?>
                     <div class="gst__b">
-                        <p class="gst__meta"><span><?= esc_html($g['genre'] ?: 'بازی'); ?></span><span><?= esc_html($g['diff_label']); ?></span><?php if ($is_match) : ?><span><?= $g['engine'] === 'hokm' ? 'با یار هوشمند، مقابل دو ربات' : ($g['engine'] === 'dor' ? '۴ تا ۸ نفر با یک گوشی' : (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'تکی، دونفره یا آنلاین' : 'با ربات یا دونفره')); ?></span><?php endif; ?></p>
+                        <p class="gst__meta"><span><?= esc_html($g['genre'] ?: 'بازی'); ?></span><span><?= esc_html($g['diff_label']); ?></span><?php if ($is_match) : ?><span><?= $g['engine'] === 'hokm' ? 'دو تا چهار نفره، با ربات یا آنلاین' : ($g['engine'] === 'mench' ? 'دو تا چهار نفره، با ربات یا آنلاین' : ($g['engine'] === 'dor' ? '۴ تا ۸ نفر با یک گوشی' : ($g['engine'] === 'golchin' ? 'تکی یا آنلاین' : ($g['engine'] === 'rafigh' ? 'دونفره، با یک گوشی یا آنلاین' : (!empty(kmpr_game_engines()[$g['engine']]['online']) ? 'تکی، دونفره یا آنلاین' : 'با ربات یا دونفره'))))); ?></span><?php endif; ?></p>
                         <p class="game-screen__title"><?= esc_html($g['title']); ?></p>
                         <?php if ($g['tagline']) : ?><p class="game-screen__text"><?= esc_html($g['tagline']); ?></p><?php endif; ?>
                         <div data-challenge></div>

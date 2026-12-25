@@ -77,6 +77,9 @@ a.kf-chip:hover { border-color: rgb(217 119 6 / 0.4); background: rgb(255 255 25
 	.kf-game__pad svg, .kf-game__btn { animation: none; }
 }
 
+.kf-game__img { position: absolute; top: 0; left: 0; height: 100%; width: auto; max-width: none; opacity: 0.85; animation: kf-art 0.6s ease; transition: transform 0.5s, opacity 0.5s; transform-origin: 0 50%; }
+.kf-game:hover .kf-game__img { opacity: 1; transform: scale(1.05); }
+@keyframes kf-art { from { opacity: 0; transform: translateX(-1.2rem); } }
 /* Game card artwork: fade into the card from the text side */
 .kf-game__art {
 	-webkit-mask-image: linear-gradient(to right, #000 55%, transparent 100%);

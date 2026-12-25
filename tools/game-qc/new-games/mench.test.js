@@ -22,7 +22,8 @@ const roll = async (ctx, dice, key = 'Space') => (ctx.touch ? T.tapAt(ctx, dice.
 (async () => {
 	const R = T.reporter(SLUG);
 	const browser = await T.launch();
-	for (const size of T.SIZES) {
+	const only = process.argv.slice(2); // sizes, e.g. p360 l844
+	for (const size of T.SIZES.filter((x) => !only.length || only.includes(x[0]))) {
 		const ctx = await T.open(browser, SLUG, size);
 		const { page } = ctx;
 		const tag = `[${ctx.name} ${ctx.w}x${ctx.h}]`;

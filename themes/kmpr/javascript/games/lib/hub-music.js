@@ -141,6 +141,9 @@ const HUB = {
 	},
 };
 
+/** Somebody else is playing this very song (his headphones, lib/gapo.js leak()): take() stops them and tells the next sixteenth and when it is due. */
+export const cue = { take: null };
+
 export function hubMusic(root) {
 	const btns = [...document.querySelectorAll('[data-kc-music]')];
 	if (!root || !btns.length || !(window.AudioContext || window.webkitAudioContext)) return btns.forEach((b) => (b.hidden = true));
@@ -148,8 +151,8 @@ export function hubMusic(root) {
 	let want = false, off = false, there = false, hushed = false, ac = null, b = null, timer = 0, step = 0, next = 0;
 	try { off = localStorage.getItem(KEY) === '0'; } catch (e) { /* private mode */ }
 	/** user: pressed the button (not a hidden tab or a game that opened) */
-	const paint = (on, user = false) => {
-		if (root.classList.contains('is-music') !== on) dispatchEvent(new CustomEvent('kmpr:hub-music', { detail: { on, user, at: performance.now() + 80 } }));
+	const paint = (on, user = false, at = 80) => {
+		if (root.classList.contains('is-music') !== on) dispatchEvent(new CustomEvent('kmpr:hub-music', { detail: { on, user, at: performance.now() + at } }));
 		root.classList.toggle('is-music', on);
 		btns.forEach((x) => { x.setAttribute('aria-pressed', String(on)); x.querySelector('[data-t]').textContent = on ? 'قطع موزیک' : 'پخش موزیک'; x.title = on ? 'قطع موزیک' : 'پخش موزیک'; });
 	};
@@ -161,13 +164,16 @@ export function hubMusic(root) {
 			timer = -1;
 			await ac.resume();
 			if (timer !== -1) return;
-			step -= step % BAR; // from the bar where it stopped
-			next = ac.currentTime + 0.08;
+			const from = cue.take && cue.take();
+			if (from) { step = from.step; fade = 0.35; } // goes on from the very note he was at
+			else step -= step % BAR; // from the bar where it stopped
+			next = ac.currentTime + (from ? Math.max(0.05, from.wait) : 0.08);
+			const beat = (next - ac.currentTime - (step % 4) * STEP) * 1000; // when the beat it is in began
 			b.master.gain.cancelScheduledValues(0);
 			b.master.gain.setValueAtTime(0.0001, ac.currentTime);
 			b.master.gain.linearRampToValueAtTime(0.6, ac.currentTime + fade);
 			timer = setInterval(tick, 60);
-			paint(true);
+			paint(true, false, beat);
 		} catch (e) { timer = 0; }
 	};
 	const stop = (user = false) => {

@@ -138,6 +138,7 @@ export function mount(stage, api) {
 		local: true,
 		face: true,
 		online: true,
+		clock: 25,
 		seatLabel: (seat) => (seat === 0 ? 'ایکس (X)' : 'او (O)'),
 		// Shown on «ادامه بازی فعلی» in the chooser.
 		summary: () => {

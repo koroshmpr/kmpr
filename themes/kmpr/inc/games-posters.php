@@ -4,6 +4,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 return array(
+    'style' => array('#a6dccb', '#2a9d97', 'stripes', 100, 50, 1),
     'film-duel' => array('#c8153f', '#5a1a22', 'rays', 100, 74, 1.35),
     'dor' => array('#f6a821', '#fb8c3c', 'stripes', 50, 24, 1.3),
     'kashi' => array('#2dd4bf', '#19b9c9', 'dots', 15.8, 100, 1.22),
@@ -12,8 +13,11 @@ return array(
     'vazhe' => array('#b9ee3c', '#5fd36a', 'rings', 1, 4, 1.35),
     'takhte' => array('#1a9367', '#0c4532', 'stripes', 48, 50, 1.22),
     'hokm' => array('#fb7185', '#e85aad', 'rays', 50, 87, 1.35),
+    'pasur' => array('#a81f30', '#4d0f1a', 'dots', 50, 50, 1),
     'piano' => array('#f6a821', '#fb8c3c', 'rings', 47, 100, 1.1),
     'bug-breaker' => array('#a3e635', '#34d399', 'grid', 50, 23, 1.35),
+    'golchin' => array('#e3b27a', '#a9552f', 'rings', 70, 62, 1.35),
+    'rafigh' => array('#f0c55e', '#d65a31', 'rings', 60, 55, 1.12),
     'dice-poker' => array('#a78bfa', '#6d7cff', 'dots', 92, 42, 1.35),
     'cinema-quiz' => array('#93203a', '#4a1320', 'rays', 50, 25, 1.35),
     'naqqash' => array('#f6a821', '#fb8c3c', 'stripes', 90, 52, 1.35),
@@ -53,7 +57,7 @@ return array(
     'ice-caravan' => array('#17b8ad', '#0c4a5e', 'rays', 44, 74, 1.35),
     'bi-seda' => array('#2f5bd8', '#0b1238', 'rays', 30, 70, 1.35),
     'jump-scene' => array('#ffd23f', '#fb7185', 'rays', 36, 52, 1.35),
-    'laleh-zar' => array('#f6b73c', '#8a2c5a', 'stripes', 60, 58, 1.35),
+    'laleh-zar' => array('#f6b73c', '#8a2c5a', 'rays', 38, 0, 1.35),
     'desert-train' => array('#e0603a', '#3b1220', 'rays', 10, 60, 1.2),
     'simorgh-station' => array('#8b7bff', '#141b4d', 'dots', 62, 36, 1.35),
     'cheragh' => array('#7a5bd6', '#0a0618', 'rays', 40, 30, 1.35),

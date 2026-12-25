@@ -120,6 +120,7 @@ require_once KMPR_INC . 'web-tools.php'; // /tools/ free online tools hub (date 
 require_once KMPR_INC . 'shop.php'; // /shop/ ready-made sites & plugins: no payment, purchase requests → Telegram + wp-admin (switch: shop_on; + shop-admin.php, shop-schema.php)
 require_once KMPR_INC . 'games-draw.php'; // «نقاش‌باشی» online draw-and-guess rooms (own events table, dashboard switch)
 require_once KMPR_INC . 'games-lobby.php'; // lobby presence + generated 2D cover art
+require_once KMPR_INC . 'games-chat.php'; // public lobby chat (24 h, 200 messages)
 require_once KMPR_INC . 'games-player-env.php'; // player city (IP, local lookup) + device
 require_once KMPR_INC . 'games-promo.php'; // «یک دست بازی» strip: 404, end of articles, [kmpr_games] (dashboard switches)
 require_once KMPR_INC . 'arcade-subscription.php'; // «پاس آرکید» real subscription: plans, manual/Zarinpal payment, approvals, perks (one master switch)

@@ -1,75 +1,108 @@
 /**
- * Deterministic SVG avatars from a seed (public player hash / uuid).
- * Styles: blocks (symmetric identicon), orbit (rings + moons), bot (robot face), gem (faceted crystal).
+ * Profile pictures: 48 drawn characters in four groups, on a background colour the player picks. Stored as "id:hue"
+ * (ids: a-z, at most 11 letters: the database key is 16 long). Profiles from before (blocks / orbit / gem) and unknown
+ * ids get a character chosen from the player's seed, so everybody has a recognisable face without touching the data.
  */
-export const AVATAR_STYLES = [
-	{ id: 'blocks', label: 'پیکسلی' },
-	{ id: 'orbit', label: 'مداری' },
-	{ id: 'bot', label: 'ربات' },
-	{ id: 'gem', label: 'کریستال' },
-];
-export const AVATAR_HUES = [32, 200, 160, 265, 340, 12, 90, 220];
+const K = '#1d1626';
+const c = (x, y, r, f, o) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${o ? ` opacity="${o}"` : ''}/>`;
+const e = (x, y, rx, ry, f, t) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"${t ? ` transform="rotate(${t} ${x} ${y})"` : ''}/>`;
+const p = (d, f) => `<path d="${d}" fill="${f}"/>`;
+const s = (d, k = K, w = 2) => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const both = (f) => f(-1) + f(1); // the same thing left and right of the middle
+const eyes = (y = 32, dx = 5.5, r = 2) => both((k) => c(32 + k * dx, y, r, K) + c(32 + k * dx + 0.7, y - 0.8, r * 0.36, '#fff'));
+const blush = (y, dx, f = '#ff5f7e') => both((k) => c(32 + k * dx, y, 2.4, f, 0.45));
+const smile = (y = 38.5, w = 4) => s(`M${32 - w} ${y}q${w} ${w} ${w * 2} 0`);
+const grin = (y = 38, w = 4.5) => p(`M${32 - w} ${y}h${w * 2}q-1 ${w + 1.5}-${w} ${w + 1.5}t-${w}-${w + 1.5}z`, '#7a1f33') + p(`M${32 - w} ${y}h${w * 2}l-.5 1.8h-${w * 2 - 1}z`, '#fff');
+const lash = (y = 32) => both((k) => s(`M${32 + k * 7} ${y - 1}l${k * 2}-1.4`, K, 1.4));
+const flower = (x, y, f, m = '#ffd84d') => [0, 1, 2, 3, 4].map((i) => c((x + Math.cos(i * 1.257) * 2.7).toFixed(1), (y + Math.sin(i * 1.257) * 2.7).toFixed(1), 2.1, f)).join('') + c(x, y, 1.7, m);
+const specs = (y, r, k = K) => both((q) => `<circle cx="${32 + q * 5.8}" cy="${y}" r="${r}" fill="#fff" fill-opacity=".25" stroke="${k}" stroke-width="1.6"/>`) + s(`M${32 - 5.8 + r} ${y}h${(5.8 - r) * 2}`, k, 1.6);
 
-function hashBytes(seed) {
-	let h = 2166136261 >>> 0;
-	const out = [];
-	const s = String(seed || 'kmpr');
-	for (let i = 0; i < 32; i++) {
-		h ^= s.charCodeAt(i % s.length) + i * 31;
-		h = Math.imul(h, 16777619) >>> 0;
-		out.push(h & 255);
-	}
-	return out;
+/** A person: what is behind the head, clothes, head, then hair / hat / glasses on top. */
+const man = (o) => (o.back || '') + p('M9 64c0-11 9-16 23-16s23 5 23 16z', o.top) + p('M27 41h10v8q-5 5-10 0z', o.shade || 'rgb(0 0 0 / .18)') + `<g>${o.ears === 0 ? '' : both((k) => c(32 + k * 13, 33, 2.8, o.skin))}${e(32, 31, 13, 14.5, o.skin)}</g>` + blush(37, 8.6) + (o.eyes || eyes()) + (o.girl ? lash() : both((k) => s(`M${32 + k * 3.6} 27.4q${k * 2}-1.4 ${k * 4}-.2`, o.brow || K, 1.7))) + (o.mouth || smile()) + (o.front || '');
+
+const LIGHT = '#ffd3b0', TAN = '#eeb083', DEEP = '#b9774c';
+
+/* [group, label, drawing] */
+const FACES = {
+	/* people */
+	farfari: ['people', 'مو فرفری', () => man({ skin: TAN, top: '#ffc02e', girl: 1, ears: 0, back: [[14, 26, 7], [12, 36, 7], [16, 45, 6.5], [50, 26, 7], [52, 36, 7], [48, 45, 6.5], [20, 17, 8], [44, 17, 8], [32, 13, 9]].map((q) => c(...q, '#4a2318')).join(''), front: [[21, 21, 5], [28, 18, 5.4], [36, 18, 5.4], [43, 21, 5]].map((q) => c(...q, '#5c2d1e')).join('') + both((k) => c(32 + k * 14, 41, 2.2, '#ffe27a')) })],
+	mobolan: ['people', 'مو بلند', () => man({ skin: LIGHT, top: '#ff6f91', girl: 1, ears: 0, back: p('M32 9C18 9 14 19 14 31c0 12-1 20-4 27h44c-3-7-4-15-4-27C50 19 46 9 32 9z', '#2a1a2e'), front: p('M18 31c0-10 5-17 14-17s14 7 14 17c-4-3-8-7-10-12-4 6-11 10-18 12z', '#3a2540') + flower(45, 19, '#fff', '#ff9d2e') })],
+	roosari: ['people', 'روسری گل‌دار', () => man({ skin: LIGHT, top: '#0f8f8a', girl: 1, ears: 0, back: p('M32 8C16 8 12 20 12 33c0 9 3 15 8 19h24c5-4 8-10 8-19C52 20 48 8 32 8z', '#13b5ac'), front: p('M19 30c1-8 6-13 13-13s12 5 13 13c-3-4-7-7-10-8-5 0-11 3-16 8z', '#3b2230') + `<path d="M32 8C16 8 12 20 12 33c0 9 5 17 20 23 15-6 20-14 20-23C52 20 48 8 32 8zm0 8c8 0 13 6 13 15s-5 15-13 15-13-6-13-15 5-15 13-15z" fill="#13b5ac" fill-rule="evenodd"/>` + p('M26 50l6 5 6-5 2 9-8-3-8 3z', '#0c7d78') + flower(17, 24, '#ffb3c7') + flower(47, 24, '#ffb3c7') + flower(32, 12.4, '#ffb3c7') + c(16, 38, 1.4, '#fff') + c(48, 38, 1.4, '#fff') })],
+	chatri: ['people', 'چتری صورتی', () => man({ skin: LIGHT, top: '#5b3df5', girl: 1, ears: 0, back: p('M32 9C17 9 13 20 13 32v13q4 4 9 3h20q5 1 9-3V32C51 20 47 9 32 9z', '#ff5fa8'), front: p('M17 32c-1-12 5-19 15-19s16 7 15 19l-3-5H20z', '#ff7fbb') + s('M26 16v9M32 15v10M38 16v9', '#ff5fa8', 1.4) })],
+	gojei: ['people', 'مو گوجه‌ای', () => man({ skin: LIGHT, top: '#7ccf6b', girl: 1, back: c(32, 9, 7.5, '#a34a1f') + e(32, 27, 15.5, 15, '#a34a1f'), front: p('M18 29c0-9 5-14 14-14s14 5 14 14c-5-1-9-4-11-8-3 4-9 7-17 8z', '#bd5b2a') + specs(32, 4.6, '#26304d') + s('M27 14.5h10', '#ffd84d', 2.4) })],
+	bereh: ['people', 'کلاه بره', () => man({ skin: DEEP, top: '#f4ead7', girl: 1, ears: 0, back: p('M17 24h30v17q0 5-5 5H22q-5 0-5-5z', '#22151f'), front: p('M17 30c0-6 3-9 6-10h18c3 1 6 4 6 10-7 0-13-3-17-6-3 3-7 5-13 6z', '#2f1d2b') + p('M12 20C12 11 22 7 33 7s20 6 19 12c-1 4-9 4-20 4s-20 1-20-3z', '#e23a4e') + s('M33 7l1-3', '#e23a4e', 2.6) + s('M18 22q14-3 29 0', '#a81f35', 2) })],
+	rishoo: ['people', 'ریشو', () => man({ skin: TAN, top: '#2d6cdf', back: '', mouth: '', front: p('M18.5 30c0 12 3 21 13.5 21S45.5 42 45.5 30c-1.5 4-4 5-7 4.600q-6.5-2-13 0c-3 .4-5.5-.6-7-4.600z', '#3a2218') + s('M28.5 40.500q3.5 2.6 7 0', '#ffb7a5', 2) + p('M18 28c-1-9 4-15 14-15s15 6 14 15l-3-6q-11 1-20-2z', '#3a2218') })],
+	hedfoni: ['people', 'هدفونی', () => man({ skin: LIGHT, top: '#22253f', ears: 0, front: p('M18 28c-2-11 5-16 14-16 10 0 16 6 14 16l-3-5c-6 1-10-1-13-4-2 4-7 6-12 9z', '#e08a2b') + s('M16 32C15 16 22 9 32 9s17 7 16 23', '#f2f4ff', 3.4) + both((k) => `<rect x="${k < 0 ? 11.5 : 45.5}" y="28" width="7" height="12" rx="3" fill="#ff3f6e"/>`) })],
+	kolahi: ['people', 'کلاه لبه‌دار', () => man({ skin: LIGHT, top: '#ff8a2b', front: p('M18 26C17 14 24 9 32 9s15 5 14 17z', '#2563eb') + p('M16 24q16-5 36 1 3 3-1 4-17-5-35-1-3-2 0-4z', '#1a46b0') + `<rect x="27.5" y="13" width="9" height="7" rx="1.5" fill="#ffd84d"/>` + [[25, 35.5], [27.5, 36.8], [36.5, 36.8], [39, 35.5]].map((q) => c(...q, 0.7, '#b5653a')).join(''), mouth: grin(39, 3.8), eyes: eyes(33) })],
+	sibiloo: ['people', 'بابابزرگ سبیلو', () => man({ skin: TAN, top: '#5a4634', brow: '#f1efe9', mouth: '', back: both((k) => c(32 + k * 12.5, 29, 4.5, '#f1efe9')), front: p('M32 36.500c-3-2-9-1.5-13 3 5 3 11 2 13-.4 2 2.4 8 3.4 13 .4-4-4.5-10-5-13-3z', '#f7f5ef') + p('M17 25C16 14 23 10 32 10s16 4 15 15q-15-4-30 0z', '#6d6a78') + s('M15 25.500q17-5 34 0', '#4d4a59', 3) })],
+	mambozorg: ['people', 'مامان‌بزرگ', () => man({ skin: LIGHT, top: '#8b5cf6', girl: 1, back: c(32, 9.5, 7, '#e9e6f2') + e(32, 27, 16, 15, '#e9e6f2'), front: p('M18 28c0-9 6-13 14-13s14 4 14 13c-6 0-11-3-14-8-3 5-8 8-14 8z', '#fbfaff') + specs(32.5, 4.7, '#d9891c') + [24, 28, 32, 36, 40].map((x) => c(x, 49.5 + (2.5 - Math.abs(32 - x) / 4), 1.7, '#fff')).join('') })],
+	sarashpaz: ['people', 'سرآشپز', () => man({ skin: TAN, top: '#fff', front: c(22, 14, 7, '#fff') + c(42, 14, 7, '#fff') + c(32, 10, 8.5, '#fff') + p('M20 14h24v9q-12-3-24 0z', '#fff') + s('M20 22q12-3 24 0', '#d5d9e6', 2) + p('M24 47l8 4 8-4 1 7-9-2-9 2z', '#e23a4e'), mouth: p('M32 36c-3-1.5-6-1-8 1.5 3 1.5 7 1 8-.5 1 1.5 5 2 8 .5-2-2.5-5-3-8-1.500z', '#3a2218') + s('M29.5 41q2.5 1.6 5 0', K, 1.8) })],
+
+	/* animals */
+	gorbeh: ['animals', 'گربه', () => both((k) => p(`M${32 + k * 20} 9l${k * -2} 22 ${k * -14}-11z`, '#f49a3a') + p(`M${32 + k * 17.5} 15l${k * -1} 10 ${k * -7}-5z`, '#ffc0b0')) + e(32, 36, 21, 19, '#f49a3a') + p('M29 17h6l-1 9h-4zM11 33l7 1.5-7 1.500zM53 33l-7 1.5 7 1.500z', '#c96a18') + e(32, 43, 10, 7.5, '#fff1df') + eyes(34, 9, 3.2) + p('M29.5 39.500h5l-2.5 3z', '#e2476a') + s('M32 42.500q-2 4-5.5 2.500M32 42.500q2 4 5.5 2.5') + both((k) => s(`M${32 + k * 13} 42l${k * 9}-1.500M${32 + k * 13} 45l${k * 8.5} 2`, '#fff', 1.3))],
+	roobah: ['animals', 'روباه', () => both((k) => p(`M${32 + k * 23} 7l${k * -3} 25 ${k * -15}-13z`, '#e9572b') + p(`M${32 + k * 20} 14l${k * -2} 12 ${k * -7}-6z`, '#3a1c22')) + p('M9 30q8-14 23-14t23 14q-4 14-23 27Q13 44 9 30z', '#f4693a') + both((k) => p(`M${32 + k * 23} 30q${k * -10} 2 ${k * -16} 10l${k * -7} 17q${k * 19}-13 ${k * 23}-27z`, '#fff')) + eyes(33, 8.5, 2.5) + e(32, 54, 3.8, 3, K)],
+	joghd: ['animals', 'جغد', () => both((k) => p(`M${32 + k * 19} 7l${k * -1} 16 ${k * -13}-6z`, '#6b4636')) + p('M11 32q0-19 21-19t21 19v16q-4 14-21 14T11 48z', '#85583f') + both((k) => c(32 + k * 9, 32, 10, '#fbe8c8') + c(32 + k * 9, 32, 5.5, K) + c(32 + k * 9 + 1.8, 30, 1.8, '#fff')) + p('M28.5 38h7L32 45z', '#ffab2e') + s('M24 51q2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 0', '#fbe8c8', 1.8)],
+	khers: ['animals', 'خرس', () => both((k) => c(32 + k * 16, 17, 8, '#8a5432') + c(32 + k * 16, 17, 4, '#d79a6c')) + e(32, 36, 22, 20, '#9c6239') + e(32, 44, 11, 9, '#f0c79c') + eyes(33, 9, 2.6) + e(32, 40.5, 4, 2.8, K) + s('M32 43v3M27.5 46.500q4.5 3.5 9 0')],
+	khargoosh: ['animals', 'خرگوش', () => both((k) => e(32 + k * 9.5, 15, 6, 15, '#f7f3fb', k * 8) + e(32 + k * 9.5, 16, 2.8, 10.5, '#ff9fb8', k * 8)) + e(32, 41, 20, 17.5, '#fff') + blush(46, 13) + eyes(39, 8.5, 2.8) + p('M29.5 43.500h5L32 46.500z', '#ff6f91') + s('M32 46.500q-2 3-5 2M32 46.500q2 3 5 2') + p('M29.5 49.500h5v5h-5z', '#fff') + s('M29.5 49.800v4.500h5v-4.500M32 50v4', '#9a93ab', 1)],
+	panda: ['animals', 'پاندا', () => both((k) => c(32 + k * 17, 17, 8, K)) + e(32, 37, 22, 20, '#fff') + both((k) => e(32 + k * 9.5, 36, 6.5, 7.5, K, k * -28) + c(32 + k * 8.8, 35.5, 2.7, '#fff') + c(32 + k * 8.3, 35.9, 1.4, K)) + e(32, 43, 3.6, 2.5, K) + s('M32 45v2M27.5 47.500q4.5 3.5 9 0')],
+	shir: ['animals', 'شیر', () => Array.from({ length: 14 }, (_, i) => c((32 + Math.cos(i * 0.449) * 20.5).toFixed(1), (34 + Math.sin(i * 0.449) * 20.5).toFixed(1), 7, i % 2 ? '#a8431a' : '#c2551f')).join('') + both((k) => c(32 + k * 13, 21, 5, '#ffc45a')) + e(32, 35.5, 17, 16.5, '#ffc45a') + e(32, 43, 8.5, 6.5, '#fff0cf') + eyes(33.5, 7.5, 2.5) + p('M28 38.500h8l-4 4z', '#7a2b1c') + s('M32 42q-2 4-5.5 2.500M32 42q2 4 5.5 2.5')],
+	yooz: ['animals', 'یوز ایرانی', () => both((k) => c(32 + k * 16.5, 18, 6.5, '#e6a640') + c(32 + k * 16.5, 18.5, 3, '#5b3513')) + e(32, 36, 20.5, 20, '#f2b850') + [[32, 19], [25, 21.5], [39, 21.5], [20, 27], [44, 27], [28.5, 25], [35.5, 25], [15.5, 34], [48.5, 34], [17, 41], [47, 41]].map((q) => c(...q, 1.6, '#5b3513')).join('') + e(32, 45, 10, 7.5, '#fff3da') + eyes(34, 8.5, 2.7) + both((k) => s(`M${32 + k * 6} 37q${k * -1.5} 5 ${k * 1} 10`, K, 2)) + p('M28.5 40.500h7l-3.5 3.500z', K) + s('M32 44v2.500M28 47q4 3 8 0')],
+	panguan: ['animals', 'پنگوئن', () => p('M10 64V34Q10 9 32 9t22 25v30z', '#26324f') + both((k) => e(32 + k * 7.5, 33, 9.5, 11, '#fff')) + p('M16 64q0-22 16-22t16 22z', '#fff') + eyes(33, 7.5, 2.7) + p('M26 38.500q6-3.5 12 0-3 5.5-6 5.500t-6-5.500z', '#ff9d2e') + blush(41.5, 13.5) + p('M13 49q19 8 38 0v6q-19 8-38 0z', '#ff3f5e')],
+	ghoorbagheh: ['animals', 'قورباغه', () => both((k) => c(32 + k * 12.5, 18, 9, '#5cc04a') + c(32 + k * 12.5, 17.5, 6, '#fff') + c(32 + k * 12, 18, 3, K)) + e(32, 40, 23, 18, '#6fd35a') + s('M16 41q16 13 32 0', '#23521b', 2.6) + blush(47, 15) + both((k) => c(32 + k * 2.5, 34, 0.9, '#23521b'))],
+	ordak: ['animals', 'اردک', () => s('M31 14q-3-7 4-8M33 14q1-5 6-4', '#ffd23f', 3) + e(32, 36, 21, 22, '#ffd93b') + eyes(30, 9, 3) + blush(39, 15.5, '#ff7a3d') + p('M19 41q13-9 26 0 2 3-2 4-11 5-22 0-4-1-2-4z', '#ff8a1f') + s('M20 42.500q12 4 24 0', '#c55a08', 1.6)],
+	joojetighi: ['animals', 'جوجه‌تیغی', () => p('M32 5l4 6 6-4 2 7 7-1-1 7 7 2-4 6 6 5-6 4 4 6-6 3v7H13v-7l-6-3 4-6-6-4 6-5-4-6 7-2-1-7 7 1 2-7 6 4z', '#6a4a3a') + e(32, 40, 17.5, 16, '#f6d3ab') + both((k) => c(32 + k * 14, 28, 4, '#d99f72')) + eyes(38, 7.5, 2.5) + blush(44, 11) + e(32, 43.5, 3.2, 2.5, K) + smile(47.5, 3.5)],
+
+	/* heroes */
+	bibo: ['heroes', 'بیبو', () => '<g transform="translate(9 9) scale(4.6)" shape-rendering="crispEdges"><path fill="#38e0c8" d="M4 0h2v2h-2z"/><path fill="#38e0c8" d="M1 9h2v1h-2zM7 9h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h10v6h-10z"/><path fill="#b3202f" d="M0 8h10v1h-10z"/><path fill="#fff" d="M1 3h3v3h-3zM6 3h3v3h-3z"/><path fill="#05070f" d="M2 4h1v1h-1zM7 4h1v1h-1z"/><path fill="#ff8f98" d="M0.5 6.3h1.6v0.8h-1.6zM7.9 6.3h1.6v0.8h-1.6z"/><path fill="#7c1220" d="M3.2 6.4h0.5v0.5h-0.5zM3.7 6.9h2.6v0.5h-2.6zM6.3 6.4h0.5v0.5h-0.5z"/><path fill="#fff" d="M4.15 7.4h0.8v0.7h-0.8zM5.05 7.4h0.8v0.7h-0.8z"/></g>'],
+	robot: ['heroes', 'ربات', () => s('M32 15V7', '#c9d3e8', 2.6) + c(32, 6.5, 3.2, '#ff3f5e') + both((k) => `<rect x="${k < 0 ? 7 : 51}" y="28" width="6" height="13" rx="1.5" fill="#8493b5"/>`) + `<rect x="12" y="15" width="40" height="38" rx="5" fill="#dfe6f5"/><rect x="17" y="21" width="30" height="18" rx="3" fill="#1b2440"/>` + both((k) => s(`M${32 + k * 7.5 - 3.5} 31.500q3.5-6 7 0`, '#4df0d0', 2.8)) + `<rect x="22" y="43.5" width="20" height="5" rx="1" fill="#8493b5"/>` + s('M27 43.500v5M32 43.500v5M37 43.500v5', '#dfe6f5', 1.4) + p('M22 53h20l4 11H18z', '#8493b5')],
+	fazaei: ['heroes', 'آدم فضایی', () => both((k) => s(`M${32 + k * 7} 15q${k * 2}-7 ${k * 8}-8`, '#58c93f', 2.4) + c(32 + k * 16, 7, 3.2, '#ffd84d')) + p('M32 11c14 0 22 8 22 19 0 13-12 26-22 26S10 43 10 30c0-11 8-19 22-19z', '#84e35f') + both((k) => e(32 + k * 9.5, 32, 6, 8.5, K, k * -24) + e(32 + k * 8.5, 28.5, 1.8, 2.6, '#fff')) + smile(46, 4)],
+	fazanavard: ['heroes', 'فضانورد', () => p('M8 64c0-12 10-17 24-17s24 5 24 17z', '#e4e9f5') + `<rect x="27" y="53" width="10" height="7" rx="1" fill="#ff7a2e"/>` + both((k) => `<rect x="${k < 0 ? 8 : 50}" y="24" width="6" height="14" rx="2" fill="#ff7a2e"/>`) + c(32, 30, 22, '#fff') + `<rect x="15" y="17" width="34" height="27" rx="12" fill="#1a2a5e"/>` + e(32, 32, 11, 11, TAN) + p('M21 30q0-10 11-10t11 10q-6 0-10-5-4 5-12 5z', '#3a2218') + eyes(33, 4.5, 1.7) + smile(37, 3) + s('M20 25q2-4 6-5', '#fff', 2.4)],
+	ninja: ['heroes', 'نینجا', () => p('M47 24l13-6-4 8 5 5-14-1z', '#e23a4e') + p('M10 64c0-10 9-15 22-15s22 5 22 15z', '#20243c') + e(32, 32, 19, 21, '#2b3050') + p('M16 28q16-5 32 0v7q-16 6-32 0z', LIGHT) + p('M13.5 20.500q18-7 37 0l-.5 6q-18-6-36 0z', '#e23a4e') + both((k) => s(`M${32 + k * 4} 29.500l${k * 7}-2`, K, 2.2)) + eyes(33, 7.5, 2.3) + s('M22 44q10 4 20 0', '#4a5180', 1.8)],
+	dozd: ['heroes', 'دزد دریایی', () => man({ skin: TAN, top: '#7a1f33', eyes: c(37.5, 32, 2, K), mouth: '', front: p('M22 38q10-3 20 0 1 12-10 13-11-1-10-13z', '#2a1b1a') + grin(40, 3.8) + s('M19 24l25 12', K, 1.8) + e(26.5, 32, 4.2, 4, K) + p('M8 23C12 10 22 7 32 7s20 3 24 16q-11-6-24-5T8 23z', '#22253f') + s('M9 22.500q11-5.5 23-5t23 5', '#ffd84d', 2) + c(32, 12, 3, '#fff') + s('M27.5 15.500l9-1M27.5 14.500l9 1', '#fff', 1.4) })],
+	jadugar: ['heroes', 'جادوگر', () => man({ skin: LIGHT, top: '#4b2ea8', brow: '#fff', mouth: '', front: p('M19 36q5 3 13 0 8 3 13 0 0 22-13 27-13-5-13-27z', '#f4f2fb') + s('M29 40.500q3 2 6 0') + p('M34 0L18 23h29z', '#5b3dd1') + p('M9 23q23-7 46 0 2 4-2 4-21-6-42 0-4 0-2-4z', '#43289b') + p('M31 9l1.4 2.9 3.2.4-2.3 2.2.6 3.2-2.9-1.6-2.9 1.6.6-3.2-2.3-2.2 3.2-.4z', '#ffd84d') })],
+	shovalie: ['heroes', 'شوالیه', () => p('M32 10q2-9 14-7-3 3-1 6-6-1-11 3z', '#e23a4e') + p('M10 64c0-10 9-15 22-15s22 5 22 15z', '#8b97b4') + p('M13 32q0-22 19-22t19 22v13q-6 11-19 13-13-2-19-13z', '#c7d0e4') + p('M17 28h30v9q-4 2-12 2v14h-6V39q-8 0-12-2z', '#1b2440') + both((k) => c(32 + k * 7.5, 33, 2.5, '#ffd84d')) + s('M32 10v18', '#8b97b4', 2.4) + both((k) => c(32 + k * 14.5, 44, 1.3, '#6d7898'))],
+	malekeh: ['heroes', 'ملکه', () => man({ skin: TAN, top: '#c2185b', girl: 1, ears: 0, back: p('M32 12C18 12 13 21 13 32q0 14-3 22h44q-3-8-3-22C51 21 46 12 32 12z', '#57231a'), front: p('M18 30c0-9 6-13 14-13s14 4 14 13c-6-1-11-4-14-9-3 5-8 8-14 9z', '#6d2f22') + p('M17 20L15 5l9 7 8-10 8 10 9-7-2 15q-15-4-30 0z', '#ffc928') + c(32, 14, 2.2, '#e2264d') + both((k) => c(32 + k * 9, 15.5, 1.5, '#27c2b0') + c(32 + k * 14, 41, 2, '#ffe27a')) })],
+	pahlevan: ['heroes', 'پهلوان', () => man({ skin: TAN, top: TAN, mouth: '', front: p('M32 37c-3-2.5-8-2-13-6 0 8 6 11 13 8.5 7 2.5 13-.5 13-8.5-5 4-10 3.5-13 6z', K) + s('M29.5 43q2.5 1.6 5 0') + p('M18 25C17 14 24 10 32 10s15 4 14 15q-14-4-28 0z', '#23180f') + s('M17.5 24.500q14.5-4 29 0', '#e23a4e', 3.6) + p('M14 52l8 12h-8zM50 52l-8 12h8z', '#1f7a4d') })],
+	div: ['heroes', 'دیو شاخ‌دار', () => both((k) => p(`M${32 + k * 12} 21q${k * 13} 0 ${k * 11}-17 ${k * -2} 8 ${k * -17} 9z`, '#fff0cf') + p(`M${32 + k * 18} 33l${k * 10}-4 ${k * -5} 11z`, '#7a35c9')) + e(32, 36, 20, 20, '#9147e6') + p('M18 24q6-9 14-4 8-5 14 4-14-3-28 0z', '#4d1f85') + eyes(33, 7.5, 3) + both((k) => s(`M${32 + k * 4} 28.500l${k * 7.5}-2.5`, '#4d1f85', 2.6)) + s('M22 44q10 6 20 0', K, 2.4) + both((k) => p(`M${32 + k * 5} 45.500l${k * 2} 5.5 ${k * 2.5}-6.500z`, '#fff')) + c(32, 39, 1.6, '#4d1f85')],
+	rooh: ['heroes', 'روح', () => p('M12 64V31Q12 8 32 8t20 23v33l-6.5-6-7 6-6.5-6-6.5 6-7-6z', '#f5f6ff') + both((k) => e(32 + k * 7.5, 30, 3.4, 5, K) + c(32 + k * 7.5 + 1, 28, 1.2, '#fff')) + blush(39, 13) + e(32, 42, 3.6, 5, K) + e(32, 44.5, 2.2, 2.2, '#ff5f7e')],
+
+	/* treats */
+	anar: ['treats', 'انار', () => p('M24 5l5 5 3-7 3 7 5-5-1 13H25z', '#c81e3c') + c(32, 38, 22, '#e22d4b') + p('M14 26q4-7 10-9', 'none') + s('M16 32q1-7 6-10', '#ff8a9a', 3) + eyes(37, 8, 2.8) + blush(43, 14, '#ff9db0') + grin(42, 5)],
+	hendooneh: ['treats', 'هندوانه', () => p('M4 22h56q-1 34-28 34T4 22z', '#1f8f4a') + p('M8 22h48q-1 29-24 29T8 22z', '#d9f5c8') + p('M11 22h42q-1 25.5-21 25.500T11 22z', '#ff4f63') + [[18, 27], [46, 27], [32, 25.5], [24, 41], [40, 41]].map((q) => e(...q, 1.3, 2, K)).join('') + eyes(32, 7, 2.6) + smile(37, 4)],
+	chai: ['treats', 'استکان چای', () => s('M26 13q-3-4 0-8M36 13q3-4 0-8', '#fff', 2.4) + e(32, 57, 23, 4.5, '#fff') + e(32, 56, 14, 2, '#d5d9e6') + p('M17 16h30q-1 10-4 16t3 15q0 9-14 9t-14-9q0-9 3-15t-4-16z', 'rgb(255 255 255 / .75)') + p('M19 21h26q-1 7-3.5 12t2.5 14q0 6.5-12 6.500T20 47q0-9 2.5-14T19 21z', '#c8501a') + s('M17 16h30', '#ffd84d', 2.4) + eyes(41, 5.5, 2.3) + smile(45, 3) + s('M23 24q1 5 2.5 7', '#ff9d5c', 2.2)],
+	pitza: ['treats', 'پیتزا', () => p('M8 17Q32 3 56 17L32 62z', '#ffce4a') + p('M5 19Q32-1 59 19q1 5-4 5Q32 8 9 24q-5 0-4-5z', '#d9822b') + [[23, 24, 4.5], [42, 25, 4.5], [32, 49, 3.6]].map((q) => c(...q, '#d8302f')).join('') + e(32, 20, 2.8, 1.7, '#3f9a45', 20) + eyes(34, 5.5, 2.3) + smile(39, 3.5)],
+	kaktoos: ['treats', 'کاکتوس', () => s('M14 23v9q0 6 8 6M50 19v9q0 7-8 7', '#3da558', 7.5) + p('M20 50V22q0-14 12-14t12 14v28z', '#4dbb67') + s('M26 15v3M38 15v3M32 13v4M25 43v3M39 43v3', '#d9f5c8', 1.5) + flower(40, 9.5, '#ff6fa5') + eyes(29, 5.5, 2.4) + blush(34, 8) + smile(34, 3.5) + p('M15 46h34v6h-3l-3 12H21l-3-12h-3z', '#e2693a') + p('M15 46h34v6H15z', '#c4522a')],
+	pesteh: ['treats', 'پستهٔ خندان', () => e(32, 34, 19, 26, '#e8cfa0') + p('M32 9c7 6 11 14 11 25S39 55 32 59c-7-4-11-13-11-25S25 15 32 9z', '#8cc152') + p('M32 9c4 6 6 14 6 25s-2 19-6 25c-4-6-6-14-6-25s2-19 6-25z', '#a5d86a') + eyes(31, 5, 2.4) + grin(37, 4) + s('M16.5 27q0-6 3-10M47.5 27q0-6-3-10', '#fff2d4', 2.2)],
+	bastani: ['treats', 'بستنی قیفی', () => p('M17 36h30L32 63z', '#e5a04a') + s('M23 37l15 14M31 37l10 9M41 37L26 51M33 37l-10 9', '#b9742a', 1.4) + c(20, 29, 8.5, '#ff9fc4') + c(44, 29, 8.5, '#ff9fc4') + c(32, 23, 15, '#ffb7d3') + p('M12 33q4 6 8 2 4 7 8 2 4 7 8 2 5 6 8-1 5 3 8-5z', '#ffb7d3') + c(32, 6.5, 4, '#e2264d') + s('M32 4q1-3 5-3.5', '#4dbb67', 1.6) + eyes(24, 5.5, 2.4) + smile(29, 3.5) + s('M22 15l2 1.500M41 14l-1.5 2M44 22l1.5-1', '#fff', 1.8)],
+	donat: ['treats', 'دونات', () => c(32, 33, 24, '#d9974e') + p('M32 11c13 0 22 9 22 21 0 6-3 8-6 7s-4 4-8 5-5-3-9-1-6 4-10 1-4-5-7-6-4-3-4-6c0-12 9-21 22-21z', '#ff7eb6') + both((k) => c(32 + k * 12, 29, 2.5, K) + c(32 + k * 12 + 0.8, 28, 0.9, '#fff')) + c(32, 32, 7, '#a8652a') + c(32, 33, 5.6, '#5a3218') + s('M20 19l3 2M31 15l3-1M43 20l-2 2.500M47 34l1-3M16 36l2-2', '#fff', 2) + s('M25 20l2-2M38 17l2 2M21 40l3 1M41 40l3-2', '#ffe04d', 2) + s('M27.5 47.500q4.5 3.5 9 0')],
+	tokhmemorgh: ['treats', 'نیمرو', () => p('M31 8c10-3 14 5 19 9s10 10 7 18-2 12-9 17-15 1-22 4-15-1-17-9-6-9-4-18S21 11 31 8z', '#fff') + c(32, 33, 15, '#ffb81f') + s('M22.5 29q1.5-5 6-6', '#ffe08a', 2.8) + eyes(33, 5.5, 2.4) + smile(37.5, 3.5) + blush(38, 9.5, '#ff5f3e')],
+	avokado: ['treats', 'آووکادو', () => p('M32 5c8 0 10 8 13 17s8 13 8 21c0 11-9 18-21 18s-21-7-21-18c0-8 5-12 8-21S24 5 32 5z', '#3b7a34') + p('M32 10c6 0 7 7 9.5 15S48 36 48 43c0 8-7 13-16 13s-16-5-16-13c0-7 4-10 6.5-18S26 10 32 10z', '#d8ee8a') + c(32, 45, 8.5, '#9a5a2c') + c(29, 42, 2.2, '#c98a55') + eyes(27, 4.8, 2.2) + smile(31, 3) + blush(31.5, 8)],
+	pofila: ['treats', 'پاپ‌کورن', () => [[17, 22, 7], [27, 15, 8], [39, 14, 8], [48, 22, 7], [32, 22, 8], [23, 25, 6], [42, 25, 6]].map((q, i) => c(...q, i % 2 ? '#fff6d8' : '#ffe9a8')).join('') + p('M11 27h42l-5 35H16z', '#fff') + p('M11 27h8.500l2 35H16zM27 27h10l-1 35h-8zM44.5 27H53l-5 35h-5.500z', '#e8304a') + e(32, 42, 13, 9.5, '#fff') + eyes(40, 5.5, 2.4) + grin(44, 3.8)],
+	limoo: ['treats', 'لیموترش', () => p('M32 12q6-8 15-6-2 9-13 8z', '#4dbb67') + p('M32 12c13 0 19 9 20 18q4 3 4 6t-4 5c-2 9-8 17-20 17s-18-8-20-17q-4-2-4-5t4-6c1-9 7-18 20-18z', '#ffe03d') + s('M18 29q2-7 8-10', '#fff7b8', 3) + both((k) => s(`M${32 + k * 5} 33.500l${k * 6}-2.500M${32 + k * 5} 33.500l${k * 6} 2.5`, K, 2.2)) + s('M27 44q2.5-3.5 5 0t5 0', K, 2.2) + blush(41, 13.5)],
+};
+
+export const AVATAR_GROUPS = [
+	{ id: 'people', label: 'آدم‌ها' },
+	{ id: 'animals', label: 'جانورها' },
+	{ id: 'heroes', label: 'قهرمان‌ها' },
+	{ id: 'treats', label: 'خوشمزه‌ها' },
+];
+export const AVATARS = Object.keys(FACES).map((id) => ({ id, group: FACES[id][0], label: FACES[id][1] }));
+export const AVATAR_HUES = [
+	{ h: 40, label: 'زرد' }, { h: 18, label: 'نارنجی' }, { h: 350, label: 'سرخ' }, { h: 325, label: 'صورتی' }, { h: 275, label: 'بنفش' },
+	{ h: 225, label: 'سورمه‌ای' }, { h: 200, label: 'آبی' }, { h: 172, label: 'فیروزه‌ای' }, { h: 140, label: 'سبز' }, { h: 85, label: 'مغزپسته‌ای' },
+];
+
+/** The character a profile shows: its own, or (older profiles) one that always comes out the same for that player. */
+export function avatarId(seed, style) {
+	if (style === 'bot') return 'robot';
+	if (Object.hasOwn(FACES, style || '')) return style;
+	let h = 2166136261;
+	for (const ch of String(seed || 'kmpr')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+	return AVATARS[(h >>> 7) % AVATARS.length].id;
 }
 
 export function avatarSvg(seed, opts = {}, size = 40) {
-	const style = opts.style || 'blocks';
-	const hue = Number.isFinite(+opts.hue) ? +opts.hue : 32;
-	const b = hashBytes(seed);
-	const c1 = `hsl(${hue} 85% 58%)`;
-	const c2 = `hsl(${(hue + 40) % 360} 75% 45%)`;
-	const bg = `hsl(${hue} 40% 12%)`;
-	let body = '';
-	if (style === 'blocks') {
-		for (let y = 0; y < 5; y++) {
-			for (let x = 0; x < 3; x++) {
-				if (b[y * 3 + x] % 2) {
-					const col = b[(y * 3 + x + 7) % 32] % 3 ? c1 : c2;
-					body += `<rect x="${4 + x * 6.4}" y="${4 + y * 6.4}" width="6.4" height="6.4" fill="${col}"/>`;
-					if (x < 2) body += `<rect x="${4 + (4 - x) * 6.4}" y="${4 + y * 6.4}" width="6.4" height="6.4" fill="${col}"/>`;
-				}
-			}
-		}
-	} else if (style === 'orbit') {
-		body += `<circle cx="20" cy="20" r="${7 + (b[0] % 3)}" fill="${c1}"/>`;
-		body += `<circle cx="20" cy="20" r="13" fill="none" stroke="${c2}" stroke-width="1.5" stroke-dasharray="${2 + (b[1] % 4)} 3"/>`;
-		body += `<ellipse cx="20" cy="20" rx="17" ry="6" fill="none" stroke="${c1}" stroke-opacity=".6" stroke-width="1.5" transform="rotate(${b[2] % 180} 20 20)"/>`;
-		for (let i = 0; i < 2 + (b[3] % 3); i++) {
-			const a = ((b[4 + i] / 255) * Math.PI * 2).toFixed(2);
-			body += `<circle cx="${(20 + Math.cos(a) * 13).toFixed(1)}" cy="${(20 + Math.sin(a) * 13).toFixed(1)}" r="2.2" fill="#fde68a"/>`;
-		}
-	} else if (style === 'bot') {
-		const eye = b[0] % 3;
-		body += `<line x1="20" y1="5" x2="20" y2="10" stroke="${c2}" stroke-width="2"/><circle cx="20" cy="5" r="2.2" fill="${c1}"/>`;
-		body += `<rect x="8" y="10" width="24" height="${20 + (b[1] % 4)}" rx="${3 + (b[2] % 6)}" fill="${c1}"/>`;
-		if (eye === 0) body += `<circle cx="15" cy="19" r="3" fill="${bg}"/><circle cx="25" cy="19" r="3" fill="${bg}"/>`;
-		else if (eye === 1) body += `<rect x="12" y="17" width="16" height="4" rx="2" fill="${bg}"/>`;
-		else body += `<rect x="12" y="16" width="5" height="5" fill="${bg}"/><rect x="23" y="16" width="5" height="5" fill="${bg}"/>`;
-		body += `<rect x="14" y="${25 + (b[3] % 2)}" width="12" height="2.5" rx="1.2" fill="${c2}"/>`;
-	} else {
-		const pts = [];
-		const n = 5 + (b[0] % 3);
-		for (let i = 0; i < n; i++) {
-			const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-			const r = 13 + (b[i + 1] % 4);
-			pts.push([(20 + Math.cos(a) * r).toFixed(1), (20 + Math.sin(a) * r).toFixed(1)]);
-		}
-		body += `<polygon points="${pts.map((p) => p.join(',')).join(' ')}" fill="${c2}"/>`;
-		pts.forEach((p, i) => {
-			const q = pts[(i + 1) % n];
-			body += `<polygon points="20,20 ${p.join(',')} ${q.join(',')}" fill="${i % 2 ? c1 : c2}" fill-opacity="${0.55 + (b[i + 8] % 4) * 0.12}"/>`;
-		});
-		body += `<circle cx="20" cy="20" r="3" fill="#fef3c7" fill-opacity=".8"/>`;
-	}
-	return `<svg width="${size}" height="${size}" class="shrink-0 rounded-xl" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="${bg}"/>${body}</svg>`;
+	const o = opts || {}, h = Number.isFinite(+o.hue) ? +o.hue : 40;
+	return `<svg width="${size}" height="${size}" class="kc-av" style="flex:none;border-radius:.3rem" viewBox="0 0 64 64" aria-hidden="true"><path fill="hsl(${h} 62% 42%)" d="M0 0h64v64H0z"/><circle cx="32" cy="36" r="29" fill="hsl(${h} 78% 66%)"/>${FACES[avatarId(seed, o.style)][2]()}</svg>`;
 }

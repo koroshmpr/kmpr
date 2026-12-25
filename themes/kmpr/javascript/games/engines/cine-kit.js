@@ -50,10 +50,12 @@ export const text = (g, s, x, y, px = 18, color = '#fff', align = 'center') => {
 	g.fillText(s, x, y);
 };
 
-/** Portrait in a 100×100 box. p: { skin, hair, long, hat, hatC, glasses, stache, coat, item, bg } */
+/** Portrait in a 100×100 box. p: { skin, hair, long, hat, hatC, glasses, stache, coat, item, bg (null = none), sad } */
 export function portrait(g, p) {
-	g.fillStyle = p.bg || '#31415f';
-	g.fillRect(0, 0, 100, 100);
+	if (p.bg !== null) {
+		g.fillStyle = p.bg || '#31415f';
+		g.fillRect(0, 0, 100, 100);
+	}
 	if (p.long) box(g, 25, 30, 50, 50, 20, p.hair);
 	poly(g, [10, 104, 18, 80, 38, 72, 62, 72, 82, 80, 90, 104], p.coat);
 	poly(g, [40, 72, 50, 90, 60, 72], '#f8f1e4', 2.5);
@@ -75,7 +77,7 @@ export function portrait(g, p) {
 	seg(g, [37, 40, 45, 39], INK, 2.4);
 	seg(g, [55, 39, 63, 40], INK, 2.4);
 	seg(g, [50, 48, 48, 54, 51, 54], 'rgba(22,18,15,.55)', 2);
-	seg(g, [45, 61, 50, 62.5, 55, 61], '#a33b35', 2.6);
+	seg(g, p.sad ? [45, 63, 50, 60.5, 55, 63] : [45, 61, 50, 62.5, 55, 61], '#a33b35', 2.6);
 	if (p.stache) poly(g, [36, 58, 50, 54, 64, 58, 57, 60, 50, 58.5, 43, 60], p.hair, 1.5);
 	if (p.glasses) {
 		disc(g, 42, 47, 8, 7.5, 'rgba(255,255,255,.35)', 2.8);

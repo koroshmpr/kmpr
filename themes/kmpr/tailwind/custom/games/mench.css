@@ -294,7 +294,7 @@
 	gap: 0.55rem;
 	min-width: 0;
 	padding: 0.4rem 0.65rem;
-	border-radius: 1rem;
+	border-radius: 0.2rem;
 	border: 1px solid rgb(255 255 255 / 0.09);
 	background: rgb(255 255 255 / 0.035);
 	transition: background-color 0.2s, border-color 0.2s;
@@ -367,10 +367,193 @@
 	background: var(--pc);
 	opacity: 1;
 }
+/* online: somebody is away (a bot plays for them), my own chair is on the bot */
+.mn-chip.is-away .mn-chip__av {
+	opacity: 0.45;
+}
+.mn-self {
+	position: absolute;
+	left: 50%;
+	bottom: 2.5%;
+	translate: -50% 0;
+	z-index: 90;
+	direction: rtl;
+	width: max-content;
+	max-width: 96%;
+	min-height: 2.75rem;
+	padding: 0.4rem 0.9rem;
+	border-radius: 0.2rem;
+	background: #f5a524;
+	color: #1a1204;
+	font-size: 0.85rem;
+	font-weight: 700;
+	line-height: 1.6;
+	box-shadow: 0 8px 20px rgb(0 0 0 / 0.5);
+}
+.mn-self[hidden] {
+	display: none;
+}
+.mn-self b {
+	font-weight: 900;
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+}
+/* the table's lobby: the four yards as they lie on the board */
+.mn-chairs {
+	display: grid;
+	direction: ltr;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.5rem;
+}
+.mn-chair {
+	direction: rtl;
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	min-width: 0;
+	min-height: 4.75rem;
+	padding: 0.6rem 0.75rem;
+	border-radius: 0.2rem;
+	background: color-mix(in srgb, var(--pc) 34%, #111b31);
+	box-shadow: inset 0 0 0 2px var(--pc);
+	text-align: start;
+}
+.mn-chair > svg {
+	flex: none;
+	width: 2.75rem;
+	height: 2.75rem;
+}
+.mn-chair > span {
+	display: grid;
+	min-width: 0;
+}
+.mn-chair b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.98rem;
+	font-weight: 900;
+	line-height: 1.7;
+	color: #fff;
+}
+.mn-chair small {
+	font-size: 0.78rem;
+	line-height: 1.6;
+	color: #dbe3ef;
+}
+.mn-chair.is-free {
+	background: #17223a;
+	box-shadow: inset 0 -3px 0 var(--pc);
+	touch-action: manipulation;
+}
+.mn-chair.is-free > svg {
+	width: 1.9rem;
+	height: 2.4rem;
+}
+.mn-chair.is-free:hover {
+	background: #22314f;
+}
+.mn-sets {
+	display: grid;
+	gap: 0.5rem;
+}
+.mn-set {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.35rem 0.75rem;
+	font-size: 0.92rem;
+	font-weight: 700;
+	color: #dbe3ef;
+}
+.mn-set > div {
+	display: flex;
+	gap: 0.35rem;
+}
+.mn-set button {
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+	padding: 0 0.8rem;
+	border-radius: 0.2rem;
+	background: #26334b;
+	color: #dbe3ef;
+	font-size: 0.88rem;
+	font-weight: 800;
+	touch-action: manipulation;
+}
+.mn-set button[aria-pressed='true'] {
+	background: #f5a524;
+	color: #1a1204;
+}
+.mxm .mn-set button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+.mn-go {
+	margin: 0;
+	padding: 0.7rem 0.9rem;
+	border-radius: 0.2rem;
+	background: #0c6b49;
+	color: #fff;
+	font-size: 0.92rem;
+	font-weight: 700;
+	line-height: 1.8;
+}
+.mn-go b {
+	display: inline-block;
+	min-width: 1.4em;
+	text-align: center;
+	font-weight: 900;
+}
+/* result: everybody's place */
+.mn-places {
+	grid-column: 1 / -1;
+	display: grid;
+	gap: 0.3rem;
+	margin: 0 0 0.35rem;
+	padding: 0;
+	list-style: none;
+}
+.mn-places li {
+	display: grid;
+	grid-template-columns: 1.3rem 1.4rem minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.55rem;
+	min-height: 2.6rem;
+	padding: 0.25rem 0.7rem;
+	border-radius: 0.2rem;
+	background: #17223a;
+	text-align: start;
+}
+.mn-places li.is-me {
+	background: color-mix(in srgb, var(--pc) 30%, #111b31);
+}
+.mn-places i {
+	font-style: normal;
+	font-weight: 900;
+	color: #fff;
+}
+.mn-places svg {
+	width: 1.4rem;
+	height: 1.75rem;
+}
+.mn-places b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.92rem;
+	font-weight: 800;
+	color: #fff;
+}
+.mn-places small {
+	font-size: 0.78rem;
+	color: #dbe3ef;
+}
 /* short landscape phones: the board takes the full height, status and menu sit between the side cards */
 @media (orientation: landscape) and (max-height: 520px) {
 	.mn-stage .mx-board {
-		padding: 0.35rem 0.5rem;
+		padding: 1rem 0.5rem 0.35rem; /* the head of a piece on the top row stands out over the board */
 	}
 	.mn-stage .mx-foot {
 		position: absolute;
@@ -383,6 +566,16 @@
 	.mn-stage .mx-foot [data-status] {
 		width: 10rem;
 		text-align: center;
+	}
+	.mn-chair {
+		min-height: 3.6rem;
+	}
+	.mn-places {
+		gap: 0.2rem;
+	}
+	.mn-places li {
+		min-height: 1.95rem;
+		padding-block: 0;
 	}
 	.mn-stage .mx-foot button {
 		pointer-events: auto;

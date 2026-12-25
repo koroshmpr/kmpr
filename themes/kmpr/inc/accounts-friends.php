@@ -4,12 +4,17 @@
  *
  * Storage = user meta (small int arrays, capped): kmpr_friends, kmpr_freq_in / kmpr_freq_out (uid => time),
  * kmpr_blocked. Public identity = handle (`kmpr_handle`, chosen or auto) + private invite code (`kmpr_fcode`) for
- * the share link /account/?add=CODE. Emails / phones / logins are never exposed.
+ * the share link /account/?add=CODE. Emails / phones / logins are never exposed; other browsers get a person as `id` = the
+ * public id of the lists (kmpr_acct_public_id), never the number of the user.
+ *
+ * «دوست شویم» wherever players meet (ranks, end of a match, lobby, chat): POST /friends/who says which of the players on the
+ * page are members and how I stand with them, POST /friends/request {player} asks. Browser side: javascript/account/doors.js.
+ * kmpr_fr_news = who accepted me and I was not told yet (uid => time).
  *
  * Online status = the existing presence transient (inc/games-lobby.php); invites ride on the presence heartbeat
  * response (rest_post_dispatch) — no new polling on game pages. «دعوت به بازی» either sends a room code directly
  * (JS API window.kmprFriends.invite) or leaves an "intent" that is fulfilled when the inviter's next online room
- * is created (POST /games/rooms).
+ * is created (POST /games/rooms, or the tables: /games/mench, /games/hokm4 …).
  *
  * @package KMPR
  */
@@ -19,6 +24,7 @@ if (!defined('ABSPATH')) {
 }
 
 const KMPR_FRIENDS_MAX = 200;
+const KMPR_FREQ_MAX    = 50; // requests that wait for an answer, each way
 const KMPR_INVITE_TTL  = 900;
 
 function kmpr_friends_on()
@@ -65,11 +71,39 @@ function kmpr_fr_link($a, $b)
     }
 }
 
+/** $uid said yes to $asker: friends on both sides, and the one who asked hears of it once. */
+function kmpr_fr_accept($uid, $asker)
+{
+    kmpr_fr_link($uid, $asker);
+    $news       = kmpr_fr_ids($asker, 'kmpr_fr_news');
+    $news[$uid] = time();
+    kmpr_fr_set($asker, 'kmpr_fr_news', array_slice($news, -10, null, true));
+}
+
+function kmpr_fr_full($uid)
+{
+    return count(kmpr_fr_friends($uid)) >= KMPR_FRIENDS_MAX;
+}
+
+/** Why these two cannot become friends now ('' = they can). The other side's list is not my business: said neutrally. */
+function kmpr_fr_no_room($uid, $other)
+{
+    if (kmpr_fr_full($uid)) {
+        return kmpr_acct_err('فهرست دوستانت پر است (' . kmpr_fa_num(KMPR_FRIENDS_MAX) . ' نفر). اول یکی را حذف کن، بعد دوباره بزن.', 409, 'full');
+    }
+    return kmpr_fr_full($other) ? kmpr_fr_later() : null;
+}
+
+function kmpr_fr_later()
+{
+    return kmpr_acct_err('الان نمی‌شود برای این بازیکن درخواست فرستاد. بعداً دوباره امتحان کن.', 409, 'later');
+}
+
 function kmpr_fr_unlink($a, $b)
 {
     foreach (array(array($a, $b), array($b, $a)) as list($x, $y)) {
         kmpr_fr_set($x, 'kmpr_friends', array_values(array_diff(kmpr_fr_friends($x), array($y))));
-        foreach (array('kmpr_freq_in', 'kmpr_freq_out') as $k) {
+        foreach (array('kmpr_freq_in', 'kmpr_freq_out', 'kmpr_fr_news') as $k) {
             $r = kmpr_fr_ids($x, $k);
             unset($r[$y]);
             kmpr_fr_set($x, $k, $r);
@@ -106,6 +140,64 @@ function kmpr_fr_by_meta($key, $value)
     return $ids ? (int) $ids[0] : 0;
 }
 
+/** Members behind public ids: id => user id. Every signed-in player has one, the owner too. */
+function kmpr_fr_by_public($ids)
+{
+    global $wpdb;
+    $ids = array_slice(array_values(array_unique(array_filter((array) $ids, fn($v) => is_string($v) && preg_match('/^[0-9a-f]{10}$/', $v)))), 0, 60);
+    if (!$ids) {
+        return array();
+    }
+    $in   = implode(',', array_fill(0, count($ids), '%s'));
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT user_id, LEFT(SHA2(meta_value, 256), 10) AS pub FROM {$wpdb->usermeta} WHERE meta_key = 'kmpr_pid' AND meta_value <> '' HAVING pub IN ({$in})", $ids), ARRAY_A); // phpcs:ignore
+    return array_map('intval', array_column((array) $rows, 'user_id', 'pub'));
+}
+
+function kmpr_fr_public($uid)
+{
+    return kmpr_acct_public_id(kmpr_acct_pid($uid) ?: kmpr_acct_link($uid, ''));
+}
+
+/** The person a call is about: `player` or `id` = public id (a page opened before 2026-12-25 still sends the number). */
+function kmpr_fr_who(WP_REST_Request $req)
+{
+    $v = strtolower(trim((string) ($req->get_param('player') ?: $req->get_param('id'))));
+    return preg_match('/^[0-9a-f]{10}$/', $v) ? (kmpr_fr_by_public(array($v))[$v] ?? 0) : (ctype_digit($v) ? (int) $v : 0);
+}
+
+/** Requests that wait for me, newest first: uid => time. Accounts that are gone do not count. */
+function kmpr_fr_incoming($uid)
+{
+    $in = kmpr_fr_ids($uid, 'kmpr_freq_in');
+    cache_users(array_keys($in));
+    $in = array_filter($in, fn($id) => (bool) get_userdata($id), ARRAY_FILTER_USE_KEY);
+    arsort($in);
+    return $in;
+}
+
+/** How $uid (0 = guest) stands with a member: friends | asked | sent | add, '' = no button. A block of theirs is not visible here. */
+function kmpr_fr_state($uid, $who)
+{
+    if ($uid === $who) {
+        return '';
+    }
+    if ($uid) {
+        if (in_array($who, kmpr_fr_friends($uid), true)) {
+            return 'friends';
+        }
+        if (kmpr_fr_is_blocked($uid, $who)) {
+            return '';
+        }
+        if (isset(kmpr_fr_ids($uid, 'kmpr_freq_in')[$who])) {
+            return 'asked';
+        }
+        if (isset(kmpr_fr_ids($uid, 'kmpr_freq_out')[$who])) {
+            return 'sent';
+        }
+    }
+    return get_user_meta($who, 'kmpr_findable', true) === '0' ? '' : 'add';
+}
+
 /* ---------------------------------------------------------------- views */
 
 function kmpr_fr_presence_map()
@@ -137,13 +229,17 @@ function kmpr_fr_card($uid, $presence = null, $with_scores = false)
     if (!$u) {
         return null;
     }
+    $pub  = kmpr_fr_public($uid);
     $pid  = kmpr_acct_pid($uid);
-    $pub  = kmpr_acct_public_id($pid);
-    $card = array('id' => (int) $uid, 'name' => $u->display_name, 'initials' => kmpr_acct_initials($u->display_name), 'handle' => kmpr_fr_handle($uid), 'online' => false, 'status' => '');
+    $name = kmpr_acct_game_name($u); // the nickname, not the account's own name
+    $card = array('id' => $pub, 'name' => $name, 'initials' => kmpr_acct_initials($name), 'handle' => kmpr_fr_handle($uid), 'online' => false, 'status' => '');
     if ($presence !== null && $pub && isset($presence[$pub])) {
         $card['online'] = true;
         $card['where']  = $presence[$pub]['w'];
         $card['status'] = kmpr_fr_where_title($presence[$pub]['w']);
+    }
+    if ($with_scores && !$card['online'] && function_exists('kmpr_games_players_table')) {
+        $card['seen'] = kmpr_fr_seen_text((string) $wpdb->get_var($wpdb->prepare('SELECT last_seen_at FROM ' . kmpr_games_players_table() . ' WHERE player_id = %s', $pid))); // phpcs:ignore
     }
     if ($with_scores && $pid && function_exists('kmpr_games_table')) {
         $rows = $wpdb->get_results($wpdb->prepare('SELECT game_id, score FROM ' . kmpr_games_table() . ' WHERE player_id = %s AND score > 0 ORDER BY last_played_at DESC LIMIT 4', $pid), ARRAY_A); // phpcs:ignore
@@ -155,6 +251,29 @@ function kmpr_fr_card($uid, $presence = null, $with_scores = false)
         }
     }
     return $card;
+}
+
+/** «آخرین بار دیروز» from the date the game center keeps anyway (last play or saved profile, UTC). */
+function kmpr_fr_seen_text($utc)
+{
+    $t = $utc !== '' ? strtotime($utc . ' UTC') : 0;
+    if (!$t || $t < 1000000000) {
+        return '';
+    }
+    $d = (int) round((strtotime(wp_date('Y-m-d') . ' UTC') - strtotime(wp_date('Y-m-d', $t) . ' UTC')) / DAY_IN_SECONDS);
+    if ($d < 2) {
+        return $d < 1 ? 'امروز اینجا بود' : 'دیروز اینجا بود';
+    }
+    if ($d < 30) {
+        return kmpr_fa_num($d < 7 ? $d : intdiv($d, 7)) . ($d < 7 ? ' روز' : ' هفته') . ' پیش اینجا بود';
+    }
+    return 'خیلی وقت است نیامده';
+}
+
+/** The invitations as my browser gets them. */
+function kmpr_fr_invites_out($uid)
+{
+    return array_map(fn($i) => array('from' => kmpr_fr_public((int) $i['from'])) + $i, kmpr_fr_invites($uid));
 }
 
 function kmpr_fr_invites($uid)
@@ -178,7 +297,7 @@ function kmpr_fr_push_invite($from, $to, $game_id, $code)
     $list[] = array(
         'code'  => $code,
         'from'  => (int) $from,
-        'name'  => $fu ? $fu->display_name : '',
+        'name'  => $fu ? kmpr_acct_game_name($fu) : '',
         'game'  => (int) $game_id,
         'title' => get_the_title($game_id),
         'url'   => add_query_arg('room', $code, get_permalink($game_id)),
@@ -231,6 +350,8 @@ add_action('rest_api_init', function () {
         register_rest_route('kmpr/v1', '/account/friends' . $path, array('methods' => $method, 'callback' => $cb, 'permission_callback' => 'kmpr_acct_perm_user'));
     };
     $r('', 'GET', 'kmpr_fr_rest_list');
+    register_rest_route('kmpr/v1', '/account/friends/who', array('methods' => 'POST', 'callback' => 'kmpr_fr_rest_who', 'permission_callback' => 'kmpr_acct_perm_public')); // guests see the button too
+    $r('/seen', 'POST', 'kmpr_fr_rest_seen');
     $r('/request', 'POST', 'kmpr_fr_rest_request');
     $r('/respond', 'POST', 'kmpr_fr_rest_respond');
     $r('/remove', 'POST', 'kmpr_fr_rest_remove');
@@ -245,7 +366,7 @@ function kmpr_fr_rest_list(WP_REST_Request $req)
     $uid = get_current_user_id();
     $pre = kmpr_fr_presence_map();
     $ids = kmpr_fr_friends($uid);
-    $in  = array_keys(kmpr_fr_ids($uid, 'kmpr_freq_in'));
+    $in  = array_keys(kmpr_fr_incoming($uid));
     $out = array_keys(kmpr_fr_ids($uid, 'kmpr_freq_out'));
     cache_users(array_merge($ids, $in, $out));
     $friends = array_values(array_filter(array_map(fn($id) => kmpr_fr_card($id, $pre, true), $ids)));
@@ -255,16 +376,37 @@ function kmpr_fr_rest_list(WP_REST_Request $req)
         'ok'       => true,
         'me'       => array(
             'handle'   => kmpr_fr_handle($uid),
-            'link'     => add_query_arg('add', kmpr_fr_code($uid), home_url('/account/')),
+            'link'     => add_query_arg('add', kmpr_fr_code($uid), function_exists('kmpr_me_url') ? kmpr_me_url('friends') : home_url('/account/')), // guests are sent on to /account/ (inc/games-me.php)
             'findable' => get_user_meta($uid, 'kmpr_findable', true) !== '0',
         ),
         'friends'  => $friends,
         'incoming' => array_values(array_filter(array_map(fn($id) => kmpr_fr_card((int) $id), $in))),
         'outgoing' => array_values(array_filter(array_map(fn($id) => kmpr_fr_card((int) $id), $out))),
         'blocked'  => $blocked,
-        'invites'  => kmpr_fr_invites($uid),
+        'invites'  => kmpr_fr_invites_out($uid),
         'games'    => kmpr_fr_online_games(),
     ));
+}
+
+/** players[] = public ids on the page → {id: add|sent|asked|friends}; whoever is not in the answer gets no button. */
+function kmpr_fr_rest_who(WP_REST_Request $req)
+{
+    if (kmpr_acct_count('fwho', is_user_logged_in() ? 'u' . get_current_user_id() : kmpr_acct_ip_key(), 10 * MINUTE_IN_SECONDS) > 300) {
+        return kmpr_acct_err('کمی آهسته‌تر!', 429, 'rate');
+    }
+    $uid = get_current_user_id();
+    $ids = kmpr_fr_by_public($req->get_param('players'));
+    update_meta_cache('user', array_values($ids));
+    return kmpr_acct_no_store(array('ok' => true, 'who' => (object) array_filter(array_map(fn($who) => kmpr_fr_state($uid, $who), $ids))));
+}
+
+/** «حالا دوست توست» was shown: not again. */
+function kmpr_fr_rest_seen(WP_REST_Request $req)
+{
+    $uid  = get_current_user_id();
+    $news = array_diff_key(kmpr_fr_ids($uid, 'kmpr_fr_news'), array_flip(kmpr_fr_by_public($req->get_param('players'))));
+    kmpr_fr_set($uid, 'kmpr_fr_news', $news);
+    return kmpr_acct_no_store(array('ok' => true));
 }
 
 function kmpr_fr_rest_request(WP_REST_Request $req)
@@ -276,53 +418,78 @@ function kmpr_fr_rest_request(WP_REST_Request $req)
     $code   = strtolower(preg_replace('/[^a-z0-9]/i', '', (string) $req->get_param('code')));
     $handle = strtolower(ltrim(trim((string) $req->get_param('handle')), '@'));
     $to     = 0;
+    $mine_in = kmpr_fr_ids($uid, 'kmpr_freq_in');
     if ($code !== '') {
         $to = kmpr_fr_by_meta('kmpr_fcode', $code); // share link works even when not findable
-    } elseif (preg_match('/^[a-z][a-z0-9_]{2,19}$/', $handle)) {
-        $to = kmpr_fr_by_meta('kmpr_handle', $handle);
-        if ($to && get_user_meta($to, 'kmpr_findable', true) === '0') {
+    } else {
+        if ($req->get_param('player')) {
+            $to = kmpr_fr_who($req);
+        } elseif (preg_match('/^[a-z][a-z0-9_]{2,19}$/', $handle)) {
+            $to = kmpr_fr_by_meta('kmpr_handle', $handle);
+        }
+        if ($to && get_user_meta($to, 'kmpr_findable', true) === '0' && !isset($mine_in[$to]) && !in_array($to, kmpr_fr_friends($uid), true)) {
             $to = 0;
         }
     }
-    if (!$to || !kmpr_acct_is_visitor($to)) {
-        return kmpr_acct_err('بازیکنی با این مشخصات پیدا نشد.', 404, 'not_found');
+    if (!$to || !kmpr_acct_pid($to)) { // a member = somebody who plays signed in, the owner too
+        return kmpr_acct_err($req->get_param('player') ? 'الان نمی‌شود با این بازیکن دوست شد.' : 'بازیکنی با این مشخصات پیدا نشد.', 404, 'not_found');
     }
     if ($to === $uid) {
-        return kmpr_acct_err('این خودتی! 🙂', 400, 'self');
+        return kmpr_acct_err('این خودتی!', 400, 'self');
     }
     if (in_array($to, kmpr_fr_friends($uid), true)) {
         return kmpr_acct_no_store(array('ok' => true, 'state' => 'friends', 'message' => 'از قبل با هم دوستید.'));
     }
-    $sent = array('ok' => true, 'state' => 'sent', 'message' => 'درخواست دوستی فرستاده شد.');
-    if (kmpr_fr_is_blocked($to, $uid) || kmpr_fr_is_blocked($uid, $to)) {
-        return kmpr_acct_no_store($sent); // never reveal a block
+    if (kmpr_fr_is_blocked($uid, $to)) {
+        return kmpr_acct_err('این بازیکن را مسدود کرده‌ای. اول در بخش دوستان از «مسدودشده‌ها» آزادش کن.', 409, 'my_block');
     }
-    $mine_in = kmpr_fr_ids($uid, 'kmpr_freq_in');
-    if (isset($mine_in[$to])) {
-        kmpr_fr_link($uid, $to); // they already asked me → accept
+    if (isset($mine_in[$to])) { // they already asked me → accept
+        $no = kmpr_fr_no_room($uid, $to);
+        if ($no) {
+            return $no;
+        }
+        kmpr_fr_accept($uid, $to);
         return kmpr_acct_no_store(array('ok' => true, 'state' => 'friends', 'message' => 'حالا با هم دوستید!'));
     }
-    $their_in = kmpr_fr_ids($to, 'kmpr_freq_in');
-    if (count($their_in) < 50 && count(kmpr_fr_friends($uid)) < KMPR_FRIENDS_MAX) {
+    $sent     = array('ok' => true, 'state' => 'sent', 'message' => 'درخواست دوستی فرستاده شد.');
+    $mine_out = kmpr_fr_ids($uid, 'kmpr_freq_out');
+    if (isset($mine_out[$to])) {
+        return kmpr_acct_no_store(array('message' => 'درخواستت را قبلاً فرستاده‌ای؛ منتظر جواب است.') + $sent);
+    }
+    // my own lists first: the answer about them must not depend on the other side
+    if (kmpr_fr_full($uid)) {
+        return kmpr_fr_no_room($uid, $to);
+    }
+    if (count($mine_out) >= KMPR_FREQ_MAX) {
+        return kmpr_acct_err(kmpr_fa_num(KMPR_FREQ_MAX) . ' درخواستت هنوز بی‌جواب مانده. چندتا را در بخش دوستان لغو کن، بعد دوباره بزن.', 409, 'full');
+    }
+    $mine_out[$to] = time();
+    if (!kmpr_fr_is_blocked($to, $uid)) {
+        $their_in = kmpr_fr_ids($to, 'kmpr_freq_in');
+        if (count($their_in) >= KMPR_FREQ_MAX || kmpr_fr_full($to)) {
+            return kmpr_fr_later();
+        }
         $their_in[$uid] = time();
         kmpr_fr_set($to, 'kmpr_freq_in', $their_in);
-        $mine_out      = kmpr_fr_ids($uid, 'kmpr_freq_out');
-        $mine_out[$to] = time();
-        kmpr_fr_set($uid, 'kmpr_freq_out', $mine_out);
-    }
+    } // else: never reveal a block; for the sender it waits like any other request
+    kmpr_fr_set($uid, 'kmpr_freq_out', $mine_out);
     return kmpr_acct_no_store($sent);
 }
 
 function kmpr_fr_rest_respond(WP_REST_Request $req)
 {
     $uid = get_current_user_id();
-    $from = (int) $req->get_param('id');
+    $from = kmpr_fr_who($req);
     $in  = kmpr_fr_ids($uid, 'kmpr_freq_in');
     if (!isset($in[$from])) {
         return kmpr_acct_err('درخواستی پیدا نشد.', 404, 'not_found');
     }
     if ($req->get_param('accept')) {
-        kmpr_fr_link($uid, $from);
+        $no = kmpr_fr_no_room($uid, $from);
+        if ($no) {
+            return $no;
+        }
+        kmpr_fr_accept($uid, $from);
     } else {
         kmpr_fr_unlink($uid, $from); // clears both request lists
     }
@@ -331,17 +498,22 @@ function kmpr_fr_rest_respond(WP_REST_Request $req)
 
 function kmpr_fr_rest_remove(WP_REST_Request $req)
 {
-    kmpr_fr_unlink(get_current_user_id(), (int) $req->get_param('id'));
+    kmpr_fr_unlink(get_current_user_id(), kmpr_fr_who($req));
     return kmpr_fr_rest_list($req);
 }
 
 function kmpr_fr_rest_block(WP_REST_Request $req)
 {
     $uid = get_current_user_id();
-    $who = (int) $req->get_param('id');
+    $who = kmpr_fr_who($req);
     $b   = array_map('intval', kmpr_fr_ids($uid, 'kmpr_blocked'));
     if ($req->get_param('unblock')) {
         $b = array_values(array_diff($b, array($who)));
+        $o = kmpr_fr_ids($who, 'kmpr_freq_out'); // a request of theirs that never came through: they can ask again
+        if (isset($o[$uid]) && !isset(kmpr_fr_ids($uid, 'kmpr_freq_in')[$who])) {
+            unset($o[$uid]);
+            kmpr_fr_set($who, 'kmpr_freq_out', $o);
+        }
     } elseif ($who && $who !== $uid && get_userdata($who)) {
         kmpr_fr_unlink($uid, $who);
         $b[] = $who;
@@ -380,7 +552,9 @@ function kmpr_fr_rest_invite(WP_REST_Request $req)
     if (kmpr_acct_count('finv', (string) $uid, 10 * MINUTE_IN_SECONDS) > 30) {
         return kmpr_acct_err('دعوت‌های زیادی فرستادی؛ کمی صبر کن.', 429, 'rate');
     }
-    $to   = array_values(array_intersect(array_map('intval', (array) $req->get_param('to')), kmpr_fr_friends($uid)));
+    $to   = (array) $req->get_param('to');
+    $to   = array_merge(array_values(kmpr_fr_by_public($to)), array_map('intval', array_filter($to, 'is_int')));
+    $to   = array_values(array_intersect($to, kmpr_fr_friends($uid)));
     $game = kmpr_fr_game_id($req->get_param('game'));
     if (!$to || !$game) {
         return kmpr_acct_err('دوست یا بازی معتبر نیست.', 400, 'bad');
@@ -428,18 +602,20 @@ add_filter('rest_post_dispatch', function ($response, $server, $request) {
     $uid   = get_current_user_id();
     if ($route === '/kmpr/v1/games/presence') {
         // Piggyback: friends' online status + pending invites on the 25s heartbeat.
-        if (!kmpr_acct_is_visitor($uid)) {
-            return $response;
-        }
         $data = $response->get_data();
         $pre  = kmpr_fr_presence_map();
         $ids  = kmpr_fr_friends($uid);
         cache_users($ids);
         $data['friends'] = array_values(array_filter(array_map(fn($id) => kmpr_fr_card($id, $pre), $ids)));
-        $data['invites'] = kmpr_fr_invites($uid);
-        $data['friendReqs'] = count(kmpr_fr_ids($uid, 'kmpr_freq_in'));
+        $data['invites'] = kmpr_fr_invites_out($uid);
+        $in     = kmpr_fr_incoming($uid);
+        $news   = kmpr_fr_ids($uid, 'kmpr_fr_news');
+        $person = fn($id) => array('player' => kmpr_fr_public($id), 'name' => kmpr_acct_game_name($id));
+        $data['friendReqs'] = count($in);
+        $data['friendAsks'] = array_map(fn($id) => $person($id) + array('t' => (int) $in[$id]), array_slice(array_keys($in), 0, 5));
+        $data['friendNews'] = array_values(array_filter(array_map($person, array_keys($news)), fn($p) => $p['name'] !== ''));
         $response->set_data($data);
-    } elseif ($route === '/kmpr/v1/games/rooms' && $request->get_method() === 'POST') {
+    } elseif (preg_match('#^/kmpr/v1/games/(rooms|mench|hokm\d)$#', $route) && $request->get_method() === 'POST') { // two players, or a table with its own routes
         $intent = get_transient('kmpr_fint_' . $uid);
         $data   = $response->get_data();
         if (is_array($intent) && !empty($data['code']) && (int) $intent['game'] === (int) $request->get_param('game')) {
@@ -455,3 +631,10 @@ add_filter('rest_post_dispatch', function ($response, $server, $request) {
     }
     return $response;
 }, 10, 3);
+
+/* How many requests wait, for the badge of the first paint (after inc/accounts.php has put its data there). */
+add_action('wp_enqueue_scripts', function () {
+    if (kmpr_friends_on() && is_user_logged_in()) {
+        wp_add_inline_script('kmpr-account', 'window.kmprAccount.reqs=' . count(kmpr_fr_incoming(get_current_user_id())) . ';', 'before');
+    }
+}, 6);

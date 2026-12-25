@@ -214,6 +214,7 @@ export function mount(stage, api) {
 	let view = null; // online view
 	let hold = zero();
 	let busy = false; // an online move is on its way
+	let autoN = 0; // moves the time made (online)
 
 	// what is on screen (follows the state through sync())
 	let phase = 'live'; // live | rolling | reveal
@@ -261,6 +262,7 @@ export function mount(stage, api) {
 		face: true,
 		faceActs: [['.dp__actions [data-act="roll"]'], ['.dp__actions [data-act="stand"]']],
 		online: true,
+		clock: 30,
 		options: [{ key: 'best_of', label: 'تعداد دست', choices: [[3, '۳ دست'], [5, '۵ دست'], [7, '۷ دست']], value: 3 }],
 		seatLabel: (seat) => (seat === 0 ? 'تاس سفید' : 'تاس فیروزه‌ای'),
 		summary: () => {
@@ -281,6 +283,9 @@ export function mount(stage, api) {
 		},
 		onRoomState: (v) => {
 			if (!mode || mode.type !== 'online') return;
+			const auto = v.state && v.state.auto;
+			if (auto && auto.s === v.seat && auto.n !== autoN) hold = [...v.state.held[v.seat]]; // the time rolled for me: its choice, not mine
+			autoN = auto ? auto.n : 0;
 			view = v;
 			sync();
 		},

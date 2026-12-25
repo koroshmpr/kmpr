@@ -108,18 +108,19 @@ function kmpr_game_level($xp)
 }
 
 /**
- * Avatars are stored as a tiny key "style:hue" (e.g. "bot:200"); accepts key, JSON (v1) or array.
+ * Avatars are stored as a tiny key "style:hue" (e.g. "roobah:200"); accepts key, JSON (v1) or array.
+ * The drawings and the list of ids live in javascript/games/lib/avatar.js; an id it does not know (also the default
+ * "blocks") is shown as a character chosen from the player's hash.
  */
 function kmpr_game_avatar_clean($avatar)
 {
-    $styles = array('blocks', 'orbit', 'bot', 'gem');
     if (is_string($avatar) && preg_match('/^([a-z]+):(\d{1,3})$/', $avatar, $m)) {
         $a = array('style' => $m[1], 'hue' => $m[2]);
     } else {
         $a = is_array($avatar) ? $avatar : (array) json_decode((string) $avatar, true);
     }
     return array(
-        'style' => in_array($a['style'] ?? '', $styles, true) ? $a['style'] : 'blocks',
+        'style' => is_string($a['style'] ?? null) && preg_match('/^[a-z]{2,11}$/', $a['style']) ? $a['style'] : 'blocks',
         'hue'   => max(0, min(359, (int) ($a['hue'] ?? 32))),
     );
 }
@@ -138,7 +139,7 @@ function kmpr_game_profile_row($player_id, $create = false)
     global $wpdb;
     $t   = kmpr_games_players_table();
     $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t} WHERE player_id = %s", $player_id), ARRAY_A); // phpcs:ignore
-    if (!$row && $create) {
+    if (!$row && $create && !kmpr_store_blocks($player_id)) {
         $now = current_time('mysql', true);
         $wpdb->insert($t, array(
             'player_id'  => $player_id,
@@ -198,6 +199,26 @@ function kmpr_game_profile_public($row)
     );
 }
 
+/** The first ten by XP (hub «رتبه‌ها» and the profile). */
+function kmpr_game_top_players()
+{
+    $rows = get_transient('kmpr_games_top_players');
+    if (!is_array($rows)) {
+        global $wpdb;
+        $t    = kmpr_games_players_table();
+        $raw  = $wpdb->get_results("SELECT * FROM {$t} WHERE xp > 0 ORDER BY xp DESC, last_seen_at ASC, player_id ASC LIMIT 10", ARRAY_A); // phpcs:ignore
+        $rows = array();
+        foreach ((array) $raw as $r) {
+            $p             = kmpr_game_profile_public($r);
+            $p['badges']   = array_values(array_filter(array_map('strval', (array) apply_filters('kmpr_game_player_badges', array(), $r))));
+            $p['nickname'] = $p['nickname'] !== '' ? $p['nickname'] : 'بازیکن ناشناس';
+            $rows[]        = $p;
+        }
+        set_transient('kmpr_games_top_players', $rows, 60);
+    }
+    return $rows;
+}
+
 /**
  * XP for a single-player run: 10 → 100 depending on how good the score is for that engine.
  */
@@ -218,9 +239,10 @@ function kmpr_game_room_handlers()
 {
     $handlers = array(
         'xo'    => array(
-            'init' => 'kmpr_room_xo_init',
-            'move' => 'kmpr_room_xo_move',
-            'view' => null,
+            'init'  => 'kmpr_room_xo_init',
+            'move'  => 'kmpr_room_xo_move',
+            'view'  => null,
+            'clock' => array('time' => 25, 'slow' => 8, 'bot' => 'kmpr_room_xo_bot'),
         ),
         'rps15' => array(
             'init' => 'kmpr_room_rps_init',
@@ -230,7 +252,60 @@ function kmpr_game_room_handlers()
             'concurrent' => true,
         ),
     );
-    return apply_filters('kmpr_game_room_handlers', $handlers);
+    return array_map('kmpr_room_with_clock', apply_filters('kmpr_game_room_handlers', $handlers));
+}
+
+/**
+ * `clock` of a handler (xo, dice-poker): the time of a turn. When it is up the bot plays one legal move for the late one.
+ * time = seconds for a move · slow = the same for somebody who was late last time, until the next own move ·
+ * bot = fn($state, $seat) → move · show = fn($was, $state) → extra seconds the screen needs first (optional).
+ * State: dl = when the turn ends, slow = [bool, bool], auto = {s: seat, n: counter} of the last move the bot made.
+ * On screen: `clock` of createMatchUI (lib/match.js). hokm, pasur and mench have their own.
+ */
+function kmpr_room_with_clock($h)
+{
+    $c = $h['clock'] ?? null;
+    if (!$c || isset($h['tick'])) {
+        return $h;
+    }
+    $start = function ($s, $more) use ($c) {
+        $s['slow'] = $s['slow'] ?? array(false, false);
+        $s['dl']   = time() + $more + ($s['slow'][(int) $s['turn']] ? $c['slow'] : $c['time']);
+        return $s;
+    };
+    $show = fn($was, $s) => isset($c['show']) ? (int) call_user_func($c['show'], $was, $s) : 1;
+    $init = $h['init'];
+    $move = $h['move'];
+    $h['init'] = fn($opts, $prev = null) => $start(call_user_func($init, $opts, $prev), 5);
+    $h['move'] = function ($s, $seat, $m, $room = null) use ($move, $start, $show) {
+        $n = call_user_func($move, $s, $seat, $m, $room);
+        if (is_wp_error($n)) {
+            return $n;
+        }
+        $n['slow']        = $n['slow'] ?? array(false, false);
+        $n['slow'][$seat] = false;
+        return $start($n, $show($s, $n));
+    };
+    $h['tick'] = function ($s) use ($c, $move, $start, $show) {
+        if (!empty($s['over'])) {
+            return null;
+        }
+        if (!isset($s['dl'])) {
+            return $start($s, 5); // a room from before the clock
+        }
+        if (time() <= (int) $s['dl']) {
+            return null;
+        }
+        $seat = (int) $s['turn'];
+        $n    = call_user_func($move, $s, $seat, call_user_func($c['bot'], $s, $seat));
+        if (is_wp_error($n)) {
+            return null;
+        }
+        $n['slow'][$seat] = true;
+        $n['auto']        = array('s' => $seat, 'n' => (int) ($s['auto']['n'] ?? 0) + 1);
+        return $start($n, $show($s, $n));
+    };
+    return $h;
 }
 
 /* --- XO --- */
@@ -282,6 +357,35 @@ function kmpr_room_xo_move($s, $seat, $move)
     }
     $s['turn'] = 1 - $seat;
     return $s;
+}
+
+/** The best cell for $seat (the whole tree is small); among equals the centre, then a corner. */
+function kmpr_room_xo_bot($s, $seat)
+{
+    $wins  = fn($b, $m) => (bool) preg_match("/^(?:$m$m$m......|...$m$m$m...|......$m$m$m|$m..$m..$m..|.$m..$m..$m.|..$m..$m..$m|$m...$m...$m|..$m.$m.$m..)$/", $b);
+    $order = array(4, 0, 2, 6, 8, 1, 3, 5, 7);
+    $memo  = array();
+    $solve = function ($b, $m) use (&$solve, &$memo, $wins, $order) {
+        if (isset($memo[$b])) {
+            return $memo[$b];
+        }
+        $o    = $m === 'X' ? 'O' : 'X';
+        $best = array(-99, -1);
+        foreach ($order as $i) {
+            if ($b[$i] !== '.') {
+                continue;
+            }
+            $n     = $b;
+            $n[$i] = $m;
+            $left  = substr_count($n, '.');
+            $v     = $wins($n, $m) ? 1 + $left : ($left ? -$solve($n, $o)[0] : 0);
+            if ($v > $best[0]) {
+                $best = array($v, $i);
+            }
+        }
+        return $memo[$b] = $best;
+    };
+    return array('cell' => $s['board'] === '.........' ? 4 : $solve($s['board'], $seat === 0 ? 'X' : 'O')[1]);
 }
 
 /* --- RPS-15 --- */
@@ -451,13 +555,14 @@ function kmpr_room_seat_by_token($room, $token)
 function kmpr_room_housekeep($room)
 {
     $now = time();
-    if ($room['status'] === 'waiting' && $now - (int) $room['seen0'] > 90) {
+    if ($room['status'] === 'waiting' && $now - (int) $room['seen0'] > (int) (kmpr_game_room_handlers()[$room['engine']]['wait'] ?? 90)) {
         return kmpr_room_mutate($room['code'], function ($r) {
             $r['status'] = 'expired';
             return $r;
         });
     }
-    if ($room['status'] === 'playing' && empty($room['state']['over'])) {
+    // (rooms with their own rules, such as naqqash and hokm3 / hokm4, have no handler here and are never judged as a duel)
+    if ($room['status'] === 'playing' && empty($room['state']['over']) && !empty(kmpr_game_room_handlers()[$room['engine']])) {
         $away = (int) (kmpr_game_room_handlers()[$room['engine']]['away'] ?? 45); // seconds without a heartbeat = forfeit
         foreach (array(0, 1) as $seat) {
             $seen = (int) $room['seen' . $seat];
@@ -466,6 +571,11 @@ function kmpr_room_housekeep($room)
                     if ($r['status'] !== 'playing' || !empty($r['state']['over'])) {
                         return false;
                     }
+                    $left = kmpr_game_room_handlers()[$r['engine']]['left'] ?? null; // the game decides itself what a walk-out means
+                    if ($left) {
+                        $r['state'] = call_user_func($left, $r['state'], $seat);
+                        return $r;
+                    }
                     $r['state']['over']    = true;
                     $r['state']['winner']  = 1 - $seat;
                     $r['state']['forfeit'] = $seat;
@@ -473,6 +583,18 @@ function kmpr_room_housekeep($room)
                     return $r;
                 });
             }
+        }
+        // `tick` of a handler: fn($state) → the new state when somebody's time is up, else null (hokm)
+        $tick = kmpr_game_room_handlers()[$room['engine']]['tick'] ?? null;
+        if ($tick && call_user_func($tick, $room['state'])) {
+            return kmpr_room_mutate($room['code'], function ($r) use ($tick) {
+                $s = $r['status'] === 'playing' ? call_user_func($tick, $r['state']) : null;
+                if (!$s) {
+                    return false;
+                }
+                $r['state'] = $s;
+                return $r;
+            });
         }
     }
     return $room;
@@ -491,6 +613,8 @@ function kmpr_room_view($room, $seat)
     } elseif ($state && $h && !empty($h['view'])) {
         // No seat token: games with hidden state (picks, answers) only show the public result.
         $state = array_intersect_key($state, array_flip(array('over', 'winner', 'score', 'series', 'round', 'best_of', 'need', 'opts', 'forfeit')));
+    } elseif (!$h) {
+        $state = null; // rooms with their own routes (naqqash, hokm3, hokm4): their state is only shown there
     }
     $now     = time();
     $players = array();
@@ -501,7 +625,7 @@ function kmpr_room_view($room, $seat)
             'nick'    => $p['nick'],
             'avatar'  => kmpr_game_avatar_clean($p['avatar']),
             'player'  => substr(hash('sha256', $p['pid']), 0, 10),
-            'online'  => $now - (int) $room['seen' . $s] < 12,
+            'online'  => $now - (int) ($room['seen' . $s] ?? 0) < 12,
             'rematch' => !empty($p['rematch']),
             'left'    => !empty($p['left']),
         );
@@ -520,7 +644,73 @@ function kmpr_room_view($room, $seat)
         'state'   => $state,
         'share'   => add_query_arg('room', $room['code'], get_permalink((int) $room['game_id'])),
         'now'     => round(microtime(true), 3), // sub-second: both clients count down to the same moment
+        're'      => kmpr_room_reactions($room),
     );
+}
+
+/**
+ * Reactions (a face for the others to see): handler flag `react`. They live beside the player, without a new version of the
+ * room, so a card on its way never becomes stale. At most one per KMPR_RE_GAP seconds and KMPR_RE_MAX in a match.
+ */
+const KMPR_RE_KEYS = array('laugh', 'wow', 'bravo', 'sad', 'sly', 'sleepy');
+const KMPR_RE_GAP  = 8;
+const KMPR_RE_MAX  = 10;
+
+/** Per seat: null or [key, time, how many in this match]. Null for a game without reactions. */
+function kmpr_room_reactions($room)
+{
+    if (empty(kmpr_game_room_handlers()[$room['engine']]['react'])) {
+        return null;
+    }
+    $out = array(null, null);
+    foreach ($room['players'] as $p) {
+        $r = $p['re'] ?? null;
+        if ($r && (int) $r[3] === (int) ($room['state']['started_at'] ?? 0)) {
+            $out[(int) $p['seat']] = array($r[0], (int) $r[1], (int) $r[2]);
+        }
+    }
+    return $out;
+}
+
+/** → room | WP_Error */
+function kmpr_room_react($code, $token, $key)
+{
+    global $wpdb;
+    if (!in_array($key, KMPR_RE_KEYS, true)) {
+        return new WP_Error('react', 'این ری‌اکشن را نداریم.');
+    }
+    for ($i = 0; $i < 4; $i++) {
+        $room = kmpr_room_get($code);
+        if (!$room) {
+            return new WP_Error('no_room', 'اتاق پیدا نشد یا منقضی شده است.');
+        }
+        $seat = kmpr_room_seat_by_token($room, $token);
+        if ($seat === null) {
+            return new WP_Error('auth', 'شما عضو این اتاق نیستید.');
+        }
+        $all = kmpr_room_reactions($room);
+        if ($all === null || $room['status'] !== 'playing') {
+            return new WP_Error('react', 'الان نمی‌شود ری‌اکشن فرستاد.');
+        }
+        $n = $all[$seat][2] ?? 0;
+        if ($n >= KMPR_RE_MAX) {
+            return new WP_Error('rate', 'ری‌اکشن‌های این بازی‌ات تمام شد.');
+        }
+        if (time() - ($all[$seat][1] ?? 0) < KMPR_RE_GAP) {
+            return new WP_Error('rate', 'چند لحظه صبر کن.');
+        }
+        foreach ($room['players'] as $x => $p) {
+            if ((int) $p['seat'] === $seat) {
+                $room['players'][$x]['re'] = array($key, time(), $n + 1, (int) ($room['state']['started_at'] ?? 0));
+            }
+        }
+        $done = $wpdb->query($wpdb->prepare('UPDATE ' . kmpr_games_rooms_table() . ' SET players = %s WHERE id = %d AND version = %d', wp_json_encode($room['players']), $room['id'], $room['version'])); // phpcs:ignore
+        if ($done) {
+            return $room;
+        }
+        usleep(20000);
+    }
+    return new WP_Error('busy', 'اتاق شلوغ است؛ دوباره تلاش کنید.');
 }
 
 function kmpr_room_touch($room, $seat)
@@ -636,6 +826,39 @@ function kmpr_room_join($code, $me)
 /* =========================================================================
  * REST routes
  * ====================================================================== */
+/** Public rooms whose host is still there, waiting for somebody (the lobby list and the «waiting» badge of every page). */
+function kmpr_games_waiting_rooms($game_id = 0)
+{
+    global $wpdb;
+    $t     = kmpr_games_rooms_table();
+    $where = $wpdb->prepare("status = 'waiting' AND is_public = 1 AND seen0 > %d", time() - 20);
+    if ($game_id) {
+        $where .= $wpdb->prepare(' AND game_id = %d', (int) $game_id);
+    }
+    $rows = $wpdb->get_results("SELECT code, game_id, engine, players, created_at FROM {$t} WHERE {$where} ORDER BY id DESC LIMIT 12", ARRAY_A); // phpcs:ignore
+    $out  = array();
+    foreach ((array) $rows as $r) {
+        if (kmpr_game_is_off($r['game_id'])) {
+            continue;
+        }
+        $p     = json_decode($r['players'], true);
+        $host  = $p[0] ?? array();
+        $out[] = array(
+            'code'   => $r['code'],
+            'game'   => (int) $r['game_id'],
+            'engine' => kmpr_game_engine_for((int) $r['game_id']) ?: $r['engine'], // the game's own engine …
+            'kind'   => $r['engine'], // … and the kind of room (hokm: `hokm` two players, `hokm3` / `hokm4` a table)
+            'title'  => get_the_title((int) $r['game_id']),
+            'url'    => add_query_arg('room', $r['code'], get_permalink((int) $r['game_id'])),
+            'host'   => $host['nick'] ?? 'مهمان',
+            'avatar' => kmpr_game_avatar_clean($host['avatar'] ?? ''),
+            'player' => isset($host['pid']) ? substr(hash('sha256', $host['pid']), 0, 10) : '',
+            'since'  => mysql_to_rfc3339($r['created_at']),
+        );
+    }
+    return $out;
+}
+
 function kmpr_room_err($e, $status = 400)
 {
     $map = array('no_room' => 404, 'full' => 409, 'turn' => 409, 'busy' => 503, 'stale' => 409, 'rate' => 429, 'auth' => 403);
@@ -686,21 +909,7 @@ add_action('rest_api_init', function () {
             if (!kmpr_games_server_scores()) {
                 return array('ok' => true, 'rows' => array(), 'disabled' => true);
             }
-            $rows = get_transient('kmpr_games_top_players');
-            if (!is_array($rows)) {
-                global $wpdb;
-                $t    = kmpr_games_players_table();
-                $raw  = $wpdb->get_results("SELECT * FROM {$t} WHERE xp > 0 ORDER BY xp DESC, last_seen_at ASC LIMIT 10", ARRAY_A); // phpcs:ignore
-                $rows = array();
-                foreach ((array) $raw as $r) {
-                    $p = kmpr_game_profile_public($r);
-                    $p['badges'] = array_values(array_filter(array_map('strval', (array) apply_filters('kmpr_game_player_badges', array(), $r))));
-                    $p['nickname'] = $p['nickname'] !== '' ? $p['nickname'] : 'بازیکن ناشناس';
-                    $rows[]        = $p;
-                }
-                set_transient('kmpr_games_top_players', $rows, 60);
-            }
-            return array('ok' => true, 'rows' => $rows);
+            return array('ok' => true, 'rows' => kmpr_game_top_players());
         },
     ));
 
@@ -727,7 +936,8 @@ add_action('rest_api_init', function () {
                     $opts[$k] = is_numeric($v) ? (int) $v : sanitize_key((string) $v);
                 }
             }
-            return kmpr_room_create($game_id, $engine, (bool) $req->get_param('public'), $me, $opts);
+            $public = (bool) $req->get_param('public') && empty(kmpr_game_room_handlers()[$engine]['friends']); // `friends` = by invitation only
+            return kmpr_room_create($game_id, $engine, $public, $me, $opts);
         },
     ));
 
@@ -741,6 +951,9 @@ add_action('rest_api_init', function () {
             if (!$engine || empty(kmpr_game_room_handlers()[$engine])) {
                 return kmpr_game_error('این بازی حالت آنلاین ندارد.', 400, 'engine');
             }
+            if (!empty(kmpr_game_room_handlers()[$engine]['friends'])) {
+                return kmpr_game_error('این بازی برای دو دوست است؛ دوستت را با لینک دعوت کن.', 400, 'friends');
+            }
             $me = kmpr_room_player_input($req);
             if (is_wp_error($me)) {
                 return kmpr_room_err($me);
@@ -749,7 +962,7 @@ add_action('rest_api_init', function () {
                 return kmpr_game_error('کمی آهسته‌تر!', 429, 'rate');
             }
             $t     = kmpr_games_rooms_table();
-            $codes = $wpdb->get_col($wpdb->prepare("SELECT code FROM {$t} WHERE status = 'waiting' AND is_public = 1 AND game_id = %d AND seen0 > %d AND players NOT LIKE %s ORDER BY id ASC LIMIT 5", $game_id, time() - 20, '%' . $wpdb->esc_like($me['pid']) . '%')); // phpcs:ignore
+            $codes = $wpdb->get_col($wpdb->prepare("SELECT code FROM {$t} WHERE status = 'waiting' AND is_public = 1 AND game_id = %d AND engine = %s AND seen0 > %d AND players NOT LIKE %s ORDER BY id ASC LIMIT 5", $game_id, $engine, time() - 20, '%' . $wpdb->esc_like($me['pid']) . '%')); // phpcs:ignore
             foreach ((array) $codes as $code) {
                 $res = kmpr_room_join($code, $me);
                 if (!is_wp_error($res)) {
@@ -767,32 +980,7 @@ add_action('rest_api_init', function () {
         'methods'             => 'GET',
         'permission_callback' => '__return_true',
         'callback'            => function (WP_REST_Request $req) {
-            global $wpdb;
-            $t     = kmpr_games_rooms_table();
-            $where = $wpdb->prepare("status = 'waiting' AND is_public = 1 AND seen0 > %d", time() - 20);
-            if ($req->get_param('game')) {
-                $where .= $wpdb->prepare(' AND game_id = %d', (int) $req->get_param('game'));
-            }
-            $rows = $wpdb->get_results("SELECT code, game_id, engine, players, created_at FROM {$t} WHERE {$where} ORDER BY id DESC LIMIT 12", ARRAY_A); // phpcs:ignore
-            $out  = array();
-            foreach ((array) $rows as $r) {
-                if (kmpr_game_is_off($r['game_id'])) {
-                    continue;
-                }
-                $p     = json_decode($r['players'], true);
-                $host  = $p[0] ?? array();
-                $out[] = array(
-                    'code'   => $r['code'],
-                    'game'   => (int) $r['game_id'],
-                    'engine' => $r['engine'],
-                    'title'  => get_the_title((int) $r['game_id']),
-                    'url'    => add_query_arg('room', $r['code'], get_permalink((int) $r['game_id'])),
-                    'host'   => $host['nick'] ?? 'مهمان',
-                    'avatar' => kmpr_game_avatar_clean($host['avatar'] ?? ''),
-                    'player' => isset($host['pid']) ? substr(hash('sha256', $host['pid']), 0, 10) : '',
-                    'since'  => mysql_to_rfc3339($r['created_at']),
-                );
-            }
+            $out = kmpr_games_waiting_rooms((int) $req->get_param('game'));
             $res = rest_ensure_response(array('ok' => true, 'rooms' => $out));
             $res->header('Cache-Control', 'no-store');
             return $res;
@@ -824,6 +1012,8 @@ add_action('rest_api_init', function () {
                     'changed' => false,
                     'v'       => $v,
                     'online'  => array($now - (int) $room['seen0'] < 12, $now - (int) $room['seen1'] < 12),
+                    're'      => kmpr_room_reactions($room),
+                    'now'     => $now,
                 ));
             } else {
                 $res = rest_ensure_response(kmpr_room_view($room, $seat));
@@ -861,6 +1051,9 @@ add_action('rest_api_init', function () {
                 }
                 $handlers = kmpr_game_room_handlers();
                 $h        = $handlers[$r['engine']] ?? null;
+                if (!$h) {
+                    return new WP_Error('engine', 'این اتاق مسیر خودش را دارد.');
+                }
                 if ($action === 'move') {
                     if ($r['status'] !== 'playing') {
                         return new WP_Error('status', $r['status'] === 'waiting' ? 'هنوز حریفی وارد نشده است.' : 'بازی تمام شده است.');
@@ -908,6 +1101,9 @@ add_action('rest_api_init', function () {
                     }
                     if ($r['status'] === 'waiting') {
                         $r['status'] = 'closed';
+                    } elseif ($r['status'] === 'playing' && empty($r['state']['over']) && !empty($h['left'])) {
+                        $r['state']  = call_user_func($h['left'], $r['state'], $seat);
+                        $r['status'] = 'finished';
                     } elseif ($r['status'] === 'playing' && empty($r['state']['over'])) {
                         $r['state']['over']    = true;
                         $r['state']['winner']  = 1 - $seat;
@@ -928,6 +1124,14 @@ add_action('rest_api_init', function () {
             return kmpr_room_view($room, $seat);
         };
     };
+    register_rest_route($ns, '/games/rooms/(?P<code>[A-Za-z0-9]{6})/react', array(
+        'methods'             => 'POST',
+        'permission_callback' => '__return_true',
+        'callback'            => function (WP_REST_Request $req) {
+            $room = kmpr_room_react(strtoupper($req['code']), (string) $req->get_header('x-room-token'), (string) $req->get_param('r'));
+            return is_wp_error($room) ? kmpr_room_err($room) : array('ok' => true, 're' => kmpr_room_reactions($room), 'now' => time());
+        },
+    ));
     foreach (array('move', 'rematch', 'leave') as $a) {
         register_rest_route($ns, '/games/rooms/(?P<code>[A-Za-z0-9]{6})/' . $a, array(
             'methods'             => 'POST',
@@ -938,7 +1142,7 @@ add_action('rest_api_init', function () {
 });
 
 /* =========================================================================
- * Retention + storage (host has ~1 GB: keep server data minimal)
+ * Retention + storage (small host: keep server data minimal; ceiling and backups: games-storage.php)
  * ====================================================================== */
 add_action('init', function () {
     // Rooms are ephemeral → hourly cleanup (re-schedule an older daily event once).
@@ -964,6 +1168,7 @@ function kmpr_games_cleanup_run()
     $rt   = kmpr_games_rooms_table();
     $keep = max(10, (int) (function_exists('get_field') ? get_field('gs_keep_top', 'option') : 0) ?: 200);
     $out  = array('scores' => 0, 'players' => 0, 'rooms' => 0);
+    $members = "AND player_id NOT IN (SELECT meta_value FROM {$wpdb->usermeta} WHERE meta_key = 'kmpr_pid')"; // people with an account keep their rows however long they stay away
 
     $d30  = gmdate('Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS);
     $d180 = gmdate('Y-m-d H:i:s', time() - 180 * DAY_IN_SECONDS);
@@ -971,14 +1176,14 @@ function kmpr_games_cleanup_run()
     foreach ((array) $wpdb->get_col("SELECT game_id FROM {$st} WHERE score > 0 GROUP BY game_id HAVING COUNT(*) > {$keep}") as $gid) { // phpcs:ignore
         $cut = $wpdb->get_var($wpdb->prepare("SELECT score FROM {$st} WHERE game_id = %d AND score > 0 ORDER BY score DESC LIMIT 1 OFFSET %d", $gid, $keep - 1)); // phpcs:ignore
         if ($cut !== null) {
-            $out['scores'] += (int) $wpdb->query($wpdb->prepare("DELETE FROM {$st} WHERE game_id = %d AND score < %d AND last_played_at < %s", $gid, $cut, $d30)); // phpcs:ignore
+            $out['scores'] += (int) $wpdb->query($wpdb->prepare("DELETE FROM {$st} WHERE game_id = %d AND score < %d AND last_played_at < %s {$members}", $gid, $cut, $d30)); // phpcs:ignore
         }
     }
     // Counter-only rows (online games / browser-only mode) of players inactive for 180 days.
-    $out['scores'] += (int) $wpdb->query($wpdb->prepare("DELETE FROM {$st} WHERE score = 0 AND last_played_at < %s", $d180)); // phpcs:ignore
+    $out['scores'] += (int) $wpdb->query($wpdb->prepare("DELETE FROM {$st} WHERE score = 0 AND last_played_at < %s {$members}", $d180)); // phpcs:ignore
     // 2) Inactive (>180 days) casual players: low XP, few plays, no leaderboard score left.
-    $out['players'] = (int) $wpdb->query($wpdb->prepare("DELETE p FROM {$pt} p LEFT JOIN {$st} s ON s.player_id = p.player_id AND s.score > 0 WHERE s.id IS NULL AND p.last_seen_at < %s AND p.xp < 100 AND p.plays_total < 20", $d180)); // phpcs:ignore
-    $wpdb->query($wpdb->prepare("DELETE s FROM {$st} s LEFT JOIN {$pt} p ON p.player_id = s.player_id WHERE p.player_id IS NULL AND s.last_played_at < %s", $d180)); // phpcs:ignore
+    $out['players'] = (int) $wpdb->query($wpdb->prepare("DELETE p FROM {$pt} p LEFT JOIN {$st} s ON s.player_id = p.player_id AND s.score > 0 WHERE s.id IS NULL AND p.last_seen_at < %s AND p.xp < 100 AND p.plays_total < 20 AND p.player_id NOT IN (SELECT meta_value FROM {$wpdb->usermeta} WHERE meta_key = 'kmpr_pid')", $d180)); // phpcs:ignore
+    $wpdb->query($wpdb->prepare("DELETE s FROM {$st} s LEFT JOIN {$pt} p ON p.player_id = s.player_id WHERE p.player_id IS NULL AND s.last_played_at < %s AND s.player_id NOT IN (SELECT meta_value FROM {$wpdb->usermeta} WHERE meta_key = 'kmpr_pid')", $d180)); // phpcs:ignore
     // 3) Rooms: finished/closed after 1h, anything (waiting/abandoned) after 6h.
     $out['rooms'] = (int) $wpdb->query($wpdb->prepare(
         "DELETE FROM {$rt} WHERE updated_at < %s OR (updated_at < %s AND (status IN ('finished','closed','expired') OR state LIKE %s))", // phpcs:ignore
@@ -1031,7 +1236,7 @@ function kmpr_games_storage_box()
     if (function_exists('kmpr_arcade_pwa_stats_line')) {
         echo '<p style="margin:0 0 8px">' . esc_html(kmpr_arcade_pwa_stats_line()) . '</p>';
     }
-    echo '<a class="button button-secondary" href="' . esc_url($url) . '">پاکسازی الان</a>';
+    echo '<a class="button button-secondary" href="' . esc_url($url) . '">پاکسازی الان</a> <a class="button" href="' . esc_url(kmpr_store_url()) . '">سقف حافظه و بکاپ</a>';
     if (!empty($_GET['purged'])) { // phpcs:ignore
         echo ' <span style="color:#008a20">پاکسازی انجام شد.</span>';
     }
@@ -1057,7 +1262,7 @@ add_action('admin_post_kmpr_games_purge', function () {
 function kmpr_game_count_play($game_id, $player_id, $nickname = '')
 {
     global $wpdb;
-    if (!kmpr_game_valid_player($player_id)) {
+    if (!kmpr_game_valid_player($player_id) || kmpr_store_blocks($player_id)) {
         return;
     }
     $nick = kmpr_game_clean_nick($nickname);

@@ -76,6 +76,12 @@ function kmpr_search_words()
     return $w = $w ?? (array) require KMPR_INC . 'data/search-words.php';
 }
 
+/** Other names of a game («یازده» → پاسور), for search boxes that filter a list in the page. */
+function kmpr_game_aliases($slug)
+{
+    return str_replace('،', ' ·', kmpr_search_words()['pages']['game:' . $slug] ?? '');
+}
+
 /** Rows: type, id, title, url, img, icon, meta, excerpt + normalised t (title), k (words), c (category), e (summary), b (text). */
 function kmpr_search_index()
 {

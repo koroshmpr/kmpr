@@ -1,5 +1,5 @@
 /**
- * «تایپ کد» — four ways to type, all our own: «هجوم» (sleepwalkers walk to your desk, words over their heads), «بادکنک»,
+ * «پنجه آتشین» — four ways to type, all our own: «هجوم» (sleepwalkers walk to your desk, words over their heads), «بادکنک»,
  * «مسابقه» and the old 60-second «آزمون سرعت». Pick the mode, level, word pack and look on the first screen; the choice is kept.
  * Parts: typing/{classic,battle,race,typer,sound,art,words}.js
  */

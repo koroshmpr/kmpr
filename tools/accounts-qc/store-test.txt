@@ -1,0 +1,42 @@
+// Backup, restore, ceiling: sh wp.sh "$(cat store-test.txt)"  (LOCAL site only: it restores the database)
+global $wpdb; $P=0;$F=0;
+$ok=function($n,$y,$m='') use(&$P,&$F){ $y?$P++:$F++; echo ($y?"ok   ":"FAIL ").$n.($y?"":" ".print_r($m,true))."\n"; };
+$opt0=get_option('kmpr_store'); $st0=get_option('kmpr_bk_state');
+$u=kmpr_store_usage(true); $ok('usage counts tables and members: '.kmpr_store_size($u['total']).', whole database '.kmpr_store_size($u['db']), $u['total']>0 && isset($u['tables']['game_scores']) && $u['part']<1, $u);
+$t=microtime(true); $r=kmpr_bk_make('hand'); $ok('backup made: '.kmpr_store_size($r['bytes']??0).' in '.round(microtime(true)-$t,1).'s, memory '.round(memory_get_peak_usage()/1048576).' MB', $r['ok'], $r);
+$p=kmpr_bk_path($r['file']); $ok('file complete', kmpr_bk_check($p));
+$ok('closed by .htaccess, unguessable', file_exists(dirname($p).'/.htaccess') && preg_match('/kmpr-backups-[a-z0-9]{16}\//',$p));
+$h=wp_remote_get(content_url('/'.basename(dirname($p)).'/'.basename($p)),array('timeout'=>10)); echo "     direct download answers ".(is_wp_error($h)?$h->get_error_message():wp_remote_retrieve_response_code($h))." (nginx on this computer does not read .htaccess)\n";
+$ok('no transients, no firewall logs in it', !preg_match('/_transient_|INSERT INTO `[a-z]+_wf/', $x=implode('',gzfile($p))));
+// a cut file is refused
+$cut=dirname($p).'/kmpr-20200101-000000-hand-aaaaaaaaaa.sql.gz'; file_put_contents($cut, substr(file_get_contents($p),0,(int)(filesize($p)/2))); $ok('half a file is refused', !kmpr_bk_check($cut)); $z=kmpr_bk_restore(basename($cut)); $ok('and never restored', !$z['ok'], $z); @unlink($cut);
+$ok('a strange name is refused', kmpr_bk_path('../../wp-config.php')==='');
+// restore: change things, bring them back
+$tabs=kmpr_bk_player_tables(kmpr_bk_tables()); $sum=fn()=>array_map(fn($t)=>$wpdb->get_row("CHECKSUM TABLE `$t`",ARRAY_N)[1],$tabs); $cnt=fn()=>array_map(fn($t)=>(int)$wpdb->get_var("SELECT COUNT(*) FROM `$t`"),$tabs);
+$c0=$cnt();
+$st=kmpr_games_table(); $pt=kmpr_games_players_table();
+$txt="QC «نیم‌فاصله» \\ ' \" \n خط دو % 😀"; update_user_meta(3,'kmpr_qc_text',wp_slash($txt));
+$r2=kmpr_bk_make('hand'); $s1=$sum(); $c1=$cnt();
+update_user_meta(3,'kmpr_qc_text','changed'); $wpdb->query("UPDATE $st SET score=score+1 LIMIT 50"); $wpdb->query("DELETE FROM $pt ORDER BY last_seen_at LIMIT 20"); $posts0=$wpdb->get_var("SELECT COUNT(*) FROM $wpdb->posts");
+$t=microtime(true); $z=kmpr_bk_restore($r2['file'],'players'); $ok('restore of players: '.$z['message'].' '.round(microtime(true)-$t,1).'s', $z['ok'], $z);
+wp_cache_flush(); $ok('every row is back', $cnt()===$c1, array($c1,$cnt())); $ok('every value is back (checksums)', $sum()===$s1, array_combine($tabs,array_map(null,$s1,$sum())));
+$ok('special letters survive', get_user_meta(3,'kmpr_qc_text',true)===$txt, get_user_meta(3,'kmpr_qc_text',true)); delete_user_meta(3,'kmpr_qc_text');
+$ok('posts were not touched', $posts0===$wpdb->get_var("SELECT COUNT(*) FROM $wpdb->posts")); $ok('no leftover tables', !$wpdb->get_col("SHOW TABLES LIKE '%\\_kr%'"));
+$ok('a copy of the moment before is there', kmpr_bk_list()[0]['kind']==='before', kmpr_bk_list());
+$z=kmpr_bk_restore($r2['file'],'all'); $ok('restore of the whole site: '.$z['message'], $z['ok'], $z); $ok('home page opens after it', wp_remote_retrieve_response_code(wp_remote_get(home_url('/')))===200);
+// keeping rule
+$d=kmpr_bk_dir(); $src=file_get_contents($p); $mine=array(); for($i=1;$i<60;$i++){ $n='kmpr-'.gmdate('Ymd-His',time()-$i*DAY_IN_SECONDS).'-auto-'.str_pad((string)$i,10,'q',STR_PAD_LEFT).'.sql.gz'; file_put_contents("$d/$n",'x'); $mine[]="$d/$n"; }
+kmpr_bk_prune(); $l=kmpr_bk_list(); $days=array_map(fn($b)=>round((time()-$b['at'])/DAY_IN_SECONDS),$l); $ok('keeps '.count($l).' files, ages in days '.implode(' ',$days), count($l)<=12 && max($days)>=20 && max($days)<40, $days); foreach($mine as $m) @unlink($m);
+// ceiling
+$g='aaaaaaaa-9999-4999-8999-00000000fa01'; $m=$wpdb->get_var(kmpr_store_members_sql().' LIMIT 1');
+$wpdb->insert($pt,array('player_id'=>$g,'nickname'=>'QC old guest','first_seen'=>'2020-01-01','last_seen_at'=>'2020-01-01','plays_total'=>1)); 
+$mm='aaaaaaaa-9999-4999-8999-00000000fa02'; $uid=wp_insert_user(array('user_login'=>'qc_store_'.wp_rand(),'user_pass'=>wp_generate_password(),'role'=>'subscriber')); update_user_meta($uid,'kmpr_pid',$mm); $wpdb->insert($pt,array('player_id'=>$mm,'nickname'=>'QC old member','first_seen'=>'2020-01-01','last_seen_at'=>'2020-01-01','plays_total'=>1)); $wpdb->insert($st,array('game_id'=>1,'player_id'=>$mm,'nickname'=>'QC','score'=>0,'duration_ms'=>0,'plays'=>1,'created_at'=>'2020-01-01','last_played_at'=>'2020-01-01'));
+add_filter('pre_http_request',$no=fn()=>array('response'=>array('code'=>200),'body'=>'{}','headers'=>array(),'cookies'=>array())); // no real message
+set_transient('kmpr_store_told_cap',1,60);
+$cap=(int)round($u['total']/1048576*100/100); $fake=function($v){ $v=(array)$v; $v['cap']=20; return $v; };
+kmpr_games_cleanup_run(); $has=fn($q)=>(bool)$wpdb->get_var($wpdb->prepare("SELECT 1 FROM $pt WHERE player_id=%s",$q)); $ok('ordinary cleanup: old guest goes, old member stays', !$has($g)&&$has($mm)&&$wpdb->get_var($wpdb->prepare("SELECT 1 FROM $st WHERE player_id=%s",$mm)));
+update_option('kmpr_store_full','1'); wp_set_current_user(0); $new='aaaaaaaa-9999-4999-8999-00000000fa03'; kmpr_game_count_play(1,$new,'QC'); $ok('full: nothing new for an unknown guest', !$has($new)); kmpr_game_count_play(1,$mm,'QC'); $ok('full: a known player goes on', 2===(int)$wpdb->get_var($wpdb->prepare("SELECT plays_total FROM $pt WHERE player_id=%s",$mm))); wp_set_current_user($uid); $ok('full: members are never blocked', !kmpr_store_blocks($new)); wp_set_current_user(0);
+$ug=kmpr_store_guard(); $ok('the guard opens it again when there is room', get_option('kmpr_store_full')==='0', $ug['part']);
+$wpdb->query("DELETE FROM $pt WHERE player_id LIKE 'aaaaaaaa-9999-4999-8999-%'"); $wpdb->query("DELETE FROM $st WHERE player_id LIKE 'aaaaaaaa-9999-4999-8999-%'"); require_once ABSPATH.'wp-admin/includes/user.php'; wp_delete_user($uid); delete_transient('kmpr_store_told_cap');
+foreach(kmpr_bk_list() as $b) @unlink("$d/".$b['file']); $st0===false?delete_option('kmpr_bk_state'):update_option('kmpr_bk_state',$st0);
+echo $F?"$F failed\n":"all $P passed\n";

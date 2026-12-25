@@ -5,10 +5,14 @@
  */
 import { store } from './store.js';
 import { foley } from './foley.js';
-import { dancer, deck, music } from './gapo-dance.js';
-import { acts, ARMS } from './gapo-acts.js';
-import { tired, unlock } from './secrets.js';
+import { BEAT, dancer, deck, music } from './gapo-dance.js';
+import { acts, ARMS, FIGHTS } from './gapo-acts.js';
+import { has, LIST, tired, unlock } from './secrets.js';
+import { story } from './gapo-story.js';
+import { known, nudge, showed } from './gapo-nudge.js';
+import { band, cue } from './hub-music.js';
 import { letter, PHRASE } from './gapo-tongue.js';
+import { hear, knows, MEAN } from './gapo-words.js';
 
 const any = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -22,16 +26,41 @@ export const voice = (fn, force = false) => { // force: the visitor asked to hea
 		return fn(fol);
 	} catch (e) { return null; }
 };
+/** The hub's song out of somebody's headphones: only the hiss and the tinny top of it, very soft. on = false stops it. */
+let tin = null, asked = 0;
+export function leak(on) {
+	const me = ++asked;
+	cue.take = null;
+	if (tin) { const t = tin; tin = null; clearInterval(t.timer); try { t.out.gain.setTargetAtTime(0, ac.currentTime, 0.05); setTimeout(() => t.out.disconnect(), 400); } catch (e) { /* the sound was never open */ } }
+	if (!on || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; // nobody has touched the page yet: he listens, we do not
+	voice(() => ac.resume().then(() => {
+		if (me !== asked || tin) return;
+		const out = ac.createGain(), hp = ac.createBiquadFilter(), bp = ac.createBiquadFilter(), b = band(ac, hp);
+		hp.type = 'highpass'; hp.frequency.value = 1500;
+		bp.type = 'peaking'; bp.frequency.value = 3400; bp.gain.value = 7;
+		out.gain.setValueAtTime(0.0001, ac.currentTime);
+		out.gain.linearRampToValueAtTime(0.055, ac.currentTime + 0.5);
+		hp.connect(bp).connect(out).connect(ac.destination);
+		let step = 16 * 8, next = ac.currentTime + 0.06; // from the first verse
+		const tick = () => { while (next < ac.currentTime + 0.25) { b.play(step++, next); next += b.step; } };
+		tin = { out, timer: setInterval(tick, 60) };
+		tick();
+		cue.take = () => { clearInterval(tin.timer); cue.take = null; return { step, wait: next - ac.currentTime }; };
+	}, () => {}), true);
+}
 /** Fills a speech bubble letter by letter, in time with the voice; returns how long he speaks (ms). */
 export function bubble(say, k, loud = true) {
 	const [mood, words] = any(PHRASE[k]), syl = words.split(' ');
-	const at = (loud && voice((f) => f.say(syl, { mood, vol: 0.32 }))) || syl.map((_, i) => i * 0.13);
+	const heard = loud && voice((f) => f.say(syl, { mood, vol: 0.32 }));
+	const at = heard && heard[0] < 0.8 ? heard : syl.map((_, i) => i * 0.13); // sound still locked by the browser: the letters do not wait for it
 	say.innerHTML = syl.map(letter).join('');
 	say.hidden = false;
 	say.dataset.mood = mood;
-	const mine = [...say.children];
+	const mine = [...say.children], line = knows() && say.matches('.kc-parade__say') && MEAN[k]; // who has been to his class understands him
+	if (line) say.insertAdjacentHTML('beforeend', `<small dir="rtl">${line}</small>`);
+	hear(k);
 	at.forEach((t, i) => setTimeout(() => mine[i].classList.add('is-on'), t * 1000));
-	return at[at.length - 1] * 1000;
+	return at[at.length - 1] * 1000 + (line ? 900 : 0);
 }
 
 /** Which of his reactions this visitor has seen; the museum on his own page hangs only those. */
@@ -45,11 +74,13 @@ export function gapo(root) {
 	const px = btn.querySelector('.kc-px'), say = root.querySelector('[data-gapo-say]'), tok = root.querySelector('[data-gapo-tok]');
 	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const SIZE = 40, SPEED = 58;
-	const bag = deck('kmpr_gapo_acts'), quirks = deck('kmpr_gapo_quirks');
+	const bag = deck('kmpr_gapo_acts'), quirks = deck('kmpr_gapo_quirks'), fights = deck('kmpr_gapo_fights');
+	let touches = Math.random() < 0.5 ? 1 : 0; // every other touch he puts up a fight
+	let beats = 0, tapped = 0; // taps in time with the music
 	let qT = 0, x = 40, dir = 1, walk = null, busy = false, hits = [], sayT = 0, sayF = 0, taps = 0, seen = true;
 
 	const sound = (n, o) => voice((f) => f.play(n, o));
-	const face = (f, joy = false) => { px.dataset.face = f || ''; px.toggleAttribute('data-joy', joy); px.removeAttribute('data-huff'); px.removeAttribute('data-wow'); };
+	const face = (f, joy = false) => { px.dataset.face = f || ''; px.toggleAttribute('data-joy', joy); px.removeAttribute('data-huff'); px.removeAttribute('data-wow'); px.removeAttribute('data-blue'); };
 	const look = () => { px.style.transform = `scaleX(${dir})`; };
 	const here = () => new DOMMatrixReadOnly(getComputedStyle(btn).transform).m41;
 	const put = () => { btn.style.transform = `translateX(${x}px)`; };
@@ -59,6 +90,7 @@ export function gapo(root) {
 	btn.append(arm);
 	/** Walks on until the edge, turns there, and so on. speed: times the normal pace. */
 	const go = (speed = 1, edge = 0) => {
+		acting = false;
 		if (calm) { put(); return doze(); }
 		if (music.on && speed === 1) return groove();
 		look();
@@ -72,7 +104,8 @@ export function gapo(root) {
 		if (!seen) walk.pause();
 		walk.onfinish = () => { x = to; dir = -dir; go(); };
 	};
-	const halt = () => { turn++; napping = false; root.classList.remove('is-doze', 'is-held'); clearTimeout(qT); qT = 0; dance.stop(); x = calm ? x : here(); if (walk) { walk.onfinish = null; walk = null; } [...btn.getAnimations(), ...px.getAnimations({ subtree: true }), ...arm.getAnimations({ subtree: true })].forEach((a) => a.animationName || a.cancel()); px.style.opacity = ''; arm.hidden = true; put(); };
+	let acting = false, plea = false; // in the middle of a mood of his own · he has just asked for silence
+	const halt = () => { turn++; leak(false); napping = false; root.classList.remove('is-doze', 'is-held', 'is-low'); clearTimeout(qT); qT = 0; dance.stop(); x = calm ? x : here(); if (walk) { walk.onfinish = null; walk = null; } [...btn.getAnimations(), ...px.getAnimations({ subtree: true }), ...arm.getAnimations({ subtree: true })].forEach((a) => a.animationName || a.cancel()); px.style.opacity = px.style.transformOrigin = arm.style.transformOrigin = ''; arm.hidden = true; acting = plea = false; put(); };
 	/** Half outside the edge: steps in first, so what he does and holds is always seen whole. */
 	const enter = async () => { const from = x, to = inside(x); if (calm || Math.abs(to - from) < 1) return; x = to; put(); await play(btn, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], 60 + Math.abs(to - from) * 5); };
 	/** The hub's music: he dances to it, asks for it, and minds when it is switched off. */
@@ -84,10 +117,28 @@ export function gapo(root) {
 		put();
 		while (me === turn && music.on) {
 			if (!seen) { await wait(300); continue; }
+			if (tale.due()) return meet();
+			if (tale.pang()) return remember();
 			if (due()) return doze();
 			await dance.move();
 		}
 		if (me === turn) go();
+	};
+	/** Somebody who knows the button: he only turns to the player and points, and has his ways when nothing happens. */
+	const hint = async (name) => {
+		const b = root.parentElement.querySelector('.kc-board [data-kc-music]');
+		if (!b || b.hidden || busy || napping || music.on || calm || !seen) return;
+		halt();
+		const me = turn;
+		acting = true;
+		root.dataset.quirk = 'nudge'; // for tests
+		await enter();
+		const r = b.getBoundingClientRect(), side = r.left + r.width / 2 < root.getBoundingClientRect().left + x + SIZE / 2 ? -1 : 1;
+		for (const step of wink.scene(side, name)) { if (me !== turn) return; await step(); }
+		if (me !== turn) return;
+		halt();
+		face('front');
+		go();
 	};
 	/** Goes and stands over the play button, and points at it. */
 	const invite = async (notice) => {
@@ -152,13 +203,28 @@ export function gapo(root) {
 		if (me === turn) { walk = null; go(); }
 	};
 	addEventListener('kmpr:hub-music', async ({ detail: d }) => {
-		if (busy || calm) return;
+		if (!d.on && d.user) later(0); // switched off by hand: he starts asking again
+		if (busy || calm || (plea && d.user && !d.on)) return; // silence, as he asked: blue() goes on
+		const phones = d.on && !arm.hidden && arm.querySelector('.is-set') && arm.innerHTML; // he was listening to it by himself
 		halt();
 		if (!d.on && !d.user) { say.hidden = true; return go(); }
 		busy = true;
 		await enter();
 		px.style.transform = 'none';
+		if (phones) { // off with them: the whole room has it now
+			face('front');
+			px.setAttribute('data-wow', '');
+			arm.innerHTML = phones;
+			arm.style.transform = 'none';
+			arm.hidden = false;
+			await wait(260);
+			const d2 = x > root.clientWidth / 2 ? -1 : 1;
+			play(px, [{ transform: 'none' }, { transform: 'scale(1.08,.9)' }, { transform: 'translateY(-8px)' }, { transform: 'none' }], 420);
+			await play(arm, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-26px)', opacity: 1, offset: 0.35 }, { transform: `translate(${d2 * 70}px,-46px) rotate(${d2 * 200}deg)`, opacity: 1, offset: 0.75 }, { transform: `translate(${d2 * 104}px,6px) rotate(${d2 * 330}deg)`, opacity: 0 }], 620, 'ease-in-out');
+			arm.hidden = true;
+		}
 		if (d.on) {
+			root.dataset.phones = phones ? 'off' : ''; // for tests
 			face('front', true);
 			talk('tune', false);
 			for (let i = 0; i < 2; i++) await play(px, [{ transform: 'none' }, { transform: 'translateY(-22px)' }, { transform: 'scale(1.2,.75)' }, { transform: 'none' }], 480);
@@ -172,6 +238,9 @@ export function gapo(root) {
 		go();
 	});
 	const ICON = {
+		broken: '<svg class="is-on" viewBox="-1 0 9 7" width="36" height="28" shape-rendering="crispEdges"><path class="is-l" fill="#ff4d5a" d="M1 0h2v1h1v1H3v1h1v1H3v1H2V4H1V3H0V1h1z"/><path class="is-r" fill="#ff4d5a" d="M4 0h2v1h1v2H6v1H5v1H4v1H3V4h1V3H3V2h1z"/></svg>',
+		hush: '<svg class="is-on" viewBox="0 0 11 7" width="44" height="28" shape-rendering="crispEdges"><path d="M2 0h3v2H3v4H2v1H0V5h2zM7 0h3v1h1v2h-1v1H9v1H8V3h1V2h1V1H8v1H7zM8 6h1v1H8z"/><path fill="#e01f3d" d="M0 6h2v1H0zM1 5h2v1H1zM3 4h2v1H3zM5 3h2v1H5zM7 2h2v1H7zM9 1h2v1H9zM10 0h1v1h-1z"/></svg>',
+		heart: '<svg class="is-on" viewBox="0 0 7 6" width="28" height="24" shape-rendering="crispEdges"><path fill="#ff4d5a" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg>',
 		note: '<svg class="is-on" viewBox="0 0 11 7" width="44" height="28" shape-rendering="crispEdges"><path d="M2 0h3v2H3v4H2v1H0V5h2zM7 0h3v1h1v2h-1v1H9v1H8V3h1V2h1V1H8v1H7zM8 6h1v1H8z"/></svg>',
 		z: '<svg class="is-on" viewBox="0 0 9 7" width="36" height="28" shape-rendering="crispEdges"><path d="M0 2h5v1H4v1H3v1H2v1h3v1H0V6h1V5h1V4h1V3H0zM6 0h3v1H8v1H7v1h2v1H6V3h1V2h1V1H6z"/></svg>', play: '<svg class="is-on" viewBox="0 0 7 7" width="28" height="28" shape-rendering="crispEdges"><path d="M1 0h2v1h1v1h1v1h1v1H5v1H4v1H3v1H1z"/></svg>' };
 	const sign = (icon, ms) => { say.innerHTML = ICON[icon]; say.dataset.mood = 'sly'; say.hidden = false; hang(ms); };
@@ -287,11 +356,23 @@ export function gapo(root) {
 		taps++;
 		if (busy) return;
 		if (Date.now() - slept < 700) return; // the end of the long press that led into his dream
-		const woke = napping;
+		const woke = napping, hurt = px.hasAttribute('data-blue');
 		if (woke && woken++) return dive(); // woken once already: the second time any touch leads into his dream
 		busy = true;
 		halt();
 		await enter();
+		if (hurt) { // somebody stays with him while his heart is broken: no fight now, and one day he shows his piano
+			taps = 0;
+			root.dataset.act = 'comfort';
+			px.style.transform = 'none';
+			face('front', true);
+			sign('heart', 1700);
+			if (!calm) await play(px, [{ transform: 'none' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(5deg)' }, { transform: 'none' }], 1100, 'ease-in-out');
+			await wait(500);
+			if (has('versus') && LIST.some((g) => g.id === 'maestro')) await unlock('maestro');
+			busy = false;
+			return go();
+		}
 		if (woke) { // a quick tap: he starts up and grumbles; only a soft, long touch leaves him asleep
 			taps = 0;
 			root.dataset.act = 'woke';
@@ -304,10 +385,20 @@ export function gapo(root) {
 			busy = false;
 			return go();
 		}
+		if (music.on && has('maestro') && !has('dance') && LIST.some((g) => g.id === 'dance')) { // with him, on the beat, four times: he takes your hand
+			const off = (((performance.now() - music.at) % BEAT) + BEAT) % BEAT, now = Date.now();
+			beats = Math.min(off, BEAT - off) < 140 && now - tapped < 4500 ? beats + 1 : 1;
+			tapped = now;
+			face('front', true);
+			await play(px, [{ transform: 'none' }, { transform: 'translateY(-14px)' }, { transform: 'none' }], 220);
+			if (beats >= 4) { beats = 0; taps = 0; await unlock('dance'); }
+			busy = false;
+			return go();
+		}
 		if (taps >= 12) { taps = 0; await (calm ? unlock('guard') : secret()); busy = false; return go(); }
 		const now = Date.now();
 		hits = [...hits.filter((t) => now - t < 9000), now];
-		const kind = hits.length >= 5 ? 'sulk' : bag.next(Object.keys(ACT).filter((k) => k !== 'sulk'));
+		const kind = hits.length >= 5 ? 'sulk' : touches++ % 2 ? fights.next(FIGHTS) : bag.next(Object.keys(ACT).filter((k) => k !== 'sulk' && !FIGHTS.includes(k)));
 		if (kind === 'sulk') hits = [];
 		root.dataset.act = kind; // for tests
 		learn(kind);
@@ -396,28 +487,130 @@ export function gapo(root) {
 		stretch: () => [as('bop'), () => { const { armL, armR } = dance.parts; play(armL, [{ transform: 'none' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(-4px)' }, { transform: 'none' }], 1500); play(armR, [{ transform: 'none' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(-4px)' }, { transform: 'none' }], 1500); return to(['none', 'scale(.9,1.2)', 'scale(.9,1.2)', 'none'], 1500)(); }, hold(200)],
 		back: () => [as('front'), hold(300), () => { dir = -dir; look(); px.setAttribute('data-lips', ''); face(''); }, hold(900), () => { dir = -dir; look(); }, hold(700)],
 	};
+	// his story: what the stage this player is in feels like (every third mood), and once in a long while «نینو»
+	const tale = story({ root, btn, px, arm, face, look, put, play, wait, inside, sign, talk, sound, size: SIZE, seen: () => seen, get x() { return x; }, set x(v) { x = v; }, get dir() { return dir; }, set dir(v) { dir = v; } });
+	const wink = nudge({ root, px, arm, face, look, play, wait, sign, talk, sound, dance, leak, away: () => (x > root.clientWidth / 2 ? 1 : -1), get dir() { return dir; }, set dir(v) { dir = v; } });
+	if (!calm) root.addEventListener('kmpr:gapo-nudge', (e) => hint(e.detail)); // for tests
+	let moods = 1;
+	const meet = async () => {
+		if (busy || calm || !seen || x < 0) return;
+		busy = true;
+		halt();
+		await enter();
+		await tale.nino();
+		busy = false;
+		blue();
+	};
+	/** Head down, and over him a heart that breaks. */
+	const ache = async (ms) => {
+		const me = turn;
+		px.style.transform = 'none';
+		face('front');
+		px.setAttribute('data-blue', '');
+		sign('broken', ms);
+		play(px, [{ transform: 'translateY(-4px)' }, { transform: 'none' }], 420, 'steps(3)');
+		await wait(ms);
+		return me === turn;
+	};
+	/** After she is gone he cannot bear the music and asks for silence. But he forgets quickly: seconds later he wants it back. */
+	const blue = async () => {
+		const b = root.parentElement.querySelector('.kc-board [data-kc-music]');
+		halt();
+		const me = turn, off = () => me !== turn;
+		acting = true;
+		root.dataset.quirk = 'blue'; // for tests
+		if (b && !b.hidden) {
+			const r = b.getBoundingClientRect(), from = x, to = inside(r.left + r.width / 2 - root.getBoundingClientRect().left - SIZE / 2);
+			dir = to > x ? 1 : -1;
+			look();
+			face('walk');
+			px.setAttribute('data-lips', '');
+			tale.sad();
+			x = to;
+			put();
+			await play(btn, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], (Math.abs(to - from) / (SPEED * 0.8)) * 1000, 'linear');
+			if (off()) return;
+			if (music.on) {
+				plea = true;
+				px.style.transform = 'none';
+				face('front');
+				px.setAttribute('data-blue', '');
+				sign('hush', 6200);
+				arm.innerHTML = ARMS.point();
+				arm.dataset.kind = 'point';
+				arm.style.transform = 'none';
+				arm.hidden = false;
+				for (let j = 0; j < 7 && !off() && music.on; j++) await play(arm.firstChild, [{ transform: 'translateY(-5px)' }, { transform: 'translateY(2px)' }, { transform: 'translateY(-5px)' }], 860, 'ease-in-out');
+				if (off()) return;
+				arm.hidden = true;
+			}
+		}
+		arm.hidden = true;
+		if (!(await ache(music.on ? 2600 : 5200))) return;
+		// …what was he sad about?
+		plea = false;
+		face('front');
+		say.hidden = true;
+		await play(px, [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 260);
+		for (const d of [1, -1]) { if (off()) return; px.style.transform = `rotate(${d * 7}deg)`; await wait(340); }
+		if (off()) return;
+		px.style.transform = 'none';
+		if (!music.on && b && !b.hidden && seen) return invite(false);
+		go();
+	};
+	/** Now and then, in the middle of a walk or a dance, it comes back to him; then it is gone again. */
+	const remember = async () => {
+		if (busy || calm || !seen) return;
+		halt();
+		tale.hurt();
+		root.dataset.quirk = 'pang'; // for tests
+		acting = true;
+		const me = turn;
+		await enter();
+		if (me !== turn || !(await ache(3000))) return;
+		face('front');
+		await play(px, [-6, 6, -4, 4, 0].map((d) => ({ transform: d ? `translateX(${d}px)` : 'none' })), 380); // shakes it off
+		if (me === turn) go();
+	};
+	if (!calm) root.addEventListener('kmpr:gapo-pang', remember); // for tests
+	if (!calm) root.addEventListener('kmpr:gapo-nino', meet); // for tests
+	if (!calm) root.addEventListener('kmpr:gapo-stage', () => { moods = 2; clearTimeout(qT); quirk(); }); // for tests
 	const quirk = async () => {
 		qT = 0;
 		if (busy || music.on || calm || !seen || document.hidden || x < 0) { if (!music.on && !busy) qT = setTimeout(quirk, 3000); return; }
+		if (tale.due()) return meet();
+		if (tale.pang()) return remember();
 		if (due()) return doze();
 		halt();
-		const me = turn, name = quirks.next(Object.keys(QUIRK));
+		const own = ++moods % 3 === 0 && tale.quirk(), me = turn, name = own ? 'stage' : quirks.next(Object.keys(QUIRK));
 		root.dataset.quirk = name; // for tests
+		acting = true;
 		await enter();
-		for (const step of QUIRK[name]()) { if (me !== turn) return; await step(); }
+		for (const step of own ? own() : QUIRK[name]()) { if (me !== turn) return; await step(); }
 		if (me === turn) go();
 	};
 	put();
 	go();
-	// music off: he asks for it soon after you arrive and now and then again; if you switched it off yourself, only once
-	let asks = 3, first = true;
-	try { if (localStorage.getItem('kmpr_hub_music') === '0') asks = 1; } catch (e) { /* private mode */ }
-	const ask = () => { if (!asks || music.on) return; if (busy || napping || tired() || !seen || document.hidden) return void setTimeout(ask, 4000); asks--; invite(first); first = false; setTimeout(ask, 45000); };
-	setTimeout(ask, 3400);
+	// No music: he asks for it, soon after you arrive and half a minute after you switched it off, then more and more seldom,
+	// but as long as it is quiet he never quite gives up.
+	const GAPS = [30, 60, 120, 180];
+	let askT = 0, nth = 0, first = true;
+	const later = (from = nth, ms = GAPS[Math.min(from, GAPS.length - 1)] * 1000) => { nth = from; clearTimeout(askT); askT = setTimeout(ask, ms); };
+	const ask = () => {
+		if (music.on) return; // switched off again: the event above starts it anew
+		if (busy || acting || napping || tired() || !seen || document.hidden) return later(nth, 4000);
+		later(nth + 1);
+		if (known()) return hint();
+		showed();
+		invite(first);
+		first = false;
+	};
+	later(0, known() ? 9000 : 3400);
+	document.addEventListener('visibilitychange', () => document.hidden && leak(false));
 	// a secret game is open: he waits, like the rest of the page
 	let shown = true, hushed = false;
 	const rest = () => { seen = shown && !hushed; if (walk) seen ? walk.play() : walk.pause(); root.classList.toggle('is-still', !seen); };
-	addEventListener('kmpr:hub-hush', (e) => { hushed = e.detail; if (hushed) say.hidden = true; rest(); });
+	addEventListener('kmpr:hub-hush', (e) => { hushed = e.detail; if (hushed) { say.hidden = true; leak(false); } rest(); });
 	new IntersectionObserver((e) => { shown = e[0].isIntersecting; rest(); }, { rootMargin: '60px' }).observe(btn.closest('[data-parade]'));
 	// a new width: carry on from where he is
 	let W = root.clientWidth;

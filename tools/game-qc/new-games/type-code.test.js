@@ -1,5 +1,5 @@
 /**
- * QC of «تایپ کد»: every mode with a typing bot (good and idle), every look, pause / resume, layout, page errors.
+ * QC of «پنجه آتشین»: every mode with a typing bot (good and idle), every look, pause / resume, layout, page errors.
  *   node type-code.test.js [--sizes=p390,d1280] [--looks] [--balance]   (--balance: only the table level × typing speed)
  */
 const T = require('./_lib');

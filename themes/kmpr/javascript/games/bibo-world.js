@@ -7,7 +7,8 @@ import { store } from './lib/store.js';
 import { bubble, gapo, seenActs, voice } from './lib/gapo.js';
 import { ARMS } from './lib/gapo-acts.js';
 import { dancer, music } from './lib/gapo-dance.js';
-import { letter } from './lib/gapo-tongue.js';
+import { letter, mark as vowel, PHRASE, SOUNDS } from './lib/gapo-tongue.js';
+import { heard, learnt, MEAN } from './lib/gapo-words.js';
 import { hubMusic } from './lib/hub-music.js';
 import { freed, has, LIST, play, unlock } from './lib/secrets.js';
 import { FONT, fa, h, loadFont, reducedMotion } from './lib/util.js';
@@ -21,6 +22,8 @@ const any = (a) => a[Math.floor(Math.random() * a.length)];
 const CONS = { b: 'بوbvw', p: 'پفpf', m: 'منهحmnh', r: 'رلیrly', t: 'تطدضظسشصثtdsz', k: 'کكگقخغجچزژذkgqcjx' };
 const VOW = { a: 'اآأعaع', i: 'یيi', u: 'وu', o: 'o', e: 'هةeئء' };
 const find = (map, c) => Object.keys(map).find((k) => map[k].includes(c));
+/** The letter «n» exists only for who has heard him say it (lib/gapo-story.js); before that his «m» stands in for it. */
+const knowsN = () => heard().includes('nino');
 export function toBibo(name) {
 	const s = [...name.toLowerCase().replace(/[^\p{L}]/gu, '')], out = [];
 	for (let i = 0; i < s.length && out.length < 6; i++) {
@@ -30,7 +33,7 @@ export function toBibo(name) {
 			out.push('b' + v);
 			continue;
 		}
-		const c = find(CONS, s[i]);
+		const c = knowsN() && (s[i] === 'ن' || s[i] === 'n') ? 'n' : find(CONS, s[i]);
 		if (!c) continue;
 		const last = i + 2 >= s.length, v = next && (next !== 'ه' || last) && (next !== 'h') && find(VOW, next);
 		if (v) i++;
@@ -38,17 +41,18 @@ export function toBibo(name) {
 	}
 	return out;
 }
-const FA = { k: 'ک', p: 'پ', t: 'ت', m: 'م', r: 'ر', b: 'ب', a: 'ا', i: 'ی', u: 'و', o: 'ُ', e: 'ِ' };
+const FA = { n: 'ن', k: 'ک', p: 'پ', t: 'ت', m: 'م', r: 'ر', b: 'ب', a: 'ا', i: 'ی', u: 'و', o: 'ُ', e: 'ِ' };
 const spoken = (syl) => syl.map((s) => FA[s[0]] + FA[s[1]]).join(' - ');
 
 /* ---------- what hangs in the museum: name, his face, what he holds ---------- */
 const FACES = {
+	boxer: ['بوکسور', 'd', 'boxer'], karate: ['کاراته‌کا', 'd', 'karate'], crane: ['فن درنا', 'd', 'crane'], ninja: ['نینجا', 'd', 'ninja'], sumo: ['سوموکار', 'd', 'sumo'],
 	mime: ['شیشهٔ نامرئی', 'c', 'glass'], chain: ['لانچیکو', 'd', 'chain'], sword: ['شمشیر', 'd', 'sword'], gun: ['تفنگ پرچمی', 'd', 'gun'],
 	dodge: ['جاخالی', 'b'], box: ['قایم زیر جعبه', 'c', 'box'], cry: ['گریهٔ الکی', 'e', 'tears'], punch: ['مشت‌زن', 'd'], charge: ['حمله', 'b'], ghost: ['روح', 'c'],
 	bow: ['تعظیم', 'sleep'], mega: ['بلندگو', 'b', 'horn'], turn: ['قهر کوتاه', 'a'], glare: ['چشم‌غره', 'd'], bite: ['گاز', 'b'], faint: ['غش', 'e'],
 	hide: ['یواشکی', 'c'], bribe: ['رشوه', 'c'], spin: ['سرگیجه', 'e'], sulk: ['قهر بزرگ', 'd'],
 };
-const MOVES = { strut: 'قدم‌رو', slide: 'سُر عقب', step: 'دوقدم', shoulders: 'شانه', roll: 'موج سینه', robot: 'ربات', kick: 'لگد', wave: 'موج', spin: 'چرخش' };
+const MOVES = { strut: 'قدم‌رو', slide: 'سُر عقب', step: 'دوقدم', shoulders: 'شانه', roll: 'موج سینه', robot: 'ربات', kick: 'لگد', wave: 'موج', spin: 'چرخش', bandari: 'بندری', karam: 'باباکرم', gher: 'قِر', cossack: 'قزاقی', headspin: 'روی سر', worm: 'کرم', disco: 'دیسکو', guitar: 'گیتار', dj: 'دی‌جی', flip: 'پشتک' };
 
 /* ---------- the plant: one drawing a day ---------- */
 const TREE = ['یک دانه توی خاک است. بیبو می‌گوید مال خودش است و توضیح نمی‌دهد.', 'جوانه زد! بیبو سه بار دورش چرخید.', 'دو تا برگ دارد. بیبو برایش اسم گذاشته، ولی نمی‌گوید چه.', 'قد کشید. حالا هم‌قد بیبوست و این را دوست ندارد.', 'شاخه داد. بیبو شب‌ها کنارش می‌خوابد.', 'برگ‌هایش پر شد. یک چیزی لای برگ‌ها تکان خورد؟', 'شکوفه داد. بیبو از صبح ساکت است.', 'یک سیب. چشم‌هایش بسته است… هنوز.'];
@@ -159,6 +163,51 @@ export function initWorld() {
 		const t = voice((f) => f.say(syl, { mood: 'glad', vol: 0.34 }), true) || syl.map((_, i) => i * 0.25);
 		if (!calm) t.forEach((s, i) => word.children[i].animate([{ transform: 'none' }, { transform: 'translateY(-12px)' }, { transform: 'none' }], { duration: 260, delay: s * 1000 }));
 	});
+	// the alphabet: one from above, one from below, and he reads it
+	const pick = ['b', 'i'], NAME = { a: 'آ', i: 'ای', o: 'اُ', e: 'اِ', u: 'او' };
+	const hop = (el, y, o) => !calm && el.animate([{ transform: 'none' }, { transform: `translateY(${y}px)` }, { transform: 'none' }], o);
+	const abc = () => $$('[data-abc]').forEach((row) => {
+		const at = Number(row.dataset.abc);
+		row.innerHTML = '';
+		SOUNDS[at].forEach((c) => {
+			const shut = c === 'n' && !knowsN();
+			const b = h(`<button type="button" aria-pressed="${pick[at] === c}"${shut ? ' disabled aria-label="هنوز نشنیده‌ای"' : ''}>${shut ? '<i aria-hidden="true">؟</i>' : at ? vowel(c) : letter(c)}<span>${shut ? '…' : at ? NAME[c] : FA[c]}</span></button>`);
+			b.addEventListener('click', () => {
+				pick[at] = c;
+				[...row.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				syl = [pick.join('')];
+				word.innerHTML = letter(syl[0]);
+				word.setAttribute('aria-label', spoken(syl));
+				how.textContent = spoken(syl);
+				voice((f) => f.say(syl, { mood: 'calm', vol: 0.34 }), true);
+				hop(b.firstElementChild, -5, 240);
+				hop(word.firstElementChild, -10, 240);
+			});
+			row.append(b);
+		});
+	});
+	// what he has said to this visitor, with its meaning
+	const list = $('[data-words]'), more = $('[data-more]');
+	let all = false;
+	const book = () => {
+		const mine = heard().filter((k) => PHRASE[k] && MEAN[k]).reverse();
+		list.innerHTML = mine.length ? '' : '<li class="is-none">هنوز چیزی به تو نگفته. یک بار دستش بزن!</li>';
+		(all ? mine : mine.slice(0, 6)).forEach((k) => {
+			const [mood, words] = PHRASE[k][0], w = words.split(' ');
+			const li = h(`<li><button type="button"><span class="bw-words__l" aria-hidden="true">${w.map(letter).join('')}</span><span>${MEAN[k]}</span></button></li>`);
+			li.firstChild.addEventListener('click', () => {
+				const t = voice((f) => f.say(w, { mood, vol: 0.34 }), true) || w.map((_, i) => i * 0.2);
+				t.forEach((s, i) => hop(li.querySelectorAll('svg')[i], -5, { duration: 220, delay: s * 1000 }));
+			});
+			list.append(li);
+		});
+		more.hidden = all || mine.length <= 6;
+	};
+	more.addEventListener('click', () => { all = true; book(); });
+	addEventListener('kmpr:gapo-heard', ({ detail: k }) => { book(); if (k === 'nino') abc(); });
+	abc();
+	book();
+	new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; learnt(); o.disconnect(); }, { threshold: 0.4 }).observe($('.bw-abc'));
 	$('[data-photo]').addEventListener('click', async (e) => {
 		const b = e.currentTarget;
 		b.disabled = true;
@@ -180,13 +229,14 @@ export function initWorld() {
 		d.stop();
 		if (dancing || calm) return;
 		dancing = true;
-		do { const n = wish; wish = ''; await d.move(n); mark(); } while (wish || (music.on && near && !document.hidden && !root.classList.contains('is-hushed')));
+		do { const n = wish; wish = ''; await d.move(n); } while (wish || (music.on && near && !document.hidden && !root.classList.contains('is-hushed')));
 		dancing = false;
-		px.style.transform = 'none';
-		show('front', true);
+		d.stand();
 		mark('');
 	};
 	const mark = (n = star.dataset.move) => [...box.children].forEach((b) => b.classList.toggle('is-on', b.dataset.m === n));
+	new MutationObserver(() => dancing && mark()).observe(star, { attributes: true, attributeFilter: ['data-move'] });
+	stage.addEventListener('kmpr:bibo-move', (e) => party(e.detail)); // for tests: strolls and rests have no button
 	d.names.forEach((n) => { const b = h(`<button type="button" data-m="${n}">${MOVES[n] || n}</button>`); b.addEventListener('click', () => { party(n); mark(n); }); box.append(b); });
 	new IntersectionObserver((e) => { near = e[0].isIntersecting; if (near && music.on) party(); }).observe(stage);
 	addEventListener('kmpr:hub-music', (e) => e.detail.on && near && party());

@@ -31,10 +31,6 @@
 		clip: rect(0 0 0 0);
 		white-space: nowrap;
 	}
-	.gc-hud { display: none; }
-	/* «رتبه‌ها» is the «me» screen on phones: level, XP and stats sit on top of it */
-	.gc:has(#ranks:not([hidden])) .gc-hud { display: grid; margin-bottom: 1rem; }
-
 	/* ---- spotlight: one short featured card ---- */
 	.gc .gc-spot {
 		margin-top: 0;

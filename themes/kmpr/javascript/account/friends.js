@@ -5,39 +5,27 @@
  *   window.kmprFriends.invite(game, roomCode)  → friend picker → invites (game = post id or engine slug)
  *   window.dispatchEvent(new CustomEvent('kmpr:friends-invite', { detail: { game, code } }))  (same thing)
  *   window.kmprFriends.available               → true when the visitor is logged in and friends are on
+ *   window.kmprFriends.slot(publicId, opts)    → place for «دوست شویم» (doors.js; games: lib/friend-button.js)
  */
 import { C, call } from './sync.js';
 import { esc, fa, openAuth } from './ui.js';
+import { toast } from './toast.js';
+import { slot, initDoors, badge, learn } from './doors.js';
 
 const ok = () => !!(C.friends && C.user && C.visitor);
 let data = null;
 
-async function load() {
-	const r = await call('/friends', null, { method: 'GET' });
-	if (r.ok) data = r;
-	return r;
+/** A fresh answer: the badge and the buttons of the page know it too. */
+function took(r) {
+	data = r;
+	badge((r.incoming || []).length);
+	[['friends', 'friends'], ['incoming', 'asked'], ['outgoing', 'sent']].forEach(([list, state]) => (r[list] || []).forEach((f) => learn(f.id, state)));
 }
 
-function toast(html, actions = [], ms = 0) {
-	let wrap = document.querySelector('.ka-toasts');
-	if (!wrap) {
-		wrap = document.createElement('div');
-		wrap.className = 'ka-toasts';
-		wrap.setAttribute('aria-live', 'polite');
-		document.body.appendChild(wrap);
-	}
-	const t = document.createElement('div');
-	t.className = 'ka-toast';
-	t.innerHTML = `<p>${html}</p><div class="ka-toast__a">${actions.map((a, i) => `<button type="button" class="ka-btn ${a.ghost ? 'ka-btn--ghost' : ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>`;
-	t.addEventListener('click', (e) => {
-		const b = e.target.closest('[data-i]');
-		if (!b) return;
-		actions[Number(b.dataset.i)].run?.();
-		t.remove();
-	});
-	wrap.appendChild(t);
-	if (ms) setTimeout(() => t.remove(), ms);
-	return t;
+async function load() {
+	const r = await call('/friends', null, { method: 'GET' });
+	if (r.ok) took(r);
+	return r;
 }
 
 /* ---------- invites received (game center + account page) ---------- */
@@ -53,7 +41,7 @@ function showInvites(list) {
 		} catch (e) {
 			/* ignore */
 		}
-		toast(`🎮 <b>${esc(inv.name)}</b> تو را به «${esc(inv.title)}» دعوت کرد.`, [
+		toast(`<b>${esc(inv.name)}</b> تو را به «${esc(inv.title)}» دعوت کرد.`, [
 			{ label: 'بریم!', run: () => call('/friends/invite/dismiss', { code: inv.code }).finally(() => (window.location.href = inv.url)) },
 			{ label: 'بعداً', ghost: true, run: () => call('/friends/invite/dismiss', { code: inv.code }) },
 		]);
@@ -75,17 +63,17 @@ async function pick(game, code) {
 		d.className = 'ka-dlg';
 		d.innerHTML = `<form method="dialog" class="ka-sheet">
 			<div class="ka-sheet__hd"><span class="ka-sheet__grab" aria-hidden="true"></span><p class="ka-sheet__t">دعوت دوستان</p></div>
-			${friends.length ? `<ul class="ka-pick">${friends.map((f) => `<li><label class="ka-check"><input type="checkbox" value="${f.id}" ${f.online ? 'checked' : ''}><span class="ka-av ka-av--s">${esc(f.initials)}</span><span>${esc(f.name)}<small class="${f.online ? 'is-on' : ''}">${f.online ? '● آنلاین' : 'آفلاین'}</small></span></label></li>`).join('')}</ul>` : `<p class="ka-note">هنوز دوستی نداری. از <a href="${esc(C.page)}#friends">صفحه حساب</a> دوست اضافه کن.</p>`}
+			${friends.length ? `<ul class="ka-pick">${friends.map((f) => `<li><label class="ka-check"><input type="checkbox" value="${f.id}" ${f.online ? 'checked' : ''}><span class="ka-av ka-av--s">${esc(f.initials)}</span><span>${esc(f.name)}<small class="${f.online ? 'is-on' : ''}">${f.online ? 'آنلاین' : 'آفلاین'}</small></span></label></li>`).join('')}</ul>` : `<p class="ka-note">هنوز دوستی نداری. در <a href="${esc(C.friendsPage || C.page + '#friends')}">بخش دوستان</a> سه راهش را نوشته‌ایم.</p>`}
 			<div class="ka-row">${friends.length ? '<button type="submit" class="ka-btn" value="send">فرستادن دعوت</button>' : ''}<button type="submit" class="ka-btn ka-btn--ghost" value="cancel">بستن</button></div>
 		</form>`;
 		document.body.appendChild(d);
 		d.addEventListener('close', async () => {
-			const to = [...d.querySelectorAll('input:checked')].map((i) => Number(i.value));
+			const to = [...d.querySelectorAll('input:checked')].map((i) => i.value);
 			const send = d.returnValue === 'send' && to.length;
 			d.remove();
 			if (!send) return resolve({ ok: false, reason: 'cancel' });
 			const res = await call('/friends/invite', { to, game, code });
-			toast(res.ok ? 'دعوت فرستاده شد ✓' : esc(res.message), [], 3500);
+			toast(res.ok ? 'دعوت فرستاده شد.' : esc(res.message), [], 3500);
 			resolve(res);
 		});
 		d.showModal();
@@ -93,23 +81,35 @@ async function pick(game, code) {
 }
 
 /* ---------- /account/#friends panel ---------- */
-function card(f, actions) {
+function card(f, actions, cls = '') {
 	const best = (f.best || []).map((b) => `<a class="ka-chip" href="${esc(b.url)}">${esc(b.title)}: <b>${fa(b.score)}</b></a>`).join('');
-	return `<li class="ka-fr">
+	return `<li class="ka-fr${cls}">
 		<span class="ka-av ka-av--s ${f.online ? 'is-on' : ''}" aria-hidden="true">${esc(f.initials)}</span>
 		<div class="ka-fr__b"><p class="ka-fr__n">${esc(f.name)} <small dir="ltr">@${esc(f.handle)}</small></p>
-			<p class="ka-fr__s ${f.online ? 'is-on' : ''}">${f.online ? '● ' + esc(f.status) : 'آفلاین'}</p>
+			<p class="ka-fr__s ${f.online ? 'is-on' : ''}">${f.online ? esc(f.status) : esc(f.seen || 'آفلاین')}</p>
 			${best ? `<div class="ka-chips">${best}</div>` : ''}</div>
 		<div class="ka-fr__a">${actions}</div></li>`;
 }
 
+const pic = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const DOTS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+/** Nobody here yet: the three ways, each with its door. */
+const empty = () => `<div class="ka-ways"><p>هنوز دوستی نداری. سه راه دارد:</p><ul>
+	<li>${pic('<rect x="2.500" y="7" width="19" height="11" rx="2"/><path d="M7 10.500v4M5 12.500h4M15.500 12.500h.01M18 11h.01"/>')}<span><b>از بازی</b>آخر هر مسابقهٔ آنلاین، «دوست شویم» را کنار اسم حریفت بزن.</span><a class="ka-btn ka-btn--ghost" href="${esc(C.games)}#lobby">لابی</a></li>
+	<li>${pic('<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>')}<span><b>از رتبه‌ها</b>کنار اسم هر عضو همین دکمه هست.</span><a class="ka-btn ka-btn--ghost" href="${esc(C.games)}ranks/">رتبه‌ها</a></li>
+	<li>${pic('<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>')}<span><b>با لینک</b>لینک دعوتت را برای هر کس بفرستی، می‌تواند درخواست بدهد.</span><button type="button" class="ka-btn ka-btn--ghost" data-share>فرستادن</button></li>
+</ul></div>`;
+
+const FEW = 8;
+let all = false; // the whole list of friends is open
 function panel(root) {
 	const d = data;
+	const friends = [...(d.friends || [])].sort((a, b) => !!b.online - !!a.online); // who can play now stands first
 	const gameOpts = (d.games || []).map((g) => `<option value="${g.id}">${esc(g.title)}</option>`).join('');
 	root.innerHTML = `
 	<section class="ka-card" aria-labelledby="ka-fr-t">
 		<h2 id="ka-fr-t" class="ka-h2">دوستان</h2>
-		${(d.invites || []).length ? `<ul class="ka-list">${d.invites.map((i) => `<li class="ka-inv">🎮 <b>${esc(i.name)}</b> دعوتت کرد به «${esc(i.title)}» <a class="ka-btn" href="${esc(i.url)}" data-join="${esc(i.code)}">بریم</a></li>`).join('')}</ul>` : ''}
+		${(d.invites || []).length ? `<ul class="ka-list">${d.invites.map((i) => `<li class="ka-inv"><span><b>${esc(i.name)}</b> دعوتت کرد به «${esc(i.title)}»</span> <a class="ka-btn" href="${esc(i.url)}" data-join="${esc(i.code)}">بریم</a></li>`).join('')}</ul>` : ''}
 		<form class="ka-form ka-add" data-add novalidate>
 			<label class="ka-f"><span class="ka-f__l">افزودن دوست با شناسه</span>
 				<span class="ka-row"><input class="ka-in" name="handle" dir="ltr" placeholder="@player123" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="21"><button type="submit" class="ka-btn">درخواست</button></span></label>
@@ -117,7 +117,7 @@ function panel(root) {
 		</form>
 		${(d.incoming || []).length ? `<h3 class="ka-h3">درخواست‌های دوستی</h3><ul class="ka-list">${d.incoming.map((f) => card(f, `<button type="button" class="ka-btn" data-acc="${f.id}">قبول</button><button type="button" class="ka-btn ka-btn--ghost" data-dec="${f.id}">رد</button><button type="button" class="ka-mini" data-block="${f.id}">مسدود</button>`)).join('')}</ul>` : ''}
 		<h3 class="ka-h3">دوستانم (${fa((d.friends || []).length)})</h3>
-		${(d.friends || []).length ? `<ul class="ka-list">${d.friends.map((f) => card(f, `${gameOpts ? `<button type="button" class="ka-btn" data-inv="${f.id}">دعوت به بازی</button>` : ''}<details class="ka-menu"><summary class="ka-mini" aria-label="گزینه‌های بیشتر">⋯</summary><button type="button" class="ka-mini" data-rm="${f.id}">حذف از دوستان</button><button type="button" class="ka-mini" data-block="${f.id}">مسدود کردن</button></details>`)).join('')}</ul>` : '<p class="ka-fine">هنوز دوستی اضافه نکرده‌ای. شناسه‌ات یا لینک دعوتت را برای دوستانت بفرست.</p>'}
+		${friends.length ? `<ul class="ka-list">${(all ? friends : friends.slice(0, FEW)).map((f) => card(f, `${gameOpts ? `<button type="button" class="ka-btn" data-inv="${f.id}" aria-label="دعوت ${esc(f.name)} به بازی">دعوت</button>` : ''}<details class="ka-menu"><summary class="ka-mini" aria-label="گزینه‌های بیشتر">${DOTS}</summary><button type="button" class="ka-mini" data-rm="${f.id}">حذف از دوستان</button><button type="button" class="ka-mini" data-block="${f.id}">مسدود کردن</button></details>`, ' is-friend')).join('')}</ul>${friends.length > FEW && !all ? `<button type="button" class="ka-btn ka-btn--ghost" data-all>همهٔ دوستان (${fa(friends.length)})</button>` : ''}` : empty()}
 		${(d.outgoing || []).length ? `<h3 class="ka-h3">در انتظار قبول</h3><ul class="ka-list">${d.outgoing.map((f) => card(f, `<button type="button" class="ka-mini" data-rm="${f.id}">لغو</button>`)).join('')}</ul>` : ''}
 	</section>
 	<section class="ka-card" aria-labelledby="ka-share-t">
@@ -126,7 +126,7 @@ function panel(root) {
 		<div class="ka-row"><input class="ka-in" dir="ltr" readonly value="${esc(d.me.link)}" data-link aria-label="لینک دعوت"><button type="button" class="ka-btn" data-share>اشتراک</button></div>
 		<form class="ka-form" data-settings novalidate>
 			<label class="ka-f"><span class="ka-f__l">تغییر شناسه</span><span class="ka-row"><input class="ka-in" name="handle" dir="ltr" value="${esc(d.me.handle)}" maxlength="20" autocapitalize="off" spellcheck="false"><button type="submit" class="ka-btn ka-btn--ghost">ذخیره</button></span></label>
-			<label class="ka-check"><input type="checkbox" name="findable" ${d.me.findable ? 'checked' : ''}> <span>دیگران بتوانند مرا با شناسه پیدا کنند</span></label>
+			<label class="ka-check"><input type="checkbox" name="findable" ${d.me.findable ? 'checked' : ''}> <span>دیگران بتوانند پیدایم کنند و درخواست دوستی بفرستند</span></label>
 			<button type="button" class="ka-mini" data-newlink>ساخت لینک دعوت تازه (لینک قبلی باطل می‌شود)</button>
 			<p class="ka-err" data-err role="alert"></p>
 		</form>
@@ -139,13 +139,14 @@ async function mountPanel(root) {
 	root.innerHTML = '<div class="ka-card"><p class="ka-fine">در حال بارگذاری دوستان…</p></div>';
 	const r = await load();
 	if (!r.ok) {
-		root.innerHTML = `<div class="ka-card"><p class="ka-note">${esc(r.message || 'دوستان بارگذاری نشد.')}</p></div>`;
+		root.innerHTML = `<div class="ka-card"><p class="ka-note">${esc(r.message || 'دوستان بارگذاری نشد.')}</p><button type="button" class="ka-btn ka-btn--ghost" data-again>دوباره</button></div>`;
+		root.querySelector('[data-again]').addEventListener('click', () => mountPanel(root), { once: true });
 		return;
 	}
 	const q = new URLSearchParams(window.location.search);
 	if (q.get('add')) {
 		const res = await call('/friends/request', { code: q.get('add') });
-		history.replaceState(null, '', C.page + '#friends');
+		history.replaceState(null, '', window.location.pathname + (document.querySelector('[data-acct-page]') ? '#friends' : ''));
 		await load();
 		panel(root);
 		const err = root.querySelector('[data-add] [data-err]');
@@ -154,27 +155,34 @@ async function mountPanel(root) {
 	} else panel(root);
 	showInvites(data.invites);
 
-	const act = async (path, body) => {
+	const act = async (path, body, b) => {
+		if (b) b.disabled = true; // one tap, one answer
+		if (b) b.classList.add('is-busy');
 		const res = await call(path, body);
-		if (res.ok && res.friends) data = res;
+		if (res.ok && res.friends) took(res);
 		panel(root);
+		if (!res.ok && b) toast(esc(res.message || 'نشد؛ اینترنتت را نگاه کن و دوباره بزن.'), [], 3500);
 		return res;
 	};
 	root.addEventListener('click', async (e) => {
 		const b = e.target.closest('button,[data-join]');
 		if (!b) return;
-		const id = (k) => Number(b.dataset[k]);
-		if (b.dataset.acc) act('/friends/respond', { id: id('acc'), accept: true });
-		else if (b.dataset.dec) act('/friends/respond', { id: id('dec'), accept: false });
-		else if (b.dataset.rm && confirm('مطمئنی؟')) act('/friends/remove', { id: id('rm') });
-		else if (b.dataset.block && confirm('این بازیکن مسدود شود؟ دیگر نمی‌تواند به تو درخواست یا دعوت بدهد.')) act('/friends/block', { id: id('block') });
-		else if (b.dataset.unblock) act('/friends/block', { id: id('unblock'), unblock: true });
+		const id = (k) => b.dataset[k];
+		if (b.dataset.acc) act('/friends/respond', { id: id('acc'), accept: true }, b);
+		else if (b.dataset.dec) act('/friends/respond', { id: id('dec'), accept: false }, b);
+		else if (b.dataset.rm && confirm('مطمئنی؟')) act('/friends/remove', { id: id('rm') }, b);
+		else if (b.dataset.block && confirm('این بازیکن مسدود شود؟ دیگر نمی‌تواند به تو درخواست یا دعوت بدهد.')) act('/friends/block', { id: id('block') }, b);
+		else if (b.dataset.unblock) act('/friends/block', { id: id('unblock'), unblock: true }, b);
 		else if (b.dataset.join) call('/friends/invite/dismiss', { code: b.dataset.join });
-		else if (b.dataset.newlink) act('/friends/settings', { new_link: true });
-		else if (b.dataset.share) {
+		else if ('all' in b.dataset) {
+			all = true;
+			panel(root);
+			root.querySelectorAll('.is-friend')[FEW]?.querySelector('button')?.focus({ preventScroll: true });
+		} else if (b.dataset.newlink !== undefined) confirm('لینک قبلی دیگر کار نمی‌کند. لینک تازه ساخته شود؟') && act('/friends/settings', { new_link: true }, b);
+		else if (b.dataset.share !== undefined) {
 			const link = data.me.link;
 			if (navigator.share) navigator.share({ title: 'با من دوست شو', text: 'در گیم‌سنتر با من دوست شو و با هم بازی کنیم:', url: link }).catch(() => {});
-			else navigator.clipboard?.writeText(link).then(() => toast('لینک کپی شد ✓', [], 2500));
+			else navigator.clipboard?.writeText(link).then(() => toast('لینک کپی شد.', [], 2500));
 		} else if (b.dataset.inv) {
 			const games = data.games || [];
 			const f = (data.friends || []).find((x) => x.id === id('inv'));
@@ -217,33 +225,41 @@ async function mountPanel(root) {
 		} else if (form.matches('[data-settings]')) {
 			const res = await act('/friends/settings', { handle: form.elements.handle.value, findable: form.elements.findable.checked });
 			const err = root.querySelector('[data-settings] [data-err]');
-			err.textContent = res.ok ? 'ذخیره شد ✓' : res.message;
+			err.textContent = res.ok ? 'ذخیره شد.' : res.message;
 			err.classList.toggle('is-ok', !!res.ok);
 		}
 	});
 	root.addEventListener('change', (e) => {
 		if (e.target.name === 'findable') e.target.form.requestSubmit();
 	});
-	// Light poll while the page is visible (status + new requests/invites).
-	setInterval(async () => {
-		if (document.hidden || root.querySelector(':focus') || document.querySelector('dialog[open]')) return;
+	// Light poll while the page is visible (status + new requests/invites); at once when the heartbeat brought news.
+	const again = async () => {
+		if (document.hidden || root.querySelector(':focus, details[open]') || document.querySelector('dialog[open]')) return;
 		const r = await load();
 		if (r.ok) {
 			panel(root);
 			showInvites(r.invites);
 		}
-	}, 30000);
+	};
+	setInterval(again, 30000);
+	window.addEventListener('kmpr:friends-changed', again);
 }
 
-export function initFriends() {
+/** The API stands before the page is ready: the games module may draw first. */
+if (C.rest) {
 	window.kmprFriends = {
 		get available() {
 			return ok();
 		},
 		invite: (game, code) => pick(game, code),
+		slot,
 		list: () => (ok() ? load() : Promise.resolve({ ok: false })),
-		open: () => (C.user ? (window.location.href = C.page + '#friends') : openAuth('login', 'برای دوست شدن وارد شو.')),
+		open: () => (C.user ? (window.location.href = C.friendsPage || C.page + '#friends') : openAuth('login', 'برای دوست شدن وارد شو.')),
 	};
+}
+
+export function initFriends() {
+	initDoors();
 	window.addEventListener('kmpr:friends-invite', (e) => pick(e.detail?.game, e.detail?.code));
 	if (!ok()) return;
 	window.addEventListener('kmpr:presence', (e) => {
@@ -259,5 +275,13 @@ export function initFriends() {
 		/* ignore */
 	}
 	const root = document.querySelector('[data-friends-root]');
-	if (root) mountPanel(root);
+	if (!root) return;
+	if (!root.closest('[hidden]')) return void mountPanel(root);
+	// a closed section («پروفایل من»): asked for when it is opened
+	const io = new IntersectionObserver((en) => {
+		if (!en.some((x) => x.isIntersecting)) return;
+		io.disconnect();
+		mountPanel(root);
+	});
+	io.observe(root);
 }

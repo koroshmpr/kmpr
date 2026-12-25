@@ -1,162 +1,483 @@
 /**
- * «پرونده لاله‌زار» — an original detective game. Things vanish from a theatre street in old Tehran; Banoo Mehr hears the
- * witnesses and strikes out faces. From the fourth case one witness lies: the guilty one fits every statement but one.
+ * «پرونده لاله‌زار» — an original detective game. Things vanish from a theatre street in old Tehran. The player asks the
+ * people of the street, notes what they saw, picks a photo and either arrests or strikes it out. Cases and solver: laleh/cases.js · witnesses and their
+ * voices: laleh/cast.js · stolen things and clue pictures: laleh/props.js · the street: laleh/street.js.
  */
-import { cine, box, disc, seg, text, INK, paintAll, clamp } from './cine-kit.js';
-import { fa, pick, shuffle, esc } from '../lib/util.js';
-import { crowd, COATS, HATS, ITEMS } from './cine-people.js';
+import { cine, seg, box, text, clamp } from './cine-kit.js';
+import { fa, pick, esc, loadFont } from '../lib/util.js';
+import { COATS, HATS, ITEMS } from './cine-people.js';
+import { makeCase, solve, plan, PLACES, TOPICS } from './laleh/cases.js';
+import { CAST, ROLE_KEYS, witness } from './laleh/cast.js';
+import { LOOT, cluePic } from './laleh/props.js';
+import { mug } from './laleh/mug.js';
+import { street, lay, lights } from './laleh/street.js';
 
-const STOLEN = ['گرامافون تماشاخانه', 'تاج مقوایی نمایش', 'صندوق بلیت‌ها', 'ساعت جیبی کارگردان', 'پرده مخمل سالن', 'نسخه دست‌نویس نمایش', 'گردنبند بازیگر اول', 'تار استاد', 'عروسک خیمه‌شب‌بازی', 'کلید اتاق گریم'];
-const WHO = ['دربان', 'گل‌فروش', 'واکسی', 'بچه محل', 'درشکه‌چی', 'روزنامه‌فروش', 'صاحب کافه', 'همسایه', 'پاسبان'];
-const TIME = 80;
-
-/** Every true or false sentence about a person: { t: text, f: test }. */
-const lines = () => [
-	...['brim', 'cap', 'scarf'].flatMap((x) => [{ k: 'hat', t: `${HATS[x]} سرش بود`, f: (p) => p.hat === x }, { k: 'hat', t: `${HATS[x]} نداشت`, f: (p) => p.hat !== x }]),
-	{ k: 'hat', t: 'هیچ چیز سرش نبود', f: (p) => p.hat === 'none' },
-	{ k: 'gl', t: 'عینک داشت', f: (p) => p.glasses }, { k: 'gl', t: 'عینک نداشت', f: (p) => !p.glasses },
-	{ k: 'st', t: 'سبیل داشت', f: (p) => p.stache }, { k: 'st', t: 'سبیل نداشت', f: (p) => !p.stache },
-	...Object.keys(COATS).flatMap((c) => [{ k: 'c', t: `پالتویش ${COATS[c][1]} بود`, f: (p) => p.coatK === c }, { k: 'c', t: `پالتویش ${COATS[c][1]} نبود`, f: (p) => p.coatK !== c }]),
-	...['flower', 'umbrella', 'bag'].flatMap((i) => [{ k: 'i', t: `${ITEMS[i]} همراهش بود`, f: (p) => p.item === i }, { k: 'i', t: `${ITEMS[i]} همراهش نبود`, f: (p) => p.item !== i }]),
-];
-
-/** A case with exactly one answer. liar: the guilty person fits all statements except one, nobody else does (or fits all). */
-export function makeCase(n) {
-	const size = Math.min(6 + n, 12), liar = n >= 3 && n % 2 === 1, count = liar ? 5 : Math.min(3 + Math.floor(n / 3), 5);
-	for (let tries = 0; tries < 6000; tries++) {
-		const people = crowd(size), guilty = Math.floor(Math.random() * size), g = people[guilty];
-		const all = shuffle(lines()), good = all.filter((l) => l.f(g)), bad = all.filter((l) => !l.f(g));
-		for (let z = 0; z < 60; z++) {
-			const set = shuffle(good).slice(0, liar ? count - 1 : count);
-			if (liar) set.push(pick(bad));
-			if (new Set(set.map((c) => c.k + c.t.replace(/ن(بود|داشت)$/, '$1'))).size < count) continue;
-			const need = liar ? count - 1 : count;
-			const fit = people.map((p) => set.filter((c) => c.f(p)).length);
-			if (fit.filter((x) => x >= need).length !== 1 || fit[guilty] !== need) continue;
-			// no statement may be useless, and the answer must need at least two statements
-			if (!liar && set.some((c) => people.filter((p) => c.f(p)).length < 2)) continue;
-			return { people, guilty, liar, clues: shuffle(set).map((c, i) => ({ ...c, who: shuffle(WHO)[i], open: false })) };
-		}
-	}
-	return null;
-}
+const COST = 4, NEED = 'مقصر با همه سرنخ‌ها جور است';
+const NOT_ME = ['من؟ تمام شب توی صف بلیت بودم!', 'خجالت بکش، من مادر سه بچه‌ام!', 'اشتباه گرفتی، من خودم دنبال دزدم!', 'دستبندت را باز کن، دیرم شد!', 'این قیافه به دزد می‌خورد؟'];
+const NOT_HIM = NOT_ME.filter((_, i) => i !== 1);
+const BADGE = { liar: 'یک شاهد هر چه بگوید دروغ است', mask: 'یک چیز ظاهرش عوض شده', duo: 'دو نفر بودند؛ هر دو را پیدا کن' };
+const INTRO = {
+	liar: ['شاهد دروغ‌گو', 'یکی از شاهدها با مقصر دوست است و <b>همه</b> حرف‌هایش غلط است. ببین حرف کدام‌یک با بقیه جور درنمی‌آید.'],
+	mask: ['چهره عوضی', 'مقصر بعد از دزدی <b>یک چیز</b> ظاهرش را عوض کرده: کلاه، عینک، پالتو یا وسیله دستش. شاهدها قیافه قبلی را یادشان است.'],
+	duo: ['دست‌به‌یکی', 'این بار <b>دو نفر</b> با هم بودند. شاهدها از هر دو حرف می‌زنند؛ هر دو را دستگیر کن.'],
+};
+const NEWS = {
+	ask: 'این بار بعضی‌ها بیشتر می‌دانند. هر سؤال ۴ ثانیه وقت می‌برد، پس خوب انتخاب کن',
+	or: 'بعضی‌ها مطمئن نیستند: «یا این یا آن» یعنی دست‌کم یکی‌اش درست است',
+	where: 'زیر هر عکس نوشته آن شب کجا و ساعت چند دیده شده',
+	with: 'حالا حرف شاهدها به آدم‌های دیگر هم ربط دارد؛ جا و ساعت کارت‌ها را مقایسه کن',
+	mix: 'یک نفر حواس‌پرت است: از دو حرفش یکی درست است و یکی غلط',
+};
+const changed = (c) => { const k = c.was.changed, p = c.was; return k === 'hat' ? (p.hat === 'none' ? 'چیزی سرش نبود' : `${HATS[p.hat]} سرش بود`) : k === 'glasses' ? (p.glasses ? 'عینک داشت' : 'عینک نداشت') : k === 'coatK' ? `پالتویش ${COATS[p.coatK][1]} بود` : p.item === 'none' ? 'چیزی دستش نبود' : `${ITEMS[p.item]} دستش بود`; };
 
 export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
-	let s = null, board = null;
+	let s = null, board = null, back = null, L = null, byKey = false;
+	const $ = (q) => board && board.querySelector(q);
+	const left = () => s.c.people.filter((p) => !s.out.has(p.i) && !s.got.has(p.i));
 	const hud = () => k.api.hud({ level: s.n + 1, levelLabel: 'پرونده', lives: s.lives, extra: fa(Math.max(0, Math.ceil(s.time))), extraLabel: 'ثانیه' });
-	const open = (n) => {
-		Object.assign(s, { n, c: null, time: TIME, sel: -1, out: new Set(), asked: 0, wrong: false, done: false, what: STOLEN[n % STOLEN.length] });
+	const bar = () => { const u = $('u'); if (u) { u.style.transform = `scaleX(${clamp(s.time / s.c.time, 0, 1)})`; u.parentNode.classList.toggle('is-low', s.time < 15); } };
+
+	/* ---------- a new case ---------- */
+	const open = (n, quiet) => {
+		Object.assign(s, { n, c: null, sel: -1, still: 0, hint: '', glow: null, hints: 0, out: new Set(), got: new Set(), wrong: new Set(), used: new Set(), doubt: new Set(), asked: 0, real: 0, done: false, talk: null, loot: LOOT[(n + s.seed) % LOOT.length] });
 		while (!s.c) s.c = makeCase(n);
+		s.time = s.c.time;
 		k.close();
-		render();
+		build();
 		hud();
-		k.tip(s.c.liar ? 'حواست باشد: یکی از شاهدها دروغ می‌گوید!' : n ? `گم شده: ${s.what}` : 'روی شاهدها بزن تا حرف بزنند، بعد صاحب همه نشانه‌ها را پیدا کن', 4.5);
+		if (INTRO[s.c.mode] && !quiet && (s.c.special || !s.seen.has(s.c.mode))) {
+			s.seen.add(s.c.mode);
+			const [t, d] = INTRO[s.c.mode];
+			k.panel(`<div class="lz-intro"><canvas aria-hidden="true"></canvas><small>${s.c.special ? 'پرونده ویژه' : 'حواست باشد'}</small><h3>${t}</h3><p>${d}</p><button type="button" class="cn__go" data-do="go" data-main>برویم سراغش</button></div>`, () => k.close());
+			intro(k.ui.querySelector('.lz-intro canvas'));
+		}
 	};
-	const render = () => {
-		const root = k.ui.querySelector('.cn__pads');
-		if (!s.c) return;
-		root.innerHTML = `<div class="lz">
-			<div class="lz__top"><p>گم شده: <b>${esc(s.what)}</b>${s.c.liar ? '<em>یک شاهد دروغ می‌گوید</em>' : ''}</p><i class="lz__time"><u></u></i></div>
-			<ul class="lz__say">${s.c.clues.map((c, i) => `<li><button type="button" data-ask="${i}" class="${c.open ? 'is-open' : ''}">${c.open ? `<small>${c.who}</small><b>${c.t}</b>` : `<small>${c.who}</small><b>بپرس</b>`}</button></li>`).join('')}</ul>
-			<ul class="lz__who" data-n="${s.c.people.length}">${s.c.people.map((p, i) => `<li><button type="button" data-face="${i}" class="${s.out.has(i) ? 'is-out' : ''}${s.sel === i ? ' is-sel' : ''}" aria-pressed="${s.sel === i}"><canvas data-p="${i}" aria-hidden="true"></canvas><b>${p.name}</b></button></li>`).join('')}</ul>
-			<div class="lz__act">${s.sel < 0 ? '<span>یک نفر را انتخاب کن</span>' : `<button type="button" data-act2="out">${s.out.has(s.sel) ? 'برگردان' : 'خط بزن'}</button><button type="button" class="is-main" data-act2="catch">کار ${s.c.people[s.sel].name} است!</button>`}</div>
-		</div>`;
+	const build = () => {
+		const c = s.c, root = k.pad(`<div class="lz" data-size="${c.people.length}" data-mode="${c.mode}">
+			<header class="lz__top"><canvas aria-hidden="true"></canvas><p><small>گم شده</small><b>${esc(s.loot.t)}</b></p><i class="lz__time"><u></u></i><span class="lz__cost" aria-hidden="true"></span></header>
+			<section class="lz__street" aria-label="شاهدها">${c.witnesses.map((w, i) => `<button type="button" class="lz__wit" data-ask="${i}"><i aria-hidden="true">؟</i><canvas aria-hidden="true"></canvas><b>${CAST[w].n}</b></button>`).join('')}</section>
+			<section class="lz__book" aria-label="دفترچه"><h4>دفترچه کارآگاه</h4><p class="lz__hint" aria-live="polite" hidden></p><p>هنوز چیزی ننوشته‌ای</p><ul></ul></section>
+			<ul class="lz__who">${c.people.map((p) => `<li><button type="button" data-face="${p.i}" aria-pressed="false"><canvas aria-hidden="true"></canvas><b>${p.name}</b>${c.tags ? `<small>${PLACES[p.place]}، ${fa(p.hour)}</small>` : ''}</button></li>`).join('')}</ul>
+			<p class="lz__foot">${NEWS[c.news] || BADGE[c.mode] || NEED}</p>
+			<div class="lz__pick" hidden></div>
+			<div class="lz__say" hidden aria-live="polite"></div>
+			<p class="lz__coach" hidden aria-live="polite"></p>
+		</div>`);
 		board = root.firstElementChild;
-		paintAll(board, (i) => s.c.people[i]);
+		paintAll();
+		sync();
 		bar();
 	};
-	const bar = () => { const u = board && board.querySelector('u'); if (u) u.style.transform = `scaleX(${clamp(s.time / TIME, 0, 1)})`; };
+	/** Suspect in front of the height lines of the police station; fills whatever size the card has. */
+	const face = (cv, p) => {
+		const w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext('2d'), z = Math.min(w, h) / 100;
+		if (!w || !h) return;
+		cv.width = w * 2; cv.height = h * 2;
+		g.setTransform(2, 0, 0, 2, 0, 0);
+		g.fillStyle = '#525a70'; g.fillRect(0, 0, w, h);
+		g.fillStyle = 'rgba(255,255,255,.09)';
+		for (let y = h - 12 * z; y > 0; y -= 17 * z) g.fillRect(0, y, w, 1.4);
+		g.translate((w - 100 * z) / 2, h - 100 * z);
+		g.scale(z, z);
+		mug(g, p, { edge: 50 + w / 2 / z });
+	};
+	const stand = (i, m = {}) => {
+		const cv = board && board.querySelectorAll('.lz__wit canvas')[i];
+		if (!cv) return;
+		const w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext('2d'), look = i < s.c.witnesses.length / 2 ? -0.7 : 0.7;
+		if (!w || !h) return;
+		if (cv.width !== w * 2 || cv.height !== h * 2) { cv.width = w * 2; cv.height = h * 2; }
+		g.setTransform(2, 0, 0, 2, 0, 0);
+		g.clearRect(0, 0, w, h);
+		witness(g, s.c.witnesses[i], w / 2, h - 3, Math.min(h - 4, (w / 100) * 160), { look, ...m });
+	};
+	const paintAll = () => {
+		if (!board) return;
+		board.querySelectorAll('[data-face] canvas').forEach((cv, i) => face(cv, s.c.people[i]));
+		s.c.witnesses.forEach((_, i) => stand(i));
+		board.querySelectorAll('[data-note] canvas').forEach((cv) => cluePic(cv, s.c.clues[+cv.dataset.c].pics));
+		loot($('.lz__top canvas'));
+		back = null;
+	};
+	const loot = (cv) => { const g = cv.getContext('2d'), w = cv.clientWidth || 40; cv.width = cv.height = w * 2; g.scale(w / 50, w / 50); s.loot.d(g); };
+	/** Classes, button texts and everything that changes while a case runs. */
+	const sync = () => {
+		const c = s.c, rest = left(), last = rest.length === need();
+		if (last && !s.done && (s.sel < 0 || !live1(s.sel))) s.sel = rest[0].i;
+		board.querySelectorAll('[data-ask]').forEach((b, i) => {
+			const more = c.clues.filter((q) => q.w === i && !q.open).length;
+			b.classList.toggle('is-done', !more);
+			b.classList.toggle('is-doubt', s.doubt.has(i));
+			b.classList.toggle('is-on', !!s.talk && s.talk.w === i);
+			b.setAttribute('aria-label', `${CAST[c.witnesses[i]].n}${more ? '، بپرس' : '، همه‌چیز را گفته'}`);
+		});
+		board.querySelectorAll('[data-face]').forEach((b, i) => {
+			const p = c.people[i], out = s.out.has(i);
+			b.classList.toggle('is-sel', s.sel === i || (last && !s.done && rest.includes(p)));
+			b.classList.toggle('is-fit', !!s.glow && fits(s.glow.i, p));
+			b.classList.toggle('is-out', out);
+			b.classList.toggle('is-got', s.got.has(i));
+			b.classList.toggle('is-free', s.wrong.has(i));
+			b.setAttribute('aria-pressed', s.sel === i);
+			b.setAttribute('aria-label', `${p.name}${c.tags ? `، ${PLACES[p.place]} ساعت ${fa(p.hour)}` : ''}${out ? '، خط خورده' : ''}`);
+		});
+		board.querySelectorAll('[data-note]').forEach((b) => { const q = c.clues[+b.dataset.note], on = c.mode === 'liar' ? s.doubt.has(q.w) : s.used.has(+b.dataset.note); b.classList.toggle(c.mode === 'liar' ? 'is-lie' : 'is-used', on); b.setAttribute('aria-pressed', on); });
+		board.querySelectorAll('[data-note]').forEach((b) => b.classList.toggle('is-glow', !!s.glow && s.glow.i === +b.dataset.note));
+		const h = $('.lz__hint');
+		if (h.textContent !== s.hint) { h.textContent = s.hint; if (s.hint) $('.lz__book ul').scrollTop = 0; }
+		h.hidden = !s.hint;
+		choose(last);
+		coach();
+	};
+
+	/* ---------- the picked photo, hints, first lessons ---------- */
+	const need = () => s.c.who.length - s.got.size;
+	/** Can something be done with this photo? (not arrested already, rightly or wrongly) */
+	const live1 = (i) => !s.got.has(i) && !s.wrong.has(i);
+	const fits = (q, p) => s.c.clues[q].f([p]);
+	/** Two buttons right under the picked photo. The last photo left can only be arrested. */
+	const choose = (last) => {
+		const b = $('.lz__pick'), i = s.sel, foot = $('.lz__foot');
+		if (i < 0 || s.done) { b.hidden = true; b.dataset.k = ''; foot.classList.remove('is-off'); return; }
+		const out = s.out.has(i), n = s.c.people[i].name, kind = `${i}${out ? 'o' : last ? 'l' : 'p'}${need()}`;
+		if (b.dataset.k !== kind) {
+			b.dataset.k = kind;
+			b.innerHTML = out ? `<button type="button" data-act2="back" aria-label="${n} را برگردان">برگردان</button>`
+				: last ? `<button type="button" class="is-main" data-act2="catch">${need() > 1 ? 'فقط همین دو مانده‌اند: دستگیرشان کن' : 'فقط همین مانده: دستگیرش کن'}</button>`
+					: `<button type="button" class="is-main" data-act2="catch" aria-label="${n} را دستگیر کن">دستگیرش کن</button><button type="button" data-act2="out" aria-label="${n} این نیست، خطش بزن">این نیست</button>`;
+		}
+		b.hidden = false;
+		const li = board.querySelectorAll('.lz__who li')[i], cx = li.offsetLeft + li.offsetWidth / 2, bw = b.offsetWidth, x = clamp(cx - bw / 2, 6, board.offsetWidth - bw - 6);
+		b.style.left = `${x}px`;
+		b.style.top = `${Math.min(li.offsetTop + li.offsetHeight + 5, board.clientHeight - b.offsetHeight - 3)}px`;
+		b.style.setProperty('--tail', `${clamp(cx - x, 14, bw - 14)}px`);
+		// under the lowest row the buttons take the place of the rule line, never cut through it
+		foot.classList.toggle('is-off', b.offsetTop + b.offsetHeight > foot.offsetTop && b.offsetTop < foot.offsetTop + foot.offsetHeight);
+	};
+	/** Every step of the player: hints go away and the clock for the next one starts again. */
+	const step = () => { s.still = 0; s.hint = ''; s.glow = null; };
+	const known = () => s.c.clues.map((q, i) => i).filter((i) => s.c.clues[i].open);
+	/** The answers that fit what was heard and are not struck out (from the player's knowledge only, no secret given away). */
+	const open1 = (free = true) => solve(s.c, known().map((i) => s.c.clues[i]), [...s.wrong]).filter((a) => !free || a.who.every((i) => !s.out.has(i)));
+	const hint = (t) => {
+		const all = known();
+		s.still = 0;
+		s.glow = null;
+		if (!t && !all.length) s.hint = 'از آدم‌های خیابان بپرس چه دیده‌اند';
+		else {
+			const lost = !open1().length, more = all.length < s.c.clues.length;
+			s.hint = t || (lost ? 'شاید یکی را زود خط زده‌ای؛ سرنخ‌ها را دوباره با عکس‌ها مقایسه کن' : more && open1().length > 1 ? 'هنوز همه را نپرسیده‌ای؛ از شاهد بعدی بپرس' : 'سرنخ‌ها را دوباره با عکس‌ها مقایسه کن');
+			// first the clue that still rules somebody out
+			const use = all.filter((i) => left().some((p) => !fits(i, p))), from = use.length && !lost ? use : all;
+			if (from.length && (lost || !more)) s.glow = { i: from[s.hints++ % from.length], end: k.t + 6 };
+		}
+		sync();
+	};
+	/** Case 1 teaches by doing: one short line beside the thing it means, never again once the case is solved. */
+	const coach = () => {
+		const b = $('.lz__coach'), more = s.c.clues.findIndex((q) => !q.open);
+		let t = '', at = null, id = 0;
+		if (s.teach && !s.done) {
+			if (!s.asked) { t = 'از این شاهد بپرس چه دیده'; at = board.querySelectorAll('.lz__wit')[0]; } else if (!s.tried) { t = 'سرنخ را با عکس‌ها مقایسه کن: هر که جور نیست، رویش بزن'; at = $('.lz__who'); id = 1; } else if (more >= 0) { t = 'حالا از این یکی هم بپرس'; at = board.querySelectorAll('.lz__wit')[s.c.clues[more].w]; } else { t = 'کسی که با همه سرنخ‌ها جور است، مقصر است: دستگیرش کن'; at = $('.lz__who'); id = 1; }
+			// one thing at a time: not while somebody speaks there or the buttons of a photo are open
+			if (id ? s.sel >= 0 : s.talk) t = '';
+		}
+		b.hidden = !t;
+		board.classList.toggle('is-teach', !!s.teach);
+		if (!t) return;
+		b.textContent = t;
+		const st = $('.lz__street'), cx = at.offsetLeft + at.offsetWidth / 2 + (id ? 0 : st.offsetLeft), bw = b.offsetWidth, x = clamp(cx - bw / 2, 6, board.offsetWidth - bw - 6);
+		b.style.left = `${x}px`;
+		b.style.top = `${id ? at.offsetTop + at.offsetHeight + 6 : st.offsetTop + st.offsetHeight + 6}px`;
+		b.style.setProperty('--tail', `${cx - x}px`);
+	};
+
+	/* ---------- talking ---------- */
+	const hush = () => { s.talk = null; const b = $('.lz__say'); if (b) b.hidden = true; board && sync(); };
+	const speak = (w, line, note) => {
+		const role = s.c.witnesses[w], more = s.c.clues.map((q, i) => ({ q, i })).filter((x) => x.q.w === w && !x.q.open), b = $('.lz__say');
+		if (s.talk && s.talk.w !== w) stand(s.talk.w);
+		s.talk = { w, end: k.t + Math.min(2.6, 0.7 + line.length * 0.035), hide: more.length ? 1e9 : k.t + 5, f: 0 };
+		b.innerHTML = `<p><small>${CAST[role].n}</small>${esc(line)}</p>${more.length ? `<div>${more.map((x) => `<button type="button" data-q="${x.i}">${TOPICS[x.q.q]}</button>`).join('')}</div>` : ''}`;
+		b.hidden = false;
+		place(b, w);
+		if (note !== undefined) write(note);
+		sync();
+	};
+	/** The balloon: over the speaker's head in a tall street, beside it when there is no room; under the street on phones. */
+	const place = (b, w) => {
+		const wits = [...board.querySelectorAll('.lz__wit')], wit = wits[w], st = $('.lz__street'), cv = wit.querySelector('canvas');
+		let up = st.offsetHeight > 215 && board.offsetWidth > 700, cx = wit.offsetLeft + wit.offsetWidth / 2 + st.offsetLeft;
+		const lo = up ? 8 : st.offsetLeft + 6, hi = up ? board.offsetWidth - 8 : st.offsetLeft + st.offsetWidth - 6;
+		b.style.maxWidth = `${Math.min(hi - lo, 460)}px`;
+		let bw = b.offsetWidth, bh = b.offsetHeight;
+		const fig = Math.min(cv.offsetHeight - 4, cv.offsetWidth * 1.6), top = st.offsetTop + wit.offsetTop + cv.offsetTop + cv.offsetHeight - fig * 0.98;
+		let side = up && top - bh - 10 < st.offsetTop - 6, right = true;
+		if (side) {
+			// only as wide as the gap: the face of the next witness stays in sight
+			const mids = wits.map((e) => e.offsetLeft + e.offsetWidth / 2 + st.offsetLeft), gap = (d) => Math.min(d > 0 ? hi - cx : cx - lo, ...mids.map((m) => (m - cx) * d - fig * 0.22).filter((m) => m > 0)) - fig * 0.27 - 4;
+			right = gap(1) >= Math.min(bw, gap(-1));
+			const room = gap(right ? 1 : -1);
+			if (room < 150) side = up = false; // people stand close (tablets): under the street, as on phones
+			else { b.style.maxWidth = `${Math.min(460, room)}px`; bw = b.offsetWidth; bh = b.offsetHeight; }
+		}
+		const x = side ? (right ? cx + fig * 0.27 : cx - fig * 0.27 - bw) : clamp(cx - bw / 2, lo, hi - bw);
+		b.className = `lz__say${side ? (right ? ' is-right' : ' is-left') : up ? ' is-up' : ''}`;
+		b.style.left = `${Math.max(lo, x)}px`;
+		b.style.top = `${side ? Math.max(st.offsetTop + 4, Math.min(top + fig * 0.24 - bh / 2, st.offsetTop + st.offsetHeight - bh - 4)) : up ? Math.max(st.offsetTop + 3, top - bh - 9) : st.offsetTop + st.offsetHeight + 7}px`;
+		b.style.setProperty('--tail', `${clamp(cx - x, 18, bw - 18)}px`);
+	};
+	const write = (i) => {
+		const q = s.c.clues[i], li = document.createElement('li');
+		li.innerHTML = `<button type="button" data-note="${i}"><canvas data-c="${i}" class="${q.pics.length > 1 ? 'is-two' : ''}" aria-hidden="true"></canvas><span>${esc(q.t)}<small>${CAST[s.c.witnesses[q.w]].n}</small></span></button>`;
+		const ul = $('.lz__book ul');
+		$('.lz__book').classList.add('has');
+		ul.appendChild(li);
+		ul.scrollTop = ul.scrollHeight;
+		cluePic(li.querySelector('canvas'), q.pics);
+	};
+	const ask = (w) => {
+		const all = s.c.clues.map((q, i) => ({ q, i })).filter((x) => x.q.w === w), more = all.filter((x) => !x.q.open);
+		if (more.length) step();
+		if (!more.length) { k.fx('click'); return speak(w, `${all.map((x) => x.q.t).join('. ')}. همین!`); }
+		if (all.length === 1) return answer(all[0].i);
+		if (s.talk && s.talk.w === w) return hush();
+		k.fx('click');
+		speak(w, CAST[s.c.witnesses[w]].hi);
+	};
+	const answer = (i) => {
+		const q = s.c.clues[i], v = CAST[s.c.witnesses[q.w]];
+		if (q.open) return;
+		q.open = true;
+		step();
+		if (s.teach && !s.asked) s.glow = { i, end: 1e9 };
+		s.asked++;
+		k.fx('slide');
+		if (s.n) {
+			s.time = Math.max(3, s.time - COST);
+			const f = $('.lz__cost');
+			f.textContent = `${fa(COST)} ثانیه رفت`;
+			f.classList.remove('is-on'); void f.offsetWidth; f.classList.add('is-on');
+			hud(); bar();
+		}
+		speak(q.w, (q.kind === 'or' ? v.may : q.kind === 'mix' ? v.mix : pick(v.say)).replace('%', q.t), i);
+	};
+
+	/* ---------- suspects ---------- */
 	const lose = (why) => {
 		s.lives--;
 		k.fx('bad');
 		hud();
 		if (s.lives <= 0) {
 			s.done = true;
-			return k.end(false, `${fa(s.solved)} پرونده را بستی. کار ${s.c.people[s.c.guilty].name} بود. اول حرف همه شاهدها را بشنو، بعد خط بزن.`, { level: s.n + 1 });
+			k.tip('');
+			return k.end(false, `${fa(s.solved)} پرونده را بستی. کار ${s.c.who.map((i) => s.c.people[i].name).join(' و ')} بود.`, { level: s.n + 1 });
 		}
-		k.tip(why);
+		k.tip(why, 4.5);
 	};
-	const tap = (e) => {
-		const b = e.target.closest('button');
-		if (!b || !s || s.done || k.open || k.ended || !k.api.running) return;
-		if (b.dataset.ask !== undefined) {
-			const c = s.c.clues[+b.dataset.ask];
-			if (!c.open) { c.open = true; s.asked++; k.fx('click'); }
-		} else if (b.dataset.face !== undefined) {
-			const i = +b.dataset.face;
-			s.sel = s.sel === i ? -1 : i;
-			k.fx('click');
-		} else if (b.dataset.act2 === 'out') {
-			s.out.has(s.sel) ? s.out.delete(s.sel) : s.out.add(s.sel);
-			s.sel = -1;
-			k.fx('slide');
-		} else if (b.dataset.act2 === 'catch') return accuse();
-		const id = b.dataset.face !== undefined ? `[data-face="${b.dataset.face}"]` : b.dataset.ask !== undefined ? `[data-ask="${b.dataset.ask}"]` : '';
-		render();
-		if (id && !k.touch) board.querySelector(id).focus({ preventScroll: true });
-	};
-	const accuse = () => {
-		const p = s.c.people[s.sel];
-		if (s.sel !== s.c.guilty) {
-			s.out.add(s.sel);
-			s.sel = -1;
-			s.wrong = true;
-			render();
-			return lose(`${p.name} بی‌گناه است! یک قلب از دست رفت.`);
+	const accuse = (i) => {
+		if (s.done || s.got.has(i) || s.wrong.has(i)) return;
+		const p = s.c.people[i];
+		step();
+		s.sel = -1;
+		s.tried = true;
+		if (!s.c.who.includes(i)) {
+			s.out.add(i);
+			s.wrong.add(i);
+			s.time = Math.max(12, s.time - 15);
+			bar();
+			if (left().length < need()) { s.out = new Set(s.wrong); hint('بقیه عکس‌ها برگشتند؛ سرنخ‌ها را دوباره مقایسه کن'); } else sync();
+			return lose(`${p.name}: «${pick(p.woman ? NOT_ME : NOT_HIM)}» یک جان و ۱۵ ثانیه رفت`);
 		}
+		s.got.add(i);
+		s.out.delete(i);
+		if (s.got.size < s.c.who.length) {
+			k.fx('metal');
+			sync();
+			return k.tip(`${p.name} گیر افتاد! همدستش کجاست؟`, 4);
+		}
+		win();
+	};
+	const win = () => {
+		const c = s.c, names = c.who.map((i) => c.people[i].name).join(' و '), p = c.people[c.who[0]], clean = !s.wrong.size, saved = c.clues.length - s.asked;
 		s.done = true;
+		if (s.teach) { s.teach = false; k.store.set('taught', 1); }
 		s.solved++;
-		const quick = Math.round(s.time * 6), few = (s.c.clues.length - s.asked) * 60, clean = s.wrong ? 0 : 150, pts = 300 + s.n * 40 + quick + few + clean;
+		s.clean = clean ? s.clean + 1 : 0;
+		const pts = 300 + s.n * 40 + Math.round(s.time * 4) + saved * 60 + (clean ? 150 : 0) + (c.special ? 250 : 0);
 		k.score += pts;
 		k.fx('good');
 		k.unlock('first');
-		if (s.c.liar) k.unlock('liar');
-		if (s.time > 55) k.unlock('fast');
-		if (few) k.unlock('few');
+		if (c.mode === 'liar') k.unlock('liar');
+		if (s.real < 25) k.unlock('fast');
+		if (saved) k.unlock('few');
+		if (s.clean === 5) k.unlock('clean');
 		if (s.solved === 5) k.unlock('five');
 		if (s.solved === 10) k.unlock('ten');
-		const lie = s.c.liar ? s.c.clues.find((c) => !c.f(p)) : null;
-		k.panel(`<canvas data-p="${s.c.guilty}" class="lz__face" aria-hidden="true"></canvas><h3>کار ${p.name} بود!</h3><p class="cn__note">${esc(s.what)} در وسایل ${p.job} پیدا شد.${lie ? `<br>دروغ‌گو <b>${lie.who}</b> بود.` : ''}<br><b>${fa(pts)}</b> امتیاز</p><button type="button" class="cn__go" data-do="n" data-main>پرونده بعدی</button>`, () => open(s.n + 1));
-		paintAll(k.ui.querySelector('.cn__panel'), (i) => s.c.people[i]);
+		hush();
+		const more = c.mode === 'liar' ? `شاهد دروغ‌گو <b>${CAST[c.witnesses[c.liar]].n}</b> بود.` : c.mode === 'mask' ? `آن شب ${changed(c)}، بعد عوضش کرد.` : c.mode === 'duo' ? 'هر دو همدست بودند.' : `${esc(s.loot.t)} در وسایل این ${p.job} پیدا شد.`;
+		k.panel(`<div class="lz-reel" aria-hidden="true"><canvas></canvas><b>${c.who.length > 1 ? 'گیر افتادند!' : 'گیر افتاد!'}</b></div>
+			<article class="lz-news"><header><b>شب‌نامه لاله‌زار</b><span>شماره ${fa(s.n + 1)}</span></header><h3>${esc(s.loot.head)}</h3>
+			<div><canvas aria-hidden="true"></canvas><p><strong>کار ${names} بود!</strong>«${esc(s.loot.why)}»<br>${more}</p></div>
+			<footer><span>${[clean ? 'بدون تهمت اشتباه' : '', saved ? `${fa(saved)} سؤال کمتر` : '', c.special ? 'پرونده ویژه' : ''].filter(Boolean).join('، ')}</span><b>${fa(pts)} امتیاز</b></footer></article>
+			<button type="button" class="cn__go" data-do="n" data-main>پرونده بعدی</button>`, () => open(s.n + 1));
+		scene(k.ui.querySelector('.lz-reel canvas'), false);
+		scene(k.ui.querySelector('.lz-news canvas'), true);
 	};
+	/** The caught one(s) with the stolen thing: in colour under the torch, or as a printed photo behind bars. */
+	const scene = (cv, print) => {
+		const w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext('2d'), who = s.c.who.map((i) => s.c.people[i]), z = h / 100, one = who.length < 2;
+		cv.width = w * 2; cv.height = h * 2;
+		g.setTransform(2, 0, 0, 2, 0, 0);
+		g.fillStyle = print ? '#cbbd9d' : '#ffe9ae'; g.fillRect(0, 0, w, h);
+		g.fillStyle = 'rgba(80,50,30,.12)';
+		for (let y = 8 * z; y < h; y += 15 * z) g.fillRect(0, y, w, 1.5);
+		who.forEach((p, i) => { const m = one ? 0.96 : 0.72; g.save(); g.translate(w * (one ? 0.33 : 0.2 + i * 0.35) - 50 * z * m, h - 100 * z * m); g.scale(z * m, z * m); mug(g, p, { sad: true, item: false }); g.restore(); });
+		if (print) for (let i = 0; i < 6; i++) { const x = (w * (i + 0.5)) / 6; seg(g, [x, -4, x, h + 4], '#3b322a', 4 * Math.max(0.8, z)); }
+		g.save(); { const m = one ? 0.37 : 0.27; g.translate(w - (m * 100 + 4) * z, h - (m * 100 + 5) * z); g.scale(z * m, z * m); } box(g, -6, -6, 112, 112, 4, print ? '#e9dfc4' : '#fff7df', 5); s.loot.d(g); g.restore();
+	};
+	/** Picture of the rule card: who we are looking for, still in the dark. */
+	const intro = (cv) => {
+		const w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext('2d'), z = h / 100;
+		cv.width = w * 2; cv.height = h * 2;
+		g.setTransform(2, 0, 0, 2, 0, 0);
+		if (s.c.mode === 'liar') { const W = s.c.witnesses, st = w / W.length; W.forEach((r, i) => { witness(g, r, st * (i + 0.5), h - 2, h * 0.86, { look: i % 2 ? -1 : 1 }); text(g, '؟', st * (i + 0.5) + 20 * z, 12 * z, 22 * z, '#ffd23f'); }); return; }
+		const n = s.c.mode === 'duo' ? 2 : 1, people = s.c.people.slice(0, n);
+		people.forEach((p, i) => { g.save(); g.translate(w / 2 + (i - n / 2) * 100 * z, 0); g.scale(z, z); mug(g, p, { item: false }); g.restore(); });
+		g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#120d1c'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-over';
+		const q = g.createRadialGradient(w / 2, h * 0.5, 4, w / 2, h * 0.5, h * 0.9); q.addColorStop(0, '#ffdf94'); q.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+		people.forEach((_, i) => text(g, '؟', w / 2 + (i - n / 2 + 0.5) * 100 * z, 47 * z, 34 * z, '#ffd23f'));
+		if (s.c.mode === 'mask') ['brim', 'glasses', 'umbrella', 'red'].forEach((id, i) => { const c = document.createElement('canvas'); c.width = c.height = 40; cluePic(c, [[id, true]]); g.drawImage(c, w / 2 + [-104, -88, 62, 74][i] * z, [6, 54, 4, 52][i] * z, 38 * z, 38 * z); });
+	};
+
+	const cover = (W, H) => { const h = Math.min(H * 0.5, W * 0.5), n = Math.min(ROLE_KEYS.length, Math.max(2, Math.round(W / (h * 0.9)))); return ROLE_KEYS.slice(0, n).map((role, i) => ({ role, h, x: ((i + 0.5) * W) / n })); };
+
+	/* ---------- input ---------- */
+	const live = () => s && s.c && !s.done && !k.open && !k.ended && k.api.running;
+	const tap = (e) => {
+		const b = e.target.closest('button');
+		if (!live() || (b && b.closest('.cn__panel'))) return;
+		if (!b) {
+			if (e.target.closest('.lz__say, .lz__book, .lz__pick')) return undefined;
+			s.sel = -1;
+			return hush();
+		}
+		const d = b.dataset;
+		if (d.ask !== undefined) return ask(+d.ask);
+		if (d.q !== undefined) return answer(+d.q);
+		if (d.note !== undefined) {
+			const i = +d.note, set = s.c.mode === 'liar' ? s.doubt : s.used, v = s.c.mode === 'liar' ? s.c.clues[i].w : i;
+			set.has(v) ? set.delete(v) : set.add(v);
+			k.fx('click');
+			return sync();
+		}
+		if (d.act2) {
+			const i = s.sel;
+			if (i < 0 || !live1(i)) return undefined;
+			if (d.act2 === 'catch') {
+				const rest = left(), all = need() > 1 && rest.length === need() ? rest.map((p) => p.i) : [i];
+				for (const j of all) { const lives = s.lives; accuse(j); if (s.lives < lives) break; }
+				return undefined;
+			}
+			step();
+			s.tried = true;
+			k.fx('step');
+			if (d.act2 === 'back') s.out.delete(i);
+			else if (left().length > need()) { s.out.add(i); s.sel = -1; }
+			sync();
+			if (left().length === need() && known().length && !open1().length) hint();
+			if (byKey) focusIn(d.act2 === 'back' || s.sel >= 0 ? '.lz__pick button' : `[data-face="${i}"]`);
+			return undefined;
+		}
+		if (d.face !== undefined) {
+			const i = +d.face;
+			if (!live1(i)) return undefined;
+			s.sel = s.sel === i ? -1 : i;
+			step();
+			k.tip('');
+			k.fx('click');
+			if (s.talk) hush(); else sync();
+			if (byKey && s.sel >= 0) focusIn('.lz__pick button');
+		}
+		return undefined;
+	};
+	const focusIn = (q) => { const b = $(q); if (b) b.focus({ preventScroll: true }); };
 	k.L.on(k.ui, 'click', tap);
+	loadFont().then(() => { back = null; });
+
 	return {
-		get s() { return s; }, makeCase, open, tap, render,
-		reset(idle) { s = { lives: 3, solved: 0 }; if (idle) { s.idle = true; board = null; k.pad(''); return; } open(0); },
+		get s() { return s; }, makeCase, solve, plan, open, tap, ask, answer, accuse,
+		reset(idle) {
+			s = { lives: 3, solved: 0, clean: 0, tried: false, teach: !idle && !k.store.get('taught', 0), seen: new Set(), seed: Math.floor(Math.random() * LOOT.length) };
+			back = null;
+			if (idle) { s.idle = true; board = null; k.pad(''); return; }
+			open(0);
+		},
+		resize() { back = null; if (board && s && s.c) { paintAll(); sync(); if (s.talk) place($('.lz__say'), s.talk.w); } },
+		key(c) {
+			const a = document.activeElement;
+			if (c === 'go') { if (k.ui.contains(a) && a.tagName === 'BUTTON') { byKey = true; a.click(); byKey = false; } return; }
+			if (!live()) return;
+			if (/^[1-5]$/.test(c)) { if (s.c.witnesses[c - 1]) ask(c - 1); return; }
+			if (c === 'x') { const b = $('.lz__pick:not([hidden]) [data-act2="out"]'); if (b) { byKey = true; b.click(); byKey = false; } return; }
+			const own = [...board.querySelectorAll('.lz__pick button')];
+			if (own.includes(a)) {
+				if (c === 'left' || c === 'right') own[(own.indexOf(a) + 1) % own.length].focus();
+				else focusIn(`[data-face="${s.sel}"]`);
+				return;
+			}
+			const all = [...board.querySelectorAll('[data-face]')], i = all.indexOf(a), cols = all.filter((b) => b.offsetTop === all[0].offsetTop).length;
+			const n = i < 0 ? 0 : i + ({ left: 1, right: -1, up: -cols, down: cols }[c] || 0);
+			if (all[n]) all[n].focus({ preventScroll: true });
+		},
 		update(dt) {
 			if (s.done || !s.c) return;
 			const a = Math.ceil(s.time);
-			s.time -= dt;
+			if (s.n || s.asked) s.time -= dt; // the first clock waits for the first question
+			s.real += dt;
+			if (!s.teach || s.tried) s.still += dt;
+			if (s.glow && k.t > s.glow.end) { s.glow = null; sync(); }
+			if (s.still > (s.n < 3 ? 12 : 25)) hint();
 			bar();
+			if (s.talk) {
+				const t = s.talk;
+				if (k.t < t.end) { if (!k.calm && Math.floor(k.t * 9) !== t.f) { t.f = Math.floor(k.t * 9); stand(t.w, { look: 0, up: 2, talk: 0.25 + 0.75 * Math.abs(Math.sin(t.f * 2.3)) }); } } else if (t.f !== -1) { t.f = -1; stand(t.w, { look: 0 }); }
+				if (k.t > t.hide) { stand(t.w); hush(); }
+			}
 			if (Math.ceil(s.time) !== a) { hud(); if (s.time < 10) k.fx('tick'); }
-			if (s.time <= 0) { s.time = 40; s.wrong = true; lose('وقت گذشت! ۴۰ ثانیه دیگر داری.'); }
+			if (s.time <= 0) { s.time = 45; s.clean = 0; lose('وقت گذشت! یک جان رفت، ۴۵ ثانیه دیگر داری'); bar(); }
 		},
 		draw(g) {
-			const W = k.W;
-			g.fillStyle = '#241a2e';
-			g.fillRect(0, 0, W, 600);
-			// the street at dusk behind the board
-			for (let i = 0; i * 120 < W + 120; i++) {
-				const hh = 190 + ((i * 67) % 110);
-				g.fillStyle = i % 2 ? '#33243f' : '#2d2039';
-				g.fillRect(i * 120 - 20, 600 - hh, 118, hh);
-				g.fillStyle = 'rgba(255,205,112,.35)';
-				for (let j = 0; j < 6; j++) if ((i + j) % 3) g.fillRect(i * 120 - 2 + (j % 3) * 34, 622 - hh + Math.floor(j / 3) * 46, 18, 26);
+			const v = k.view, W = v.w, H = v.h;
+			if (!W) return;
+			if (!back || back.W !== W || back.H !== H) {
+				back = document.createElement('canvas');
+				Object.assign(back, { W, H, width: Math.round(W * v.dpr), height: Math.round(H * v.dpr) });
+				const c = back.getContext('2d'), st = $('.lz__street');
+				c.scale(v.dpr, v.dpr);
+				// the detective's desk under the street
+				c.fillStyle = '#2a1a22'; c.fillRect(0, 0, W, H);
+				for (let y = 0, i = 0; y < H; y += 46, i++) { c.fillStyle = i % 2 ? '#2f1e26' : '#281820'; c.fillRect(0, y, W, 45); c.fillStyle = 'rgba(255,220,180,.035)'; for (let j = 0; j < 5; j++) c.fillRect(((i * 211 + j * 397) % 1000) * 0.001 * W, y + 7 + j * 8, W * 0.22, 1.2); }
+				back.rect = s.idle || !st ? [0, 0, W, H] : st.offsetWidth > W * 0.6 ? [0, 0, W, st.offsetTop + st.offsetHeight] : [st.offsetLeft - 5, 0, W - st.offsetLeft + 5, st.offsetTop + st.offsetHeight];
+				const [x, y, w, h] = back.rect;
+				const folk = s.idle || !st ? cover(W, H).map((f) => ({ x: f.x, half: f.h * 0.3 })) : [...board.querySelectorAll('.lz__wit')].map((b) => { const cv = b.querySelector('canvas'); return { x: st.offsetLeft - x + b.offsetLeft + b.offsetWidth / 2, half: Math.min(cv.offsetHeight, cv.offsetWidth * 1.6) * 0.3 }; });
+				L = { ...lay(w, h, folk), dpr: v.dpr };
+				c.drawImage(street(L, v.dpr), x, y, w, h);
 			}
-			if (s.idle) {
-				g.save();
-				g.translate(W / 2, 270);
-				disc(g, 0, 0, 78, 78, '#cfe9ff', 9);
-				seg(g, [56, 56, 122, 122], INK, 26);
-				seg(g, [58, 58, 120, 120], '#b5713a', 15);
-				text(g, '؟', 0, 4, 96, '#7a2036');
-				g.restore();
-			}
+			g.save();
+			g.scale(1 / v.scale, 1 / v.scale);
+			g.drawImage(back, 0, 0, W, H);
+			const [x, y, w, h] = back.rect;
+			g.beginPath(); g.rect(x, y, w, h); g.clip();
+			g.translate(x, y);
+			lights(g, L, k.t, k.calm);
+			if (s.idle) cover(W, H).forEach((f) => witness(g, f.role, f.x, H * 0.95, f.h, { look: f.x < W / 2 ? -0.7 : 0.7 }));
+			g.restore();
 		},
-		save() { return s.n ? { n: s.n, lives: s.lives, solved: s.solved } : null; },
-		load(d) { s = { lives: d.lives, solved: d.solved }; open(d.n); },
+		save() { return s.n ? { n: s.n, lives: s.lives, solved: s.solved, clean: s.clean } : null; },
+		load(d) { s = { lives: d.lives, solved: d.solved, clean: d.clean || 0, tried: true, teach: false, seen: new Set(), seed: Math.floor(Math.random() * LOOT.length) }; open(d.n, true); },
 	};
 }, {
-	ratio: ['16/10', '2/3'], label: 'تخته پرونده کارآگاه',
+	ratio: ['16/10', '2/3'], label: 'خیابان لاله‌زار، شب',
 	music: { bpm: 84, root: 48, scale: [0, 2, 3, 5, 7, 8, 11], drum: 'D.k.t.k.', bassOn: [0, 4], bass: [0, 3, 4, 0, 5, 3, 4, 4], form: [0, 1, 2, 0, 3, 1, 2, 3], wave: 'triangle', vol: 0.07, hold: 2.2, lead: [[4, null, null, 3, 2, null, 0, null], [2, null, 3, null, 5, null, 4, null], [6, null, null, 4, null, 3, 1, null], [7, null, 6, 4, null, null, 2, null]] },
 });

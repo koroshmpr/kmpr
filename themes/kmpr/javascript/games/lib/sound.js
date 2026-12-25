@@ -8,6 +8,7 @@ export function createSound(initial = false, engine = '') {
 	/** name → [foley sound, loudness]; «hurt» depends on what is hit in this game. */
 	const NAMED = {
 		click: ['click', 0.16], type: ['type', 0.1], flip: ['flip', 0.2], jump: ['jump', 0.2], shoot: ['shoot', 0.13], coin: ['coin', 0.17],
+		card_deal: ['card_deal', 0.13], card_lay: ['card_lay', 0.24], card_turn: ['card_turn', 0.17], card_ruff: ['card_ruff', 0.36], card_over: ['card_over', 0.42], card_gather: ['card_gather', 0.18], card_shuffle: ['card_shuffle', 0.2],
 		level: ['level', 0.36], ach: ['ach', 0.32], over: ['over', 0.4],
 		hurt: [kindOf(engine), kindOf(engine) === 'crowd' ? 0.3 : 0.42], hit: ['hit', 0.36], boom: [{ 'haft-sang': 'stones', 'korosh-run': 'stones', 'color-race': 'clap' }[engine] || 'boom', 0.42], wrong: [wrongOf(engine), wrongOf(engine) === 'fault' ? 0.42 : 0.26],
 	};

@@ -1,12 +1,14 @@
 /**
  * «منچ» — the traditional cross-and-circle race board game (public domain), 2 or 4 players.
- * Modes via lib/match.js: vs AI (easy / medium / hard) or pass-and-play on one device.
+ * Modes via lib/match.js: vs AI (easy / medium / hard), pass-and-play on one device, or online with 2–4 people.
  * Rules: a 6 brings a piece out and gives another roll (nothing on the track yet = three tries per
  * turn); landing on an opponent outside a star square sends it home and gives another roll; exact
  * roll to reach the centre; three 6s in a row burn the turn. First player with all four home wins.
+ * Online (inc/games-mench.php, same rules: change both) the server throws the die and sends one character per event;
+ * onView() / netNext() play them here one after another through the same roll → afterRoll → move → landed as offline.
  */
 import { CATALOG } from '../catalog.js';
-import { createMatchUI, playerAvatar } from '../lib/match.js';
+import { createMatchUI, playerAvatar, BTN_PRIMARY, BTN_GHOST } from '../lib/match.js';
 import { fa, listeners, pick, esc } from '../lib/util.js';
 
 export const achievements = CATALOG.mench.achievements;
@@ -43,8 +45,10 @@ const COLORS = [
 	{ name: 'زرد', c: '#f8bf3c', d: '#94600b' },
 	{ name: 'آبی', c: '#4f93ff', d: '#1d4596' },
 ];
+const KEYS = ['size', 'bots', 'goal']; // settings of an online table
 const LEVEL_PTS = { easy: 400, medium: 900, hard: 1600 };
 const LEVEL_FA = { easy: 'آسان', medium: 'متوسط', hard: 'زرنگ' };
+const RANK_FA = ['اول', 'دوم', 'سوم', 'چهارم'];
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const TRIES = 3; // rolls per turn while a player has nothing on the track
 
@@ -60,10 +64,11 @@ const star8 = (cx, cy, r) =>
 	}).join(' ');
 const PAWN = '<svg viewBox="0 0 24 30" aria-hidden="true"><ellipse cx="12" cy="26.6" rx="9.6" ry="3" fill="#040814" opacity=".45"/><path d="M12 1.5a5.6 5.6 0 0 1 3.6 9.9c.5 4.7 1.9 7.9 4.7 10.7 1.3 1.4.7 3.2-1 3.8-4.5 1.5-10.1 1.5-14.6 0-1.7-.6-2.3-2.4-1-3.8 2.8-2.8 4.2-6 4.7-10.7A5.6 5.6 0 0 1 12 1.5Z" fill="var(--pc)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1"/><path d="M15.6 11.4c.5 4.7 1.9 7.9 4.7 10.7 1.3 1.4.7 3.2-1 3.8-2.2.75-4.75 1.12-7.3 1.12 3.2-3.5 3.2-9.8 1-14.5Z" fill="var(--pd)" opacity=".55"/><circle cx="10.2" cy="5.4" r="1.7" fill="#fff" opacity=".75"/></svg>';
 
-function boardSvg(seats) {
+/** `rot` = quarter turns, so that everybody has their own yard at the bottom left. */
+function boardSvg(seats, rot = 0) {
 	const C = 10;
 	const tile = (x, y, fill) => `<rect x="${x * C + 0.45}" y="${y * C + 0.45}" width="9.1" height="9.1" rx="2.2" fill="${fill}"/>`;
-	let s = '<svg viewBox="0 0 150 150" width="100%" height="100%" aria-hidden="true">';
+	let s = '<svg viewBox="0 0 150 150" width="100%" height="100%" aria-hidden="true">' + `<g transform="rotate(${-90 * rot} 75 75)">`;
 	YARD.forEach(([qx, qy], seat) => {
 		const on = seats.includes(seat);
 		const { c } = COLORS[seat];
@@ -93,7 +98,7 @@ function boardSvg(seats) {
 	['60.6,89.4 89.4,89.4 75,75', '60.6,60.6 60.6,89.4 75,75', '60.6,60.6 89.4,60.6 75,75', '89.4,60.6 89.4,89.4 75,75'].forEach(
 		(pts, seat) => (s += `<polygon points="${pts}" fill="${seats.includes(seat) ? COLORS[seat].c : '#17213c'}" stroke="#0f1830" stroke-width=".9" stroke-linejoin="round"/>`)
 	);
-	return s + '</svg>';
+	return s + '</g></svg>';
 }
 
 /* ---------- rules (pure, on the state object) ---------- */
@@ -145,7 +150,7 @@ const aiChoose = (st, seat, v, opts, lvl) => {
 	}
 	return best;
 };
-const freshState = (seats) => ({ seats, tok: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]), turn: 0, dice: 0, phase: 'roll', sixes: 0, tries: 0, caps: [0, 0, 0, 0], lost: [0, 0, 0, 0], rolls: 0, best: 0 });
+const freshState = (seats, goal = 4) => ({ seats, goal, place: [], n: 0, tok: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]), turn: 0, dice: 0, phase: 'roll', sixes: 0, tries: 0, caps: [0, 0, 0, 0], lost: [0, 0, 0, 0], rolls: 0, best: 0 });
 
 let current = null;
 
@@ -156,6 +161,9 @@ export function mount(stage, api) {
 	const calm = api.reducedMotion;
 	const STEP = calm ? 60 : 125;
 	let mode = null;
+	let net = null; // online: { me, people, V: the server's state, busy, … }
+	/** Online, far behind the others (a call, another tab): catch up faster. */
+	const hurry = () => (net && net.V && st && net.V.n - st.n > 14 ? 0.5 : 1);
 	let st = null; // game state
 	let paused = false;
 	let sel = -1; // piece picked with the arrow keys
@@ -171,9 +179,10 @@ export function mount(stage, api) {
 		}, t.ms);
 	};
 	const later = (fn, ms) => {
-		const t = { fn, ms, id: 0, at: 0 };
+		const t = { fn, ms: ms * hurry(), id: 0, at: 0 };
 		tasks.add(t);
 		if (!held()) arm(t);
+		return t;
 	};
 	const sync = () => {
 		const h = held();
@@ -188,6 +197,7 @@ export function mount(stage, api) {
 	const clearTasks = () => {
 		tasks.forEach((t) => clearTimeout(t.id));
 		tasks.clear();
+		if (net) net.next = null;
 	};
 
 	const ui = createMatchUI(stage, api, {
@@ -201,20 +211,41 @@ export function mount(stage, api) {
 		face: 'plain',
 		localGo: 'شروع بازی',
 		localDesc: 'نوبتی، دو یا چهار نفر روی یک دستگاه',
-		online: false,
+		online: true,
+		table: {
+			look: { online: ['آنلاین با آدم واقعی', 'دو تا چهار نفر سر یک میز، هر کس با گوشی خودش.', 'ساختن یا پیدا کردن میز'] },
+			ways: {
+				title: 'سر کدام میز؟',
+				quick: ['همین حالا یک میز پیدا کن', 'سر میزی می‌نشینی که منتظر بازیکن است. اگر نباشد، میز تازه‌ای باز می‌شود.', 'میز پیدا کن'],
+				invite: ['با دوستانم', 'میز می‌سازی، لینکش را می‌فرستی و هر وقت دو نفر یا بیشتر شدید شروع می‌کنی.', 'میز بساز'],
+			},
+			// nothing can happen without me on my own turn; a finished match only waits for «again»
+			room: { engine: 'mench', path: '/mench', lobby: (v, kit) => lobbyHtml(v, kit), pace: ({ state: s, seat }) => (s.ph === 'lobby' ? 1500 : s.over ? 2500 : s.turn === seat ? 3000 : 1000) },
+		},
 		options: [{ key: 'players', label: 'تعداد بازیکن', choices: [[2, '۲ نفر'], [4, '۴ نفر']], value: 2 }],
-		summary: () => (st ? st.seats.map((k) => `${COLORS[k].name} ${fa(homeCount(k))} از ۴`).join(' · ') : ''),
+		summary: () => (st ? st.seats.map((k) => `${net ? names(k) : COLORS[k].name} ${fa(homeCount(k))} از ${fa(st.goal)}`).join(' · ') : ''),
 		onStart: (m) => {
 			mode = m;
+			if (m.type === 'online') return netStart();
 			newGame();
 		},
+		onRoomState: (v) => onView(v),
+		onLobby: () => {
+			reset();
+			seenLobby = true;
+		},
 		onMenu: () => {
-			clearTasks();
-			mode = null;
-			st = null;
-			idle();
+			seenLobby = false;
+			reset();
 		},
 	});
+	const reset = () => {
+		clearTasks();
+		mode = null;
+		st = null;
+		net = null;
+		idle();
+	};
 	const layerWatch = new MutationObserver(sync);
 	layerWatch.observe(ui.root.querySelector('[data-layer]'), { attributes: true, attributeFilter: ['hidden'] });
 
@@ -225,6 +256,7 @@ export function mount(stage, api) {
 		<div class="mn-toks" data-mn-toks></div>
 		<button type="button" class="mn-dice" data-mn-dice aria-label="ریختن تاس" disabled><span class="mn-dice__face" data-mn-face>${'<i></i>'.repeat(9)}</span></button>
 		<div class="mn-fx" data-mn-fx aria-hidden="true"></div>
+		<button type="button" class="mn-self" data-mn-self hidden>ربات به جایت بازی می‌کند. <b>خودم بازی می‌کنم</b></button>
 	</div>`;
 	ui.board.appendChild(wrap);
 	const q = (s) => wrap.querySelector(s);
@@ -233,6 +265,7 @@ export function mount(stage, api) {
 	const toksEl = q('[data-mn-toks]');
 	const diceEl = q('[data-mn-dice]');
 	const fxEl = q('[data-mn-fx]');
+	const selfEl = q('[data-mn-self]');
 	const pipEls = [...q('[data-mn-face]').children];
 
 	const face = (v) => {
@@ -242,8 +275,12 @@ export function mount(stage, api) {
 
 	/* ---------- players ---------- */
 	const homeCount = (seat) => st.tok[seat].filter((p) => p === FINISH).length;
-	const isAi = (seat) => !!mode && mode.type === 'ai' && seat !== 0;
-	const names = (seat) => (!mode ? COLORS[seat].name : mode.type !== 'ai' ? `بازیکن ${COLORS[seat].name}` : seat === 0 ? 'تو' : `ربات ${COLORS[seat].name}`);
+	/** My own colour; -1 when everybody plays on this device. */
+	const mySeat = () => (net ? net.me : mode && mode.type === 'ai' ? 0 : -1);
+	const person = (seat) => net && net.people.find((p) => p.seat === seat);
+	/** Not played from this device. */
+	const isAi = (seat) => (net ? seat !== net.me || !!person(seat)?.auto : !!mode && mode.type === 'ai' && seat !== 0);
+	const names = (seat) => (net ? (seat === net.me ? 'تو' : person(seat)?.nick || `ربات ${COLORS[seat].name}`) : !mode ? COLORS[seat].name : mode.type !== 'ai' ? `بازیکن ${COLORS[seat].name}` : seat === 0 ? 'تو' : `ربات ${COLORS[seat].name}`);
 	const colorVars = (seat) => `--pc:${COLORS[seat].c};--pd:${COLORS[seat].d}`;
 	let chipEls = {};
 	const buildChips = (seats) => {
@@ -252,11 +289,12 @@ export function mount(stage, api) {
 		seats.forEach((seat) => {
 			const el = document.createElement('div');
 			el.className = 'mn-chip';
-			el.dataset.at = seat;
+			el.dataset.at = (seat - rot + 4) % 4;
 			el.style.cssText = colorVars(seat);
 			const local = mode && mode.type === 'local';
-			const av = local ? PAWN : seat === 0 ? playerAvatar('me') : playerAvatar({ player: 'mench-bot-' + seat, avatar: { style: 'bot', hue: [0, 140, 48, 220][seat] } });
-			el.innerHTML = `<span class="mn-chip__av">${av}</span><span class="mn-chip__txt"><b>${esc(mode ? names(seat) : seat ? 'حریف' : 'تو')}</b><span class="mn-chip__row"><span class="mn-pips">${'<i></i>'.repeat(4)}</span><small></small></span></span>`;
+			const av = local ? PAWN : net && seat !== net.me && person(seat) ? playerAvatar(person(seat)) : seat === (net ? net.me : 0) ? playerAvatar('me') : playerAvatar({ player: 'mench-bot-' + seat, avatar: { style: 'bot', hue: [0, 140, 48, 220][seat] } });
+			el.innerHTML = `<span class="mn-chip__av">${av}</span><span class="mn-chip__txt"><b>${esc(mode ? names(seat) : seat ? 'حریف' : 'تو')}</b><span class="mn-chip__row"><span class="mn-pips">${'<i></i>'.repeat(st ? st.goal : 4)}</span><small></small></span></span>`;
+			el.dataset.who = person(seat)?.player || '';
 			wrap.appendChild(el);
 			chipEls[seat] = el;
 		});
@@ -269,14 +307,24 @@ export function mount(stage, api) {
 			const on = st.turn === seat && st.phase !== 'over';
 			el.classList.toggle('is-on', on);
 			el.querySelectorAll('.mn-pips i').forEach((i, n) => i.classList.toggle('on', n < home));
-			el.querySelector('small').textContent = st.caps[seat] ? `${fa(st.caps[seat])} زده` : '';
-			el.querySelector('.mn-pips').setAttribute('aria-label', `${fa(home)} از ۴ رسیده`);
+			const p = person(seat);
+			const gone = !!p && (p.left || p.auto || !p.online); // a bot plays for them until they are back
+			const place = st.place.indexOf(seat);
+			el.classList.toggle('is-away', gone);
+			el.querySelector('small').textContent = place >= 0 ? `نفر ${RANK_FA[place]}` : gone ? 'فعلاً ربات' : st.caps[seat] ? `${fa(st.caps[seat])} زده` : '';
+			el.querySelector('.mn-pips').setAttribute('aria-label', `${fa(home)} از ${fa(st.goal)} رسیده`);
 			bgEl.querySelector(`[data-yard="${seat}"]`).classList.toggle('is-on', on);
 		});
 	};
 
 	/* ---------- pieces ---------- */
+	let rot = 0; // quarter turns of the board, online only
 	const cellOf = (seat, k, p) => {
+		let c = homeCell(seat, k, p);
+		for (let i = 0; i < rot; i++) c = [c[1], 14 - c[0]];
+		return c;
+	};
+	const homeCell = (seat, k, p) => {
 		if (p < 0 || p === FINISH) return [YARD[seat][0] + YARD_SPOTS[k][0] - 0.5, YARD[seat][1] + YARD_SPOTS[k][1] - 0.5];
 		return p <= 50 ? TRACK[abs(seat, p)] : HOME_COL[seat](p - 51);
 	};
@@ -316,7 +364,7 @@ export function mount(stage, api) {
 				groups.get(key).push([seat, k, x, y, p]);
 			})
 		);
-		const can = st.phase === 'move' && !isAi(st.turn) ? legal(st, st.turn, st.dice) : [];
+		const can = st.phase === 'move' && !isAi(st.turn) && !(net && net.busy) ? legal(st, st.turn, st.dice) : [];
 		groups.forEach((list) =>
 			list.forEach(([seat, k, x, y, p], i) => {
 				const el = tokEls[seat][k];
@@ -379,7 +427,7 @@ export function mount(stage, api) {
 
 	/* ---------- game start ---------- */
 	const board = (seats) => {
-		bgEl.innerHTML = boardSvg(seats);
+		bgEl.innerHTML = boardSvg(seats, rot);
 		buildChips(seats);
 	};
 	const newGame = () => {
@@ -391,6 +439,8 @@ export function mount(stage, api) {
 		turnStart();
 	};
 	const idle = () => {
+		rot = 0;
+		selfEl.hidden = true;
 		board([0, 2]);
 		toksEl.innerHTML = '';
 		fxEl.innerHTML = '';
@@ -413,16 +463,23 @@ export function mount(stage, api) {
 		diceEl.setAttribute('aria-label', 'ریختن تاس');
 		diceEl.classList.remove('is-rolling');
 		diceEl.classList.toggle('is-ready', !ai);
+		if (net) {
+			net.note = note;
+			net.busy = true; // until netNext() has looked: the next throw may already be known
+		}
 		renderPlayers();
 		render();
+		if (net) return netNext();
 		if (ai) {
 			status(note || `نوبت ${names(st.turn)}…`);
 			later(roll, 480);
 		} else status(note || (mode.type === 'ai' ? 'نوبت توست: تاس بریز' : `نوبت ${names(st.turn)}: تاس بریز`), 'turn');
 	};
 
-	const roll = () => {
+	/** `known` = a throw that the server has already told; without it my own tap asks for one. */
+	const roll = (known = 0) => {
 		if (!st || st.phase !== 'roll') return;
+		if (net && !known) net.send({ a: 'roll', n: st.n });
 		st.phase = 'rolling';
 		st.pre = { sixes: st.sixes, tries: st.tries };
 		diceEl.disabled = true;
@@ -430,11 +487,12 @@ export function mount(stage, api) {
 		diceEl.classList.add('is-rolling');
 		api.sfx('click');
 		if (!isAi(st.turn)) buzz(10);
-		const v = (st.dice = 1 + Math.floor(Math.random() * 6));
+		let v = net ? known : (st.dice = 1 + Math.floor(Math.random() * 6));
 		let n = calm ? 5 : 0;
 		const spin = () => {
+			if (net && !v) v = netTake(); // the die keeps turning until the server has answered
 			face(1 + Math.floor(Math.random() * 6));
-			later(++n < 6 ? spin : () => afterRoll(v), 62);
+			later(++n < 6 || !v ? spin : () => afterRoll(v), 62);
 		};
 		spin();
 	};
@@ -465,9 +523,17 @@ export function mount(stage, api) {
 			status(stuck ? 'شش نیامد؛ نوبت نفر بعد' : `با ${fa(v)} حرکتی نیست؛ نوبت نفر بعد`);
 			return later(nextTurn, 800);
 		}
+		if (net) {
+			// one possible piece, a bot or somebody quick: the server already knows it
+			st.phase = 'move';
+			return netNext();
+		}
 		if (ai) return later(() => move(seat, aiChoose(st, seat, v, opts, mode.level || 'medium'), v), 360);
 		if (new Set(opts.map((k) => st.tok[seat][k])).size === 1) return later(() => move(seat, opts[0], v), 260);
 		st.phase = 'move';
+		askPiece();
+	};
+	const askPiece = () => {
 		render();
 		status(api.touch ? 'کدام مهره؟ روی مهره روشن بزن' : 'کدام مهره؟ کلیک کن یا کلید شماره‌اش را بزن', 'turn');
 	};
@@ -502,12 +568,13 @@ export function mount(stage, api) {
 	const landed = (seat, k, p, v) => {
 		let bonus = '';
 		const ai = isAi(seat);
-		const you = mode.type === 'ai' && seat === 0;
+		const me = mySeat();
+		const you = seat === me && !ai;
 		const [x, y] = p === FINISH ? [7, 6] : cellOf(seat, k, p);
 		const caps = p <= 50 && !SAFE.has(abs(seat, p)) ? occupants(st, abs(seat, p), seat) : [];
 		if (caps.length) {
 			caps.forEach(([s2, k2]) => {
-				if (seat === 0) st.best = Math.max(st.best, st.tok[s2][k2]);
+				if (seat === me) st.best = Math.max(st.best, st.tok[s2][k2]);
 				st.tok[s2][k2] = -1;
 				st.lost[s2]++;
 				tokEls[s2][k2].classList.add('is-hit');
@@ -515,13 +582,13 @@ export function mount(stage, api) {
 				burst(x, y, s2);
 			});
 			st.caps[seat] += caps.length;
-			bonus = you ? 'زدی! یک تاس جایزه' : ai && caps.some(([s2]) => s2 === 0) ? 'مهره‌ات را زد و جایزه گرفت' : `${names(seat)} زد؛ یک تاس جایزه`;
-			api.sfx(ai && caps.some(([s2]) => s2 === 0) ? 'hurt' : 'hit');
+			bonus = you ? 'زدی! یک تاس جایزه' : ai && caps.some(([s2]) => s2 === me) ? 'مهره‌ات را زد و جایزه گرفت' : `${names(seat)} زد؛ یک تاس جایزه`;
+			api.sfx(ai && caps.some(([s2]) => s2 === me) ? 'hurt' : 'hit');
 			buzz([20, 30, 20]);
 			pop(x, y, caps.length > 1 ? `${fa(caps.length)} تا با هم!` : you ? 'زدی!' : 'زده شد!', seat);
 			if (you) {
 				api.unlock('capture');
-				if (st.caps[0] >= 3) api.unlock('hunter');
+				if (st.caps[me] >= 3) api.unlock('hunter');
 			}
 		}
 		if (p === FINISH) {
@@ -533,7 +600,7 @@ export function mount(stage, api) {
 		}
 		render();
 		renderPlayers();
-		if (homeCount(seat) === 4) return win(seat);
+		if (homeCount(seat) >= st.goal) return net ? netPlaced(seat) : win(seat);
 		if (v === 6 || bonus) {
 			if (v !== 6) st.sixes = 0;
 			st.tries = 0;
@@ -546,7 +613,8 @@ export function mount(stage, api) {
 		if (!st) return;
 		st.sixes = 0;
 		st.tries = 0;
-		st.turn = st.seats[(st.seats.indexOf(st.turn) + 1) % st.seats.length];
+		do st.turn = st.seats[(st.seats.indexOf(st.turn) + 1) % st.seats.length];
+		while (st.place.includes(st.turn));
 		turnStart();
 	};
 
@@ -584,11 +652,242 @@ export function mount(stage, api) {
 		later(() => ui.result({ title: mine === 3 ? 'خیلی نزدیک بود!' : 'این بار نشد', text: `${names(seat)} زودتر رسید؛ تو ${mine ? `${fa(mine)} مهره رسانده بودی` : 'هنوز مهره‌ای نرسانده بودی'}. ${tip}`, tone: 'loss', onPrimary: newGame }), 1000);
 	};
 
+	/* ---------- online: the server's events, played one after another ---------- */
+	let seenLobby = false; // the match began while this page was looking: show it from the first throw
+	const netStart = () => {
+		st = null;
+		const my = (net = { me: ui.room.view.seat, people: [], V: null, busy: true, note: '', bad: 0, gone: new Set() });
+		net.send = (m) =>
+			ui.room
+				.move(m)
+				.catch(() => ({ ok: false, message: 'اینترنت قطع شد؛ دوباره بزن.' }))
+				.then((res) => {
+					if (net !== my || res.ok) return;
+					netSnap(); // refused or lost: show the board as the server has it
+					if (res.message && res.code !== 'stale') status(res.message, 'loss');
+				});
+		api.setScore(0);
+	};
+	const onView = (view) => {
+		if (!net || !view.state || view.state.ph !== 'play') return;
+		net.me = view.seat;
+		net.people = view.players;
+		net.V = view.state;
+		if (view.now) net.off = view.now - Date.now() / 1000;
+		view.players.forEach((p) => {
+			const away = p.left || !p.online;
+			if (p.seat === net.me || away === net.gone.has(p.seat)) return;
+			net.gone[away ? 'add' : 'delete'](p.seat);
+			if (st && !net.V.over) api.toast(`<span>${away ? `${esc(p.nick)} رفت؛ فعلاً ربات جایش بازی می‌کند.` : `${esc(p.nick)} برگشت.`}</span>`);
+		});
+		selfEl.hidden = !person(net.me)?.auto || net.V.over || net.V.place.includes(net.me);
+		if (!st || st.m !== net.V.m) return netOpen();
+		if (Object.keys(chipEls).some((seat) => (chipEls[seat].dataset.who || '') !== (person(Number(seat))?.player || ''))) buildChips(st.seats); // a late friend took a bot's chair
+		renderPlayers();
+		netNext();
+	};
+	/** First look at a match. */
+	const netOpen = () => {
+		clearTasks();
+		const v = net.V;
+		rot = net.me;
+		st = { ...freshState(v.seats, v.goal), m: v.m, turn: v.first };
+		if (!seenLobby || v.n > 40 || v.n > v.log.length) return netSnap(true);
+		board(st.seats);
+		buildTokens();
+		face(6);
+		turnStart(v.first === net.me ? 'تاس به نام تو افتاد؛ تو شروع می‌کنی' : '');
+	};
+	/** The board exactly as the server has it, without a film. */
+	const netSnap = (first = false) => {
+		clearTasks();
+		const v = net.V;
+		Object.assign(st, { m: v.m, seats: v.seats, goal: v.goal, tok: v.tok.map((a) => a.slice()), turn: v.turn, dice: v.dice, sixes: v.six, tries: v.try, caps: v.caps.slice(), lost: v.lost.slice(), place: v.place.slice(), n: v.n, more: v.more, phase: v.over ? 'over' : v.dice ? 'move' : 'roll' });
+		sel = -1;
+		net.busy = true;
+		board(st.seats);
+		buildTokens();
+		face(v.dice || 6);
+		diceEl.disabled = true;
+		diceEl.className = 'mn-dice';
+		diceEl.style.setProperty('--dc', COLORS[st.turn].c);
+		renderPlayers();
+		render();
+		if (v.over) return netOver(first);
+		netNext();
+	};
+	/** The next event this page has not shown yet; '' = up to date, null = too far behind. */
+	const netPeek = () => {
+		const { n, log } = net.V;
+		if (net.V.m !== st.m || n - st.n > 60 || n - st.n > log.length) return null;
+		return n > st.n ? log[log.length - (n - st.n)] : '';
+	};
+	/** Answer to my own tap on the die. */
+	const netTake = () => {
+		const c = Number(netPeek());
+		if (c) st.n++;
+		return c || 0;
+	};
+	const netNext = () => {
+		if (!net || !st || !net.V || !['roll', 'move', 'over'].includes(st.phase) || net.next) return;
+		const c = netPeek();
+		const roll1 = c > 0;
+		if (c === null || (roll1 && st.phase !== 'roll') || (c >= 'a' && c <= 'd' && st.phase !== 'move')) return netSnap();
+		if (!c) return st.n > net.V.n ? null : netIdle();
+		if (c === 'm' || c === 'x') {
+			st.n++;
+			if (c === 'x') return ((st.phase = 'over'), netOver());
+			// the others want their places: the result makes room for the board
+			clearTasks();
+			if (ui.root.querySelector('.mn-places')) ui.hideLayer();
+			st.more = true;
+			st.phase = 'roll';
+			leaveTrack(st.place[0]);
+			return nextTurn();
+		}
+		net.busy = true;
+		diceEl.disabled = true;
+		diceEl.classList.remove('is-ready');
+		const bot = !person(st.turn);
+		if (roll1) status(net.note || `نوبت ${names(st.turn)}…`);
+		net.next = later(
+			() => {
+				net.next = null;
+				st.n++;
+				if (roll1) roll(Number(c));
+				else move(st.turn, 'abcd'.indexOf(c), st.dice);
+			},
+			roll1 ? (net.note ? 420 : bot ? 380 : 120) : 300
+		);
+	};
+	/** Everything shown: compare with the server, then wait for a person. */
+	const netIdle = () => {
+		const v = net.V;
+		if (st.phase === 'over') return;
+		if (v.over || v.turn !== st.turn || v.dice !== (st.phase === 'move' ? st.dice : 0) || v.tok.join() !== st.tok.join()) {
+			net.bad++;
+			return netSnap();
+		}
+		const mine = !isAi(st.turn);
+		net.busy = !mine;
+		if (st.phase === 'move') return mine ? askPiece() : (render(), status(`${names(st.turn)} مهره‌اش را انتخاب می‌کند…`));
+		diceEl.disabled = !mine;
+		diceEl.classList.toggle('is-ready', mine);
+		status(net.note || (mine ? 'نوبت توست: تاس بریز' : `نوبت ${names(st.turn)}…`), mine ? 'turn' : '');
+	};
+	/** A finished player's other pieces leave the board (short matches). */
+	const leaveTrack = (seat) => {
+		st.tok[seat] = st.tok[seat].map((p) => (p === FINISH ? p : -1));
+		render();
+	};
+	const netPlaced = (seat) => {
+		st.place.push(seat);
+		const left = st.seats.filter((x) => !st.place.includes(x));
+		if (left.length === 1) st.place.push(left[0]);
+		if (left.length === 1 || !st.more) {
+			st.phase = 'over';
+			return netOver();
+		}
+		renderPlayers();
+		status(`${names(seat)} نفر ${RANK_FA[st.place.length - 1]} ${seat === net.me ? 'شدی' : 'شد'}`, seat === net.me ? 'win' : '');
+		later(() => {
+			leaveTrack(seat);
+			nextTurn();
+		}, 1100);
+	};
+	/** `quiet` = the end was not seen on this page (a reload). */
+	const netOver = (quiet = false) => {
+		const my = st.place.indexOf(net.me);
+		const won = my === 0;
+		const rest = st.seats.filter((x) => !st.place.includes(x)).sort((a, b) => homeCount(b) - homeCount(a) || st.tok[b].reduce((n, p) => n + p, 0) - st.tok[a].reduce((n, p) => n + p, 0));
+		net.busy = true;
+		diceEl.disabled = true;
+		selfEl.hidden = true;
+		renderPlayers();
+		render();
+		if (won && !st.more && !quiet) {
+			burst(7, 7, net.me, 18);
+			if (!st.lost[net.me]) api.unlock('clean');
+		}
+		status(won ? 'بردی!' : my > 0 && st.seats.length > 2 ? `نفر ${RANK_FA[my]} شدی` : `${names(st.place[0])} برد`, won ? 'win' : '');
+		const row = (seat, i) => `<li style="${colorVars(seat)}"${seat === net.me ? ' class="is-me"' : ''}><i>${i >= 0 ? fa(i + 1) : ''}</i>${PAWN}<b>${esc(names(seat))}</b><small>${homeCount(seat) ? `${fa(homeCount(seat))} مهره رسید` : 'هنوز مهره‌ای نرسید'}${st.caps[seat] ? `، ${fa(st.caps[seat])} زد` : ''}</small></li>`;
+		const more = !st.more && my < 0 && rest.length > 1;
+		later(
+			() =>
+				ui.tableResult({
+					won,
+					seen: quiet || st.more,
+					title: won ? 'بردی!' : my > 0 && st.seats.length > 2 ? `نفر ${RANK_FA[my]} شدی` : `${names(st.place[0])} برد`,
+					text: more ? 'هنوز جای دوم مانده؛ می‌خواهی ادامه بدهی؟' : won ? `زودتر از بقیه ${fa(st.goal)} مهره‌ات را رساندی.` : 'یک دست دیگر، شاید تاس با تو باشد.',
+					html: `<ol class="mn-places">${st.place.map(row).join('')}${rest.map((x) => row(x, -1)).join('')}</ol>${more ? `<button type="button" class="${BTN_PRIMARY} col-span-2" data-tb="more" data-autofocus>ادامه برای جاهای بعدی</button>` : ''}<button type="button" class="${more ? BTN_GHOST : BTN_PRIMARY}" data-tb="again"${more ? '' : ' data-autofocus'}>یک بازی دیگر</button>`,
+				}),
+			quiet ? 60 : 1100
+		);
+	};
+
+	/** Lobby of the table: the four colours as they lie on the board (`kit` = top, heading, invite from lib/match.js). */
+	const lobbyHtml = (v, kit) => {
+		const { opts } = v.state;
+		v.at ||= Date.now() / 1000; // the same answer may be drawn again later
+		const end = v.state.go && v.state.go - v.now + v.at; // on the clock of this device
+		const wait = Math.max(1, Math.ceil(end - Date.now() / 1000));
+		const n = v.players.length;
+		const bots = opts.bots ? Math.max(0, opts.size - n) : 0;
+		const chair = (seat) => {
+			const p = v.players.find((x) => x.seat === seat);
+			const { name } = COLORS[seat];
+			if (p) return `<div class="mn-chair" style="${colorVars(seat)}">${playerAvatar(p.seat === v.seat ? 'me' : p, 44)}<span><b>${esc(p.nick)}</b><small>${p.seat === v.seat ? `تو، ${name}` : name}</small></span></div>`;
+			return `<button type="button" class="mn-chair is-free" data-tb="seat" data-c="${seat}" style="${colorVars(seat)}" aria-label="رنگ ${name} را برمی‌دارم">${PAWN}<span><b>${name}</b><small>این رنگ را می‌خواهم</small></span></button>`;
+		};
+		const set = (key, label, choices) =>
+			`<div class="mn-set"><span>${label}</span><div role="group" aria-label="${label}">${choices.map(([val, l]) => `<button type="button" data-tb="${key}" data-t="${val}" aria-pressed="${opts[key] === val}"${key === 'size' && val < n ? ' disabled' : ''}>${l}</button>`).join('')}</div></div>`;
+		const host = v.players[0];
+		const count = [`${fa(n)} نفر`, bots ? `${fa(bots)} ربات` : ''].filter(Boolean).join(' و ');
+		const start = v.host ? `<button type="button" class="mxm-go" data-tb="start"${n < 2 ? ' disabled' : ''}>${n < 2 ? 'منتظر نفر دوم…' : `شروع با ${count}`}</button>` : n < 2 ? '' : `<p class="mxm-sub">هر وقت ${esc(host.nick)} شروع را بزند، بازی شروع می‌شود.</p>`;
+		return `${kit.top}
+			${kit.heading(n < 2 ? (v.public ? 'منتظر بازیکن…' : 'منتظر دوستانت…') : 'میز منچ', n < 2 ? (v.public ? 'همین‌جا بمان؛ هر کس دنبال میز بگردد، اینجا می‌نشیند.' : 'لینک را بفرست و همین‌جا بمان. از دو نفر می‌شود شروع کرد.') : 'رنگت را انتخاب کن؛ روی گوشی هر کس، خانه خودش پایین صفحه است.')}
+			<div class="mn-chairs">${[1, 2, 0, 3].map(chair).join('')}</div>
+			${end ? `<p class="mn-go" role="status">بازی تا <b data-mn-go="${end}">${fa(wait)}</b> ثانیه دیگر خودش شروع می‌شود${n < opts.size ? '؛ شاید یکی دیگر هم برسد' : ''}.</p>` : ''}
+			<p class="mxm-err" data-mx-err role="alert"></p>
+			${n < 2 && !v.public ? kit.invite : start}
+			${v.host ? `<div class="mn-sets">${set('size', 'چند نفره؟', [[2, '۲'], [3, '۳'], [4, '۴']])}${set('bots', 'جای خالی', [[0, 'خالی بماند'], [1, 'ربات بنشیند']])}${set('goal', 'طول بازی', [[2, 'کوتاه، ۲ مهره'], [4, 'کامل، ۴ مهره']])}</div>` : `<p class="mxm-sub">${opts.goal === 4 ? 'بازی کامل: هر چهار مهره باید برسد.' : 'بازی کوتاه: هر که زودتر دو مهره برساند.'}</p>`}
+			${n < 2 && !v.public ? start : kit.invite}
+			${n < 2 ? '<button type="button" class="mxm-small" data-tb="robots">فعلاً با ربات بازی می‌کنم</button>' : ''}
+			<button type="button" class="mxm-small" data-mx="cancel">از این میز می‌روم</button>`;
+	};
+	L.on(ui.root, 'click', (e) => {
+		const b = e.target.closest('[data-tb], [data-mn-self]');
+		if (!b || !ui.room) return;
+		api.sfx('click');
+		const a = b.dataset.tb || 'back';
+		if (a === 'robots') return ui.enter({ type: 'ai', level: 'medium', options: { players: 4 } });
+		const once = ['start', 'again', 'more'].includes(a);
+		if (once) b.disabled = true;
+		ui.room
+			.move(a === 'seat' ? { a, c: Number(b.dataset.c) } : KEYS.includes(a) ? { a: 'opts', [a]: Number(b.dataset.t) } : { a })
+			.catch(() => ({ ok: false, message: 'اینترنت قطع شد؛ دوباره بزن.' }))
+			.then((res) => {
+				if (once) b.disabled = false;
+				const err = ui.root.querySelector('[data-mx-err]');
+				if (err && !res.ok && res.message) err.textContent = res.message;
+			});
+	});
+	/** Count-down of a public lobby, and the last seconds of my own turn before the bot plays it. */
+	const clock = setInterval(() => {
+		const go = ui.root.querySelector('[data-mn-go]');
+		if (go) go.textContent = fa(Math.max(1, Math.ceil(go.dataset.mnGo - Date.now() / 1000)));
+		if (!net || !st || net.busy || ui.layerOpen || !net.V.dl) return;
+		const left = Math.ceil(net.V.dl - (Date.now() / 1000 + (net.off || 0)));
+		if (left <= 10 && left > 0) status(`${st.phase === 'move' ? 'مهره‌ات را انتخاب کن' : 'تاس بریز'}؛ ${fa(left)} ثانیه وقت داری`, 'turn');
+	}, 500);
+
 	/* ---------- input ---------- */
-	const humanTurn = () => api.running && !paused && st && mode && !isAi(st.turn) && !ui.layerOpen;
+	const humanTurn = () => api.running && !paused && st && mode && !isAi(st.turn) && !ui.layerOpen && !(net && net.busy);
 	const pickToken = (k) => {
-		if (legal(st, st.turn, st.dice).includes(k)) move(st.turn, k, st.dice);
-		else api.sfx('wrong');
+		if (legal(st, st.turn, st.dice).includes(k)) {
+			if (net) net.send({ a: 'go', k, n: st.n++ }); // it moves at once; the server only confirms it
+			move(st.turn, k, st.dice);
+		} else api.sfx('wrong');
 	};
 	L.on(boardEl, 'click', (e) => {
 		if (!humanTurn()) return;
@@ -651,8 +950,11 @@ export function mount(stage, api) {
 		get _s() {
 			return st;
 		},
+		get _net() {
+			return net;
+		},
 		serialize() {
-			if (!st || !mode || st.phase === 'over') return null;
+			if (!st || !mode || net || st.phase === 'over') return null;
 			return st.phase === 'anim' ? st.saved : pack();
 		},
 		restore(d) {
@@ -692,6 +994,7 @@ export function mount(stage, api) {
 		},
 		destroy() {
 			clearTasks();
+			clearInterval(clock);
 			layerWatch.disconnect();
 			L.off();
 			ui.destroy();
@@ -699,7 +1002,7 @@ export function mount(stage, api) {
 			if (stage.kmprDebug === inst) delete stage.kmprDebug;
 		},
 	};
-	inst._r = { legal, occupants, onTrack, aiChoose, freshState, abs, SAFE, FINISH, TRIES, tasks };
+	inst._r = { legal, occupants, onTrack, aiChoose, freshState, abs, SAFE, FINISH, TRIES, tasks, onView, ui };
 	stage.kmprDebug = inst; // QC hook (tools/game-qc/new-games)
 	current = inst;
 	return inst;

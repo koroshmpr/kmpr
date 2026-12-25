@@ -11,46 +11,12 @@ import { achIcon, ACH_LOCK } from './lib/ach-icons.js';
 import { createSound } from './lib/sound.js';
 import { fa, esc, h, reducedMotion, isTouch } from './lib/util.js';
 import { endStars, endVote, openFeedback } from './lib/feedback.js';
+import { snapRead, snapWrite, unfinished } from './lib/snap.js';
 import { CATALOG, ENGINE_LOADERS } from './catalog.js';
 
 const LOCAL_ONLY = (window.kmprGames || {}).storage === 'local';
 
-/* ---------- unfinished-game snapshots (localStorage only) ---------- */
-const SNAP = 'kmpr_snap_';
-const ttlMs = (online) => {
-	if (online) return 30 * 60 * 1000;
-	const h = Number((window.kmprGames || {}).snapTtl ?? 12);
-	return h > 0 ? h * 3600 * 1000 : Infinity;
-};
-const snapRead = (engine) => {
-	try {
-		const s = JSON.parse(localStorage.getItem(SNAP + engine) || 'null');
-		if (!s || !s.t) return null;
-		if (Date.now() - s.t > ttlMs(s.mode && s.mode.type === 'online')) {
-			localStorage.removeItem(SNAP + engine);
-			return null;
-		}
-		return s;
-	} catch (e) {
-		return null;
-	}
-};
-const snapWrite = (engine, s) => {
-	try {
-		if (s) localStorage.setItem(SNAP + engine, JSON.stringify(s));
-		else localStorage.removeItem(SNAP + engine);
-	} catch (e) {
-		/* quota / private mode — resume is best-effort */
-	}
-};
-// Purge expired snapshots of every game on load.
-try {
-	Object.keys(localStorage)
-		.filter((k) => k.startsWith(SNAP))
-		.forEach((k) => snapRead(k.slice(SNAP.length)));
-} catch (e) {
-	/* ignore */
-}
+unfinished(); // drops the expired ones of every game
 
 const ICONS = {
 	pause: '<svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
@@ -246,6 +212,9 @@ export async function createShell(root) {
 		reducedMotion: reduced,
 		touch: isTouch(),
 		sfx: (n) => sound.play(n),
+		get soundOn() {
+			return sound.on;
+		},
 		toast,
 		gameId,
 		engine,

@@ -4,15 +4,15 @@
   "ink": "#ffffff",
   "shadow": "#16120f",
   "hl": "#ffd23f",
-  "pattern": "stripes",
+  "pattern": "rays",
   "patA": 7,
   "title": "پرونده\nلاله‌زار",
   "size": 88,
   "focus": [
-    60,
-    58
+    38,
+    0
   ],
-  "zoom": 1.45,
+  "zoom": 1.7,
   "art": {
     "x": -6,
     "y": 16,

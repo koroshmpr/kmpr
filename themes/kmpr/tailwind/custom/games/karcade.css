@@ -67,7 +67,7 @@ body.is-arcade { background: var(--kc-bg); }
 	.gfoot__copy { flex-direction: column; }
 	.gfoot nav a { min-height: 2.75rem; align-items: center; }
 	/* the dock and the sticky chips already bring you back; the site's floating «بالا» button only covered the cards */
-	body.post-type-archive-game .kmpr-totop, body.tax-game_category .kmpr-totop { display: none; }
+	body.post-type-archive-game .kmpr-totop, body.tax-game_category .kmpr-totop, body.is-me .kmpr-totop, body.is-ranks .kmpr-totop { display: none; }
 }
 
 /* ---------- hub layout ---------- */
@@ -207,7 +207,7 @@ body.is-arcade { background: var(--kc-bg); }
 /* the filter stays in reach while the wall scrolls */
 .kc-chips {
 	position: sticky;
-	top: calc(var(--kc-head-h, 4rem) + env(safe-area-inset-top));
+	top: calc(var(--kc-head-h, 4rem) + var(--kc-bar, 0px) + env(safe-area-inset-top));
 	z-index: 30;
 	margin-inline: -0.75rem;
 	padding: 0.7rem 0.75rem;
@@ -377,6 +377,8 @@ body.is-arcade { background: var(--kc-bg); }
 :is(.kc-parade, .kc-ask) :is([data-face='slide'] .is-f, [data-face='bop'] .is-g) { visibility: visible; }
 .kc-px :is(.is-f, .is-g) { overflow: visible; visibility: hidden; fill: #38e0c8; }
 /* happy: his eyes close into two half circles */
+.kc-prop { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.kc-px .kc-prop svg { right: auto; bottom: auto; visibility: visible; transform-origin: 50% 60%; }
 .kc-px .is-joy { display: none; }
 .kc-px[data-joy] .is-joy { display: inline; }
 /* startled: big round eyes */
@@ -385,6 +387,14 @@ body.is-arcade { background: var(--kc-bg); }
 :is(.kc-parade, .kc-ask) .kc-px[data-wow][data-face='front'] .is-c { visibility: hidden; }
 :is(.kc-parade, .kc-ask) .kc-px[data-wow][data-face='front'] .is-g { visibility: visible; }
 /* sulking: eye shut, brow down, tiny quick steps */
+/* head down: his heart is broken */
+.kc-px .is-blue, .kc-px[data-blue] :is(.is-open-eyes, .is-joy, .is-wow) { display: none; }
+.kc-px[data-blue] .is-blue { display: inline; }
+.kc-parade .kc-px[data-blue][data-face='front'] .is-c { visibility: hidden; }
+.kc-parade .kc-px[data-blue][data-face='front'] .is-g { visibility: visible; }
+.kc-parade__say .is-l { animation: kc-crack 1.5s steps(3) both; }
+.kc-parade__say .is-r { --c: 1px; animation: kc-crack 1.5s steps(3) both; }
+@keyframes kc-crack { 0%, 45% { transform: translateX(calc(var(--c, -1px) * -.5)); } 62%, 100% { transform: translate(calc(var(--c, -1px) * .5), .5px); } }
 .kc-px .is-huff, .kc-px[data-huff] :is(.is-teeth, .is-lips) { display: none; }
 .kc-px[data-huff] .is-huff { display: inline; }
 :is(.kc-parade, .kc-ask) .kc-px[data-huff][data-face='walk'] :is(.is-a, .is-b) { visibility: hidden; animation: none; }
@@ -407,6 +417,8 @@ body.is-arcade { background: var(--kc-bg); }
 .kc-parade__say { position: absolute; bottom: calc(100% + 0.6rem); left: 0; z-index: 4; display: flex; direction: ltr; gap: 6px; padding: 0.5rem 0.6rem; border: 3px solid #05070f; background: #fff; box-shadow: 4px 4px 0 #05070f; pointer-events: none; }
 .kc-parade__say::after { content: ''; position: absolute; left: calc(var(--tail, 50%) - 9px); top: 100%; width: 12px; height: 9px; background: #05070f; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .kc-parade__say svg { flex: none; fill: #05070f; opacity: 0; }
+.kc-parade__say:has(small) { flex-wrap: wrap; justify-content: center; min-width: 9.5rem; }
+.kc-parade__say small { width: 0; min-width: 100%; margin-top: 0.15rem; color: #05070f; font-size: 0.8125rem; font-weight: 800; line-height: 1.5; text-align: center; }
 .kc-parade__say svg.is-on { opacity: 1; animation: kc-say 0.14s steps(3); }
 .kc-parade__say[data-mood='angry'] { background: #ff4d5a; }
 .kc-parade__say[data-mood='sly'] { background: var(--kc-ac); }
@@ -427,6 +439,15 @@ body.is-arcade { background: var(--kc-bg); }
 .kc-arm[data-kind='snack'] > .is-1 { left: 18px; top: -8px; }
 .kc-arm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .kc-arm[hidden] { display: none; }
+.kc-arm[data-kind='story'] > svg { transform-box: fill-box; transform-origin: 50% 50%; }
+/* «نینو» (lib/gapo-story.js) */
+.kc-nino { position: absolute; left: 0; bottom: 0; z-index: 1; width: 40px; height: 40px; will-change: transform; }
+.kc-nino svg { overflow: visible; position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; transform: scaleX(var(--d, 1)); }
+.kc-nino:is([data-f='run']) .is-a, .kc-nino[data-f='look'] .is-c { visibility: visible; }
+.kc-nino[data-f='run'] .is-a { animation: kc-nino 0.2s steps(1) infinite; }
+.kc-nino[data-f='run'] .is-b { animation: kc-nino 0.2s -0.1s steps(1) infinite; }
+@keyframes kc-nino { 0% { visibility: visible; } 50%, 100% { visibility: hidden; } }
+.is-chase [data-face='walk'] :is(.is-a, .is-b) { animation-duration: 0.18s !important; }
 .kc-arm > .is-1 { position: absolute; left: 14px; top: -6px; transform-origin: 6px 50%; }
 .kc-arm[data-kind='sword'] > .is-1 { top: -14px; }
 .kc-arm.is-cut > .is-1 { filter: drop-shadow(0 -8px 0 rgb(255 255 255 / 0.45)); }
@@ -605,18 +626,6 @@ body.is-arcade { background: var(--kc-bg); }
 .gs-support .kc-sup { margin-top: 0; }
 .kc .am-hub { margin-top: 3.25rem; order: 0; }
 .kc .am-hub:has(> .kc-sup) { margin-top: 0; }
-
-/* lobby / ranks panes on the new surfaces */
-.kc .gc-panel { background: var(--kc-s1); border-color: var(--kc-line); border-radius: 1.25rem; backdrop-filter: none; }
-.kc .gc-panel--daily { background: linear-gradient(135deg, rgb(245 165 36 / 0.12), var(--kc-s1) 60%); border-color: rgb(245 165 36 / 0.25); }
-.kc .gc-hud { background: var(--kc-s1); border-color: var(--kc-line); border-radius: 1.25rem; box-shadow: none; backdrop-filter: none; }
-.kc .gc-hud__btn { border-radius: 0.75rem; }
-
-/* top players: rank numbers instead of medal emoji */
-.kc-rank { width: 1.75rem; height: 1.75rem; flex-shrink: 0; display: grid; place-items: center; border-radius: 0.55rem; font-size: 0.8rem; font-weight: 900; color: var(--kc-mu); background: var(--kc-s2); }
-.kc-rank--1 { color: var(--kc-ink); background: var(--kc-ac); }
-.kc-rank--2 { color: #0f172a; background: #cbd5e1; }
-.kc-rank--3 { color: #1c0f05; background: #c98a52; }
 
 /* ---------- tablets & phones ---------- */
 @media (max-width: 1279.98px) {

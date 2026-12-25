@@ -111,7 +111,18 @@ $rooms = array('roof' => 'پشت‌بام', 'home' => 'نشیمن', 'past' => '�
                     <button type="submit" class="bw-b">بگو بیبو</button>
                     <button type="button" class="bw-b is-2" data-photo>عکسش را بگیر</button>
                 </form>
-                <p class="bw-sub">زبانش فقط شش صامت دارد و پنج مصوت. هر نشانه یک هجا است: بالا صامت، پایین مصوت.</p>
+                <div class="bw-abc">
+                    <h3>الفبای بیبو</h3>
+                    <p class="bw-sub">هر نشانه یک هجا است. یکی از ردیف بالا بردار، یکی از ردیف پایین؛ بیبو می‌خواندش.</p>
+                    <div class="bw-abc__r" data-abc="0" role="group" aria-label="بالای نشانه"></div>
+                    <div class="bw-abc__r is-v" data-abc="1" role="group" aria-label="پایین نشانه"></div>
+                </div>
+                <div class="bw-book">
+                    <h3>دفترچهٔ حرف‌هایش</h3>
+                    <p class="bw-sub">هر چه از او شنیده باشی اینجا نوشته می‌شود. از این به بعد وقتی حرف می‌زند، معنی‌اش هم زیرش می‌آید.</p>
+                    <ul class="bw-words" data-words></ul>
+                    <button type="button" class="bw-b is-2" data-more hidden>بقیه‌اش را نشان بده</button>
+                </div>
             </div>
         </section>
 

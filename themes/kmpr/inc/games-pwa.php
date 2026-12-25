@@ -279,7 +279,9 @@ add_action('wp_head', function () {
     if (!function_exists('kmpr_is_games_page') || !kmpr_is_games_page()) {
         return;
     }
-    echo '<style>@view-transition{navigation:auto}::view-transition-old(root){animation:kvt-out .22s cubic-bezier(.4,0,1,1) both}::view-transition-new(root){animation:kvt-in .38s cubic-bezier(.22,1,.36,1) .04s both}@keyframes kvt-out{to{opacity:0;transform:scale(.985);filter:blur(4px)}}@keyframes kvt-in{from{opacity:0;transform:scale(1.015)}}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>' . "\n";
+    echo '<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>' . "\n";
+    // Direction of the page change: back in the history, or from a game to the game center = «kc-back» (styles in hub.css).
+    echo "<script>addEventListener('pagereveal',function(e){var v=e.viewTransition,a=window.navigation&&navigation.activation;if(!v||!v.types||!a||!a.from)return;var hub=/\\/games\\/$/,f=new URL(a.from.url||location.href).pathname;if(a.navigationType==='traverse'?a.entry.index<a.from.index:hub.test(location.pathname)&&!hub.test(f))v.types.add('kc-back')})</script>\n";
     $entry = get_template_directory() . '/public/js/games/index.js';
     if (file_exists($entry)) {
         echo '<link rel="modulepreload" href="' . esc_url(get_template_directory_uri() . '/public/js/games/index.js?ver=' . filemtime($entry)) . '">' . "\n";

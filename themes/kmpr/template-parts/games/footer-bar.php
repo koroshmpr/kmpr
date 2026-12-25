@@ -30,8 +30,8 @@ $blog      = get_term_by('slug', 'web-game-development', 'category');
                 <p id="gfoot-com" class="gfoot__h">جامعه</p>
                 <ul>
                     <li><a href="<?= esc_url($games_url); ?>#lobby">لابی آنلاین</a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#leaders">برترین بازیکن‌ها</a></li>
-                    <li><a href="<?= esc_url($games_url); ?>#profile">پروفایل من</a></li>
+                    <li><a href="<?= esc_url(kmpr_ranks_url()); ?>">برترین بازیکن‌ها</a></li>
+                    <li><a href="<?= esc_url(kmpr_me_url()); ?>">پروفایل من</a></li>
                     <?php if (kmpr_gsug_on()) : ?><li><a href="<?= esc_url($games_url); ?>#suggest">پیشنهاد بازی تازه</a></li><?php endif; ?>
                     <?php if (function_exists('kmpr_sup_page_on') && kmpr_sup_page_on()) : ?><li><a href="<?= esc_url(kmpr_sup_page_url()); ?>">حمایت از گیم‌سنتر</a></li><?php endif; ?>
                 </ul>

@@ -276,6 +276,7 @@ const arabicise = (w) => {
 	ok(leaks === 0, 'secret word never in a guesser\'s responses before guessing', `${leaks} leaks`);
 	ok(rapidOk === true, 'rapid taps on the canvas: no zoom / no h-scroll');
 	for (const c of all) {
+		await waitFor(c, 'd.st.ph === "over"', 8000).catch(() => {}); // every player hears of the end on their own poll
 		const s = await st(c);
 		ok(s && s.ph === 'over', `[${c.name}] podium shown`);
 		ok(await c.page.$('.nq-podium .nq-pod'), `[${c.name}] podium markup`);

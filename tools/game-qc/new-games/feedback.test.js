@@ -120,8 +120,10 @@ const ok = (c, m) => {
 
 		// ---- hub
 		await page.goto(`${BASE}/games/#suggest`, { waitUntil: 'networkidle2' });
-		await sleep(2500); // smooth scroll
-		ok(await page.$eval('#suggest', (e) => { const r = e.getBoundingClientRect(); return r.top > -5 && r.top < innerHeight; }), '#suggest link lands on the form');
+		const top = () => page.$eval('#suggest', (e) => Math.round(e.getBoundingClientRect().top));
+		let y = await top(), still = 0;
+		for (let i = 0; i < 25 && still < 3; i++) { await sleep(400); const n = await top(); still = n === y ? still + 1 : 0; y = n; } // until the smooth scroll stands still
+		ok(y > -5 && y < height, `#suggest link lands on the form (${y})`);
 		await shot('hub');
 		ok((await wide()) <= 0, 'no horizontal scroll (hub)');
 		ok(!(await small('#suggest')).length, 'touch targets ≥ 44 (hub) ' + (await small('#suggest')));

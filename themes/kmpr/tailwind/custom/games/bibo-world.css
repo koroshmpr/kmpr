@@ -111,6 +111,28 @@ body.is-bibo { margin: 0; background: #0b1033; overflow-x: hidden; }
 
 /* dance: lights and a floor that keeps the beat (102 a minute) */
 .is-dance { background: conic-gradient(from 160deg at 20% -10%, transparent 0 8deg, rgb(255 77 90 / 0.22) 0 20deg, transparent 0), conic-gradient(from 170deg at 80% -10%, transparent 0 8deg, rgb(56 224 200 / 0.2) 0 20deg, transparent 0), #2a1450; text-align: center; }
+.is-talk .bw-in { padding-bottom: 2.5rem; }
+.bw-abc, .bw-book { display: grid; gap: 0.75rem; }
+.bw-abc h3, .bw-book h3 { font-size: 1.35rem; font-weight: 900; }
+.bw-abc__r { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; max-width: 40rem; }
+.bw-abc__r.is-v { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bw-abc__r button { display: grid; justify-items: center; align-content: center; gap: 0.35rem; min-width: 0; min-height: 5rem; padding: 0.5rem 0.15rem 0.35rem; border: 3px solid #05070f; border-radius: 0.125rem; background: #1f4a36; color: #fff; font: inherit; font-weight: 800; cursor: pointer; transition: background-color 0.15s; }
+.bw-abc__r.is-v button { min-height: 3.75rem; }
+.bw-abc__r svg { height: auto; fill: currentColor; }
+.bw-abc__r:not(.is-v) svg { width: 25px; margin-bottom: -10px; }
+.bw-abc__r span { color: #ffd98a; }
+.bw-abc__r button:hover:enabled { background: #2b6249; }
+.bw-abc__r button[aria-pressed='true'], .bw-abc__r button[aria-pressed='true']:hover { background: #f5a524; color: #05070f; }
+.bw-abc__r button[aria-pressed='true'] span { color: inherit; }
+.bw-abc__r button:disabled { opacity: 0.6; cursor: default; }
+.bw-abc__r i { font-style: normal; font-size: 1.4rem; line-height: 1.6; }
+.bw-words { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.5rem; }
+.bw-words button { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; gap: 0.75rem; width: 100%; min-height: 3.5rem; padding: 0.5rem 0.75rem; border: 3px solid #05070f; border-radius: 0.125rem; background: #fff8ea; color: #241a14; font: inherit; font-weight: 800; text-align: start; cursor: pointer; }
+.bw-words button:hover { background: #ffe9bd; }
+.bw-words__l { display: flex; flex: none; direction: ltr; gap: 4px; }
+.bw-words__l svg { width: 12px; height: 17px; fill: #b3202f; }
+.bw-words .is-none { font-weight: 700; }
+.bw-book .bw-b { justify-self: start; }
 .is-dance .bw-in { justify-items: center; }
 .bw-stage.kc-parade { position: relative; display: flex; justify-content: space-between; align-items: flex-end; width: 100%; height: auto; min-height: 176px; margin: 0; padding: 0 0 10px; border-bottom: 10px solid #05070f; rotate: none; direction: ltr; pointer-events: auto; }
 .bw-star { position: absolute; left: 12px; bottom: 0; width: 40px; height: 40px; scale: 3; transform-origin: 0 100%; }
@@ -137,6 +159,9 @@ button.bw-face { cursor: pointer; }
 .bw-face__p > span svg { position: static; }
 .bw-face__p > span :is(i, b, svg + svg) { display: none; }
 .bw-face__p > span:is(.is-tears, .is-glass) { left: calc(50% - 20px); }
+.bw-face__p > span:is(.is-boxer, .is-karate, .is-crane, .is-ninja, .is-sumo) { left: 50%; top: 50%; transform: scale(1.2); }
+.bw-face__p > span:is(.is-boxer, .is-karate, .is-crane, .is-ninja, .is-sumo) svg { display: block; }
+.bw-face__p > span svg:is(.is-p1, .is-p2, .is-star, .is-smoke) { display: none !important; }
 .bw-face__p > span.is-box { left: calc(50% - 26px); top: 44%; }
 .bw-face b { font-size: 0.95rem; font-weight: 800; line-height: 1.7; }
 button.bw-face:hover .bw-face__p { background: #ffe1a0; }
@@ -178,6 +203,7 @@ button.bw-face:hover .bw-face__p { background: #ffe1a0; }
 	.bw-say { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.bw-say input { grid-column: 1 / -1; }
 	.bw-say .bw-b { padding-inline: 0.5rem; }
+	.bw-abc__r:not(.is-v) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	.bw-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem 0.7rem; }
 	.bw-face__p { height: 92px; border-width: 5px; }
 	.bw-face b { font-size: 0.85rem; }

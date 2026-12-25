@@ -1,5 +1,15 @@
 [
  {
+  "slug": "style",
+  "title": "استایل روز",
+  "engine": "style",
+  "genre": "کژوال و آرامش",
+  "tagline": "هر روز یک موضوع، یک کمد لباس و رأی آدم‌های واقعی",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
   "slug": "film-duel",
   "title": "دوئل فیلم",
   "engine": "film-duel",
@@ -80,6 +90,16 @@
   "diff": "متوسط"
  },
  {
+  "slug": "pasur",
+  "title": "پاسور",
+  "engine": "pasur",
+  "genre": "ایرانی",
+  "tagline": "یازده بساز، خاج جمع کن، سور بزن",
+  "accent": "rose",
+  "accent_hex": "#fb7185",
+  "diff": "آسان"
+ },
+ {
   "slug": "piano",
   "title": "پیانو",
   "engine": "piano",
@@ -97,6 +117,26 @@
   "tagline": "توپ کد را برگردان، همه باگ‌ها را بشکن",
   "accent": "emerald",
   "accent_hex": "#34d399",
+  "diff": "آسان"
+ },
+ {
+  "slug": "golchin",
+  "title": "گل‌چین",
+  "engine": "golchin",
+  "genre": "کژوال و آرامش",
+  "tagline": "گل‌های قاطی را مرتب کن و دسته‌گل ببند",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "آسان"
+ },
+ {
+  "slug": "rafigh",
+  "title": "منو می‌شناسی؟",
+  "engine": "rafigh",
+  "genre": "کژوال و آرامش",
+  "tagline": "ده سؤال درباره خودتان؛ ببین دوستت چند تا را درست حدس می‌زند",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
   "diff": "آسان"
  },
  {
@@ -401,10 +441,10 @@
  },
  {
   "slug": "type-code",
-  "title": "تایپ کد",
+  "title": "پنجه آتشین",
   "engine": "type-code",
   "genre": "مهارتی",
-  "tagline": "سرعت انگشت‌هایت را روی کد بسنج",
+  "tagline": "چهار بازی تایپ: هجوم، بادکنک، مسابقه و آزمون سرعت",
   "accent": "amber",
   "accent_hex": "#f59e0b",
   "diff": "آسان"
@@ -494,7 +534,7 @@
   "title": "پرونده لاله‌زار",
   "engine": "laleh-zar",
   "genre": "فیلم",
-  "tagline": "حرف شاهدها را بشنو، مقصر را پیدا کن",
+  "tagline": "از آدم‌های خیابان بپرس، مقصر را دستگیر کن",
   "accent": "amber",
   "accent_hex": "#f59e0b",
   "diff": "متوسط"

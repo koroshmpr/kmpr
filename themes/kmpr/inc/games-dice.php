@@ -20,7 +20,13 @@ if (!defined('ABSPATH')) {
 const KMPR_DICE_ROLLS = 3;
 
 add_filter('kmpr_game_room_handlers', function ($handlers) {
-    $handlers['dice-poker'] = array('init' => 'kmpr_room_dice_init', 'move' => 'kmpr_room_dice_move', 'view' => null);
+    $handlers['dice-poker'] = array(
+        'init'  => 'kmpr_room_dice_init',
+        'move'  => 'kmpr_room_dice_move',
+        'view'  => null,
+        // the comparison of a finished hand is on screen for a moment before the next one
+        'clock' => array('time' => 30, 'slow' => 7, 'bot' => 'kmpr_dice_bot', 'show' => fn($was, $s) => $s['hand'] !== $was['hand'] ? 5 : 2),
+    );
     return $handlers;
 });
 
@@ -139,6 +145,34 @@ function kmpr_room_dice_move($s, $seat, $move)
         return kmpr_dice_stand($s, $seat);
     }
     return new WP_Error('move', 'حرکت نامعتبر.');
+}
+
+/** What a careful player does: stands when ahead, else keeps what makes the hand and rolls the rest. */
+function kmpr_dice_bot($s, $seat)
+{
+    if ($s['rolls'][$seat] < 1) {
+        return array('a' => 'roll');
+    }
+    $dice  = array_map('intval', $s['dice'][$seat]);
+    $mine  = kmpr_dice_eval($dice);
+    $his   = $s['done'][1 - $seat] ? kmpr_dice_eval($s['dice'][1 - $seat]) : null;
+    if ($his ? kmpr_dice_cmp($mine, $his) > 0 : $mine[0] >= 4) {
+        return array('a' => 'stand');
+    }
+    $count = array_count_values($dice);
+    $keep  = array_keys(array_filter($count, fn($n) => $n > 1));
+    if ($mine[0] === 5 || $mine[0] === 7) {
+        $keep = $mine[0] === 5 ? array($mine[1]) : array(); // behind with a full house: from the three on; with five equal: all again
+    } elseif (!$keep && $mine[0] !== 4) {
+        foreach (array(array(2, 3, 4, 5), array(1, 2, 3, 4), array(3, 4, 5, 6)) as $run) {
+            if (!array_diff($run, $dice)) {
+                $keep = $run; // four in a row, one missing
+                break;
+            }
+        }
+    }
+    $keep = $keep ?: ($mine[0] === 7 ? array() : array(max($dice)));
+    return array('a' => 'roll', 'hold' => array_map(fn($d) => in_array($d, $keep, true) ? 1 : 0, $dice));
 }
 
 function kmpr_dice_stand($s, $seat)

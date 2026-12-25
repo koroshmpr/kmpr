@@ -174,6 +174,7 @@ export function openAuth(tab = 'login', note = '') {
 	dlg.addEventListener('close', () => setTimeout(() => dlg && !dlg.open && dlg.remove(), 200));
 	dlg.showModal();
 	show(tab);
+	return dlg;
 }
 
 /* ---------- /account/ page ---------- */
@@ -221,6 +222,14 @@ function syncLine() {
 	if (state.error) return `<span class="ka-dot is-bad"></span> همگام‌سازی ناموفق: ${esc(state.error)}`;
 	if (!state.last) return '<span class="ka-dot is-ok"></span> داده‌های این دستگاه با حسابت یکی است.';
 	return `<span class="ka-dot is-ok"></span> همگام شد — ${new Date(state.last).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+/** Sign out: the last changes go up before this device forgets them. */
+export async function logout(to = C.page) {
+	await push();
+	await call('/logout', {});
+	wipe();
+	window.location.href = to;
 }
 
 export function renderPage(root) {
@@ -295,12 +304,7 @@ export function renderPage(root) {
 			const inp = eye.parentElement.querySelector('input');
 			inp.type = inp.type === 'password' ? 'text' : 'password';
 		}
-		if (e.target.closest('[data-logout]')) {
-			await push(); // last changes go up before this device forgets them
-			await call('/logout', {});
-			wipe();
-			window.location.href = C.page;
-		}
+		if (e.target.closest('[data-logout]')) await logout();
 		if (e.target.closest('[data-sync]')) {
 			await push('', true);
 			const l = root.querySelector('[data-sync-line]');
@@ -326,5 +330,7 @@ export function renderPage(root) {
 	};
 	submit('[data-profile]', async (f) => ({ ...(await call('/profile', { name: f.elements.name.value })), reload: true }));
 	if (root.querySelector('[data-email]')) submit('[data-email]', async (f) => ({ ...(await call('/profile', { email: f.elements.email.value, password: f.elements.password.value })), reload: true }));
+	const part = /^#ka-[\w-]+$/.test(window.location.hash) && root.querySelector(window.location.hash); // «پروفایل من» links to the password
+	if (part) requestAnimationFrame(() => part.closest('.ka-card').scrollIntoView({ block: 'center' }));
 	submit('[data-password]', async (f) => ({ ...(await call('/password', { current: f.elements.current.value, password: f.elements.password.value })), reload: true }));
 }

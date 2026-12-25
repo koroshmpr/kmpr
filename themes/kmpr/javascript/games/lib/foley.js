@@ -158,6 +158,19 @@ const SOUNDS = {
 	click: [0.09, (d, sr) => { modes(d, sr, 0, [[rnd(820, 900), 0.8, 0.008], [2300, 0.35, 0.004]], 1); burst(d, sr, 0, 0.003, 5000, 1200, 0.5); }],
 	type: [0.07, (d, sr) => { modes(d, sr, 0, [[rnd(1300, 1700), 0.6, 0.004]], 1); burst(d, sr, 0.002, 0.006, 6000, 1500, 0.9); }],
 	/** A card turned between two fingers. */
+	/** Playing cards on felt: slid off the pack, laid down, turned over, slammed, a trick swept together, a riffle. */
+	card_deal: [0.13, (d, sr) => { burst(d, sr, 0, 0.022, rnd(4200, 5200), 1300, 0.55, 0.016); burst(d, sr, 0.055, 0.007, 2600, 500, 0.4); }],
+	card_lay: [0.14, (d, sr) => { burst(d, sr, 0, 0.006, rnd(5200, 6400), 1200, 0.9); burst(d, sr, 0.001, 0.02, 1500, 260, 0.75); thump(d, sr, 0, 190, 120, 0.01, 0.018, 0.3); }],
+	card_turn: [0.15, (d, sr) => { burst(d, sr, 0, 0.012, 6000, 2200, 0.55, 0.01); burst(d, sr, 0.05, 0.005, 7000, 1700, 0.9); }],
+	card_ruff: [0.24, (d, sr) => { burst(d, sr, 0, 0.003, 9000, 2600, 1.5); burst(d, sr, 0.004, 0.012, 5200, 1300, 0.8); burst(d, sr, 0.004, 0.026, 1500, 240, 1); thump(d, sr, 0.003, 165, 88, 0.016, 0.04, 0.85); modes(d, sr, 0.004, [[rnd(300, 340), 0.35, 0.016], [rnd(610, 660), 0.18, 0.009]], 1); }],
+	card_over: [0.32, (d, sr) => { burst(d, sr, 0, 0.003, 9500, 2800, 1.8); burst(d, sr, 0.004, 0.014, 5600, 1300, 1); burst(d, sr, 0.004, 0.034, 1500, 200, 1.2); thump(d, sr, 0.003, 150, 68, 0.02, 0.065, 1.1); modes(d, sr, 0.004, [[rnd(240, 270), 0.45, 0.024], [rnd(520, 560), 0.22, 0.012]], 1); burst(d, sr, 0.085, 0.006, 4200, 900, 0.45); }],
+	card_gather: [0.34, (d, sr) => { for (let i = 0; i < 4; i++) burst(d, sr, i * 0.045 * rnd(0.85, 1.15), 0.013, 4200, 1100, 0.4, 0.008); burst(d, sr, 0.22, 0.008, 3200, 500, 0.7); }],
+	card_shuffle: [1.12, (d, sr) => {
+		burst(d, sr, 0.03, 0.03, 3600, 900, 0.35, 0.03);
+		for (let i = 0, t = 0.29; i < 30; i++, t += 0.0135 * rnd(0.75, 1.25)) { burst(d, sr, t, 0.0028, rnd(5600, 7600), 1700, 0.28 + 0.3 * Math.sin((Math.PI * i) / 30)); if (i % 3 === 0) burst(d, sr, t, 0.007, 1700, 400, 0.22); }
+		burst(d, sr, 0.72, 0.035, 4200, 1200, 0.3, 0.03);
+		for (const [t, v] of [[0.86, 0.8], [0.97, 0.6]]) { burst(d, sr, t, 0.006, 3400, 700, v); modes(d, sr, t, [[rnd(380, 430), 0.4, 0.012]], v); }
+	}],
 	flip: [0.16, (d, sr) => { burst(d, sr, 0, 0.018, 5200, 1500, 0.7, 0.012); burst(d, sr, 0.048, 0.006, 7000, 1800, 1); modes(d, sr, 0.048, [[560, 0.3, 0.008]], 1); }],
 	/** Feet leave the ground: cloth and a skin that is let go. */
 	jump: [0.26, (d, sr) => { let ph = 0; const lp = lowpass(sr); for (let i = 0; i < 0.17 * sr; i++) { const t = i / sr; ph += (150 + 330 * (t / 0.17) ** 0.7) / sr; d[i] += (Math.sin(TAU * ph) + 0.35 * Math.sin(TAU * ph * 2.01)) * Math.exp(-t * 17) * Math.min(1, t / 0.003) * 0.8 + lp(rnd(-1, 1), 900 + t * 14000) * Math.sin((Math.PI * t) / 0.17) * 0.35; } }],
@@ -285,7 +298,7 @@ const SOUNDS = {
 	}],
 };
 export const NAMES = Object.keys(SOUNDS);
-const DRY = /^n_|^(click|type|flip)$/; // no room on these
+const DRY = /^n_|^card_|^(click|type|flip)$/; // no room on these
 
 /** One variant as samples: light saturation, two early reflections, peak at 0.9, faded end. */
 export function render(name, sr = 44100) {
@@ -340,7 +353,7 @@ export function speak(syl, { mood = 'calm', f0 = 0, sr = 44100 } = {}) {
 		else if (c === 'b') thump(d, sr, T, 165, 95, 0.02, 0.03, 0.26);
 		else if (c === 't') modes(d, sr, T, [[720, 0.12, 0.009]], 1);
 		else if (c === 'r') for (let j = 0; j < 3; j++) modes(d, sr, T + j * 0.026, [[520 + j * 60, 0.1, 0.009]], 1);
-		const slow = c === 'm' ? 0.045 : c === 'b' ? 0.03 : 0.02;
+		const slow = c === 'm' || c === 'n' ? 0.045 : c === 'b' ? 0.03 : 0.02;
 		for (let q = 0; q < n && s0 + q < d.length; q++) {
 			const u = q / sr, r = u / (len[i] + 0.05), slide = Math.min(1, u / 0.045);
 			const f = (start + (p - start) * slide * slide * (3 - 2 * slide)) * (1 + 0.006 * Math.sin(TAU * 5.2 * u)) * (last ? (mood === 'ask' ? 1 + 0.22 * r * r : 1 - 0.07 * r * r) : 1);

@@ -1,7 +1,7 @@
 # Visitor accounts + friends
 
 Files: `inc/accounts.php` (accounts, sync, linking, REST, /account/ route, header button, assets),
-`inc/accounts-friends.php` (friends), `template-parts/account/page.php`, `javascript/account/{index,sync,ui,friends}.js`
+`inc/accounts-friends.php` (friends), `template-parts/account/page.php`, `javascript/account/{index,sync,ui,friends,doors,toast}.js`
 → `public/js/account.js`, `tailwind/custom/account.css` → `public/css/account.css` (`npm run production:account`).
 Hooks into shared code (small edits): `do_action('kmpr_account_button', 'site'|'games')` in the two headers (button rendered only for 'games' — owner's choice),
 `kmpr:profile-reload` listener in `games/lib/store.js`, «ورود / ثبت‌نام» line in the `pwa.js` nickname dialog.
@@ -29,7 +29,9 @@ QC: `tools/accounts-qc/test.cjs`.
 - `kmpr_acct_data` = ONE JSON per user (≤ 64 KB): `{v, games:{engine:{best,plays,time,ach[],last,at}}, kv:{localStorage key: string}, avatar}`.
   User meta (not a table): read once per page for the logged-in user only, written at most every few seconds,
   no cross-user queries → a custom table buys nothing. Synced kv keys: `kmpr_lessons_done` + prefix `kmpr_kr_`
-  (filter `kmpr_acct_sync_keys` to add more, e.g. a new game's progress key).
+  + the progress of single games and the secret games (list and rules: `kmpr_acct_sync_keys()`; add a new game's key there).
+  A plain number or a list goes to `keys`; a saved object goes to `rules` (`only`, `pos`, `groups`): star rows, today's
+  state and settings must not run through max/union. Test: `tools/accounts-qc/sync-rules.cjs`.
 - Option `kmpr_acct_alias` {old device uuid → user id} (non-autoload).
 
 ## Merge rules (same in PHP `kmpr_acct_merge` and JS `sync.js`)
@@ -65,31 +67,49 @@ anonymous uuid.
 - Honeypot `website`; visitor accounts can't log in as/with privileged users (owner/editors get the generic error and
   keep wp-login); visitors are redirected out of wp-admin (admin-ajax allowed), admin bar hidden;
   `auth_cookie_expiration` changed only for visitor accounts (remember → N days, else 2 days). Cookies = WP core (HttpOnly, Secure on https).
+- «پروفایل من» (`/games/me/settings/`, inc/games-me.php) shows the e-mail, links to the password form (`/account/#ka-sec-t`) and signs out through `window.kmprAccounts.logout(to)`; the friends panel (`[data-friends-root]`) stands on `/games/me/friends/` too and loads when it is seen: online friends first, eight of them until «همهٔ دوستان», «دوباره» when it could not load. A `data-*` attribute without a value is `''` in `dataset`: test it with `!== undefined`.
 - Password change/reset destroys all sessions. `/account/` is noindex + no-cache.
 
 ## REST (`kmpr/v1/account/…`)
 `POST register {name, login, email?, password, pid, data}` · `POST login {login, password, remember, pid, data}` ·
 `POST logout` · `GET me` · `POST sync {pid, data}` · `POST profile {name} | {email, password}` · `POST password {current, password}` ·
 `POST reset/request {login}` (e-mail via `wp_mail`; action `kmpr_acct_reset_sent($uid, $url)` for a future SMS) · `POST reset/confirm {u, key, password}`.
-Friends: `GET friends` · `POST friends/request {handle|code}` · `friends/respond {id, accept}` · `friends/remove {id}` ·
+Friends: `GET friends` · `POST friends/request {handle|code|player}` · `POST friends/who {players[]}` (guests too) · `friends/seen {players[]}` · `friends/respond {id, accept}` · `friends/remove {id}` ·
 `friends/block {id, unblock?}` · `friends/settings {handle?, findable?, new_link?}` · `friends/invite {to[], game, code?}` · `friends/invite/dismiss {code}`.
+
+Name in games: `kmpr_acct_game_name($uid)`; users who can manage the site keep a separate nickname in user meta `kmpr_game_nick`, so changing it never touches their display name.
 
 ## Friends
 User meta: `kmpr_friends` [ids], `kmpr_freq_in`/`kmpr_freq_out` {id: time}, `kmpr_blocked` [ids] (caps: 200 friends,
 50 pending), public `kmpr_handle` (auto `player123456`, changeable), private share code `kmpr_fcode`
-(`/account/?add=CODE`, works when not findable; «لینک تازه» revokes). `kmpr_findable=0` hides from handle search.
+(`/games/me/friends/?add=CODE`; a guest is sent on to `/account/?add=CODE`, which also stays valid; works when not findable; «لینک تازه» revokes). `kmpr_findable=0` hides from handle search.
 Emails/phones/logins never leave the server. A block is never revealed (request looks "sent").
 Online status = presence transient of `inc/games-lobby.php` (friend's account pid hash). Invites: transient
 `kmpr_finv_{uid}` (15 min, ≤ 10) delivered on the presence heartbeat response (`friends`, `invites`, `friendReqs` added by
 `rest_post_dispatch`) and polled every 30 s on /account/. «دعوت به بازی» without a room = intent transient
 (10 min) fulfilled when the inviter's next `POST /games/rooms` for that game succeeds.
 
+People in answers: `id` / `player` / `from` = the public id of the lists (`kmpr_acct_public_id()`, 10 hex), never the number of the user;
+the calls take the same (`kmpr_fr_who()`; `kmpr_fr_by_public()` finds the member). The owner's account is a member like any other.
+A full list is never cut: my own full list (200 friends, 50 unanswered) is said plainly, the other side's only as «الان نمی‌شود».
+Whoever is blocked gets the answer and the «در انتظار قبول» row of a normal request; unblocking clears it. `kmpr_findable=0` = no button and 404, except for somebody they asked themselves.
+
+### «دوست شویم» wherever players meet (2026-12-25)
+A page leaves a place: `friendSlot(publicId, { name, mini, named, member })` from `javascript/games/lib/friend-button.js` returns HTML that stays
+empty until `friends/who` answers (`add` → «دوست شویم», `sent`, `asked` → «قبول دوستی», `friends`; missing = no account, not findable, myself). Accounts or friends off → ''.
+Logic, states and taps: `javascript/account/doors.js`; styles `.ka-fs/.ka-fb` in account.css. Nothing to wire: draw the slot again as often as you like.
+- In use: ranks.js (boards), hub.js (online list), lib/lobby-chat.js (menu of a message), lib/match.js (bar of a match for members, end of a match and `tableResult()` = every table, through `friendRow(view)`), engines/rafigh.js (own end screen).
+- Guest: the sign-up window with one line why; the wish waits in sessionStorage `ka_want_friend` (20 min) and goes out after signing in; closing the window drops it.
+- News on the heartbeat: `friendReqs` (number → badge `.ka-freq` on the profile button, the dock and the friends tab), `friendAsks` (newest five → one toast each, once per device, localStorage `ka_asked`), `friendNews` (who accepted, meta `kmpr_fr_news`, until `friends/seen`). No toast while a game is running.
+- «دیروز اینجا بود» = `last_seen_at` of the players table, friends only.
+- Tests: `tools/game-qc/new-games/friends.test.js [p360|d1280]` (three members, a guest; accounts on only for its own cookie through a temporary mu-plugin), rules `friends-rules.php` after `friends-seed.php`.
+
 ### JS API for games (e.g. the draw-and-guess game)
 ```js
 window.kmprFriends.available            // logged-in visitor + friends on
 await window.kmprFriends.invite(game, roomCode)   // game = post id or engine slug; opens a friend picker
 window.dispatchEvent(new CustomEvent('kmpr:friends-invite', { detail: { game, code } })) // same, fire-and-forget
-window.kmprFriends.open()               // friends page (or login sheet when anonymous)
+window.kmprFriends.open()               // /games/me/friends/ (or login sheet when anonymous)
 window.kmprAccounts.open('login'|'register') // auth sheet; any element with [data-acct-open] does the same
 ```
 Built-in rooms (6-char code in the rooms table) are validated (inviter must be a player of the room); other codes

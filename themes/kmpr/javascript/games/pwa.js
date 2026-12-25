@@ -417,9 +417,19 @@ function appNav() {
 		/* ignore */
 	}
 	document.querySelectorAll('[data-gh-appback]').forEach((b) =>
-		b.addEventListener('click', () => {
-			if (depth > 0 && history.length > 1) history.back();
-			else location.href = b.dataset.home || BASE;
+		// A link to the game center. Coming from there: a real «back», which keeps its tab and scroll position.
+		b.addEventListener('click', (e) => {
+			let hub = false;
+			try {
+				const r = new URL(document.referrer);
+				hub = r.origin === location.origin && r.pathname === new URL(b.href).pathname;
+			} catch (err) {
+				/* opened directly */
+			}
+			if (!hub || depth < 1 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+			e.preventDefault();
+			history.go(-1 - ((history.state && history.state.me) || 0)); // past the sections opened on «پروفایل من»
+			setTimeout(() => document.visibilityState === 'visible' && (location.href = b.href), 900); // the page only stepped back inside itself
 		})
 	);
 	// Overflow menu: close on outside click / Esc.
@@ -504,11 +514,14 @@ function pageLoader() {
 
 /* ---------------- device player: ask a nickname once, then keep it on this device ---------------- */
 async function devicePlayer() {
-	const [{ store }, { online }, { avatarSvg, AVATAR_STYLES, AVATAR_HUES }] = await Promise.all([import('./lib/store.js'), import('./lib/api.js'), import('./lib/avatar.js')]);
+	const [{ store }, { online }, { avatarSvg, AVATARS, AVATAR_HUES }] = await Promise.all([import('./lib/store.js'), import('./lib/api.js'), import('./lib/avatar.js')]);
 	const startPresence = () => {
 		const shell = document.querySelector('[data-game-shell]');
 		const where = shell ? shell.dataset.engine : 'hub';
 		let t = 0;
+		const busy = () => shell && !['idle', 'over', 'loading', 'error'].includes(shell.dataset.state);
+		const inLobby = () => !shell && document.querySelector('[data-pane="lobby"]:not([hidden])');
+		import('./lib/waiting.js').then((m) => m.waitingBadge({ busy, inLobby })).catch(() => {});
 		const beat = async () => {
 			clearTimeout(t);
 			if (document.hidden) return;
@@ -531,26 +544,32 @@ async function devicePlayer() {
 			} catch (e) {
 				/* offline: ignore */
 			}
-			t = setTimeout(beat, 25000);
+			clearTimeout(t); // a call that overlapped this one
+			t = setTimeout(beat, inLobby() ? 8000 : busy() ? 25000 : 12000);
 		};
 		document.addEventListener('visibilitychange', () => !document.hidden && beat());
+		window.addEventListener('kmpr:lobby-open', beat);
+		window.addEventListener('pageshow', (e) => e.persisted && beat());
+		window.addEventListener('pagehide', () => online.bye({ player_id: store.player.id, where, bye: 1 })); // gone from the list at once
 		beat();
 	};
 	if (store.player.nickname) return startPresence();
 	if (document.querySelector('.ks')) return; // support page: no name question over it
 
-	const styles = AVATAR_STYLES.map((x) => (typeof x === 'string' ? x : x.id));
-	let av = { style: styles[0], hue: AVATAR_HUES[Math.floor(Math.random() * AVATAR_HUES.length)] };
+	// Five faces to start with, not always the same ones; all 48 are in the profile.
+	const mix = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+	const hues = mix(AVATAR_HUES), first = mix(AVATARS).slice(0, 5).map((x, i) => ({ ...x, hue: hues[i].h }));
+	let av = { style: first[0].id, hue: first[0].hue };
 	const d = document.createElement('dialog');
 	d.className = 'gc-hello';
 	d.setAttribute('aria-labelledby', 'gc-hello-t');
-	const avatars = () => styles.map((st) => `<button type="button" class="gc-hello__av" data-st="${esc(st)}" aria-pressed="${String(st === av.style)}" aria-label="آواتار ${esc(st)}">${avatarSvg(store.player.id, { style: st, hue: av.hue }, 40)}</button>`).join('');
+	const avatars = () => first.map((x) => `<button type="button" class="gc-hello__av" data-st="${x.id}" data-hue="${x.hue}" aria-pressed="${String(x.id === av.style)}" aria-label="${esc(x.label)}">${avatarSvg('', { style: x.id, hue: x.hue }, 48)}</button>`).join('');
 	// Quick: one line, a few ready-made names (tap = done), avatar optional. Logged-in players never see this
 	// (account.js has already set the account name before this module runs).
 	const { suggestNicknames } = await import('./lib/nicknames.js');
 	const sug = suggestNicknames(3);
 	d.innerHTML = `<form method="dialog" class="gc-hello__card">
-		<h2 id="gc-hello-t" class="gc-hello__t">اسمت توی بازی‌ها چی باشه؟</h2>
+		<h2 id="gc-hello-t" class="gc-hello__t" tabindex="-1" autofocus>اسمت توی بازی‌ها چی باشه؟</h2>
 		<p class="gc-hello__x">در جدول امتیازها و لابی با همین اسم دیده می‌شوی.</p>
 		<div class="gc-hello__row">
 			<input class="gc-hello__in" name="nick" maxlength="24" required autocomplete="nickname" enterkeyhint="go" placeholder="اسم یا لقب" aria-labelledby="gc-hello-t">
@@ -558,7 +577,7 @@ async function devicePlayer() {
 		</div>
 		<p class="gc-hello__err" data-err aria-live="polite"></p>
 		<div class="gc-hello__sug" data-sug><span>یا یکی از این‌ها:</span>${sug.map((n) => `<button type="button" data-nick="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-		<div class="gc-hello__avs" data-avs role="group" aria-label="آواتار">${avatars()}</div>
+		<div class="gc-hello__avs" data-avs role="group" aria-label="عکس پروفایل">${avatars()}</div>
 		${window.kmprAccount && !window.kmprAccount.user ? '<p class="gc-hello__acct">حساب داری؟ <button type="button" data-acct-open>ورود</button></p>' : ''}
 	</form>`;
 	document.body.appendChild(d);
@@ -566,7 +585,7 @@ async function devicePlayer() {
 	d.querySelector('[data-avs]').addEventListener('click', (e) => {
 		const b = e.target.closest('[data-st]');
 		if (!b) return;
-		av = { ...av, style: b.dataset.st };
+		av = { style: b.dataset.st, hue: Number(b.dataset.hue) };
 		d.querySelectorAll('[data-st]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
 	});
 	d.querySelector('[data-sug]').addEventListener('click', (e) => {
@@ -590,7 +609,7 @@ async function devicePlayer() {
 		startPresence();
 	});
 	d.showModal();
-	setTimeout(() => d.querySelector('input').focus(), 50);
+	if (mm('(pointer: fine)')) setTimeout(() => d.querySelector('input').focus(), 50); // phones: no keyboard before the player asks for it
 }
 
 /** Device hints for the owner's player stats (no questions asked): time zone, installed app, iPad-as-Mac. */
