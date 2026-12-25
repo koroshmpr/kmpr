@@ -113,9 +113,40 @@ async function lock() {
 				if (r.top < 100) out.push('text block reaches the top ' + Math.round(r.top) + 'px: the site badges sit there, keep it below 100px');
 				if (r.left < 0 || r.right > 800) out.push('text block leaves the poster');
 				if (!document.querySelector('.L-bleed')) {
-					const ar = q('.art').getBoundingClientRect(), hr = h.getBoundingClientRect();
-					const ix = Math.min(ar.right, hr.right) - Math.max(ar.left, hr.left), iy = Math.min(ar.bottom, hr.bottom) - Math.max(ar.top, hr.top);
-					if (ix > 24 && iy > 24) out.push('the title sits over the screenshot frame (' + Math.round(ix) + 'px): move/shrink "art", lower "size" or break the title in two lines');
+					// No letter may touch the tilted frame or its hard shadow: smaller letters first, then the frame moves aside.
+					const art = q('.art'), GAP = 20, cs = getComputedStyle(h), ctx = document.createElement('canvas').getContext('2d');
+					const lines = () => {
+						const size = parseFloat(cs.fontSize), node = h.firstChild, res = [];
+						ctx.font = '900 ' + size + 'px YB';
+						ctx.direction = 'rtl';
+						let at = 0;
+						for (const part of node.data.split('\n')) {
+							const g = document.createRange();
+							g.setStart(node, at);
+							g.setEnd(node, at + part.length);
+							at += part.length + 1;
+							for (const b of g.getClientRects()) {
+								const m = ctx.measureText(part), base = b.top + (b.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
+								if (b.width > 2) res.push([b.left, base - m.actualBoundingBoxAscent, b.right, base + m.actualBoundingBoxDescent]);
+							}
+						}
+						return res;
+					};
+					/** px of the title that lie over the frame (0 = free, with a gap) */
+					const over = () => {
+						const m = new DOMMatrix(getComputedStyle(art).transform), W = art.offsetWidth, H = art.offsetHeight, cx = art.offsetLeft + W / 2, cy = art.offsetTop + H / 2, inv = m.inverse();
+						let worst = 0;
+						for (const [l, t, r, b] of lines()) for (let y = t; y <= b; y += 4) for (let x = l; x <= r; x += 4) {
+							const p = inv.transformPoint(new DOMPoint(x - cx, y - cy));
+							if (p.x > -W / 2 - GAP && p.x < W / 2 + 13 + GAP && p.y > -H / 2 - GAP && p.y < H / 2 + 13 + GAP) worst = Math.max(worst, W / 2 + 13 + GAP - p.x);
+						}
+						return worst;
+					};
+					const size0 = parseFloat(cs.fontSize), x0 = art.offsetLeft, was = over();
+					let size = size0, x = x0;
+					while (over() && size > Math.max(62, size0 * 0.8)) h.style.fontSize = (size -= 2) + 'px';
+					while (over() && x > x0 - 110) art.style.left = (x -= 4) + 'px';
+					if (was) out.push('title was ' + Math.round(was) + 'px over the frame: letters ' + size0 + '→' + size + ', frame moved ' + (x0 - x) + 'px' + (over() ? ', STILL OVER: change art/size/title' : ''));
 				}
 				return out;
 			});
@@ -124,7 +155,7 @@ async function lock() {
 			execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', big, '-vf', 'scale=800:500:flags=lanczos', png]);
 			if (FINAL) execFileSync('cwebp', ['-quiet', '-q', '82', png, '-o', path.join(DEST, slug + '.webp')]);
 			fs.unlinkSync(big); fs.unlinkSync(f);
-			console.log(slug, 'ok', png, w.length ? 'WARN: ' + w.join(' | ') : '');
+			console.log(slug, 'ok', png, w.length ? 'NOTE: ' + w.join(' | ') : '');
 		}
 	} finally { await b.close(); try { fs.rmdirSync(l); } catch (_) {} }
 })().catch((e) => { console.error(e); process.exit(1); });

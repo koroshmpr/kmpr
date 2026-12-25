@@ -19,7 +19,7 @@ export function sound(on, base) {
 			out.connect(ac.destination);
 			fol = foley(ac, out);
 		}
-		if (ac.state === 'suspended' && !held) ac.resume().catch(() => {});
+		if (ac.state !== 'running' && !held) ac.resume().catch(() => {});
 		return ac;
 	};
 	const file = (name) => {

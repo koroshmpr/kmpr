@@ -60,14 +60,18 @@ export function optionsOf(c, table) {
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && new Set(a).size === a.length;
 const each = (n, v) => Array.from({ length: n }, () => (Array.isArray(v) ? [] : v));
 
-/** Put a fresh deck on the table: the first four cards that are not jacks lie open, a jack goes under the pile. */
+/**
+ * Put a fresh deck on the table: the first four cards lie open. A jack goes under the pile, and so does a second king or
+ * queen: only a card from a hand takes, so two kings of the opening would lie side by side as if somebody forgot to take.
+ */
 export function dealHand(s, deck) {
 	const pile = deck.slice();
 	const table = [];
 	const back = [];
 	while (table.length < CARDS) {
 		const c = pile.shift();
-		(rankOf(c) === J ? back : table).push(c);
+		const r = rankOf(c);
+		(r === J || ((r === Q || r === K) && table.some((x) => rankOf(x) === r)) ? back : table).push(c);
 	}
 	pile.push(...back);
 	const n = sidesOf(s.np);

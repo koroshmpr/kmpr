@@ -68,13 +68,14 @@ for ($g = 0; $g < ${games}; $g++) {
 	const sides = np === 3 ? 3 : 2;
 	const side = (x) => (np === 4 ? x % 2 : x);
 	const zero = () => Array(sides).fill(0);
+	const badTable = (t) => t.some((c) => c % 13 === 9) || [10, 11].some((r) => t.filter((c) => c % 13 === r).length > 1);
 	for (const line of fs.readFileSync(file, 'utf8').trim().split('\n')) {
 		const L = JSON.parse(line);
 		if (!L.m) {
 			s = L.s;
 			surs = zero();
 			st.games++;
-			if (!eq(whole(s), FULL) || s.table.some((c) => c % 13 === 9)) bad.deck++;
+			if (!eq(whole(s), FULL) || badTable(s.table)) bad.deck++;
 			if (!eq(norm(R.newMatch({ np, len: s.len, help: s.help }, s.first, L.deck, L.old)), norm(s))) bad.deck++;
 			continue;
 		}
@@ -134,7 +135,7 @@ for ($g = 0; $g < ${games}; $g++) {
 		} else if (!eq(whole(after), FULL) || !eq(after.sur, surs)) bad.deck++;
 		if (after.hand !== s.hand) {
 			// the next hand has its own random deck: compare everything except the cards
-			if (!eq(whole(after), FULL) || after.table.some((x) => x % 13 === 9)) bad.deck++;
+			if (!eq(whole(after), FULL) || badTable(after.table)) bad.deck++;
 			if (after.dealer !== (s.dealer + 1) % np || after.turn !== (after.dealer + 1) % np) bad.next++;
 			if (!eq(after.full, after.pts.map((p) => after.len === 62 && p >= 50))) bad.sur++;
 			for (const k of ['pile', 'hands', 'table']) js[k] = after[k];
@@ -153,7 +154,7 @@ for ($g = 0; $g < ${games}; $g++) {
 	ok(!bad.refuse, `${n}wrong moves refused (turn, foreign card, garbage, wrong and double set); laying down instead of taking only without help`, bad.refuse);
 	ok(!bad.opt && !bad.state && !bad.log, `${n}same capture sets, same state after every move, log = the last moves`, `${bad.opt} / ${bad.state} / ${bad.log}`);
 	ok(!bad.view && !bad.leak, `${n}same views, no hidden card in any`, `${bad.view} / ${bad.leak}`);
-	ok(!bad.deck && !bad.next, `${n}52 cards at all times, no jack on the first table, turn and dealer move on`, `${bad.deck} / ${bad.next}`);
+	ok(!bad.deck && !bad.next, `${n}52 cards at all times, no jack and no two kings or queens on the first table, turn and dealer move on`, `${bad.deck} / ${bad.next}`);
 	ok(!bad.points && !bad.win, `${n}20 points in every hand, clubs to the right side, the match ends when it should`, `${bad.points} / ${bad.win}${np === 3 ? `; two equal → the third ${st.third}×, single most ${st.most}×` : ''}`);
 	ok(!bad.sur, `${n}surs: cancelling, no jack, not in the last deal, not from 50 on`, bad.sur);
 	ok(!bad.bot, `${n}the bot of the server takes the same card as the robot`, bad.bot);

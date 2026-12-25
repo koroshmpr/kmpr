@@ -157,13 +157,21 @@ export function hubMusic(root) {
 		btns.forEach((x) => { x.setAttribute('aria-pressed', String(on)); x.querySelector('[data-t]').textContent = on ? 'قطع موزیک' : 'پخش موزیک'; x.title = on ? 'قطع موزیک' : 'پخش موزیک'; });
 	};
 	const tick = () => { while (next < ac.currentTime + 0.25) { b.play(step++, next); next += STEP; } };
+	const open = () => {
+		if (ac) return;
+		ac = new (window.AudioContext || window.webkitAudioContext)();
+		b = band(ac, ac.destination);
+		ac.addEventListener('statechange', () => { if (ac.state === 'running' && want && !timer && !document.hidden) start(); });
+	};
 	const start = async (fade = 1.2) => {
 		if (timer || hushed) return;
 		try {
-			if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); b = band(ac, ac.destination); }
+			open();
 			timer = -1;
-			await ac.resume();
+			// after the lock screen iOS may leave this waiting for a touch; the statechange below starts it then
+			await Promise.race([ac.resume(), new Promise((ok) => setTimeout(ok, 1200))]);
 			if (timer !== -1) return;
+			if (ac.state !== 'running') { timer = 0; return; }
 			const from = cue.take && cue.take();
 			if (from) { step = from.step; fade = 0.35; } // goes on from the very note he was at
 			else step -= step % BAR; // from the bar where it stopped
@@ -195,7 +203,7 @@ export function hubMusic(root) {
 		if (off || (e.target.closest && e.target.closest('[data-kc-music], a'))) return;
 		['pointerup', 'keydown'].forEach((t) => removeEventListener(t, unlock, true));
 		try {
-			if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); b = band(ac, ac.destination); }
+			open();
 			await ac.resume();
 			auto();
 		} catch (err) { /* sound is best-effort */ }

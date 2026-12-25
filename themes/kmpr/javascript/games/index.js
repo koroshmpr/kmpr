@@ -3,6 +3,7 @@
  * the shell + one engine on a game page, the hub module on /games/.
  * The engine chunk is requested in parallel with the shell (no import waterfall).
  */
+import './lib/audio-wake.js'; // first: it watches every AudioContext
 import { loaderHTML } from './lib/loader.js';
 
 const boot = () => {

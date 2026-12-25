@@ -280,8 +280,9 @@ export function mount(stage, api) {
 		const col = i % G.cols;
 		const row = (i / G.cols) | 0;
 		const ch = G.w * RATIO;
-		const cols = Math.max(1, Math.min(G.cols, slots.length));
 		const rows = Math.max(1, Math.ceil(slots.length / G.cols));
+		// the last row stands in the middle too, not at one side beside an empty place
+		const cols = Math.max(1, row < rows - 1 ? G.cols : Math.min(G.cols, slots.length - row * G.cols));
 		return { x: g.field.cx + (col - (cols - 1) / 2) * (G.w + G.gap), y: g.field.cy + (row - (rows - 1) / 2) * (ch + G.gap), k: G.w / g.cw };
 	};
 	/** Put every card where it belongs. */
@@ -573,6 +574,8 @@ export function mount(stage, api) {
 		api.sfx('card_gather');
 		await wait(330 + list.length * 22);
 		list.forEach(drop);
+		slots = table(); // the rest moves together
+		place(320);
 		shown.got[s] += list.length;
 		shown.clubs[s] += list.filter((c) => R.suitOf(c) === R.CLUB).length;
 		if (sur && !cancelled(ev)) shown.sur[s]++;
@@ -942,7 +945,19 @@ export function mount(stage, api) {
 	let armed = false;
 	L.on(wrap, 'pointerdown', () => (armed = !!(choosing || hunt)), true);
 	const stray = (e) => !(choosing || hunt) || (!armed && e.detail !== 0);
+	/** The phone was locked or another app came in front with a finger on a card: its «up» may never arrive. */
+	const lost = () => {
+		if (!drag) return;
+		drag.el.classList.remove('is-drag', 'is-top');
+		drag = null;
+		rug.classList.remove('is-drop');
+		select(-1);
+		place();
+	};
+	L.on(document, 'visibilitychange', lost);
+	L.on(window, 'blur', lost);
 	L.on(layer, 'pointerdown', (e) => {
+		if (drag && e.isPrimary && drag.id !== e.pointerId) lost();
 		if (!canAct() || drag || (e.pointerType === 'mouse' && e.button)) return;
 		const c = cardOf(e);
 		if (!handNow.includes(c)) return;

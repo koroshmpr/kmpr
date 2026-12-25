@@ -143,7 +143,9 @@ function kmpr_ps_deal_hand($s, $deck)
     $back  = array();
     while (count($table) < KMPR_PS_CARDS) {
         $c = array_shift($deck);
-        if ($c % 13 === KMPR_PS_J) {
+        $r = $c % 13;
+        // a jack goes under the pile, a second king or queen too (see dealHand in pasur-rules.js)
+        if ($r === KMPR_PS_J || (in_array($r, array(KMPR_PS_Q, KMPR_PS_K), true) && array_filter($table, fn($x) => $x % 13 === $r))) {
             $back[] = $c;
         } else {
             $table[] = $c;

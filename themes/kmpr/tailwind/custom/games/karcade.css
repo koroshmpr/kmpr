@@ -672,7 +672,9 @@ body.is-arcade { background: var(--kc-bg); }
 	.kc-td { min-height: 13rem; }
 	.kc-td--go { min-height: 14.5rem; }
 	.kc-td__in, .kc-td--go .kc-td__in { padding: 0.9rem; }
-	.kc-td--go::before { background: linear-gradient(to top, rgb(8 13 26 / 0.95) 26%, rgb(8 13 26 / 0.62) 58%, transparent 88%); }
+	/* on a phone the words fill most of the card: the picture stays behind them */
+	.kc-td::before { background: linear-gradient(to top, rgb(8 13 26 / 0.97) 42%, rgb(8 13 26 / 0.86) 70%, rgb(8 13 26 / 0.3)); }
+	.kc-td--go::before { background: linear-gradient(to top, rgb(8 13 26 / 0.96) 34%, rgb(8 13 26 / 0.8) 62%, transparent 94%); }
 	.kc-td--go .kc-td__in { justify-content: flex-end; max-width: none; }
 	.kc-td--go .kc-td__cta { width: 100%; justify-content: center; }
 	.kc-td:not(.kc-td--go) b { font-size: 1.1rem; }

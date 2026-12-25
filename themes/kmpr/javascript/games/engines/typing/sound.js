@@ -151,7 +151,7 @@ export function createSound() {
 			step++;
 		}
 	};
-	const go = (fn) => { if (on && ensure()) { ac.state === 'suspended' && ac.resume(); fn(ac.currentTime + 0.004); } };
+	const go = (fn) => { if (on && ensure()) { ac.state !== 'running' && ac.resume(); fn(ac.currentTime + 0.004); } };
 
 	return {
 		style(s) { id = KIT[s] ? s : 'alley'; kit = KIT[id]; tune(); },

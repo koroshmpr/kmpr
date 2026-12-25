@@ -74,6 +74,10 @@ function kmpr_nudge_context()
     if (is_post_type_archive('game') || is_singular('game') || is_tax('game_category') || is_singular('services') || is_post_type_archive('services')) {
         return '';
     }
+    // Inside the game center (also its virtual pages: profile, ranks, Bibo, support …) the visitor is already playing.
+    if ((function_exists('kmpr_is_games_page') && kmpr_is_games_page()) || preg_match('~^/games(/|$)~', (string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH))) {
+        return '';
+    }
     if (is_404()) {
         return '404';
     }

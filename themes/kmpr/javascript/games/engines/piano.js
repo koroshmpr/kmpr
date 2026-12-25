@@ -140,7 +140,7 @@ function createSynth() {
 			const nd = noise.getChannelData(0);
 			for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
 		}
-		if (ac.state === 'suspended') ac.resume().catch(() => {});
+		if (ac.state !== 'running') ac.resume().catch(() => {});
 		raw.forEach((_, a) => decode(a));
 		return ac;
 	};

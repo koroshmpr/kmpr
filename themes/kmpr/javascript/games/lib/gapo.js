@@ -22,7 +22,7 @@ export const voice = (fn, force = false) => { // force: the visitor asked to hea
 	if (!force && !store.player.sound) return null;
 	try {
 		if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); fol = foley(ac, ac.destination); }
-		if (ac.state === 'suspended') ac.resume();
+		if (ac.state !== 'running') ac.resume();
 		return fn(fol);
 	} catch (e) { return null; }
 };

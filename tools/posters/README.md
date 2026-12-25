@@ -5,7 +5,7 @@ screenshot. A poster = colour field + pattern + the gameplay screenshot (tilted 
 big title. Screenshots stay in `arcade/shots/` (game page, hub hero).
 
 ```
-POSTER_OUT=/some/tmp node render.js <slug>…      # preview PNGs, prints WARN lines
+POSTER_OUT=/some/tmp node render.js <slug>…      # preview PNGs, prints NOTE lines
 node render.js --final --all                       # previews + the .webp files in the theme
 ```
 
@@ -32,3 +32,6 @@ A new game: add it to both, write `cfg/<slug>.json`, render with `--final`.
 | `shade` | 100 | `bleed`: strength of the dark side, % |
 
 The site puts one badge on the card (top left: «آنلاین», «جدید» or the play count): keep text out of the top 100px.
+
+In the `tilt` layout the renderer keeps the title off the frame by itself: letters down to 80% of `size`, then the frame moves
+left. A NOTE line says what it changed; «STILL OVER» means the cfg needs work.

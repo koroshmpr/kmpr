@@ -27,7 +27,7 @@ export function createSound(initial = false, engine = '') {
 			const d = noiseBuf.getChannelData(0);
 			for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 		}
-		if (ctx.state === 'suspended') ctx.resume();
+		if (ctx.state !== 'running') ctx.resume();
 		return ctx;
 	};
 
