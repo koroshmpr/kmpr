@@ -3,6 +3,7 @@
  * in the poster wall. A new one: add it to LIST (in the order they should be found) and call unlock(id) where it is earned.
  */
 import { api } from './api.js';
+import { going } from './going.js';
 import { store } from './store.js';
 import { fa, h } from './util.js';
 
@@ -127,8 +128,9 @@ export async function play(id) {
 	if (!g || open) return;
 	open = true;
 	hush(true);
+	const stop = [...document.querySelectorAll(`[data-secret="${id}"], [data-secret-box="${id}"]`)].map((el) => going(el, 'دارد باز می‌شود…'));
 	try {
-		const m = await g.load();
+		const m = await g.load().finally(() => stop.forEach((f) => f()));
 		note(id, 'play');
 		const to = await new Promise((done, no) => m.open({
 			onClose: done,

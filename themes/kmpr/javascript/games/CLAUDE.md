@@ -408,3 +408,15 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - 30 s per turn, then the bot plays that turn; the second time in a row it keeps the chair until «back». 30 s without a heartbeat = away.
 - The board is turned so that everybody's own yard is bottom left.
 - Test: `mench-online.test.js --rules` · `[p360 p390 l844 d1280] [online|table|places|links|replay]` one part at a time · `d1280 shots` = the card pictures · old modes `mench.test.js [size]`.
+
+## «تخته‌نرد» online (`engines/takhte.js`, `takhte-rules.js`, `inc/games-takhte.php`)
+- Two seats in the shared rooms. The server throws the dice and takes a turn only as one whole legal play; rules live twice (`takhte-rules.js`, `games-takhte.php`): change both.
+- On screen I am always side 0 at the bottom (`turned()` swaps the halves of the board); the second seat only gets the dark colours (`setTone`). `state.last` holds the turn that ended with the board before it: `pump()` → `tell()` shows it checker by checker, also after a missed poll. Never set `st.b` from the server without `setBoard()`.
+- Time: own `tick`, 20 s to throw (then the dice fall by themselves), 50 s to move (then a careful turn is played), 4 / 10 s for whoever was silent last time. `state.tt` = the length for the ring. What was moved but not confirmed is finished and sent in the last moment (`lastMoment()`).
+- `onlineBar(ps, view)` of `createMatchUI` = own players bar of an online match.
+- Test: `takhte.test.js --rules | --api | play [a] [b] | late [a] [b]`.
+
+## Cards: words inside, and «می‌رویم به بازی…»
+- A card whose picture is drawn in HTML (`.kc-secret`, `.kc-mach`) sizes its words with container units, like a poster; in a small cell only the name stays. Never fixed `rem` there.
+- `lib/going.js` + `tailwind/custom/going.css` (part of style.css, all pages): a tap on any link to a game puts the loader on the card in the same moment; `going(el)` for buttons that leave by script. No download may start after the tap. Genre pages, profile and the like keep the full page loader of `pwa.js`.
+- Test: `cards.test.js [w320|p360|p390|t768|d1280]`.

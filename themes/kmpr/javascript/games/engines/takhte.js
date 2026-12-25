@@ -1,123 +1,17 @@
 /**
- * «تخته‌نرد» — Persian backgammon (public domain rules), vs AI (3 levels) or two players on one device.
+ * «تخته‌نرد» — Persian backgammon (public domain rules; takhte-rules.js): vs AI (3 levels), two players on one device, or online
+ * (inc/games-takhte.php throws the dice and checks every turn; side 0 of the board on screen is always me, see «online»).
  * A win is one point, a mars (loser bore nothing off) is two; a match is 1, 3 or 5 points. No doubling cube.
  * The AI is a tiny neural network trained by self-play (weights at the end of the file); it rates every legal
  * play, and the hard level also averages over the opponent's best answers to all 21 rolls.
  */
 import { CATALOG } from '../catalog.js';
 import { createMatchUI, playerAvatar } from '../lib/match.js';
-import { fa, clamp, listeners } from '../lib/util.js';
+import { reactions } from '../lib/reactions.js';
+import { esc, fa, clamp, listeners } from '../lib/util.js';
+import { startBoard, pipCount, isHit, applyMove, allPlays, nextMoves, outcome } from './takhte-rules.js';
 
 export const achievements = CATALOG.takhte.achievements;
-
-/* ---------- rules (pure; used by the UI, the AI and the node tests) ----------
- * Position = Int8Array(52): 26 cells per side, seen from that side: 0 = borne off, 1..24 = points
- * (1..6 = own home), 25 = bar. Point i of one side is point 25 - i of the other. */
-export const startBoard = () => {
-	const b = new Int8Array(52);
-	for (const o of [0, 26]) {
-		b[o + 24] = 2;
-		b[o + 13] = 5;
-		b[o + 8] = 3;
-		b[o + 6] = 5;
-	}
-	return b;
-};
-export const pipCount = (b, s) => {
-	let n = 0;
-	for (let i = 1; i < 26; i++) n += i * b[s * 26 + i];
-	return n;
-};
-/** Destination of one checker with one die, or -1 when the move is illegal. */
-export const dest = (b, s, from, d) => {
-	const o = s * 26;
-	if (!b[o + from] || (from < 25 && b[o + 25])) return -1;
-	const to = from - d;
-	if (to > 0) return b[(1 - s) * 26 + 25 - to] > 1 ? -1 : to;
-	for (let i = 25; i > 6; i--) if (b[o + i]) return -1;
-	if (to < 0) for (let i = from + 1; i < 7; i++) if (b[o + i]) return -1;
-	return 0;
-};
-export const isHit = (b, s, to) => to > 0 && b[(1 - s) * 26 + 25 - to] === 1;
-export const applyMove = (b, s, from, d) => {
-	const n = b.slice();
-	const to = Math.max(0, from - d);
-	const o = s * 26;
-	n[o + from]--;
-	n[o + to]++;
-	if (to) {
-		const q = (1 - s) * 26;
-		if (n[q + 25 - to] === 1) {
-			n[q + 25 - to] = 0;
-			n[q + 25]++;
-		}
-	}
-	return n;
-};
-const keyOf = (b) => String.fromCharCode.apply(null, b);
-/** All distinct legal plays: as many dice as possible, and the larger one when only one of two fits. */
-export const allPlays = (b, s, dice) => {
-	const run = (order) => {
-		let level = [{ b, m: [] }];
-		for (const d of order) {
-			const next = new Map();
-			for (const p of level)
-				for (let i = 25; i; i--) {
-					if (dest(p.b, s, i, d) < 0) continue;
-					const nb = applyMove(p.b, s, i, d);
-					const k = keyOf(nb);
-					if (!next.has(k)) next.set(k, { b: nb, m: [...p.m, [i, d]] });
-				}
-			if (!next.size) break;
-			level = [...next.values()];
-		}
-		return level;
-	};
-	if (dice.length !== 2 || dice[0] === dice[1]) return run(dice);
-	const hi = Math.max(...dice);
-	const lo = Math.min(...dice);
-	const x = run([hi, lo]);
-	const y = run([lo, hi]);
-	const lx = x[0].m.length;
-	const ly = y[0].m.length;
-	if (lx !== ly || lx < 2) return lx >= ly ? x : y; // a single playable die: the larger one wins
-	const seen = new Set(x.map((p) => keyOf(p.b)));
-	return x.concat(y.filter((p) => !seen.has(keyOf(p.b))));
-};
-/** Legal next single moves [{ from, to, d, hit }] with the dice that are left. */
-export const nextMoves = (b, s, dice) => {
-	const depth = (bb, dd) => {
-		let best = 0;
-		for (const d of new Set(dd))
-			for (let i = 25; i; i--) {
-				if (dest(bb, s, i, d) < 0) continue;
-				if (dd.length === 1) return 1;
-				const rest = dd.slice();
-				rest.splice(rest.indexOf(d), 1);
-				best = Math.max(best, 1 + depth(applyMove(bb, s, i, d), rest));
-				if (best === dd.length) return best;
-			}
-		return best;
-	};
-	const total = depth(b, dice);
-	let out = [];
-	if (!total) return out;
-	for (const d of new Set(dice))
-		for (let i = 25; i; i--) {
-			const to = dest(b, s, i, d);
-			if (to < 0) continue;
-			const rest = dice.slice();
-			rest.splice(rest.indexOf(d), 1);
-			if (1 + (rest.length ? depth(applyMove(b, s, i, d), rest) : 0) === total) out.push({ from: i, to, d, hit: isHit(b, s, to) });
-		}
-	if (total === 1 && dice.length === 2 && dice[0] !== dice[1]) {
-		const hi = Math.max(...dice);
-		if (out.some((m) => m.d === hi)) out = out.filter((m) => m.d === hi);
-	}
-	return out;
-};
-/** 0 = not finished, 1 = win, 2 = mars (loser bore nothing off). */
-export const outcome = (b, s) => (b[s * 26] < 15 ? 0 : b[(1 - s) * 26] ? 1 : 2);
 
 /* ---------- AI: 196 inputs → 24 hidden → P(win), P(win mars), P(lose mars), seen by the side that just moved ---------- */
 const NI = 196;
@@ -353,24 +247,37 @@ export function mount(stage, api) {
 		local: true,
 		face: 'sides',
 		faceActs: [['[data-tk-undo]'], ['[data-tk-main]'], ['[data-tk-auto]', true]],
-		online: false,
-		options: [{ key: 'target', label: 'مسابقه تا', choices: [[1, 'یک برد'], [3, '۳ امتیاز'], [5, '۵ امتیاز']], value: 1 }],
+		online: true,
+		clock: 50,
+		options: [{ key: 'target', label: 'مسابقه تا', choices: [[1, 'یک برد'], [3, '۳ امتیاز'], [5, '۵ امتیاز']], value: 1, online: true }],
+		seatLabel: (seat) => `با مهره ${SIDE[seat]}`,
+		onlineBar: (ps, v) => ({ list: [v.seat, 1 - v.seat].map((k, s) => ({ ...ps[k], sub: subLine(s) })), active: st && st.turn >= 0 && st.phase !== 'over' ? (st.turn ? 1 - v.seat : v.seat) : null, score: st && st.target > 1 ? st.score : null }),
+		onReact: (re, now, seat) => rx.on(re, now, seat),
+		onRoomState: (v) => netState(v),
+		resultCap: 12000, // the last checkers leave the board first
+		onRoundResolved: () => new Promise((ok) => (net && net.busy ? net.wait.push(ok) : ok())),
+		resultText: (v) => netResult(v),
 		summary: () => (st && st.target > 1 ? `نتیجه: ${who(0)} ${fa(st.score[0])}، ${who(1)} ${fa(st.score[1])}` : ''),
 		onStart: (m) => {
 			mode = m;
+			if (isNet()) return netReset(m.view); // onRoomState follows at once
+			net = null;
+			setTone(false);
 			newMatch();
 		},
 		onMenu: () => {
 			clearTimers();
 			mode = null;
 			st = null;
+			dropNet();
+			setTone(false);
 			idle();
 		},
 	});
 
 	/* ---------- DOM ---------- */
 	ui.board.innerHTML = `<div class="tk" data-tk dir="ltr" tabindex="0" role="application" aria-label="تخته نرد: با کلیدهای جهت‌دار و فاصله بازی کن">
-		<div data-bg></div><div class="tk-marks" data-marks></div><div data-tray></div><div data-men></div><div class="tk-marks tk-marks--top" data-ring></div><div data-dice></div><div data-fx></div>
+		<div data-tk-bg></div><div class="tk-marks" data-marks></div><div data-tray></div><div data-men></div><div class="tk-marks tk-marks--top" data-ring></div><div data-dice></div><div data-fx></div>
 	</div>`;
 	const foot = ui.root.querySelector('.mx-foot');
 	foot.insertAdjacentHTML(
@@ -382,7 +289,7 @@ export function mount(stage, api) {
 		</div>`
 	);
 	const q = (s) => ui.root.querySelector(s);
-	const el = { tk: q('[data-tk]'), bg: q('[data-bg]'), marks: q('[data-marks]'), ring: q('[data-ring]'), tray: q('[data-tray]'), men: q('[data-men]'), dice: q('[data-dice]'), fx: q('[data-fx]'), undo: q('[data-tk-undo]'), main: q('[data-tk-main]'), auto: q('[data-tk-auto]') };
+	const el = { tk: q('[data-tk]'), bg: q('[data-tk-bg]'), marks: q('[data-marks]'), ring: q('[data-ring]'), tray: q('[data-tray]'), men: q('[data-men]'), dice: q('[data-dice]'), fx: q('[data-fx]'), undo: q('[data-tk-undo]'), main: q('[data-tk-main]'), auto: q('[data-tk-auto]') };
 	let auto = false;
 	try {
 		auto = localStorage.getItem(AUTO_KEY) === '1';
@@ -390,6 +297,22 @@ export function mount(stage, api) {
 		/* ignore */
 	}
 	el.auto.setAttribute('aria-pressed', String(auto));
+
+	const rx = reactions({ api, stage, side: (own) => faceSpot(own), room: () => (isNet() ? ui.room : null) });
+	foot.querySelector('[data-mx="menu"]').before(rx.button);
+	foot.append(rx.tray);
+	/** The bar is drawn again and again: a reaction stands on its own spot above the picture. */
+	const faceSpot = (own) => {
+		const i = own ? 0 : 1;
+		const at = ui.root.querySelectorAll('.mx-pl > span:first-child')[i];
+		if (!at) return null;
+		const spot = ui.root.querySelector(`[data-tk-say="${i}"]`) || ui.root.appendChild(Object.assign(document.createElement('div'), { className: 'tk-say' }));
+		spot.dataset.tkSay = i;
+		const r = at.getBoundingClientRect();
+		const o = ui.root.getBoundingClientRect();
+		spot.style.cssText = `left:${r.left - o.left}px;top:${r.top - o.top}px;width:${r.width}px;height:${r.height}px`;
+		return spot;
+	};
 
 	const men = [0, 1].map((s) =>
 		Array.from({ length: 15 }, () => {
@@ -400,6 +323,16 @@ export function mount(stage, api) {
 			return m;
 		})
 	);
+	/** Online the second seat plays the dark checkers, still from the bottom of its own screen. */
+	let swap = false;
+	const tone = (s) => (swap ? 1 - s : s);
+	const setTone = (on) => {
+		swap = on;
+		men.forEach((list, s) => list.forEach((m) => {
+			m.classList.toggle('tk-man--0', tone(s) === 0);
+			m.classList.toggle('tk-man--1', tone(s) === 1);
+		}));
+	};
 	/** stk[side][loc] = the checker elements standing there (bottom → top) */
 	let stk = null;
 	const deal = (b) => {
@@ -472,10 +405,10 @@ export function mount(stage, api) {
 			.map((s) => {
 				const n = st ? st.b[s * 26] : 0;
 				let h = '';
-				for (let i = 0; i < n; i++) h += `<i class="tk-slab tk-slab--${s}" style="${boxCss([g.trayU + g.tray * 0.14, s ? g.f + 3 + slab * i : g.f + g.S - 3 - slab * (i + 1), g.tray * 0.72, slab - 1])}"></i>`;
+				for (let i = 0; i < n; i++) h += `<i class="tk-slab tk-slab--${tone(s)}" style="${boxCss([g.trayU + g.tray * 0.14, s ? g.f + 3 + slab * i : g.f + g.S - 3 - slab * (i + 1), g.tray * 0.72, slab - 1])}"></i>`;
 				const [x, y] = g.xy(g.trayU + g.tray / 2, s ? g.f + g.S / 2 - 16 - g.d * 0.2 : g.f + g.S / 2 + 16 + g.d * 0.2);
 				if (n) return n > 13 ? h : `${h}<b class="tk-off" style="left:${x}px;top:${y}px">${fa(n)}</b>`;
-				return `<span class="tk-goal" style="${boxCss(zone(s, 0))}" dir="rtl"><span>مقصد <br>${mode ? who(s) : SIDE[s]}</span></span>`;
+				return `<span class="tk-goal" style="${boxCss(zone(s, 0))}" dir="rtl"><span>مقصد <br>${!mode ? SIDE[s] : isNet() && s ? 'حریف' : who(s)}</span></span>`;
 			})
 			.join('');
 	};
@@ -502,15 +435,18 @@ export function mount(stage, api) {
 	};
 
 	/* ---------- names, players bar ---------- */
-	const isAi = (s) => !!mode && mode.type === 'ai' && s === 1;
+	const isNet = () => !!mode && mode.type === 'online';
+	/** Side 1 is not played on this device: the robot, or the rival online. */
+	const isAi = (s) => s === 1 && !!mode && mode.type !== 'local';
 	const human = () => st && mode && !isAi(st.turn) && !ui.layerOpen;
-	const who = (s) => (mode && mode.type === 'local' ? SIDE[s] : s ? 'ربات' : 'شما');
+	const who = (s) => (mode && mode.type === 'local' ? SIDE[s] : isNet() ? (s ? rival() : 'تو') : s ? 'ربات' : 'شما');
+	const subLine = (s) => `<i class="tk-dot tk-dot--${tone(s)}"></i>${fa(pipCount(st ? st.b : startBoard(), s))} قدم<span class="tk-long"> مانده</span>`;
 	const renderPlayers = () => {
-		const b = st ? st.b : startBoard();
+		if (isNet()) return ui.refreshPlayers();
 		const list = [0, 1].map((s) => ({
 			name: mode && mode.type === 'local' ? SIDE[s] : s ? `ربات${mode ? ' ' + LEVEL[mode.level || 'medium'][0] : ''}` : 'شما',
 			avatar: mode && mode.type === 'local' ? playerAvatar({ player: 'takhte-' + s, avatar: { style: 'blocks', hue: s ? 220 : 40 } }, 32) : s ? playerAvatar({ player: 'takhte-bot', avatar: { style: 'bot', hue: 28 } }, 32) : playerAvatar('me', 32),
-			sub: `<i class="tk-dot tk-dot--${s}"></i>${fa(pipCount(b, s))} قدم<span class="tk-long"> مانده</span>`,
+			sub: subLine(s),
 			seat: s,
 		}));
 		ui.players(list, st && st.turn >= 0 && st.phase !== 'over' && st.phase !== 'next' ? st.turn : null, st && st.target > 1 ? st.score : null);
@@ -595,7 +531,7 @@ export function mount(stage, api) {
 		el.dice.innerHTML = list
 			.map(([v, s, used], i) => {
 				const [x, y] = g.xy(g.barU + g.bar / 2, g.f + g.S / 2 + (i - (list.length - 1) / 2) * g.ds * 1.16);
-				return `<i class="tk-die tk-die--${s}${cls}${used ? ' is-used' : ''}" style="left:${x}px;top:${y}px;--i:${i}">${dieFace(v)}</i>`;
+				return `<i class="tk-die tk-die--${tone(s)}${cls}${used ? ' is-used' : ''}" style="left:${x}px;top:${y}px;--i:${i}">${dieFace(v)}</i>`;
 			})
 			.join('');
 	};
@@ -609,7 +545,9 @@ export function mount(stage, api) {
 				if (opts.length) label = `${fa(st.left.length)} حرکت مانده`;
 				else ((label = 'تأیید حرکت'), (on = true));
 			} else if (st.phase === 'next') ((label = 'دست بعد'), (on = true));
-			else if (!me) label = 'نوبت ربات';
+			else if (!me) label = isNet() ? 'نوبت حریف' : 'نوبت ربات';
+			else if (st.phase === 'over') label = 'تمام شد';
+			else if (isNet() && st.phase === 'anim') label = 'تأیید شد';
 		}
 		el.main.textContent = label;
 		el.main.disabled = !on;
@@ -652,7 +590,7 @@ export function mount(stage, api) {
 		const s = st.turn;
 		const to = Math.max(0, from - d);
 		const hit = isHit(st.b, s, to);
-		st.hist.push({ b: st.b, left: st.left.slice(), stk: stk.map((a) => a.map((x) => x.slice())), hit });
+		st.hist.push({ b: st.b, left: st.left.slice(), stk: stk.map((a) => a.map((x) => x.slice())), hit, mv: [from, d] });
 		st.b = applyMove(st.b, s, from, d);
 		st.left.splice(st.left.indexOf(d), 1);
 		const m = stk[s][from].pop();
@@ -719,9 +657,9 @@ export function mount(stage, api) {
 		later(openRoll, 500);
 	};
 	const d6 = () => 1 + Math.floor(Math.random() * 6);
-	const spin = (count, done) => {
+	const spin = (count, done, mute = false) => {
 		st.rolling = true;
-		api.sfx(SND.roll);
+		if (!mute) api.sfx(SND.roll);
 		let n = quick ? 1 : 6;
 		const step = () => {
 			if (!n--) {
@@ -775,6 +713,7 @@ export function mount(stage, api) {
 		if (!st || st.phase !== 'roll') return;
 		st.phase = 'rolling';
 		renderActs();
+		if (isNet()) return netRoll();
 		spin(2, () => {
 			const a = d6();
 			const b = d6();
@@ -828,6 +767,7 @@ export function mount(stage, api) {
 	};
 	/** End of a turn: only now hits and achievements count (a move can be taken back before). */
 	const commit = () => {
+		if (isNet()) return netPlay();
 		const s = st.turn;
 		const hits = st.hist.filter((h) => h.hit).length;
 		st.hits[s] += hits;
@@ -890,6 +830,256 @@ export function mount(stage, api) {
 		status(`${word}ربات برد`, 'loss');
 		api.sfx('over');
 		later(() => ui.result({ title: mars ? 'مارس شدید' : 'ربات برد', text: `${out ? `${fa(out)} مهره بیرون بردی و ` : ''}${fa(left)} قدم مانده بود.${result} ${tip}`, tone: 'loss', onPrimary: newMatch }), 1200);
+	};
+
+	/* ---------- online ----------
+	 * The server tells what happened (`n` = events so far, `last` = the turn that ended, with the board before it), this tells it on
+	 * the board, one after the other: net.n = the last event on screen. Half of the board that belongs to me becomes side 0. */
+	let net = null; // { view, at, n, busy, wait: [fn], off: server clock − this clock }
+	const rival = () => {
+		const p = net && net.view && net.view.players.find((x) => x.seat !== net.view.seat);
+		return (p && p.nick) || 'حریف';
+	};
+	const same = (a, b) => a.every((v, i) => v === b[i]);
+	const dropNet = () => {
+		if (net) net.wait.splice(0).forEach((f) => f());
+		net = null;
+		rx.show(false);
+	};
+	const netReset = (view) => {
+		clearTimers();
+		dropNet();
+		setTone(view.seat === 1);
+		net = { view, at: view.state.started_at, n: 0, busy: false, wait: [], off: -1e9, whirl: false };
+		st = { b: startBoard(), turn: -1, dice: [], left: [], last: [5, 6], phase: 'open', hist: [], score: [0, 0], target: view.state.target, hits: [0, 0], turns: 0, bestDouble: 0, mars: 0, ms: 0, sent: 0 };
+		el.fx.innerHTML = '';
+		deal(st.b);
+		men.flat().forEach((m) => m.classList.remove('is-last'));
+		refresh();
+		render();
+		rx.show(!view.state.over);
+	};
+	/** The state as I see it: my half first. */
+	const turned = ({ state: s, seat }) => {
+		if (!seat) return { ...s, b: Int8Array.from(s.b), last: s.last && { ...s.last, b: Int8Array.from(s.last.b) } };
+		const board = (b) => Int8Array.from([...b.slice(26), ...b.slice(0, 26)]);
+		const two = (a) => [a[1], a[0]];
+		return { ...s, b: board(s.b), turn: 1 - s.turn, open: two(s.open), score: two(s.score), auto: { ...s.auto, s: 1 - s.auto.s }, last: s.last && { ...s.last, s: 1 - s.last.s, b: board(s.last.b), h: two(s.last.h) } };
+	};
+	const netState = (view) => {
+		if (!isNet() || !view.state || !view.state.b) return;
+		if (!net || net.at !== view.state.started_at) netReset(view); // the first view, or a rematch
+		if (view.now) net.off = Math.max(net.off, view.now - Date.now() / 1000);
+		net.view = view;
+		pump();
+	};
+	const pump = () => {
+		if (!net || net.busy) return;
+		const s = turned(net.view);
+		if (s.n === net.n) {
+			if (s.over && st.phase !== 'over') present(s); // somebody left
+			renderPlayers();
+			return net.wait.splice(0).forEach((f) => f());
+		}
+		const mine = net;
+		const first = !net.n;
+		const own = net.whirl; // I threw: the dice are already turning
+		net.busy = true;
+		net.whirl = false;
+		const done = () => {
+			if (net !== mine) return;
+			net.busy = false;
+			net.n = s.n;
+			pump();
+		};
+		const settle = () => (s.on === s.n && !s.over ? opening(s, done) : (present(s), done()));
+		if (first) net.autoN = s.auto.n;
+		if (first) return settle(); // also after a reload: straight to how it stands
+		if (s.last && s.last.n > net.n) return tell(s, own, settle);
+		// only dice
+		st.phase = 'rolling';
+		spin(2, () => (present(s), done()), own);
+	};
+	const setBoard = (b) => {
+		st.hist = [];
+		if (same(st.b, b)) return;
+		el.tk.classList.add('is-still');
+		st.b = Int8Array.from(b);
+		deal(st.b);
+		place();
+		void el.tk.offsetWidth;
+		el.tk.classList.remove('is-still');
+	};
+	/** The turn that ended: dice when they were not seen yet, then checker by checker. */
+	const tell = (s, own, next) => {
+		const l = s.last;
+		const count = () => {
+			const hits = st.hist.filter((h) => h.hit).length;
+			st.hits[l.s] += hits;
+			st.score = l.h;
+			if (l.s || s.auto.n !== net.autoN) return (net.autoN = s.auto.n);
+			if (hits) api.unlock('hit');
+			if (l.d.length > 2 && l.m.length === 4) api.unlock('double');
+			if (l.w > 1) api.unlock('mars');
+		};
+		const after = () => {
+			if (!l.w) return next();
+			st.phase = 'over';
+			refresh();
+			render();
+			renderPlayers();
+			const word = l.w > 1 ? 'مارس! ' : '';
+			status(`${word}این دست را ${l.s ? `${rival()} برد` : 'تو بردی'}`, l.s ? 'loss' : 'win');
+			if (s.over) return later(next, 900);
+			api.sfx(l.s ? 'over' : 'level');
+			el.fx.innerHTML = `<div class="tk-banner" dir="rtl"><b>${word}${l.s ? `${esc(rival())} برد` : 'بردی'}</b><span>${fa(l.w)} امتیاز · نتیجه: تو ${fa(l.h[0])}، حریف ${fa(l.h[1])}</span></div>`;
+			later(() => {
+				el.fx.innerHTML = '';
+				next();
+			}, 3400);
+		};
+		if (!l.s && st.sent === l.n) {
+			count();
+			return after(); // my own turn is on the board already
+		}
+		men[1].forEach((m) => m.classList.remove('is-last'));
+		const seen = l.m.length && net.n === l.n - 1; // the dice are lying there
+		setBoard(l.b);
+		st.turn = l.s;
+		st.phase = l.s ? 'ai' : 'anim';
+		const go = () => {
+			st.rolling = false;
+			st.dice = l.d;
+			st.left = l.d.slice();
+			st.last = l.d.slice(0, 2);
+			refresh();
+			render();
+			renderPlayers();
+			if (!l.m.length) {
+				st.phase = 'pass';
+				status(l.s ? `${rival()} حرکتی ندارد` : 'حرکتی نداری؛ نوبت حریف است', l.s ? '' : 'loss');
+				if (!l.s) api.sfx('wrong');
+				return later(next, 1700);
+			}
+			const list = l.m.slice();
+			const step = () => {
+				const m = list.shift();
+				if (!m) {
+					count();
+					return later(after, 300);
+				}
+				doMove(m[0], m[1]);
+				render();
+				renderPlayers();
+				later(step, 420);
+			};
+			later(step, seen ? 60 : 500);
+		};
+		if (seen) go();
+		else spin(2, go, own);
+	};
+	const opening = (s, done) => {
+		setBoard(s.b);
+		Object.assign(st, { turn: -1, phase: 'open', dice: [], left: [], score: s.score, target: s.target });
+		men[1].forEach((m) => m.classList.remove('is-last'));
+		refresh();
+		render();
+		renderPlayers();
+		status(`${s.target > 1 && s.n === 1 ? `مسابقه تا ${fa(s.target)} امتیاز. ` : ''}هر کدام یک تاس؛ بزرگ‌تر شروع می‌کند`);
+		later(() => spin(2, () => {
+			st.dice = s.open.slice();
+			st.rolling = false;
+			renderDice();
+			status(s.turn ? `${rival()} با ${fa(s.dice[0])} شروع می‌کند` : `تو با ${fa(s.dice[0])} شروع می‌کنی`, s.turn ? '' : 'turn');
+			later(() => {
+				present(s);
+				done();
+			}, 1300);
+		}), 600);
+	};
+	/** How it stands now. */
+	const present = (s) => {
+		setBoard(s.b);
+		Object.assign(st, { turn: s.turn, score: s.score, target: s.target, rolling: false, dice: s.dice.slice(), left: s.dice.slice() });
+		if (s.dice.length) st.last = s.dice.slice(0, 2);
+		st.phase = s.over ? 'over' : s.ph === 'roll' ? 'roll' : s.turn ? 'ai' : 'move';
+		if (!s.turn) men[1].forEach((m) => s.ph === 'move' && m.classList.remove('is-last'));
+		refresh();
+		render();
+		renderPlayers();
+		if (s.over) {
+			rx.show(false);
+			return status('');
+		}
+		if (st.phase === 'roll') {
+			if (s.turn) return status(`${rival()} تاس می‌ریزد…`);
+			api.sfx(SND.turn);
+			status('نوبت توست؛ تاس بریز', 'turn');
+			if (auto) later(roll, 420);
+			return;
+		}
+		const dbl = s.dice.length > 2;
+		if (s.turn) return status(dbl ? `${rival()} جفت ${fa(s.dice[0])} آورد` : `${rival()} ${fa(s.dice[0])} و ${fa(s.dice[1])} آورد`);
+		if (dbl) pop(0, 25, `جفت ${fa(s.dice[0])}`, 'is-dbl');
+		tellMove();
+		// the last moment: what I have already moved counts
+		const left = s.dl - Date.now() / 1000 - net.off;
+		later(() => net && net.n === s.n && !net.busy && st.phase === 'move' && lastMoment(), Math.max(500, (left - 1.8) * 1000));
+	};
+	const lastMoment = () => {
+		if (!st.hist.length || drag) return;
+		if (opts.length) aiPlay(st.b, 0, st.left.slice(), 'medium').forEach(([from, d]) => doMove(from, d));
+		refresh();
+		render();
+		st.phase = 'anim';
+		commit();
+	};
+	const netSend = async (move, back) => {
+		const mine = net;
+		const n = net.n;
+		const res = ui.room ? await ui.room.move({ ...move, n }).catch(() => null) : null;
+		if (dead || net !== mine || (res && res.ok) || net.n !== n || net.busy) return;
+		back();
+		renderActs();
+		if (!res) status('به سرور نرسید؛ دوباره بزن', 'loss');
+	};
+	const netRoll = () => {
+		net.whirl = true;
+		api.sfx(SND.roll);
+		const mine = net;
+		const turnDice = () => {
+			if (net !== mine || !net.whirl) return;
+			st.rolling = true;
+			st.dice = [d6(), d6()];
+			renderDice();
+			if (!quick) later(turnDice, 65);
+		};
+		turnDice();
+		netSend({ a: 'roll' }, () => {
+			net.whirl = false;
+			Object.assign(st, { phase: 'roll', rolling: false, dice: [] });
+			renderDice();
+		});
+	};
+	const netPlay = () => {
+		st.phase = 'anim';
+		st.sent = net.n + 1;
+		renderActs();
+		netSend({ a: 'play', m: st.hist.map((h) => h.mv) }, () => {
+			st.phase = 'move';
+			st.sent = 0;
+		});
+	};
+	const netResult = (v) => {
+		const s = v.state;
+		if (!s || !s.b) return null;
+		const won = s.winner === v.seat;
+		const out = s.forfeit !== undefined && s.forfeit !== null;
+		const mars = !out && s.last && s.last.w > 1;
+		const rest = s.b.reduce((sum, c, i) => sum + (Math.floor(i / 26) === 1 - s.winner ? c * (i % 26) : 0), 0);
+		const score = s.target > 1 ? `نتیجه: تو ${fa(s.score[v.seat])}، حریف ${fa(s.score[1 - v.seat])}.` : '';
+		const text = out ? (s.forfeit === v.seat ? 'از بازی بیرون رفتی.' : 'حریف از بازی بیرون رفت.') : mars ? (won ? 'حریف هیچ مهره‌ای بیرون نبرد.' : 'هنوز مهره‌ای بیرون نبرده بودی.') : won ? `حریف ${fa(rest)} قدم عقب ماند.` : `${fa(rest)} قدم مانده بود.`;
+		return { title: won ? (mars ? 'مارس! بردی' : 'بردی!') : mars ? 'مارس شدی' : 'این بار نشد', text: `${text} ${score}`.trim() };
 	};
 
 	const mainAction = () => {
@@ -1069,9 +1259,10 @@ export function mount(stage, api) {
 			st.turn = turn;
 			dice ? afterRoll(dice) : startTurn(turn);
 		},
+		_net: () => net && { n: net.n, busy: net.busy, seat: net.view.seat, v: net.view.state },
 		_timers: () => (held ? 0 : timers.length),
 		serialize() {
-			if (!st || !mode || st.phase === 'over') return null;
+			if (!st || !mode || isNet() || st.phase === 'over') return null;
 			tick();
 			const fresh = st.phase === 'open' || st.phase === 'next' || st.turn < 0;
 			const rolled = st.phase === 'move' || st.phase === 'ai' || st.phase === 'pass' || st.phase === 'anim';
@@ -1108,6 +1299,8 @@ export function mount(stage, api) {
 			dead = true;
 			clearTimers();
 			ro.disconnect();
+			dropNet();
+			rx.destroy();
 			L.off();
 			ui.destroy();
 		},

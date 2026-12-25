@@ -702,6 +702,7 @@ export const CATALOG = {
 	takhte: {
 		title: 'تخته‌نرد',
 		kind: 'match',
+		online: true,
 		category: 'iranian',
 		achievements: [
 			{ id: 'first_win', title: 'اولین برد', desc: 'ربات را در تخته‌نرد ببر', icon: '🏆' },
@@ -710,6 +711,7 @@ export const CATALOG = {
 			{ id: 'mars', title: 'مارس', desc: 'ببر قبل از اینکه حریف مهره‌ای بیرون ببرد', icon: '🔥' },
 			{ id: 'win_hard', title: 'استاد تخته', desc: 'ربات حرفه‌ای را ببر', icon: '👑' },
 			{ id: 'local', title: 'دو نفره', desc: 'یک بازی دو نفره روی یک گوشی شروع کن', icon: '👥' },
+			{ id: 'online_win', title: 'برد آنلاین', desc: 'یک حریف آنلاین را ببر', icon: '🌐' },
 		],
 	},
 	vazhe: {

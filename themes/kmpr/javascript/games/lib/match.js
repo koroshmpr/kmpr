@@ -27,7 +27,8 @@
  *   onLobby(view)        // a table went (back) to its lobby
  *   onReact(re, now, seat)   // reactions of the seats, see lib/reactions.js (server: handler flag `react`)
  *   clock: 25            // online: seconds of a turn (server: `clock` of the handler, state.dl): a ring around the picture that
- *                        // empties, the last ten seconds in words, and a line when the time played for me
+ *                        // empties, the last ten seconds in words, and a line when the time played for me (state.tt = the length of this step, when steps differ)
+ *   onlineBar(ps, view)  // optional: the players bar of an online match → { list, active, score } (ps = [seat 0, seat 1] as drawn by default)
  *   ownBar: true         // the engine draws the players bar itself
  * An option may have when(variant, kind) → bool, online: true (the room knows it too) and note: 'one line under it'.
  * });
@@ -702,7 +703,9 @@ export function createMatchUI(stage, api, cfg) {
 			if (!p) return { name: 'در انتظار…', avatar: '<span class="size-9 rounded-xl border border-dashed border-white/20 shrink-0"></span>', sub: '', online: false, seat };
 			return { friend: seat === me ? '' : friendSlot(p.player, { name: p.nick, mini: true, member: true }), name: p.nick + (seat === me ? ' (تو)' : ''), avatar: avatarSvg(p.player, p.avatar, 36), online: p.online && !p.left, seat, sub: cfg.seatLabel ? cfg.seatLabel(seat) : '' };
 		});
-		players(ps, cfg.activeSeat ? cfg.activeSeat(view) : null, view.state && view.state.series);
+		const own = cfg.onlineBar && cfg.onlineBar(ps, view);
+		if (own) players(own.list, own.active, own.score);
+		else players(ps, cfg.activeSeat ? cfg.activeSeat(view) : null, view.state && view.state.series);
 		const rival = view.players.find((x) => x.seat !== me);
 		const lost = !!(started && rival && !rival.online && !rival.left && view.state && !view.state.over);
 		if (lost && !renderOnlinePlayers.lost) api.toast(cfg.friends ? '<span>ارتباط دوستت قطع شده. کمی صبر کن تا برگردد.</span>' : '<span>ارتباط حریف قطع شده. اگر تا کمی دیگر برنگردد، تو برنده می‌شوی.</span>', 'warn');
@@ -917,7 +920,7 @@ export function createMatchUI(stage, api, cfg) {
 		if (!on) return root.classList.remove('is-late');
 		const left = s.dl - Date.now() / 1000 - off;
 		root.classList.toggle('is-late', left <= 10);
-		root.style.setProperty('--left', Math.max(0, Math.min(1, left / cfg.clock)).toFixed(3));
+		root.style.setProperty('--left', Math.max(0, Math.min(1, left / (s.tt || cfg.clock))).toFixed(3));
 		const sec = Math.ceil(left);
 		if (s.turn !== v.seat || sec > 10 || sec < 1 || sec === told || !layer.hidden) return;
 		told = sec;

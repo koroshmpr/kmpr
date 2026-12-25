@@ -10,4 +10,5 @@
 @import "./tailwind/partials/header.css";
 @import "tailwindcss/preflight";
 @import "./tailwind/custom/base.css";
+@import "./tailwind/custom/going.css";
 @import "./tailwind/partials/footer.css";

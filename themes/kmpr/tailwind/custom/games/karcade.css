@@ -242,6 +242,7 @@ body.is-arcade { background: var(--kc-bg); }
 .kc-td__in { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; width: 100%; padding: 1.15rem; }
 .kc-td--go .kc-td__in { max-width: 25rem; justify-content: center; padding: 1.4rem; }
 .kc-td small { font-size: 0.82rem; font-weight: 800; color: color-mix(in srgb, var(--accent, var(--kc-ac)) 72%, #fff); }
+.kc-td .kc-td__in > b { white-space: normal; text-overflow: clip; }
 .kc-td b { max-width: 100%; font-size: 1.3rem; font-weight: 900; line-height: 1.6; color: #fff; overflow-wrap: anywhere; }
 .kc-td--go b { font-size: clamp(1.6rem, 2.5vw, 2.25rem); line-height: 1.45; }
 .kc-td__p { font-size: 0.86rem; line-height: 1.8; color: #c6d0e2; }
@@ -461,10 +462,15 @@ body.is-arcade { background: var(--kc-bg); }
 /* secret games: card in the wall, and the moment one is found (lib/secrets.js) */
 .kc-secret { width: 100%; text-align: start; cursor: pointer; }
 .kc-secret__art { position: absolute; inset: 0; width: 100%; height: 100%; }
-.kc-secret__t { position: absolute; inset-block: 0; inset-inline-start: 0; width: 58%; display: flex; flex-direction: column; justify-content: center; gap: 0.35rem; padding-inline-start: 6%; color: #fff; }
-.kc-secret__t b { font-size: clamp(1.05rem, 1.55vw, 1.9rem); line-height: 1.35; font-weight: 900; text-shadow: 2px 2px 0 #05070f; }
-.kc-secret__t { padding-block: 1.4rem 0; }
-.kc-secret__t small { font-size: 0.72rem; line-height: 1.7; font-weight: 700; text-shadow: 0 1px 0 #05070f, 0 0 4px #05070f; }
+/* like a poster: the words grow and shrink with the card and stay above the street; a small card has only its name */
+.kc-secret .kc-card__im { container-type: inline-size; }
+.kc-secret__t { position: absolute; inset-block: 0 18%; inset-inline-start: 0; width: 46%; display: flex; flex-direction: column; justify-content: center; gap: 1.5cqi; padding-inline-start: 6%; color: #fff; text-wrap: balance; -webkit-text-size-adjust: none; text-size-adjust: none; }
+.kc-secret__t b { font-size: 10.5cqi; line-height: 1.35; font-weight: 900; text-shadow: 2px 2px 0 #05070f; }
+.kc-secret__t small { display: none; font-size: 4.9cqi; line-height: 1.6; font-weight: 700; text-shadow: 0 1px 0 #05070f, 0 0 4px #05070f; }
+@container (min-width: 15.5rem) {
+	.kc-secret__t b { font-size: 9cqi; }
+	.kc-secret__t small { display: block; }
+}
 .kc-secret__tag { position: absolute; top: 0.45rem; inset-inline-end: 0.45rem; padding: 0.1rem 0.5rem; font-size: 0.7rem; font-weight: 900; color: #14110f; background: #38e0c8; }
 /* its box under the running board */
 .kc-sbox { position: relative; display: flex; align-items: center; gap: 1.25rem; width: 100%; min-height: 9.5rem; margin-top: 2rem; padding: 1.1rem 1.5rem 2rem; overflow: hidden; isolation: isolate; border-radius: 0.125rem; text-align: start; color: #fff; background: linear-gradient(#141d4d, #2a2f78 calc(100% - 18px), #38e0c8 calc(100% - 18px) calc(100% - 15px), #05070f calc(100% - 15px)); cursor: pointer; }
@@ -553,8 +559,14 @@ body.is-arcade { background: var(--kc-bg); }
 .kc-chips.has-mus .gc-chips { min-width: 0; }
 /* the machine at the end of the line */
 .kc-wall__end { position: relative; list-style: none; }
-.kc-wall__end:not(.is-row) .kc-mach { position: absolute; inset: 0; min-height: 0; padding-block: 0.4rem; }
-.kc-wall__end:not(.is-row) .kc-mach svg { height: 88%; width: auto; }
+.kc-wall__end { container-type: inline-size; }
+.kc-wall__end:not(.is-row) { container-type: size; }
+.kc-wall__end:not(.is-row) .kc-mach { position: absolute; inset: 0; min-height: 0; overflow: hidden; gap: min(1.1rem, 4cqi); padding: 0.4rem min(1rem, 4cqi); }
+.kc-wall__end:not(.is-row) .kc-mach svg { flex: none; height: 80%; width: auto; max-width: 38%; }
+.kc-wall__end:not(.is-row) .kc-mach > span:not(.gk-go) { min-width: 0; text-wrap: balance; -webkit-text-size-adjust: none; text-size-adjust: none; }
+.kc-wall__end:not(.is-row) .kc-mach b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: min(1.15rem, 9.2cqi, 17cqb); line-height: 1.5; }
+/* one cell on a phone: the machine and its name, nothing more */
+@container (max-width: 17rem) { .kc-wall__end:not(.is-row) .kc-mach small { display: none; } }
 .kc-wall__end[hidden] { display: none; }
 .kc-mach { display: flex; align-items: center; justify-content: center; gap: 1.1rem; width: 100%; height: 100%; min-height: 8.5rem; padding: 0.75rem 1rem; border: 2px solid #fff; border-radius: 0.125rem; text-align: start; color: #fff; background: #05070f; transition: background-color 0.2s; }
 .kc-mach svg { width: 4.6rem; height: auto; }

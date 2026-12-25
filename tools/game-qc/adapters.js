@@ -166,11 +166,20 @@ module.exports = {
 	'math-sprint': { toOver: idle, overRequired: true, overMs: 75000 },
 	'esm-famil': { toOver: idle, overRequired: true, overMs: 75000 },
 	'type-code': {
+		// first screen: mode, level, words → «بزن بریم»
+		afterStart: async (H) => {
+			await H.tapSel('.tw-go');
+			await H.sleep(1200);
+		},
 		play: async (H, ms) => {
 			const t0 = Date.now();
 			while (Date.now() - t0 < ms) {
-				const text = await H.page.evaluate(() => document.querySelector('[data-stage]')?.kmprDebug?.run?.target?.text || 'const a = 1;');
-				await H.page.keyboard.type(text, { delay: 40 });
+				await H.page.evaluate(() => {
+					const r = document.querySelector('[data-stage]')?.kmprDebug?.run;
+					const f = r?.s?.target || [...(r?.s?.foes || [])].filter((x) => !x.trap && x.p > 0.02).sort((x, y) => y.p - x.p)[0];
+					if (f) r.type(f.w.slice(0, f.n + 1));
+				});
+				await H.sleep(90);
 			}
 		},
 		toOver: idle,

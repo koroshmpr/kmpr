@@ -3,6 +3,8 @@
  * (beforeinstallprompt + iOS sheet), app-bar back button, standalone tweaks, hover/touch prefetch.
  */
 import { esc } from './lib/util.js';
+import { isGame, watchGoing } from './lib/going.js';
+import { loaderHTML } from './lib/loader.js';
 
 const BASE = (() => {
 	const m = location.pathname.match(/^(.*?\/games\/)/);
@@ -490,18 +492,16 @@ function pageLoader() {
 	let t = 0;
 	const show = () => {
 		if (document.querySelector('.kl-page')) return;
-		import('./lib/loader.js').then(({ loaderHTML }) => {
-			const d = document.createElement('div');
-			d.className = 'kl-page';
-			d.innerHTML = loaderHTML();
-			document.body.appendChild(d);
-		});
+		const d = document.createElement('div');
+		d.className = 'kl-page';
+		d.innerHTML = loaderHTML();
+		document.body.appendChild(d);
 	};
 	document.addEventListener('click', (e) => {
 		const a = e.target.closest && e.target.closest('a[href]');
 		if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.hasAttribute('download')) return;
 		const u = new URL(a.href, location.href);
-		if (u.origin !== location.origin || (u.pathname === location.pathname && u.hash) || u.pathname.startsWith('/wp-')) return;
+		if (u.origin !== location.origin || (u.pathname === location.pathname && u.hash) || u.pathname.startsWith('/wp-') || isGame(u)) return; // a game shows it on its card (lib/going.js)
 		clearTimeout(t);
 		t = setTimeout(show, 150);
 	});
@@ -686,6 +686,7 @@ export function initPwa() {
 	appNav();
 	prefetch();
 	pageLoader();
+	watchGoing();
 	// Not while speculatively prerendered: wait until the visitor actually sees the page.
 	if (document.querySelector('[data-bibo-world]')) return; // his own house: nobody asks for a name at the door
 	const start = () => firstSheet().catch(() => {}).then(devicePlayer);
