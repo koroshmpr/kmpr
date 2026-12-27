@@ -29,6 +29,29 @@ add_action('admin_init', function () {
     }
 }, 1);
 
+/** Archives of these are neither indexed nor in the sitemap. */
+function kmpr_seo_tax_hidden($tax)
+{
+    $y = (array) get_option('wpseo_titles', array());
+    return !empty($y['noindex-tax-' . $tax]) || in_array($tax, array('post_tag', 'post_format', 'portfolio_tag', 'services_tag', 'services_categories'), true);
+}
+
+/**
+ * Once: Rank Math's own setup wizard / importer switches every category map off (found on the live site on 2026-12-27).
+ * After this repair the switches in «Rank Math → نقشه سایت» are the owner's.
+ */
+add_action('admin_init', function () {
+    if (!defined('RANK_MATH_VERSION') || wp_doing_ajax() || !current_user_can('manage_options') || empty(kmpr_seo_move_state()['done']) || get_option('kmpr_seo_tax_maps')) {
+        return;
+    }
+    $map = (array) get_option('rank-math-options-sitemap', array());
+    foreach (get_taxonomies(array('public' => true)) as $tax) {
+        $map["tax_{$tax}_sitemap"] = kmpr_seo_tax_hidden($tax) ? 'off' : 'on';
+    }
+    update_option('rank-math-options-sitemap', $map);
+    update_option('kmpr_seo_tax_maps', 1, false);
+}, 5);
+
 function kmpr_seo_move_state()
 {
     return (array) get_option('kmpr_seo_moved', array()) + array('settings' => 0, 'last' => 0, 'posts' => 0, 'fields' => 0, 'terms' => 0, 'done' => 0, 'seen' => 0);
@@ -204,7 +227,7 @@ function kmpr_seo_move_settings()
         $map["pt_{$type}_sitemap"] = $hide ? 'off' : 'on';
     }
     foreach (get_taxonomies(array('public' => true)) as $tax) {
-        $hide = !empty($y['noindex-tax-' . $tax]) || in_array($tax, array('post_tag', 'post_format', 'portfolio_tag', 'services_tag', 'services_categories'), true);
+        $hide = kmpr_seo_tax_hidden($tax);
         $yt   = $v("title-tax-{$tax}");
         $t["tax_{$tax}_title"]                  = $yt !== '' && !preg_match('/archive|بایگانی/iu', $yt) ? $yt : '%term% %page% %sep% %sitename%';
         $t["tax_{$tax}_description"]            = $v("metadesc-tax-{$tax}", '%term_description%');
