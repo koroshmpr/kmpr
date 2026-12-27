@@ -415,7 +415,8 @@ export function settleRound(s) {
 	if (!r) return true;
 	s.pts[r.w] += r.pts;
 	s.lr = { round: s.round, hakem: s.hakem, trump: s.trump, plays: s.plays, won: s.won, by: s.kp ? s.kp.by : null, ...r };
-	if (sideOf(n, s.hakem) !== r.w) s.hakem = (s.hakem + 1) % n;
+	// the hakem stays while their side wins; three players: whoever wins the round is the next one; otherwise it goes to the right
+	if (sideOf(n, s.hakem) !== r.w) s.hakem = n === 3 ? r.w : (s.hakem + 1) % n;
 	s.cut = [];
 	if (s.pts[r.w] >= s.target) Object.assign(s, { ph: 'over', turn: -1, over: true, winner: r.w });
 	else dealRound(s);

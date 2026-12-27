@@ -103,7 +103,41 @@ const smack = (d, sr, k = 1) => {
 	for (let i = 0; i < 3; i++) modes(d, sr, rnd(0.004, 0.03), [[rnd(900, 2300), 0.16, 0.0035]], 1); // knuckles
 };
 
+/**
+ * A short, kind laugh, half through the nose: it starts as «hm», opens into two to four soft «heh» that get lower, quieter and
+ * further apart. p = pitch, size = length of the throat (1 = a man, smaller = shorter), open = how far the mouth opens.
+ */
+function chuckle(d, sr, { p, size = 1, open = 1, gap = 0.17, breath = 0.3, n = 3 }) {
+	const k = 1 / size, x = new Float32Array(d.length), lp = lowpass(sr), lp2 = lowpass(sr);
+	let at = 0.02;
+	p *= rnd(0.95, 1.06);
+	n += Math.random() < 0.4 ? 1 : 0;
+	throat(x, sr, { at, len: 0.12, f0: line([[0, p * 0.94], [1, p * 1.12]]), f1: () => 270 * k, f2: () => 1050 * k, f3: () => 2300 * k, amp: line([[0, 0], [0.5, 0.42], [1, 0.12]]), breath: breath * 0.5, vol: 1, bw: [90, 260, 380] });
+	at += 0.13;
+	for (let i = 0; i < n; i++) {
+		const q = i / n, top = p * (1.2 - q * 0.3) * rnd(0.97, 1.03), last = i === n - 1, l = (last ? 0.17 : 0.112) * rnd(0.92, 1.1), v = (1 - q * 0.62) * rnd(0.9, 1);
+		// the air before the voice, coloured by the same mouth
+		throat(x, sr, { at: at - 0.035, len: 0.06, f0: () => p, f1: () => (480 + 120 * open) * k, f2: () => 1500 * k, f3: () => 2500 * k, amp: line([[0, 0], [0.6, 0.16 * v], [1, 0]]), breath: 2.2, vol: 1, bw: [240, 340, 460] });
+		throat(x, sr, { at, len: l, f0: line([[0, top * 0.95], [0.22, top * 1.05], [1, top * (last ? 0.72 : 0.84)]]), f1: line([[0, 430 * k], [0.3, (470 + 150 * open) * k], [1, 400 * k]]), f2: line([[0, 1420 * k], [0.35, 1560 * k], [1, 1380 * k]]), f3: () => 2520 * k, amp: line([[0, 0], [0.24, v], [0.5, v * 0.7], [1, 0]]), breath, rough: 0.05, vol: 1, bw: [120, 210, 330] });
+		at += gap * (1 + q * 0.28) * rnd(0.95, 1.06);
+	}
+	for (let i = 0; i < d.length; i++) d[i] += lp2(lp(x[i], 3000), 4200) * 1.2; // nothing sharp in it
+}
+
 const SOUNDS = {
+	/** Laughs of the people of «پوکر پنج‌دست»: bright, deep, small, big and old, a robot. */
+	laugh_high: [1.05, (d, sr) => chuckle(d, sr, { p: 262, size: 0.86, gap: 0.158 })],
+	laugh_low: [1.1, (d, sr) => chuckle(d, sr, { p: 138, size: 1, gap: 0.176, breath: 0.26 })],
+	laugh_tiny: [0.95, (d, sr) => chuckle(d, sr, { p: 372, size: 0.72, gap: 0.138, open: 0.8, breath: 0.34 })],
+	laugh_big: [1.25, (d, sr) => chuckle(d, sr, { p: 104, size: 1.12, gap: 0.2, open: 1.25, breath: 0.24 })],
+	/** The robot has no throat: a wooden bar and a glass laugh for it. */
+	laugh_bot: [0.95, (d, sr) => { const f = rnd(500, 540); [[0, 1], [0.13, 1.19], [0.25, 1.06], [0.38, 0.89]].forEach(([at, k], i) => { modes(d, sr, at * rnd(0.97, 1.03), [[f * k, 0.9, 0.05], [f * k * 3.9, 0.2, 0.014]], 0.8 - i * 0.13); modes(d, sr, at + 0.012, [[f * k * 1.005, 0.4, 0.075]], 0.5 - i * 0.08); }); }],
+	/** A playing card catches fire: the flame takes a breath, then small crackles in thin cardboard. */
+	card_burn: [1.25, (d, sr) => {
+		const a = lowpass(sr), b = lowpass(sr), hp = lowpass(sr);
+		for (let i = 0; i < 1.15 * sr; i++) { const t = i / sr, e = Math.min(1, t / 0.16) * Math.exp(-Math.max(0, t - 0.16) * 3.4) * (1 + 0.3 * Math.sin(TAU * 9 * t + 2 * Math.sin(TAU * 3.7 * t))), x = b(a(rnd(-1, 1), 900 + 1500 * Math.exp(-t * 5)), 2600); d[i] += (x - hp(x, 170)) * e * 1.1; }
+		for (let i = 0; i < 20; i++) burst(d, sr, 0.1 + rnd(0, 1) ** 1.25 * 0.95, rnd(0.0012, 0.0045), rnd(2200, 5200), 700, rnd(0.12, 0.5));
+	}],
 	/** A person is hit: fist on a coat, then the air goes out: «اوخ». */
 	body: [0.52, (d, sr) => {
 		smack(d, sr);

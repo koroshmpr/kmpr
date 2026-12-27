@@ -90,6 +90,16 @@
   "diff": "متوسط"
  },
  {
+  "slug": "panj-dast",
+  "title": "پوکر پنج‌دست",
+  "engine": "panj-dast",
+  "genre": "دونفره / رومیزی",
+  "tagline": "پنج دست بساز، سه‌تا را ببر",
+  "accent": "emerald",
+  "accent_hex": "#34d399",
+  "diff": "متوسط"
+ },
+ {
   "slug": "pasur",
   "title": "پاسور",
   "engine": "pasur",

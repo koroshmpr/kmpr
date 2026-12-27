@@ -21,7 +21,7 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
 			.keys()
-			.then((keys) => Promise.all(keys.filter((k) => k.startsWith('arcade-shell-') && k !== SHELL).map((k) => caches.delete(k))))
+			.then((keys) => Promise.all(keys.filter((k) => k === PAGES || (k.startsWith('arcade-shell-') && k !== SHELL)).map((k) => caches.delete(k))))
 			.then(() => self.clients.claim())
 	);
 });
@@ -39,15 +39,78 @@ const trim = async (name, max) => {
 
 const fromCache = (req, opts) => caches.match(req, opts);
 
+/**
+ * The tabs of the game center (hub, ranks, profile) open at once from the copy on the device and are fetched anew behind it.
+ * The server marks them with `X-KMPR-Keep: <version>.<who>` (inc/games-pwa.php). A copy counts only for this version of the
+ * files, for the same person, and for six hours (the nonces in it live twelve).
+ */
+const KEEP = 'x-kmpr-keep', KEPT = 'x-kept-at', KEEP_FOR = 6 * 36e5;
+const isTab = (url) => !url.search && /^$|^(me|ranks)(\/|$)/.test(url.pathname.slice(CFG.scope.length));
+const keepOf = (res) => (res && res.headers.get(KEEP)) || '';
+const ageOf = (res) => Date.now() - Number(res.headers.get(KEPT) || 0);
+const usable = (res) => res && keepOf(res).startsWith(`${CFG.version}.`) && ageOf(res) < KEEP_FOR;
+async function keep(url, res) {
+	const headers = new Headers(res.headers);
+	headers.set(KEPT, String(Date.now()));
+	['content-encoding', 'content-length'].forEach((h) => headers.delete(h)); // the kept body is unpacked
+	const cache = await caches.open(PAGES);
+	await cache.put(url, new Response(await res.blob(), { status: 200, headers }));
+	trim(PAGES, MAX_PAGES);
+}
+const tell = async (id, msg) => {
+	for (let i = 0; i < 20; i++) {
+		const c = id && (await self.clients.get(id));
+		if (c) return c.postMessage(msg);
+		await new Promise((r) => setTimeout(r, 250));
+	}
+};
+/** Fetches a tab again. `old` = the copy somebody (`id`) is looking at just now. */
+async function renew(url, old, id) {
+	const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }).catch(() => null);
+	if (!res || res.status >= 500) return;
+	const tag = keepOf(res);
+	const [ver, who] = tag.split('.');
+	if (!res.ok || res.redirected || !tag || ver !== CFG.version || (old && who !== keepOf(old).split('.')[1])) {
+		await caches.delete(PAGES); // new files on the server, or another person
+		if (tag && ver === CFG.version && res.ok && !res.redirected) await keep(url, res);
+		if (old && (!tag || ver === CFG.version)) tell(id, { type: 'kc-other' });
+		return;
+	}
+	await keep(url, res);
+	if (old) tell(id, { type: 'kc-newer' });
+}
+async function warm(at) {
+	const cache = await caches.open(PAGES);
+	for (const path of ['', 'ranks/', 'me/']) {
+		const url = self.location.origin + CFG.scope + path;
+		if (CFG.scope + path === at && (await cache.match(url))) continue;
+		const hit = await cache.match(url);
+		if (!usable(hit) || ageOf(hit) > 15 * 6e4) await renew(url);
+	}
+}
+self.addEventListener('message', (event) => {
+	if (event.data && event.data.type === 'WARM') event.waitUntil(warm(event.data.at));
+});
+
 async function navigation(event) {
 	const req = event.request;
 	const cache = await caches.open(PAGES);
 	const at = new URL(req.url);
-	const live = /^(me|ranks)(\/|$)/.test(at.pathname.slice(CFG.scope.length)) || at.searchParams.has('room'); // personal, or worth nothing when old: never kept
+	const tab = isTab(at), url = at.origin + at.pathname;
+	if (tab && req.cache !== 'reload' && req.cache !== 'no-cache' && req.cache !== 'no-store') {
+		const hit = await cache.match(url);
+		if (usable(hit)) {
+			event.waitUntil(renew(url, hit.clone(), event.resultingClientId));
+			return hit;
+		}
+	}
+	const live = /^(me|ranks)(\/|$)/.test(at.pathname.slice(CFG.scope.length)) || at.searchParams.has('room'); // personal, or worth nothing when old: never shown instead of a missing answer
 	const network = fetch(req)
 		.then((res) => {
-			if (res && res.ok && res.type === 'basic' && !live) {
-				cache.put(req, res.clone()).then(() => trim(PAGES, MAX_PAGES));
+			if (res && res.ok && res.type === 'basic' && !res.redirected) {
+				const copy = res.clone();
+				if (tab && keepOf(res).startsWith(`${CFG.version}.`)) event.waitUntil(keep(url, copy));
+				else if (!live) cache.put(req, copy).then(() => trim(PAGES, MAX_PAGES));
 			}
 			return res;
 		})
@@ -55,7 +118,7 @@ async function navigation(event) {
 	const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NAV_TIMEOUT));
 	const first = await Promise.race([network, timeout]);
 	if (first) return first;
-	const cached = (await cache.match(req, { ignoreSearch: true })) || (await fromCache(req, { ignoreSearch: true }));
+	const cached = live ? null : (await cache.match(req, { ignoreSearch: true })) || (await fromCache(req, { ignoreSearch: true }));
 	if (cached) return cached;
 	const late = await network;
 	if (late) return late;

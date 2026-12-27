@@ -213,8 +213,9 @@ function kmpr_hokm_round_end($s, $end)
     $w = $end['w'];
     $s['pts'][$w] += $end['pts'];
     $old           = $s['hakem'];
+    // the hakem stays while their side wins; three players: whoever wins the round is the next one; otherwise it goes to the right
     if (kmpr_hokm_side($s['n'], $old) !== $w) {
-        $s['hakem'] = ($old + 1) % $s['n'];
+        $s['hakem'] = $s['n'] === 3 ? $w : ($old + 1) % $s['n'];
     }
     // The finished round travels with the next one, so nobody misses its last trick.
     $s['lr'] = array('round' => $s['round'], 'hakem' => $old, 'trump' => $s['trump'], 'plays' => $s['plays'], 'won' => $s['won'], 'by' => $s['kp']['by'] ?? null) + $end;

@@ -45,17 +45,20 @@ const rules = async (R) => {
 	const ends = list.ends.filter(([won, hk, end]) => JSON.stringify(roundResult(3, won, hk)) !== JSON.stringify(end && { w: end.w, kot: end.kot, tie: end.tie, pts: end.pts }));
 	R.ok(list.ends.length > 2000 && !ends.length, 'three: every score ends the same in PHP and JS', `${list.ends.length} scores ${ends.slice(0, 2).map((x) => JSON.stringify(x))}`);
 	const how = { seven: 0, six: 0, other: 0 };
+	let wrong = 0, moved = 0;
 	for (let g = 0; g < 1200; g++) {
 		const s = newGame(3, 3);
 		while (!s.over) {
 			const { round } = s;
 			gameMove(s, s.turn, botMove(s, s.turn, 'medium'));
 			if (s.round === round && !s.over) continue;
+			if (!s.over) (wrong += s.hakem !== s.lr.w), (moved += s.lr.w === (s.lr.hakem + 2) % 3);
 			const o = s.lr.won.slice().sort((a, b) => b - a);
 			how[o[0] === 7 && o[1] < 7 && s.lr.won[s.lr.w] === 7 ? 'seven' : o[0] === 6 && o[1] === 6 && s.lr.won[s.lr.w] === o[2] ? 'six' : 'other']++;
 		}
 	}
 	R.ok(how.seven + how.six > 3000 && !how.other, 'three: every round ends with 7 tricks or two players at 6', JSON.stringify(how));
+	R.ok(!wrong && moved > 200, 'three: the winner of a round is the next hakem', `${moved} times it went to the left one, ${wrong} wrong`);
 	require('fs').unlinkSync(dump);
 	require('fs').unlinkSync(js);
 };
@@ -354,7 +357,7 @@ const rules = async (R) => {
 	/** Four players against robots: the partner takes or gives the tricks once in a hand. */
 	const keep = async (p) => {
 		const who = () => p.page.evaluate(() => { const d = document.querySelector('[data-stage]').kmprDebug; return { keep: d._s.keep, by: d._net.V.kp.by, mv: d._net.V.kp.mv, won: d._s.won.join(), on: document.querySelector('.hk-keep').classList.contains('is-on'), text: document.querySelector('.hk-keep').textContent }; });
-		await p.page.evaluate(() => { window.qcStop = (s) => s.ph === 'play' && s.turn === 0 && s.won[0] >= 1 && document.querySelector('.hk-keep.is-on') && (document.querySelector('.hk-fx') ? 'wait' : (window.qcReady = true)); });
+		await p.page.evaluate(() => { window.qcReady = false; window.qcStop = (s) => s.ph === 'play' && s.turn === 0 && s.won[0] >= 1 && document.querySelector('.hk-keep.is-on') && (document.querySelector('.hk-fx') ? 'wait' : (window.qcReady = true)); });
 		await auto(p);
 		const ready = await wait(p, () => window.qcReady, 60000);
 		await auto(p, false); await sleep(900);

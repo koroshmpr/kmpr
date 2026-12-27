@@ -3,7 +3,7 @@
  * of every game page. The player's own page is profile.js.
  * Only network polling: lobby every 6s while the tab is visible and the lobby is on screen.
  */
-import { leave } from './lib/going.js';
+import { busy, leave } from './lib/going.js';
 import { store } from './lib/store.js';
 import { api as rest, online } from './lib/api.js';
 import { avatarSvg } from './lib/avatar.js';
@@ -466,6 +466,7 @@ function lobbyStart() {
 		}
 		const btn = form.querySelector('button');
 		btn.disabled = true;
+		const done = busy(btn);
 		let res = null;
 		try {
 			res = await online.state(code);
@@ -473,7 +474,8 @@ function lobbyStart() {
 			res = { net: true };
 		}
 		btn.disabled = false;
-		if (res && res.ok && res.status === 'waiting' && res.share) window.location.href = res.share;
+		done();
+		if (res && res.ok && res.status === 'waiting' && res.share) leave(btn, res.share);
 		else err.textContent = res && res.net ? 'به سرور وصل نشدم. اینترنتت را نگاه کن و دوباره بزن.' : res && res.ok ? 'این اتاق پر است یا بسته شده. از دوستت یک کد تازه بگیر.' : 'اتاقی با این کد پیدا نشد. کد را دوباره نگاه کن.';
 	});
 }

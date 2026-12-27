@@ -3,8 +3,7 @@
  * (beforeinstallprompt + iOS sheet), app-bar back button, standalone tweaks, hover/touch prefetch.
  */
 import { esc } from './lib/util.js';
-import { isGame, watchGoing } from './lib/going.js';
-import { loaderHTML } from './lib/loader.js';
+import { step, watchGoing } from './lib/going.js';
 
 const BASE = (() => {
 	const m = location.pathname.match(/^(.*?\/games\/)/);
@@ -430,6 +429,7 @@ function appNav() {
 			}
 			if (!hub || depth < 1 || e.metaKey || e.ctrlKey || e.shiftKey) return;
 			e.preventDefault();
+			step(b);
 			history.go(-1 - ((history.state && history.state.me) || 0)); // past the sections opened on «پروفایل من»
 			setTimeout(() => document.visibilityState === 'visible' && (location.href = b.href), 900); // the page only stepped back inside itself
 		})
@@ -487,31 +487,22 @@ function prefetch() {
 	document.addEventListener('touchstart', go, { passive: true });
 }
 
-/* ---------------- page loader: only when a navigation is slow (> 150ms) ---------------- */
-function pageLoader() {
-	let t = 0;
-	const show = () => {
-		if (document.querySelector('.kl-page')) return;
-		const d = document.createElement('div');
-		d.className = 'kl-page';
-		d.innerHTML = loaderHTML();
-		document.body.appendChild(d);
-	};
-	document.addEventListener('click', (e) => {
-		const a = e.target.closest && e.target.closest('a[href]');
-		if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.hasAttribute('download')) return;
-		const u = new URL(a.href, location.href);
-		if (u.origin !== location.origin || (u.pathname === location.pathname && u.hash) || u.pathname.startsWith('/wp-') || isGame(u)) return; // a game shows it on its card (lib/going.js)
-		clearTimeout(t);
-		t = setTimeout(show, 150);
+/* ---------------- tabs kept on the device (public/js/arcade-sw.js) ---------------- */
+function keptPages() {
+	if (!('serviceWorker' in navigator)) return;
+	const sw = navigator.serviceWorker, t0 = Date.now();
+	sw.addEventListener('message', (e) => {
+		const type = e.data && e.data.type;
+		if (type === 'kc-other' && Date.now() - t0 < 12000 && !document.querySelector('[data-game-shell]')) location.reload(); // signed in or out meanwhile: this copy is somebody else's
+		if (type === 'kc-newer') window.dispatchEvent(new Event('kmpr:page-newer'));
 	});
-	// Back/forward cache restore: never leave a loader on screen.
-	window.addEventListener('pageshow', () => {
-		clearTimeout(t);
-		document.querySelectorAll('.kl-page').forEach((n) => n.remove());
-	});
+	sw.startMessages && sw.startMessages();
+	// the other tabs come to the device while nothing else happens
+	const warm = () => sw.ready.then((reg) => reg.active && !(navigator.connection && navigator.connection.saveData) && reg.active.postMessage({ type: 'WARM', at: location.pathname }));
+	const later = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(warm), 2500);
+	if (document.readyState === 'complete') later();
+	else window.addEventListener('load', later, { once: true });
 }
-
 
 /* ---------------- device player: ask a nickname once, then keep it on this device ---------------- */
 async function devicePlayer() {
@@ -685,7 +676,7 @@ export function initPwa() {
 	registerSW();
 	appNav();
 	prefetch();
-	pageLoader();
+	keptPages();
 	watchGoing();
 	// Not while speculatively prerendered: wait until the visitor actually sees the page.
 	if (document.querySelector('[data-bibo-world]')) return; // his own house: nobody asks for a name at the door

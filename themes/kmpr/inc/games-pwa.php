@@ -259,6 +259,19 @@ function kmpr_arcade_pwa_stats_line()
 }
 
 /**
+ * The three tabs (hub, ranks, profile) may be kept by the service worker and shown at once next time (public/js/arcade-sw.js):
+ * version of the files + who is signed in, so a copy is never shown after a deploy or to somebody else.
+ */
+add_action('template_redirect', function () {
+    $tab = is_post_type_archive('game') || (function_exists('kmpr_is_me_page') && (kmpr_is_me_page() || kmpr_is_ranks_page()));
+    if (!$tab || !empty($_GET) || headers_sent()) { // phpcs:ignore WordPress.Security.NonceVerification
+        return;
+    }
+    $uid = get_current_user_id();
+    header('X-KMPR-Keep: ' . kmpr_arcade_assets()['version'] . '.' . ($uid ? substr(wp_hash('keep' . $uid), 0, 10) : 'guest'));
+}, 6);
+
+/**
  * Instant navigation inside the Game Center:
  * - Speculation Rules: prefetch game-center links on hover, prerender on hover-intent (Chromium; ignored elsewhere).
  * - Cross-document View Transitions: a short cross-fade instead of a white flash (Chromium 126+, Safari 18.2+).

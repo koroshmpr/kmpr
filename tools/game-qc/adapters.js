@@ -155,6 +155,24 @@ const hokmPlay = async (H, ms) => {
 	}
 };
 
+// five-hand poker: my first card to the first place that is free, taps skip the comparison
+const pdPlay = async (H, ms) => {
+	const t0 = Date.now();
+	while (Date.now() - t0 < ms) {
+		const s = await H.state();
+		if (s.s !== 'running' || s.result) return;
+		const p = await H.page.evaluate(() => {
+			const d = document.querySelector('[data-stage]')?.kmprDebug, r = d?._s?.r;
+			if (!r || d._busy()) return null;
+			const k = r.s[0].findIndex((a) => a.length < 5);
+			return [d._card(r.h[0][0]), d._place(k < 0 ? 4 : k)];
+		});
+		if (p) for (const [x, y] of p) { await H.tap(x, y); await H.sleep(60); }
+		else if (await H.center(H.page, '.pd.is-show')) await H.tapSel('.pd.is-show');
+		await H.sleep(120);
+	}
+};
+
 module.exports = {
 	default: {
 		playMs: 7000,
@@ -221,6 +239,7 @@ module.exports = {
 	chess: { over: false },
 	kashi: { over: false },
 	'dice-poker': { over: false }, // a full match is longer than the harness wait
+	'panj-dast': { play: pdPlay, toOver: pdPlay, overMs: 150000, overRequired: true },
 	naqqash: {
 		matchStart: async (H) => {
 			if (!(await H.tapSel('[data-l="solo"]'))) H.res.fail.push('START solo button not found');

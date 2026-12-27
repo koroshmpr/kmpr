@@ -143,8 +143,32 @@ function picker() {
 	watchKeyboard();
 }
 
+/** The page came from the device (or from «back») and the boards may have moved on: only what is different is put in, in place. */
+async function newer(kept) {
+	const root = $('[data-ranks]'), nav = $('[data-rk-pick]', root);
+	if (nav.classList.contains('is-open') || nav.contains(document.activeElement)) return;
+	try {
+		const res = kept ? await caches.match(location.href.split('#')[0]) : await fetch(location.href, { cache: 'no-store' });
+		const doc = new DOMParser().parseFromString(await res.text(), 'text/html'), next = doc.querySelector('[data-ranks]');
+		if (!next || next.innerHTML === raw) return;
+		root.innerHTML = next.innerHTML;
+		draw(root);
+	} catch (e) {
+		/* the shown boards stay */
+	}
+}
+
+let raw = ''; // as the server sent it
 export function initRanks() {
 	const root = $('[data-ranks]');
+	draw(root);
+	window.addEventListener('kmpr:acct-synced', () => place(root));
+	window.addEventListener('kmpr:page-newer', () => newer(true));
+	window.addEventListener('pageshow', (e) => e.persisted && newer(false));
+}
+
+function draw(root) {
+	raw = root.innerHTML;
 	faces(root);
 	friends(root);
 	picker();
@@ -160,6 +184,4 @@ export function initRanks() {
 			$('[data-more] a', hold).focus({ preventScroll: true });
 		});
 	}
-	window.addEventListener('kmpr:acct-synced', () => place(root));
-	window.addEventListener('pageshow', (e) => e.persisted && location.reload()); // boards move on
 }

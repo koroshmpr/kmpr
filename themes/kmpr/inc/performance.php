@@ -49,3 +49,32 @@ add_filter('big_image_size_threshold', function ($threshold, $imagesize) {
     }
     return $threshold;
 }, 10, 2);
+
+/**
+ * The dashboard settings (ACF options page: `options_*` and `_options_*`) are not autoloaded, so every one of them was a query of
+ * its own: ~150 on the game center. A page view reads them all with one query; a name that is not there needs none at all.
+ * Only for plain page views: whoever writes settings works with the untouched functions.
+ */
+(function () {
+    global $wpdb;
+    if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('WP_CLI') && WP_CLI) || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || wp_using_ext_object_cache()) {
+        return;
+    }
+    $rows = $wpdb->get_results("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'options\\_%' OR option_name LIKE '\\_options\\_%'");
+    if (!$rows) {
+        return;
+    }
+    $have = array();
+    foreach ($rows as $r) {
+        $have[$r->option_name] = true;
+        wp_cache_add($r->option_name, $r->option_value, 'options');
+    }
+    $new = array(); // written during this request
+    add_action('added_option', function ($name) use (&$new) {
+        $new[$name] = true;
+    });
+    add_filter('pre_option', function ($pre, $name, $default) use ($have, &$new) {
+        $ours = strncmp($name, 'options_', 8) === 0 || strncmp($name, '_options_', 9) === 0;
+        return $ours && $pre === false && !isset($have[$name]) && !isset($new[$name]) ? $default : $pre;
+    }, 10, 3);
+})();

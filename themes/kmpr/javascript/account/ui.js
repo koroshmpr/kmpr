@@ -139,6 +139,7 @@ function wireAuth(root) {
 				adopt(r.user, r.pid, r.data);
 				err.textContent = kind === 'register' ? 'حسابت ساخته شد ✓' : 'خوش آمدی ✓';
 				err.classList.add('is-ok');
+				forgetPages();
 				setTimeout(() => window.location.reload(), 350); // fresh nonce + server-rendered header
 			} else {
 				err.textContent = 'ثبت شد.';
@@ -224,11 +225,15 @@ function syncLine() {
 	return `<span class="ka-dot is-ok"></span> همگام شد — ${new Date(state.last).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
+/** The pages of the game center kept on the device (public/js/arcade-sw.js) belong to whoever was signed in. */
+const forgetPages = () => (window.caches ? window.caches.delete('arcade-pages-v1').catch(() => {}) : null);
+
 /** Sign out: the last changes go up before this device forgets them. */
 export async function logout(to = C.page) {
 	await push();
 	await call('/logout', {});
 	wipe();
+	await forgetPages();
 	window.location.href = to;
 }
 

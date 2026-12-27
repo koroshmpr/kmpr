@@ -216,6 +216,8 @@ html.gc-slide .gc-pane { will-change: transform; }
 	background: transparent;
 	color: #e2e8f0;
 }
+.gc-hello:focus,
+.gc-hello:focus-visible { outline: none; } /* the window itself gets the focus when it opens */
 .gc-hello::backdrop { background: rgb(2 6 23 / 0.8); backdrop-filter: blur(6px); }
 .gc-hello__card {
 	display: flex;

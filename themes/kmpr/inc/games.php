@@ -37,6 +37,7 @@ require_once __DIR__ . '/games-style.php';
 require_once __DIR__ . '/games-golchin.php';
 require_once __DIR__ . '/games-rafigh.php';
 require_once __DIR__ . '/games-pasur.php';
+require_once __DIR__ . '/games-panj-dast.php';
 require_once __DIR__ . '/games-hokm.php'; // rules + two players; loads games-hokm-table.php (four-hand table)
 require_once __DIR__ . '/games-mench.php'; // online table of «منچ»
 require_once __DIR__ . '/games-texts.php'; // guide/controls text updates for existing game posts
@@ -109,6 +110,7 @@ function kmpr_game_engines()
         'rafigh' => array('label' => 'منو می‌شناسی؟ (آنلاین)', 'max' => 10, 'pps' => 1, 'min_ms' => 30000, 'online' => true),
         'hokm' => array('label' => 'حکم (آنلاین)', 'max' => 8000, 'pps' => 90, 'min_ms' => 20000, 'online' => true),
         'pasur' => array('label' => 'پاسور (آنلاین)', 'max' => 5000, 'pps' => 90, 'min_ms' => 20000, 'online' => true),
+        'panj-dast' => array('label' => 'پوکر پنج‌دست (آنلاین)', 'max' => 8000, 'pps' => 60, 'min_ms' => 40000, 'online' => true),
         'takhte' => array('label' => 'تخته‌نرد (آنلاین)', 'max' => 8000, 'pps' => 60, 'min_ms' => 40000, 'online' => true),
         'vazhe' => array('label' => 'واژه روز', 'max' => 20000, 'pps' => 200, 'min_ms' => 4000),
         'merge' => array('label' => 'مرج', 'max' => 400000, 'pps' => 900, 'min_ms' => 4000),
@@ -412,7 +414,12 @@ add_action('acf/include_fields', function () {
  */
 function kmpr_game_meta($post_id, $name, $default = '')
 {
-    $v = function_exists('get_field') ? get_field($name, $post_id) : get_post_meta($post_id, $name, true);
+    // Every field of a game is plain text or yes/no: the stored value is the value. ACF's own way (field, filters, format) for some
+    // 600 values took half the time of the game center; it is asked only for a field that was never saved (its default).
+    $v = get_post_meta($post_id, $name, true);
+    if ($v === '' && function_exists('get_field') && !metadata_exists('post', (int) $post_id, $name)) {
+        $v = get_field($name, $post_id);
+    }
     return ($v === null || $v === false || $v === '') ? $default : $v;
 }
 
@@ -671,17 +678,23 @@ function kmpr_game_leaderboard($game_id, $period = 'all', $limit = 10)
     $rows = $wpdb->get_results("SELECT player_id, nickname, score, created_at FROM {$table} WHERE {$where} ORDER BY score DESC, created_at ASC, id ASC LIMIT 20", ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is prepared above.
     $out  = array();
     foreach ((array) $rows as $r) {
-        $out[] = array(
-            'nickname'   => $r['nickname'] !== '' ? $r['nickname'] : 'بازیکن ناشناس',
-            'score'      => (int) $r['score'],
-            'created_at' => mysql_to_rfc3339($r['created_at']),
-            'player'     => substr(hash('sha256', $r['player_id']), 0, 10), // public, non-reversible id for "is this me"
-            // Extension point (e.g. a "supporter" badge): array of short text labels.
-            'badges'     => array_values(array_filter(array_map('strval', (array) apply_filters('kmpr_game_player_badges', array(), $r)))),
-        );
+        $out[] = kmpr_game_board_row($r);
     }
     set_transient($key, $out, 60);
     return array_slice($out, 0, $limit);
+}
+
+/** One line of a leaderboard as the pages get it. $r = player_id, nickname, score, created_at */
+function kmpr_game_board_row($r)
+{
+    return array(
+        'nickname'   => $r['nickname'] !== '' ? $r['nickname'] : 'بازیکن ناشناس',
+        'score'      => (int) $r['score'],
+        'created_at' => mysql_to_rfc3339($r['created_at']),
+        'player'     => substr(hash('sha256', $r['player_id']), 0, 10), // public, non-reversible id for "is this me"
+        // Extension point (e.g. a "supporter" badge): array of short text labels.
+        'badges'     => array_values(array_filter(array_map('strval', (array) apply_filters('kmpr_game_player_badges', array(), $r)))),
+    );
 }
 
 function kmpr_game_bust_cache($game_id)
@@ -707,9 +720,16 @@ function kmpr_games_stats()
     $table = kmpr_games_table();
     $rows  = kmpr_games_server_scores() ? $wpdb->get_results("SELECT game_id, SUM(plays) plays, COUNT(*) players FROM {$table} GROUP BY game_id", ARRAY_A) : array(); // phpcs:ignore
     $out   = array('games' => array(), 'plays' => 0, 'players' => 0);
+    // All champions with one query (the first who reached the best score). Never the boards of all games one by one here: with ~50
+    // games that was 430 queries, and the visitor who came after every new score waited for them.
+    $top   = array();
+    $best  = $rows ? $wpdb->get_results("SELECT s.game_id, s.player_id, s.nickname, s.score, s.created_at FROM {$table} s JOIN (SELECT game_id, MAX(score) m FROM {$table} WHERE score > 0 GROUP BY game_id) b ON b.game_id = s.game_id AND b.m = s.score ORDER BY s.game_id, s.created_at, s.id", ARRAY_A) : array(); // phpcs:ignore
+    foreach ((array) $best as $r) {
+        $id       = (int) $r['game_id'];
+        $top[$id] = $top[$id] ?? kmpr_game_board_row($r);
+    }
     foreach ((array) $rows as $r) {
-        $top = kmpr_game_leaderboard((int) $r['game_id'], 'all', 1);
-        $out['games'][(int) $r['game_id']] = array('plays' => (int) $r['plays'], 'players' => (int) $r['players'], 'top' => $top[0] ?? null);
+        $out['games'][(int) $r['game_id']] = array('plays' => (int) $r['plays'], 'players' => (int) $r['players'], 'top' => $top[(int) $r['game_id']] ?? null);
         $out['plays'] += (int) $r['plays'];
     }
     $out['players'] = kmpr_games_server_scores() ? (int) $wpdb->get_var("SELECT COUNT(DISTINCT player_id) FROM {$table}") : 0; // phpcs:ignore
@@ -1227,7 +1247,7 @@ add_filter('body_class', function ($classes) {
  * Skips an engine when any post (any status) already uses it, so deleting/drafting is respected.
  */
 add_action('admin_init', function () {
-    $ver = 17;
+    $ver = 18;
     if ((int) get_option('kmpr_games_seed', 0) >= $ver || !current_user_can('manage_options')) {
         return;
     }
@@ -1371,8 +1391,9 @@ add_action('admin_init', function () {
     $seed['film-duel'] = array('title' => 'دوئل فیلم', 'slug' => 'film-duel', 'content' => 'مسابقه دو نفره اطلاعات سینمایی با سؤال‌های چهارگزینه‌ای: موضوع را انتخاب کن، هم‌زمان با حریفت آنلاین جواب بده یا کنار هم یک گوشی را دست‌به‌دست کنید. سینمای ایران، سینمای جهان، انیمیشن، کارگردان‌ها، شخصیت‌ها و چند موضوع دیگر.', 'tagline' => 'دو نفر، یک موضوع؛ کی بیشتر فیلم دیده؟', 'how' => "با دوستت آنلاین بازی کن یا یک گوشی را دست‌به‌دست کنید\nهر دور یک موضوع سینمایی و چند سؤال چهارگزینه‌ای\nجواب درست بیشتر می‌برد؛ در تساوی، هر کس زودتر تمام کرده برنده است", 'desk' => "۱ تا ۴ | انتخاب گزینه\nEnter | ادامه", 'mob' => 'روی گزینه درست بزن؛ سریع‌تر = امتیاز بیشتر', 'accent' => 'rose', 'diff' => 'medium', 'cat' => 'puzzle');
     $seed['golchin'] = array('title' => 'گل‌چین', 'slug' => 'golchin', 'content' => 'یک گل‌فروشی آرام با گلدان‌هایی که گل‌هایشان قاطی شده. نرگس، لاله، شقایق، زنبق و هشت گل دیگر را جابه‌جا کن تا در هر گلدان فقط یک گل بماند؛ گلدان مرتب دسته‌گل می‌شود و از قفسه می‌رود. نه وقت داری نه جان، هر وقت خواستی برگرد عقب. قفسه‌ها تمام نمی‌شوند و کم‌کم غنچه‌های بسته، سفارش مشتری و گلدان روبان‌دار هم از راه می‌رسند. با یک دوست هم می‌توانی آنلاین روی سه قفسه یکسان مسابقه بدهی.', 'tagline' => 'گل‌های قاطی را مرتب کن و دسته‌گل ببند', 'how' => "روی یک گلدان بزن تا گل جلویی‌اش بیرون بیاید، بعد روی گلدان مقصد بزن\nنوبت گل‌ها از جلو به عقب است: اول پایین‌ترین گل که روشن‌تر است، آخر از همه بالایی\nگل فقط کنار گل هم‌نوع خودش یا در گلدان خالی می‌نشیند؛ هر گلدان ۴ شاخه جا دارد\nچهار شاخه از یک گل، دسته‌گل می‌شود؛ همه را ببند تا قفسه جمع شود", 'desk' => "موس | برداشتن و گذاشتن گل\nجهت‌نماها و Enter | بازی با کیبورد\nU | یک قدم عقب", 'mob' => 'روی گلدان بزن تا گل جلویی را برداری، بعد روی گلدان مقصد بزن', 'accent' => 'emerald', 'diff' => 'easy', 'cat' => 'casual');
     $seed['rafigh'] = array('title' => 'منو می‌شناسی؟', 'slug' => 'rafigh', 'content' => 'یک بازی برای دو نفر که همدیگر را دوست دارند. هر دور یک سؤال درباره یکی از شماست: او جواب خودش را می‌زند، دیگری حدس می‌زند، و بعد هر دو جواب را با هم می‌بینید. ده سؤال از چهار دسته روزمره، سفر و خوراکی، دل و رفاقت و خنده‌دار، و آخرش یک کارت که می‌گوید چقدر هم را می‌شناسید. با یک گوشی دست‌به‌دست کنید، یا لینک را برای دوستت بفرست و هر کس با گوشی خودش بازی کند. جواب‌ها تا آخر هر سؤال پنهان می‌مانند و جایی نگه داشته نمی‌شوند.', 'tagline' => 'ده سؤال درباره خودتان؛ ببین دوستت چند تا را درست حدس می‌زند', 'how' => "دو نفر لازم است: با یک گوشی کنار هم، یا آنلاین با لینک دعوت\nسؤال درباره یکی از شماست؛ او جواب خودش را می‌زند و دیگری پنهانی حدس می‌زند\nبعد هر دو جواب را می‌بینید و نوبت عوض می‌شود؛ بعد از ده سؤال کارت نتیجه آماده است", 'desk' => "موس | انتخاب جواب\n۱ تا ۴ | انتخاب با کیبورد\nEnter | سؤال بعدی", 'mob' => 'روی جواب بزن؛ در حالت یک گوشی، هر وقت بازی گفت گوشی را به دوستت بده', 'accent' => 'amber', 'diff' => 'easy', 'cat' => 'casual');
-    $seed['hokm'] = array('title' => 'حکم', 'slug' => 'hokm', 'content' => 'محبوب‌ترین بازی ورق ایرانی، دونفره، سه‌نفره یا چهارنفره. دونفره رودررو بازی می‌کنی و برگ‌هایت را خودت یکی‌یکی از روی دسته انتخاب می‌کنی. سه‌نفره هر کس برای خودش است و چهارنفره با یارت مقابل دو حریف می‌نشینی. همه را می‌توانی با ربات یا آنلاین با آدم واقعی بازی کنی؛ سر میز سه‌نفره و چهارنفره جای خالی را ربات پر می‌کند.', 'tagline' => 'دونفره، سه‌نفره یا چهارنفره، با ربات یا آنلاین با دوستانت', 'how' => "اول انتخاب کن دونفره، سه‌نفره یا چهارنفره؛ حاکم از روی پنج برگ اول، خال حکم را انتخاب می‌کند\nباید هم‌خال زمین بازی کنی؛ اگر نداشتی می‌توانی با حکم ببُری\nدونفره: حاکم سه برگ و حریف دو برگ می‌سوزاند، بعد نوبتی از روی دسته برمی‌دارید و حاکم شروع می‌کند\nبرگ رو را بخواهی، برگ بعدی می‌سوزد؛ نخواهی، برگ بعدی هر چه باشد مال توست\nسه‌نفره: دوی گشنیز کنار می‌رود و هر کس با هفده برگ برای خودش بازی می‌کند\nهر که زودتر هفت دست بگیرد دور را می‌برد؛ اگر بقیه هیچ دستی نداشته باشند «کُت» است و امتیاز بیشتری دارد\nسه‌نفره یک استثنا دارد: همین که دو نفر شش‌تایی شوند دور تمام است و نفر سوم آن را می‌برد", 'desk' => "موس | انتخاب یا کشیدن برگ\n← → | جابه‌جایی بین برگ‌ها و دکمه‌ها\nEnter | بازی کردن برگ\nSpace | رد کردن حرکت برگ‌ها", 'mob' => 'روی برگ بزن تا بازی شود؛ برگ‌های مجاز روشن‌اند. برگ روی دسته را می‌توانی به دستت یا به سوخته‌ها بکشی', 'accent' => 'rose', 'diff' => 'medium', 'cat' => 'iranian');
+    $seed['hokm'] = array('title' => 'حکم', 'slug' => 'hokm', 'content' => 'محبوب‌ترین بازی ورق ایرانی، دونفره، سه‌نفره یا چهارنفره. دونفره رودررو بازی می‌کنی و برگ‌هایت را خودت یکی‌یکی از روی دسته انتخاب می‌کنی. سه‌نفره هر کس برای خودش است و چهارنفره با یارت مقابل دو حریف می‌نشینی. همه را می‌توانی با ربات یا آنلاین با آدم واقعی بازی کنی؛ سر میز سه‌نفره و چهارنفره جای خالی را ربات پر می‌کند.', 'tagline' => 'دونفره، سه‌نفره یا چهارنفره، با ربات یا آنلاین با دوستانت', 'how' => "اول انتخاب کن دونفره، سه‌نفره یا چهارنفره؛ حاکم از روی پنج برگ اول، خال حکم را انتخاب می‌کند\nباید هم‌خال زمین بازی کنی؛ اگر نداشتی می‌توانی با حکم ببُری\nدونفره: حاکم سه برگ و حریف دو برگ می‌سوزاند، بعد نوبتی از روی دسته برمی‌دارید و حاکم شروع می‌کند\nبرگ رو را بخواهی، برگ بعدی می‌سوزد؛ نخواهی، برگ بعدی هر چه باشد مال توست\nسه‌نفره: دوی گشنیز کنار می‌رود و هر کس با هفده برگ برای خودش بازی می‌کند؛ برنده هر دور، حاکم دور بعد است\nهر که زودتر هفت دست بگیرد دور را می‌برد؛ اگر بقیه هیچ دستی نداشته باشند «کُت» است و امتیاز بیشتری دارد\nسه‌نفره یک استثنا دارد: همین که دو نفر شش‌تایی شوند دور تمام است و نفر سوم آن را می‌برد", 'desk' => "موس | انتخاب یا کشیدن برگ\n← → | جابه‌جایی بین برگ‌ها و دکمه‌ها\nEnter | بازی کردن برگ\nSpace | رد کردن حرکت برگ‌ها", 'mob' => 'روی برگ بزن تا بازی شود؛ برگ‌های مجاز روشن‌اند. برگ روی دسته را می‌توانی به دستت یا به سوخته‌ها بکشی', 'accent' => 'rose', 'diff' => 'medium', 'cat' => 'iranian');
     $seed['pasur'] = array('title' => 'پاسور', 'slug' => 'pasur', 'content' => 'همان بازی شب‌نشینی‌های خودمان که به آن «یازده» (۱۱)، «چهاربرگ» و «هفت‌خاج» هم می‌گویند: کارت‌هایی را از زمین بردار که با کارت تو یازده می‌شوند، خاج‌ها را جمع کن و با یک کارت زمین را خالی کن تا «سور» بزنی. مقابل ربات در سه سطح، یا آنلاین با دوستت یا یک حریف تازه؛ یک دست کوتاه یا بازی کامل تا ۶۲ امتیاز. آخر هر دست امتیازها را خط به خط می‌بینی.', 'tagline' => 'یازده بساز، خاج جمع کن، سور بزن', 'how' => "کارتی بزن که با کارت‌های زمین یازده شود (آس یعنی یک)؛ بی‌بی، بی‌بی را می‌برد، شاه، شاه را و سرباز همه را جز شاه و بی‌بی\nاگر با یک کارت زمین خالی شود «سور» است و پنج امتیاز دارد؛ با سرباز و در دور آخر سور حساب نیست\nهفت خاج: ۷ امتیاز، ده خشت: ۳، دو خاج: ۲، هر آس و هر سرباز: ۱", 'desk' => "موس | انتخاب یا کشیدن کارت\n← → | جابه‌جایی بین کارت‌ها\nEnter | بازی کردن کارت\nEsc | برگشت از انتخاب", 'mob' => 'روی کارتت بزن یا آن را روی زمین بکش؛ اگر چند انتخاب بود، یکی را لمس کن', 'accent' => 'rose', 'diff' => 'easy', 'cat' => 'iranian');
+    $seed['panj-dast'] = array('title' => 'پوکر پنج‌دست', 'slug' => 'panj-dast', 'content' => 'یک بازی ورق دونفره که حواس و حدس می‌خواهد. هر نفر پنج دست می‌سازد: چهار دست جلوی چشم حریف و یکی پنهان توی دست خودش. هر نوبت یک کارت می‌کشی و یکی را زمین می‌گذاری، و هر چه بگذاری دیگر برنمی‌گردد. یک بار هم می‌توانی کارتی را بسوزانی تا حریف نفهمد چه بود. آخر کار دست‌ها روبه‌روی هم مقایسه می‌شوند و دست‌های پنهان رو می‌شوند. به این سبک پوکر چینی هم می‌گویند؛ اینجا فقط امتیاز جمع می‌کنی. آنلاین با دوستت یا یک حریف تازه بازی کن، یا مقابل ربات در سه سطح.', 'tagline' => 'چهار دست رو، یک دست پنهان؛ هر کس بیشتر برد برنده است', 'how' => "به هر نفر پنج کارت می‌رسد که فقط خودش می‌بیند؛ این دست پنجم است و آخر بازی رو می‌شود\nهر نوبت یک کارت از دسته به دستت می‌آید؛ یکی از شش کارت را روی یکی از چهار جای خودت بگذار تا هر جا پنج کارتی شود\nکارتی که گذاشتی دیگر جابه‌جا نمی‌شود و حریف هم آن را می‌بیند\nدر هر دست یک بار می‌توانی یک کارت را بسوزانی؛ حریف نمی‌فهمد کدام بود\nآخر کار دست‌های روبه‌رو با هم مقایسه می‌شوند و بعد دو دست پنهان؛ هر کس دست‌های بیشتری برد، برنده است\nاز ضعیف به قوی: کارت بلند، جفت، دو جفت، سه‌تایی، استریت (پنج کارت پشت سر هم)، رنگ (پنج کارت هم‌خال)، فول (سه‌تایی و جفت)، چهارتایی، استریت رنگ", 'desk' => "موس | انتخاب یا کشیدن کارت\n← → | جابه‌جایی بین کارت‌ها\n۱ تا ۴ | گذاشتن کارت روی جای خودت\nB | سوزاندن کارت\nSpace | جلو زدن مقایسه آخر", 'mob' => 'روی کارت بزن و بعد جای روشن را لمس کن، یا کارت را بکش و رها کن', 'accent' => 'emerald', 'diff' => 'medium', 'cat' => 'board');
     $seed['takhte'] = array('title' => 'تخته‌نرد', 'slug' => 'takhte', 'content' => 'تخته‌نرد کلاسیک با میز چوبی و قانون‌های آشنا: تاس بریز، مهره‌ها را به خانه برسان، مهره تک حریف را بزن و زودتر همه را بیرون ببر. با دوستت یا یک حریف تازه آنلاین بازی کن، مقابل ربات در سه سطح، یا دو نفره روی یک گوشی.', 'tagline' => 'تاس بریز، بزن، زودتر از همه بیرون ببر', 'how' => "مهره‌ها را با عدد تاس‌ها به سمت خانه خودت ببر؛ جفت یعنی چهار حرکت\nمهره تک حریف را می‌توانی بزنی؛ باید از اول وارد شود\nوقتی همه مهره‌ها در خانه‌اند، آن‌ها را بیرون ببر؛ اولین نفر برنده است", 'desk' => "موس | انتخاب مهره و مقصد\nSpace | ریختن تاس\nU | برگرداندن حرکت\nجهت‌ها و Enter | بازی با کیبورد", 'mob' => 'روی مهره بزن و بعد خانه روشن را لمس کن، یا مهره را بکش', 'accent' => 'amber', 'diff' => 'medium', 'cat' => 'iranian');
     $seed['vazhe'] = array('title' => 'واژه روز', 'slug' => 'vazhe', 'content' => 'هر روز یک واژه پنج‌حرفی فارسی برای همه: با شش حدس پیدایش کن. بعد از هر حدس می‌فهمی کدام حرف‌ها درست و کدام جابه‌جا هستند. نتیجه را بدون لو دادن جواب برای دوستانت بفرست و زنجیره روزهایت را نگه دار؛ در تمرین آزاد هم هر چقدر خواستی بازی کن.', 'tagline' => 'هر روز یک واژه، شش حدس، همه با هم', 'how' => "یک واژه پنج‌حرفی بنویس و ثبت کن\nسبز یعنی حرف سر جایش است؛ زرد یعنی هست ولی جای دیگر\nشش حدس داری؛ فردا واژه تازه می‌آید", 'desk' => "کیبورد فارسی | نوشتن حرف\nEnter | ثبت حدس\nBackspace | پاک کردن", 'mob' => 'با کیبورد روی صفحه بنویس و «ثبت» را بزن', 'accent' => 'emerald', 'diff' => 'medium', 'cat' => 'puzzle');
     $seed['merge'] = array('title' => 'مرج', 'slug' => 'merge', 'content' => 'شاخه‌های هم‌اندازه را روی هم بکش تا مرج شوند: ۱ بایت، ۲ بایت، ۴ بایت… تا کیلوبایت و بالاتر. گاهی «کانفلیکت» راه را می‌بندد و باید کنارش مرج کنی تا باز شود. ساده شروع می‌شود و دست برداشتن از آن سخت است.', 'tagline' => 'بایت‌ها را مرج کن تا به کیلوبایت برسی', 'how' => "به هر طرف بکش؛ همه کاشی‌ها به همان سمت می‌روند\nدو کاشی هم‌اندازه یکی می‌شوند و دو برابر می‌شوند\nکانفلیکت با دو مرج کنارش باز می‌شود و کپی همان مرج می‌شود؛ صفحه پر شود بازی تمام است", 'desk' => "جهت‌نماها | حرکت کاشی‌ها\nU | برگشت", 'mob' => 'به چهار طرف بکش؛ دکمه برگشت پایین صفحه است', 'accent' => 'sky', 'diff' => 'easy', 'cat' => 'puzzle');

@@ -331,7 +331,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 ## «حکم» (`engines/hokm.js`, `engines/hokm/{rules,air,cards,piles,guard}.js`, `inc/games-hokm.php`, `inc/games-hokm-table.php`)
 - Two, three or four players, one game model (`newGame` / `gameMove` / `gameView` / `botMove`), written twice: `rules.js` and `KMPR_HOKM_*` in PHP. Change both, then `hokm.test.js --rules` (rules, leaks, time limit, REST, bots card for card).
 - Two: the hakem burns 3, the other 2; then strictly in turn, the hakem first (11 turns to 10). `acts` = 1 kept / 0 refused is all the other one learns; `up`, `saw` are private. `dl` = time limit (`dt` = its length, for the ring), then the server decides like the bot (`tick`).
-- Three: without the 2 of clubs, 17 cards; 7 tricks win; two players at 6 → the round ends and the third one wins (`tie`), so nobody has 8. Tables: engines `hokm3` / `hokm4`, bots fill, 30 s away = the bot plays; silent once = a card is played and the next turn has 6 s, twice = the bot stays until they play.
+- Three: without the 2 of clubs, 17 cards; 7 tricks win; two players at 6 → the round ends and the third one wins (`tie`), so nobody has 8. The winner of a round is the next hakem (four: a losing hakem passes it to the right). Tables: engines `hokm3` / `hokm4`, bots fill, 30 s away = the bot plays; silent once = a card is played and the next turn has 6 s, twice = the bot stays until they play.
 - Everything is drawn from a *view*: `sync` → `advance` shows one missing step at a time. Never put a hand, the pile or burnt cards of the other in a view.
 - Cards move only through `air.js` (`fly`, `later`, `settle` lands everything at once); a tap skips, «تندتر» halves all times (`kmpr_hokm_fast`). `piles.js` = how won tricks are laid out: only add at the end, the number is saved and sent. `guard.js` = the rival's hand when somebody reaches for their tricks.
 - Partners in the lobby of four: `inc/games-chairs.php` + `lib/chairs.js` (invitation link with `by`, requests to change places, mixing); made for any table with four chairs. Test: `hokm-chairs.php`, part `partners`.
@@ -416,7 +416,23 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `onlineBar(ps, view)` of `createMatchUI` = own players bar of an online match.
 - Test: `takhte.test.js --rules | --api | play [a] [b] | late [a] [b]`.
 
+## «پوکر پنج‌دست» (`engines/panj-dast.js`, `engines/panj-dast/`, `inc/games-panj-dast.php`, `games/panj-dast.css`)
+- Two players, robot or online (no «one phone»: the fifth hand is hidden). Five hands of five cards each: four open slots, one in the hand; one card a round may be burnt; whoever wins more of the five comparisons gets the point. Points only: no bets, chips or money words.
+- Rules live twice: `panj-dast/rules.js` and `games-panj-dast.php` (value, outcome, `careful` = robot base and the server's own card after 40 s, then 12 s). Change both, run `--rules`.
+- Secrets never leave the server: rival's hand, drawn card, pack; of a burnt card only that there is one, also after the end. New state fields → `kmpr_room_pd_view` and the key list in the test.
+- `panj-dast/air.js` moves the cards and holds the five ways of putting one down (sent as `y`, the rival sees it); every scene goes through `later`/`step`, so a tap may skip it. `cards.js` = faces, lanes, fire.
+- Burning: the face of the one who burns comes up laughing (`mood: 'laugh'` in `lib/avatar.js`, works for every character) with `laugh_*` from `lib/foley.js`; which voice = `VOICE` in the engine.
+- In a stage `closest('[data-next]')` finds the game shell itself (`player.php` prints that attribute): use an own name.
+- Test: `panj-dast.test.js --rules | --api | bot [size] | play [a] [b] | late [a] [b] | layout`.
+
 ## Cards: words inside, and «می‌رویم به بازی…»
 - A card whose picture is drawn in HTML (`.kc-secret`, `.kc-mach`) sizes its words with container units, like a poster; in a small cell only the name stays. Never fixed `rem` there.
 - `lib/going.js` + `tailwind/custom/going.css` (part of style.css, all pages): a tap on any link to a game puts the loader on the card in the same moment; `leave(el, url)` for buttons that leave by script, never `going()` + `location.href`: Safari stops drawing the old page the moment a navigation starts, so the loader must be on the screen before (≈160 ms). Inline in <head> through `going-entry.js`. With it runs `.gk-bar` at the top of the window (inside the open modal, if the card is in one). Only CSS animations of transform / opacity: they go on while the next page is on its way. No download may start after the tap. Genre pages, profile and the like keep the full page loader of `pwa.js`.
 - Test: `cards.test.js [w320|p360|p390|t768|d1280]`.
+
+## Like an app: taps answer at once, tabs open from the device (2026-12-27)
+- **Every tap that leads to a page answers before the page comes** (`lib/going.js`, inline in `<head>`): `going()` on game cards, `step(el)` on tabs (the tapped tab becomes the open one, line on top, loader after 0.45 s), `busy(btn)` on a button that waits for the server, `leave()` before setting `location` from a script. Safari paints nothing of the old page once navigation has started, so the state is painted first, then the page is opened. New tabs and buttons use these; do not write another loader.
+- **Hub, ranks and profile are kept by the service worker** (`public/js/arcade-sw.js`, cache `arcade-pages-v1`): shown at once, renewed behind. The header `X-KMPR-Keep` = `<version>.<who>` (`inc/games-pwa.php`) decides whether a kept page may be used: another person, a deploy or 6 hours → from the server. Messages: `kc-other` reloads, `kc-newer` → event `kmpr:page-newer`, and `ranks.js` changes the boards in place. Anything personal on these three pages must be right after `kmpr:page-newer` or filled in by script. Login and logout call `forgetPages()`.
+- **Queries**: `kmpr_games_stats()` asks all champions in one query (`kmpr_game_board_row()`), never one board per game; `kmpr_game_meta()` reads post meta directly; the theme's options come in one query (`inc/performance.php`). A new list on the hub must not add a query per game (hub: 78 queries, was 250, and 563 when the stats had expired).
+- `going.js`, `app.js` and `account.js` come from the full production build; `production:games` alone leaves them old.
+- Test: `tools/game-qc/new-games/tabs.test.js p360 p390 d1280`; look in the Safari engine too.

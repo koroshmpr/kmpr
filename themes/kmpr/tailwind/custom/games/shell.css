@@ -852,15 +852,6 @@ html.game-focus.game-rotate .game-shell.is-focus .game-shell__frame {
 	pointer-events: none;
 	animation: kl-in 0.2s 0.15s forwards; /* fast loads never show it */
 }
-.kl-page {
-	position: fixed;
-	inset: 0;
-	z-index: 9999;
-}
-.kl-page .kl {
-	animation-delay: 0s;
-	pointer-events: auto;
-}
 .kl__tip {
 	margin: 0;
 	font-size: 0.85rem;

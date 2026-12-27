@@ -34,11 +34,12 @@ $online_ids = array_values(array_filter($ids, $is_on));
 $hot_ids    = array_values(array_filter(array_slice($by_plays, 0, 10), fn($id) => $plays($id) > 0));
 $new_ids    = array_values(array_filter(array_slice($by_date, 0, 10), fn($id) => strtotime(get_post_field('post_date', $id)) >= $new_cut));
 
+update_post_thumbnail_cache($wp_query); // the pictures of all games at once
 $catalog = array();
 $cats    = array(); // id => 'slug slug [online] [new] [hot]' (filter of the poster wall)
 foreach ($ids as $id) {
-    $t          = wp_get_post_terms($id, 'game_category', array('fields' => 'slugs'));
-    $cats[$id]  = implode(' ', is_wp_error($t) ? array() : $t);
+    $t          = get_the_terms($id, 'game_category'); // from the cache of the main query
+    $cats[$id]  = implode(' ', is_array($t) ? wp_list_pluck($t, 'slug') : array());
     $cats[$id] .= ($is_on($id) ? ' online' : '') . (in_array($id, array_slice($by_date, 0, 10), true) ? ' new' : '') . (in_array($id, $hot_ids, true) ? ' hot' : '');
     $catalog[]  = kmpr_games_catalog_item($id, $is_on($id));
 }

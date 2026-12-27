@@ -176,7 +176,7 @@ foreach (array(3 => 'three', 4 => 'four') as $N => $name) {
                     $o = $lr['won'];
                     rsort($o);
                     $want = $lr['tie'] ? $o[0] === 6 && $o[1] === 6 && $lr['won'][$lr['w']] === $o[2] && $o[2] < 6 : $lr['won'][$lr['w']] === 7 && $o[1] < 7 && $lr['kot'] === ($o[1] + $o[2] === 0);
-                    $next = $lr['w'] === $lr['hakem'] ? $lr['hakem'] : ($lr['hakem'] + 1) % 3;
+                    $next = $lr['w']; // the winner is the next hakem
                     $bad += $want && $s['hakem'] === $next && $lr['pts'] === ($lr['kot'] ? ($lr['w'] === $lr['hakem'] ? 2 : 3) : 1) ? 0 : 1;
                 }
             }

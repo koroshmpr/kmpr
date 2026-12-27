@@ -9,6 +9,19 @@
 .gk-go__b i:nth-child(3) { background: #ff6b7d; animation-delay: 0.28s; }
 .gk-go__t { max-width: 92%; font-size: clamp(0.8rem, 7.5cqw, 1.1rem); font-weight: 900; line-height: 1.6; text-align: center; text-shadow: none; }
 @container (max-height: 4.5rem) { .gk-go__in { background: rgb(6 9 20 / 0.8); } .gk-go__t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* Other steps in the game center: the tapped tab or button, and a loader for a page that takes longer */
+.gk-tapped { pointer-events: none; }
+.gk-tapped .gdock__ic, .gk-tapped .gdock__av { animation: gk-beat 0.5s ease-in-out infinite alternate; }
+.gk-wait { position: fixed; z-index: 45; inset: 0; display: grid; place-items: center; pointer-events: none; background: rgb(8 13 25 / 0.78); opacity: 1; animation: gk-late 0.3s 0.45s ease-out backwards; }
+.gk-wait .gk-go__b { gap: 0.5rem; }
+.gk-wait .gk-go__b i { width: 1rem; }
+.gk-busy { position: relative; pointer-events: none; }
+.gk-busy > :not(.gk-go__b) { opacity: 0.25; }
+.gk-busy .gk-go__b { position: absolute; inset: 0; align-items: center; justify-content: center; }
+.gk-busy .gk-go__b i { width: 0.5rem; }
+:is(.gh, .gdock, .kc, .me, .rk) :is(a, button, summary, [role='tab']):active { opacity: 0.72; }
+@keyframes gk-late { from { opacity: 0; } }
+@keyframes gk-beat { from { transform: scale(0.8); } to { transform: scale(1.08); } }
 /* The line at the top of the window: fast at first, then slower, never full before the game is there */
 .gk-bar { position: fixed; z-index: 2147483000; top: env(safe-area-inset-top, 0px); inset-inline: 0; height: 4px; pointer-events: none; background: rgb(6 9 20 / 0.6); }
 .gk-bar::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to left, #ff6b7d, #f5a524 45%, #38e0c8); transform-origin: right; transform: scaleX(0.94); animation: gk-run 9s cubic-bezier(0.08, 0.75, 0.2, 1); }
@@ -16,5 +29,5 @@
 @keyframes gk-run { from { transform: scaleX(0.04); } }
 @keyframes gk-in { from { opacity: 0; } }
 @keyframes gk-hop { from { transform: translateY(35%); } to { transform: translateY(-75%); } }
-@media (prefers-reduced-motion: reduce) { .gk-go, .gk-is-going { animation: none; } .gk-go__b i { animation: gk-dim 0.9s ease-in-out infinite alternate; } }
+@media (prefers-reduced-motion: reduce) { .gk-go, .gk-is-going { animation: none; } .gk-go__b i { animation: gk-dim 0.9s ease-in-out infinite alternate; } .gk-tapped .gdock__ic, .gk-tapped .gdock__av { animation: none; } }
 @keyframes gk-dim { to { opacity: 0.35; } }
