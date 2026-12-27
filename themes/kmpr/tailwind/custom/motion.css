@@ -36,7 +36,7 @@
    only targets that scroll in later (.aos-replay) play their own entrance. */
 .vt-entry [data-aos]:not(.aos-replay), .vt-entry [data-split]:not(.aos-replay), .vt-entry [data-hero-rise] { animation: none; }
 /* An off-screen-paused decoration (.anim-off) must never freeze an entrance halfway (half-faded content). */
-.anim-off [data-aos], .anim-off [data-split], .anim-off [data-hero-rise] { animation-play-state: running !important; }
+:is(.anim-off, .anim-still) :is([data-aos], [data-split], [data-hero-rise]) { animation-play-state: running !important; }
 /* Parked below the fold (set by motion.js): invisible until it scrolls in, then the entrance replays. */
 .motion-ready [data-aos].aos-wait { animation: none; opacity: 0; }
 @keyframes aos-fade-up { from { opacity: 0; transform: translate3d(0, 36px, 0); } }
@@ -370,6 +370,10 @@ html { background-color: #0a1120; } /* never let the white UA canvas show throug
 @keyframes hp-scanline { from { transform: translateY(-100%); } to { transform: translateY(460%); } }
 @media (prefers-reduced-motion: reduce) { .hp-scan::after { animation: none; display: none; } }
 
+/* The Tailwind glass classes in the templates stand on nearly opaque colours: the live blur only cost scroll frames. */
+[class*='backdrop-blur'] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
 /* Infinite decorative animations pause while off-screen (motion.js toggles .anim-off): no per-frame style/paint work
    for things nobody can see (article banners, glowing borders, marquees, auroras…). */
-.anim-off, .anim-off *, .anim-off::before, .anim-off::after, .anim-off *::before, .anim-off *::after { animation-play-state: paused !important; }
+/* the same for the table behind the start card of a game: its picture covers it until somebody starts */
+.game-shell[data-state='idle'] .game-shell__stage:has(+ .game-shell__poster) *, :is(.anim-off, .anim-still), :is(.anim-off, .anim-still) *, :is(.anim-off, .anim-still)::before, :is(.anim-off, .anim-still)::after, :is(.anim-off, .anim-still) *::before, :is(.anim-off, .anim-still) *::after { animation-play-state: paused !important; }

@@ -1213,6 +1213,11 @@ a.op-kpi:active {
 	color: var(--text);
 	white-space: nowrap;
 }
+/* secret games of «بیبو»: found ones lit, the others quiet */
+.op-found li:not(.is-on) .op-mini__t { color: var(--text); opacity: 0.6; font-weight: 400; }
+.op-pips { display: flex; gap: 4px; margin-top: 6px; }
+.op-pips i { width: 14px; height: 4px; border-radius: 1px; background: var(--surface-3); }
+.op-pips i.is-on { background: #ff4d5a; }
 .op-meter {
 	flex: 1 1 60px;
 	height: 8px;

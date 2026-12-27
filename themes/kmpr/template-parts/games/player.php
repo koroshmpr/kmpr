@@ -20,14 +20,14 @@ $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', '
             <div class="hud-pill hud-pill--extra" data-hud-wrap="extra" hidden><span data-hud="extra-label"></span><b data-hud="extra"></b></div>
         </div>
         <div class="game-shell__viewport">
-            <?php if (!empty(kmpr_game_room_handlers()[$g['engine']]['react'])) : // faces of lib/reactions.js ?><svg width="0" height="0" style="position:absolute" aria-hidden="true"><?php get_template_part('template-parts/games/gapo-symbols'); ?></svg><?php endif; ?>
+            <?php if ($g['how'] || !empty(kmpr_game_room_handlers()[$g['engine']]['react'])) : // «بیبو» in how-bibo.php, faces of lib/reactions.js ?><svg width="0" height="0" style="position:absolute" aria-hidden="true"><?php get_template_part('template-parts/games/gapo-symbols'); ?></svg><?php endif; ?>
             <div class="game-shell__stage" data-stage tabindex="-1" aria-label="<?= esc_attr('صفحه بازی ' . $g['title']); ?>"></div>
-            <?php if ($g['shot']) : ?><img class="game-shell__poster" src="<?= esc_url($g['shot']); ?>" width="800" height="500" alt="" fetchpriority="high" decoding="async"><?php endif; ?>
+            <?php if ($g['shot']) : ?><img class="game-shell__poster" src="<?= esc_url(kmpr_game_shot_url($g['id'], 'blur')); ?>" width="128" height="80" alt="" decoding="async"><?php endif; ?>
             <div class="game-shell__overlay game-shell__overlay--start" data-overlay>
                 <div class="game-screen gst<?= $g['shot'] ? '' : ' is-plain'; ?>">
                     <?php if ($g['shot']) : ?>
                         <div class="gst__pic" aria-hidden="true">
-                            <img src="<?= esc_url($g['shot']); ?>" width="800" height="500" alt="" decoding="async">
+                            <img src="<?= esc_url($g['shot']); ?>" width="800" height="500" alt="" fetchpriority="high" decoding="async">
                             <span class="gst__ic"><?= kmpr_game_icon_svg($g['engine']); // phpcs:ignore ?></span>
                         </div>
                     <?php endif; ?>

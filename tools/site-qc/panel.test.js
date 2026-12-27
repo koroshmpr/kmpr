@@ -12,7 +12,7 @@ const cookies = JSON.parse(execFileSync('sh', [path.resolve(__dirname, '../accou
 
 (async () => {
 	const b = await pp.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new' });
-	setTimeout(() => (console.log('FAIL too long'), b.process().kill('SIGKILL'), process.exit(1)), 100000);
+	setTimeout(() => (console.log('FAIL too long'), b.process().kill('SIGKILL'), process.exit(1)), Number(process.env.LIMIT) || 100000);
 	await b.setCookie(...cookies.map(([name, value]) => ({ name, value, domain: 'localhost', path: '/' })));
 	const p = await b.newPage(), errs = [], asked = [];
 	let fake = null, wait = 0;

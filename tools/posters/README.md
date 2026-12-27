@@ -35,3 +35,5 @@ The site puts one badge on the card (top left: «آنلاین», «جدید» or
 
 In the `tilt` layout the renderer keeps the title off the frame by itself: letters down to 80% of `size`, then the frame moves
 left. A NOTE line says what it changed; «STILL OVER» means the cfg needs work.
+
+After a new or changed screenshot in `arcade/shots/`: `sh tools/posters/blur.sh [slug]` makes the small blurred copy that stands behind the start card.

@@ -135,11 +135,13 @@ function due(moment) {
 /** In the game center, when nothing else is going on: once a page, once a day at most until it is answered. */
 export function remind(playing) {
 	if (!C.user || C.invOff || !window.location.pathname.startsWith(BASE) || !due(false) || Date.now() - (read().shown || 0) < DAY) return;
+	const offered = () => { try { return !!sessionStorage.getItem('kmpr_pwa_offer'); } catch (e) { return false; } }; // the offer to install (games/pwa.js) was the question of this visit
 	let calm = 0;
 	const t = setInterval(() => {
-		calm = document.hidden || playing() || document.querySelector('dialog[open], .ka-toast, .ka-iv, .gdock [aria-expanded="true"]') ? 0 : calm + 1;
+		calm = document.hidden || playing() || document.querySelector('dialog[open], .ka-toast, .ka-iv, .pwa-offer, [data-pwa-sheet], .gdock [aria-expanded="true"]') ? 0 : calm + 1;
 		if (calm < 5) return; // ten quiet seconds
 		clearInterval(t);
+		if (offered()) return;
 		ask();
 	}, 2000);
 }

@@ -20,6 +20,7 @@ const KINDS = [
 	{ value: 'members', label: 'عضو سایت' },
 	{ value: 'guests', label: 'مهمان' },
 	{ value: 'app', label: 'اپ را نصب کرده' },
+	{ value: 'secret', label: 'بازی مخفی بیبو را باز کرده' },
 ];
 const PERIODS = [
 	{ value: '', label: 'هر زمان' },
@@ -290,6 +291,11 @@ export default {
 							),
 						)
 					: h('p', { class: 'op-muted' }, 'هنوز بازی‌ای ثبت نشده است.'),
+				p.secrets ? h('h3', { class: 'op-form__sub' }, `بازی‌های مخفی بیبو: ${num(p.secrets.n)} از ${num(p.secrets.of)}`) : null,
+				p.secrets
+					? h('ul', { class: 'op-mini op-found' }, p.secrets.list.map((g) =>
+							h('li', { class: g.on ? 'is-on' : '' }, h('span', { class: 'op-mini__t' }, g.title), g.on ? h('span', { class: 'op-mini__v' }, g.stage ? 'تا ' + g.stage : g.plays ? 'هنوز مرحله‌ای تمام نکرده' : 'باز کرده، بازی نکرده') : h('span', { class: 'op-muted' }, 'پیدا نکرده'), g.on ? h('small', { class: 'op-muted' }, g.plays ? num(g.plays) + ' بار · ' : '', 'باز شد ', g.opened.fa) : null)))
+					: null,
 				h(
 					'div',
 					{ class: 'op-actions' },

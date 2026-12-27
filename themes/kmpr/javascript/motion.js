@@ -228,12 +228,13 @@ function initScrollProgress() {
 	const ring = document.querySelector('[data-scroll-ring]');
 	const tracked = [...document.querySelectorAll('[data-progress]')];
 	if (!ring && !tracked.length) return;
-	let ticking = false;
+	let ticking = false, drawn = -1;
 	const update = () => {
 		ticking = false;
 		const max = document.documentElement.scrollHeight - window.innerHeight;
 		const ratio = max > 0 ? Math.min(1, window.scrollY / max) : 0;
-		if (ring) ring.style.setProperty('--p', ratio.toFixed(3));
+		// the ring moves in steps of 2 %: a new value on every frame repainted it all the way down
+		if (ring && (Math.abs(ratio - drawn) >= 0.02 || ((ratio === 0 || ratio === 1) && ratio !== drawn))) ring.style.setProperty('--p', (drawn = ratio).toFixed(2));
 		tracked.forEach((el) => {
 			const r = el.getBoundingClientRect();
 			const p = (window.innerHeight * 0.75 - r.top) / r.height;
@@ -252,10 +253,22 @@ function initScrollProgress() {
 // Pause infinite decorations while they are off-screen (see .anim-off in motion.css).
 function initOffscreenPause() {
 	if (!('IntersectionObserver' in window)) return;
-	const els = document.querySelectorAll('.kb-banner, .border-glow, .marquee, .aurora, .orbit, .float-y, .text-shimmer, .word-rotator, .hp-scan, .rq-fill, [data-anim-pause]');
+	const els = document.querySelectorAll('.kb-banner, .border-glow, .marquee, .aurora, .orbit, .float-y, .text-shimmer, .word-rotator, .hp-scan, .rq-fill, .kc-hero, .kc-tick, .kc-td, .gcof, .am-btn, .kf-game, .gst, .kc-feat__pat, [data-anim-pause]');
 	if (!els.length) return;
 	const pio = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('anim-off', !e.isIntersecting)), { rootMargin: '120px 0px' });
 	els.forEach((el) => pio.observe(el));
+	// Phones and Firefox: the ones on the screen rest too while the page moves. The hero of the game center is left alone, its words may just be coming in.
+	if (!matchMedia('(pointer: coarse)').matches && !/firefox/i.test(navigator.userAgent)) return;
+	const loose = [...els].filter((el) => !el.matches('.kc-hero'));
+	let t = 0;
+	window.addEventListener('scroll', () => {
+		if (!t) loose.forEach((el) => el.classList.add('anim-still'));
+		clearTimeout(t);
+		t = setTimeout(() => {
+			t = 0;
+			loose.forEach((el) => el.classList.remove('anim-still'));
+		}, 180);
+	}, { passive: true });
 }
 
 export default function initMotion() {

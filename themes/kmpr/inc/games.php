@@ -440,6 +440,9 @@ function kmpr_game_shot_url($post_id, $size = 'card')
     }
     $name = sanitize_file_name($slug);
     $base = '/public/images/arcade/shots/' . $name;
+    if ($size === 'blur' && file_exists(get_template_directory() . '/public/images/arcade/blur/' . $name . '.jpg')) { // tools/posters/blur.sh
+        return get_template_directory_uri() . '/public/images/arcade/blur/' . $name . '.jpg?v=' . filemtime(get_template_directory() . '/public/images/arcade/blur/' . $name . '.jpg');
+    }
     $try  = $size === 'wide' ? array($base . '-wide.webp', $base . '.webp') : array($base . '.webp');
     if ($size === 'poster') { // cover made by tools/posters; the screenshot until a game has one
         array_unshift($try, '/public/images/arcade/posters/' . $name . '.webp');

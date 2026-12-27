@@ -44,7 +44,7 @@
 }
 @media (max-width: 1023.98px) {
 	.me__grid { gap: var(--gap); margin-top: 0.4rem; }
-	.me-nav { position: sticky; top: var(--top); z-index: 30; display: flex; margin-inline: -2rem; padding-inline: 1.25rem; background: rgb(10 17 32 / 0.95); border-bottom: 1px solid var(--kc-line); backdrop-filter: blur(14px); }
+	.me-nav { position: sticky; top: var(--top); z-index: 30; display: flex; margin-inline: -2rem; padding-inline: 1.25rem; background: rgb(10 17 32 / 0.97); border-bottom: 1px solid var(--kc-line); }
 	.me-nav { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 	.me-nav::-webkit-scrollbar { display: none; }
 	.me-nav::before, .me-nav::after { content: ''; position: sticky; z-index: 1; flex: none; width: 2.5rem; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
@@ -308,7 +308,7 @@
 }
 @media (max-width: 1023.98px) {
 	.rk .me__in { padding-top: 0; }
-	.rk-side { position: sticky; top: var(--top); z-index: 30; margin-inline: -2rem; padding-inline: 2rem; background: rgb(10 17 32 / 0.95); border-bottom: 1px solid var(--kc-line); backdrop-filter: blur(14px); }
+	.rk-side { position: sticky; top: var(--top); z-index: 30; margin-inline: -2rem; padding-inline: 2rem; background: rgb(10 17 32 / 0.97); border-bottom: 1px solid var(--kc-line); }
 	.rk-side__b { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 3.25rem; font-weight: 900; color: var(--kc-tx); }
 	.rk-side__b > svg:first-child { color: var(--kc-ac); }
 	.rk-side__b span { flex: 1; min-width: 0; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
@@ -487,7 +487,6 @@
 }
 .arcade-dialog::backdrop {
 	background: rgb(2 6 23 / 0.75);
-	backdrop-filter: blur(6px);
 }
 /* ---- profile sheet: comes from below on phones, saves with dots → tick → goes down ---- */
 .pf-sheet[open] { animation: pf-in 0.32s cubic-bezier(0.22, 1, 0.36, 1); }

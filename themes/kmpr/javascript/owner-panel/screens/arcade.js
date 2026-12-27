@@ -34,7 +34,8 @@ export default {
 			const p = d.pwa;
 			fill(pwaBox, 
 				h('dl', { class: 'op-stats is-5' }, [
-					['پیشنهاد نصب', p.prompt],
+					['پیشنهاد دیده‌شده', p.offer],
+					['مرورگر آماده‌ی نصب', p.prompt],
 					['پذیرفته', p.accepted],
 					['رد شده', p.dismissed],
 					['نصب‌شده', p.installed],

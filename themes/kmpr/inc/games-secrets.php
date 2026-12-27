@@ -4,7 +4,8 @@
  *  - Browser: POST kmpr/v1/games/secret {id, ev: open | play | end, player_id, nickname, stage?, score?}. Best effort: the game
  *    never waits for it. Scores are for the owner's eyes only (no public table), so they are capped, not signed.
  *  - One row per player and game in {prefix}kmpr_game_secrets.
- *  - Owner: GET kmpr/v1/panel/secrets (all games) and /panel/secrets/{id}?offset= (players) → /panel/games/.
+ *  - Owner: GET kmpr/v1/panel/secrets (all games), /panel/secrets/{id}?offset= (players of one) and /panel/secrets/people?offset=
+ *    (one line per player: which ones are open and how far) → /panel/games/; also on the player's own sheet and as a filter there.
  * A new secret game: one more line in kmpr_secret_games() and in LIST of secrets.js.
  *
  * @package KMPR
@@ -16,16 +17,16 @@ if (!defined('ABSPATH')) {
 
 const KMPR_SECRETS_DB = '1';
 
-/** id => title, the names of its stages in order, highest score that is believed. */
+/** In the order they are found (LIST of secrets.js). id => title, the names of its stages in order, highest score that is believed. */
 function kmpr_secret_games()
 {
     return array(
         'guard' => array('title' => 'بادیگارد بیبو', 'stages' => array('مرحله ۱', 'مرحله ۲', 'مرحله ۳', 'مرحله ۴', 'مرحله ۵', 'بی‌پایان'), 'max' => 20000),
         'dream' => array('title' => 'خواب بیبو', 'stages' => array('خواب ۱', 'خواب ۲', 'خواب ۳', 'خواب ۴', 'خواب ۵', 'خواب ۶', 'خواب ۷', 'خواب ۸', 'خواب ۹', 'خواب ۱۰', 'خواب ۱۱', 'خواب ۱۲'), 'max' => 36),
+        'origin' => array('title' => 'شبی که سیب فرار کرد', 'stages' => array('نجاتش داد', 'تا آخر دید'), 'max' => 0),
         'versus' => array('title' => 'بیبو علیه تو', 'stages' => array('دست ۱', 'دست ۲', 'دست ۳', 'دست ۴', 'دست ۵', 'بی‌پایان'), 'max' => 5000),
         'maestro' => array('title' => 'استاد بیبو', 'stages' => array('درس ۱', 'درس ۲', 'درس ۳', 'درس ۴', 'درس ۵', 'درس ۶', 'درس ۷', 'درس ۸', 'آهنگ روز'), 'max' => 24),
         'dance' => array('title' => 'هم‌پای بیبو', 'stages' => array('تمرین ۱', 'تمرین ۲', 'تمرین ۳', 'تمرین ۴', 'تمرین ۵', 'تمرین ۶', 'تمرین ۷'), 'max' => 21),
-        'origin' => array('title' => 'شبی که سیب فرار کرد', 'stages' => array('نجاتش داد', 'تا آخر دید'), 'max' => 0),
     );
 }
 
@@ -60,6 +61,7 @@ add_action('rest_api_init', function () {
     register_rest_route('kmpr/v1', '/games/secret', array('methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => 'kmpr_secrets_rest'));
     $can = fn() => kmpr_panel_can() ? true : kmpr_panel_err('دسترسی ندارید.', rest_authorization_required_code(), 'rest_forbidden');
     register_rest_route('kmpr/v1', '/panel/secrets', array('methods' => 'GET', 'permission_callback' => $can, 'callback' => 'kmpr_secrets_panel'));
+    register_rest_route('kmpr/v1', '/panel/secrets/people', array('methods' => 'GET', 'permission_callback' => $can, 'callback' => 'kmpr_secrets_panel_people')); // before {id}
     register_rest_route('kmpr/v1', '/panel/secrets/(?P<id>[a-z0-9_-]+)', array('methods' => 'GET', 'permission_callback' => $can, 'callback' => 'kmpr_secrets_panel_players'));
 });
 
@@ -123,7 +125,7 @@ function kmpr_secrets_panel()
         }
         $out[] = array('id' => $id, 'title' => $g['title'], 'opened' => (int) ($r['opened'] ?? 0), 'played' => (int) ($r['played'] ?? 0), 'plays' => (int) ($r['plays'] ?? 0), 'best' => (int) ($r['best'] ?? 0), 'week' => (int) ($r['week'] ?? 0), 'stages' => $bars);
     }
-    return array('items' => $out);
+    return array('items' => $out, 'people' => (int) $wpdb->get_var("SELECT COUNT(DISTINCT player_id) FROM {$t}")); // phpcs:ignore
 }
 
 function kmpr_secrets_panel_players(WP_REST_Request $req)
@@ -153,6 +155,72 @@ function kmpr_secrets_panel_players(WP_REST_Request $req)
         );
     }
     return array('items' => $items, 'next' => count($rows) > $per ? $offset + $per : null);
+}
+
+/**
+ * What these players opened: pid => rows in the order of the story. `at` = the furthest one, the answer to «تا کدامش».
+ *
+ * @param string[] $pids
+ */
+function kmpr_secrets_of($pids)
+{
+    global $wpdb;
+    $pids = array_values(array_unique(array_map('strval', (array) $pids)));
+    if (!$pids || get_option('kmpr_secrets_db') !== KMPR_SECRETS_DB) {
+        return array();
+    }
+    $in  = implode(',', array_fill(0, count($pids), '%s'));
+    $by  = array();
+    foreach ((array) $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . kmpr_secrets_table() . " WHERE player_id IN ({$in})", $pids), ARRAY_A) as $r) { // phpcs:ignore
+        $by[$r['player_id']][$r['game']] = $r;
+    }
+    $out = array();
+    foreach ($by as $pid => $rows) {
+        $list = array();
+        $at   = '';
+        $seen = 0;
+        foreach (kmpr_secret_games() as $id => $g) {
+            $r     = $rows[$id] ?? null;
+            $stage = $r && (int) $r['stage'] ? $g['stages'][min((int) $r['stage'], count($g['stages'])) - 1] : '';
+            if ($r) {
+                $at   = $g['title'] . ($stage !== '' ? '، ' . $stage : '');
+                $seen = max($seen, kmpr_panel_ts($r['seen']));
+            }
+            $list[] = array(
+                'id'     => $id,
+                'title'  => $g['title'],
+                'on'     => (bool) $r,
+                'stage'  => $stage,
+                'plays'  => $r ? (int) $r['plays'] : 0,
+                'best'   => $r ? (int) $r['best'] : 0,
+                'opened' => $r ? kmpr_panel_when(kmpr_panel_ts($r['opened'])) : null,
+            );
+        }
+        $out[$pid] = array('n' => count($rows), 'of' => count($list), 'at' => $at, 'seen' => kmpr_panel_when($seen), 'list' => $list);
+    }
+    return $out;
+}
+
+/** One line per player, who found the most comes first. */
+function kmpr_secrets_panel_people(WP_REST_Request $req)
+{
+    global $wpdb;
+    $per    = 30;
+    $offset = max(0, (int) $req->get_param('offset'));
+    $t      = kmpr_secrets_table();
+    $p      = kmpr_games_players_table();
+    $rows   = (array) $wpdb->get_results($wpdb->prepare("SELECT s.player_id pid, COUNT(*) n, MAX(s.seen) seen, MAX(s.nickname) nick, MAX(p.nickname) pn, MAX(p.player_id) known FROM {$t} s LEFT JOIN {$p} p ON p.player_id = s.player_id GROUP BY s.player_id ORDER BY n DESC, seen DESC, s.player_id LIMIT %d OFFSET %d", $per + 1, $offset), ARRAY_A); // phpcs:ignore
+    $page   = array_slice($rows, 0, $per);
+    $of     = kmpr_secrets_of(array_column($page, 'pid'));
+    $items  = array();
+    foreach ($page as $r) {
+        $items[] = array('pid' => $r['known'] ? $r['pid'] : '', 'name' => ($r['pn'] ?: $r['nick']) ?: 'مهمان') + ($of[$r['pid']] ?? array());
+    }
+    $out = array('items' => $items, 'next' => count($rows) > $per ? $offset + $per : null);
+    if (!$offset) {
+        $out['total'] = (int) $wpdb->get_var("SELECT COUNT(DISTINCT player_id) FROM {$t}"); // phpcs:ignore
+    }
+    return $out;
 }
 
 /* =========================================================================

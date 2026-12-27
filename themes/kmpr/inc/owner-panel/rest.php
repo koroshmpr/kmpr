@@ -691,6 +691,7 @@ function kmpr_panel_rest_player(WP_REST_Request $req)
     $item['src']   = kmpr_src_label($env['src'] ?? '');
     $item['device'] = kmpr_env_device_label($env);
     $item['place'] = kmpr_env_place_label($env);
+    $item['secrets'] = kmpr_secrets_of(array($row['player_id']))[$row['player_id']] ?? null; // games of «بیبو»
     return $item;
 }
 
@@ -1159,7 +1160,7 @@ function kmpr_panel_settings_data()
         'storage'  => array('mode' => kmpr_games_storage_mode(), 'keep' => (int) kmpr_panel_get_field('gs_keep_top', 'option', 200), 'snap' => (float) kmpr_panel_get_field('gs_snapshot_hours', 'option', 12)),
         'usage'    => array('total' => $u['total'], 'human' => size_format($u['total'], 1) ?: '0 B', 'tables' => $tabs),
         'nudge'    => function_exists('kmpr_nudge_opt') ? (bool) kmpr_nudge_opt('nudge_enabled') : false,
-        'pwa'      => array_map('intval', array_merge(array('prompt' => 0, 'accepted' => 0, 'dismissed' => 0, 'installed' => 0, 'ios_sheet' => 0), $pwa)),
+        'pwa'      => array_map('intval', array_merge(array('offer' => 0, 'prompt' => 0, 'accepted' => 0, 'dismissed' => 0, 'installed' => 0, 'ios_sheet' => 0), $pwa)),
         'telegram' => (bool) (kmpr_tg_token() && kmpr_tg_chat_id()),
         'llms'     => array('generated' => isset($llms['generated']) ? kmpr_panel_when($llms['generated']) : null, 'error' => (string) ($llms['error'] ?? ''), 'bytes' => (int) ($llms['txt']['bytes'] ?? 0), 'fullBytes' => (int) ($llms['full']['bytes'] ?? 0)),
         'links'    => array(

@@ -17,7 +17,7 @@ function kmpr_panel_players_args()
 {
     $enum = fn($v) => array('type' => 'string', 'enum' => array_merge(array(''), $v), 'default' => '');
     return array(
-        'kind'   => $enum(array('new', 'played', 'idle', 'members', 'guests', 'app')),
+        'kind'   => $enum(array('new', 'played', 'idle', 'members', 'guests', 'app', 'secret')),
         'period' => $enum(array('1', '7', '30', '90')),
         'os'     => $enum(array('android', 'ios', 'desktop')),
         'region' => array('type' => 'string', 'default' => ''),
@@ -47,6 +47,9 @@ function kmpr_panel_players_conds(WP_REST_Request $req)
         $c[] = 'user_id > 0';
     } elseif ($kind === 'guests') {
         $c[] = '(user_id IS NULL OR user_id = 0)';
+    }
+    if ($kind === 'secret' && get_option('kmpr_secrets_db') === KMPR_SECRETS_DB) {
+        $c[] = 'player_id IN (SELECT player_id FROM ' . kmpr_secrets_table() . ')';
     }
     if ($req['game']) {
         $c[] = $wpdb->prepare('player_id IN (SELECT player_id FROM ' . kmpr_games_table() . ' WHERE game_id = %d)', (int) $req['game']); // phpcs:ignore

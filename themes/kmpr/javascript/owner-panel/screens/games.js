@@ -221,7 +221,12 @@ export default {
 		const secretBox = h('div', { class: 'op-list', role: 'list', hidden: true });
 		api('secrets').then((r) => {
 			secretBox.hidden = !r.items.length;
-			fill(secretBox, ...r.items.map((s) => h(
+			fill(secretBox, r.people ? h('div', { class: 'op-row', role: 'listitem' }, h(
+				'button',
+				{ type: 'button', class: 'op-row__main', 'aria-haspopup': 'dialog', onClick: people },
+				h('span', { class: 'op-row__pic is-empty', 'aria-hidden': 'true' }, icon('players', 20)),
+				h('span', { class: 'op-row__text' }, h('strong', null, 'چه کسی تا کجا رفته؟'), h('small', null, `بازی‌های مخفی بیبو · ${num(r.people)} نفر دست‌کم یکی را باز کرده‌اند`)),
+			)) : null, ...r.items.map((s) => h(
 				'div',
 				{ class: 'op-row', role: 'listitem' },
 				h(
@@ -232,6 +237,32 @@ export default {
 				),
 			)));
 		}).catch(() => {}); // the list of games works without it
+
+		/** One line per player: how many of his games are open, which one is the furthest. */
+		function people() {
+			const list = h('div', { class: 'op-list', role: 'list' });
+			const more = h('button', { type: 'button', class: 'op-btn is-ghost', hidden: true }, 'بیشتر');
+			const box = sheet('بازی‌های مخفی بیبو', h('div', { class: 'op-form' }, list, more));
+			const load = async (offset) => {
+				more.disabled = true;
+				try {
+					const r = await api(`secrets/people?offset=${offset}`);
+					list.append(...r.items.map((p) => {
+						const kids = [
+							h('span', { class: 'op-row__text' }, h('strong', null, p.name), h('small', null, 'تا ', p.at), h('span', { class: 'op-pips', 'aria-hidden': 'true' }, p.list.map((g) => h('i', { class: g.on ? 'is-on' : '', title: g.title })))),
+							h('span', { class: 'op-row__end' }, h('b', null, `${num(p.n)} از ${num(p.of)}`), h('small', null, ago(p.seen.ts))),
+						];
+						return h('div', { class: 'op-row', role: 'listitem' }, p.pid ? h('button', { type: 'button', class: 'op-row__main', onClick: () => { box.close(); ctx.navigate('players/' + p.pid + '/', { detail: true }); } }, ...kids) : h('div', { class: 'op-row__main' }, ...kids));
+					}));
+					more.hidden = r.next === null;
+					more.onclick = () => load(r.next);
+				} catch (e) {
+					list.append(errorBox(e));
+				}
+				more.disabled = false;
+			};
+			load(0);
+		}
 
 		function secret(s) {
 			const list = h('div', { class: 'op-list', role: 'list' });

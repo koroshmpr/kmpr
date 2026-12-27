@@ -9,9 +9,8 @@
 	inset: 0 0 auto 0;
 	z-index: 60;
 	padding-top: env(safe-area-inset-top);
-	background: rgb(10 17 32 / 0.88);
+	background: rgb(10 17 32 / 0.97); /* no glass blur anywhere: it is redrawn on every scroll frame (Firefox, Instagram's browser) */
 	border-bottom: 1px solid var(--kc-line);
-	backdrop-filter: blur(16px);
 	view-transition-name: arcade-bar;
 }
 /* everything that sticks under the header adds --kc-bar: the WordPress bar of a logged-in owner (hidden up to 782 px, base.css) */

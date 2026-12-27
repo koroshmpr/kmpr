@@ -1,6 +1,6 @@
 /**
  * Karcade app layer: service worker (scope /games/), update toast, install encouragement
- * (beforeinstallprompt + iOS sheet), app-bar back button, standalone tweaks, hover/touch prefetch.
+ * (one line with one button for phones, `offer()`; beforeinstallprompt + iOS sheet), app-bar back button, standalone tweaks, hover/touch prefetch.
  */
 import { esc } from './lib/util.js';
 import { step, watchGoing } from './lib/going.js';
@@ -10,6 +10,7 @@ import { online } from './lib/api.js';
 import { avatarSvg, AVATARS, AVATAR_HUES } from './lib/avatar.js';
 import { waitingBadge } from './lib/waiting.js';
 import { suggestNicknames } from './lib/nicknames.js';
+import { howBibo } from './lib/how-bibo.js';
 
 const BASE = (() => {
 	const m = location.pathname.match(/^(.*?\/games\/)/);
@@ -17,7 +18,8 @@ const BASE = (() => {
 })();
 const REST = ((window.kmprGames || {}).rest || '/wp-json/kmpr/v1/games').replace(/\/$/, '');
 const KEY = 'kmpr_pwa';
-const SNOOZE_DAYS = 7;
+const DAY = 86400000;
+const GAP = [0, 3, 7, 14, 30]; // days until the next offer, after so many times «بعداً»
 const html = document.documentElement;
 
 const mm = (q) => window.matchMedia && window.matchMedia(q).matches;
@@ -50,7 +52,6 @@ const ICON = (window.kmprGames || {}).appIcon || '';
 const SHARE_SVG = '<svg width="22" height="22" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
 const PLUS_SVG = '<svg width="22" height="22" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
 
-const onHub = () => !!document.querySelector('[data-arcade-hub]');
 let deferred = null;
 let shownThisSession = false;
 
@@ -164,7 +165,7 @@ const VIEWS = {
 	}),
 	ios: () => ({
 		sub: 'روی آیفون و آیپد در سه قدم',
-		body: `${iosSteps()}<div class="pwa-actions"><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="later">بعداً</button><button type="button" class="pwa-btn" data-pwa="close">متوجه شدم</button></div>`,
+		body: `${iosSteps()}<div class="pwa-actions"><button type="button" class="pwa-btn pwa-btn--ghost" data-pwa="have">نصبش کرده‌ام</button><button type="button" class="pwa-btn" data-pwa="close">باشه</button></div>`,
 	}),
 	manual: () => ({
 		sub: 'با دو لمس از منوی مرورگر',
@@ -187,9 +188,27 @@ let current = null; // the open sheet: { kind, view(kind) }
 
 const snooze = (days) => {
 	const d = read();
-	d.snooze = Date.now() + days * 86400000;
+	d.snooze = Date.now() + days * DAY;
 	write(d);
 };
+/** «بعداً»: 3 days, then 7, 14 and every 30. */
+const refused = () => {
+	const d = read();
+	d.no = Math.min((d.no || 0) + 1, GAP.length - 1);
+	write(d);
+	snooze(GAP[d.no]);
+};
+
+/** The phone's own question. Called from a tap. */
+async function systemPrompt() {
+	const ev = deferred;
+	deferred = null;
+	ev.prompt();
+	const choice = await ev.userChoice.catch(() => ({ outcome: 'dismissed' }));
+	stat(choice.outcome === 'accepted' ? 'accepted' : 'dismissed');
+	if (choice.outcome !== 'accepted') refused();
+	syncButtons();
+}
 
 /** Opens a sheet; the promise resolves when it closes. */
 function sheet(kind) {
@@ -232,8 +251,11 @@ function sheet(kind) {
 		};
 		current.close = close;
 		const later = () => {
-			snooze(kind === 'inapp' ? 1 : SNOOZE_DAYS);
-			if (kind !== 'inapp') stat('dismissed');
+			if (kind === 'inapp') snooze(1);
+			else {
+				refused();
+				stat('dismissed');
+			}
 			close();
 		};
 		el.addEventListener('click', async (e) => {
@@ -247,8 +269,14 @@ function sheet(kind) {
 				msg.innerHTML = t;
 			};
 			if (act === 'later') later();
-			else if (act === 'close') close();
-			else if (act === 'copy') {
+			else if (act === 'close') {
+				if (kind === 'ios' || kind === 'manual') snooze(GAP[2]); // gone to the browser's menu: whether it is there now, nobody tells us
+				close();
+			} else if (act === 'have') {
+				write({ ...read(), installed: true });
+				close();
+				syncButtons();
+			} else if (act === 'copy') {
 				say((await copyText(installUrl().href)) ? 'آدرس کپی شد؛ مرورگر گوشی را باز کنید و آن را در نوار آدرس بچسبانید.' : `این آدرس را در مرورگر گوشی باز کنید: <b dir="ltr">${esc(location.host)}/games</b>`);
 			} else if (act === 'outside') {
 				stat('inapp_open');
@@ -259,14 +287,8 @@ function sheet(kind) {
 				el.classList.add('is-pointing', 'is-stuck');
 				say('خودکار باز نشد؛ همین دو قدم بالا را بزنید.');
 			} else if (act === 'install' && deferred) {
-				const ev = deferred;
-				deferred = null;
-				ev.prompt();
-				const choice = await ev.userChoice.catch(() => ({ outcome: 'dismissed' }));
-				stat(choice.outcome === 'accepted' ? 'accepted' : 'dismissed');
-				if (choice.outcome !== 'accepted') snooze(SNOOZE_DAYS);
+				await systemPrompt();
 				close();
-				syncButtons();
 			}
 		});
 		el.addEventListener('keydown', (e) => e.key === 'Escape' && later());
@@ -329,21 +351,69 @@ function openInstall() {
 	else sheet('manual');
 }
 
+/* ---------------- the offer: one line at the bottom, one button ---------------- */
+/** Firefox and others on Android have no install button of their own: they get the two steps. */
+const byHand = () => isAndroid() && /firefox|fxios|opr\//i.test(UA) && !isInApp();
+const phone = () => isIOS() || isAndroid();
+/** Something else has the floor: a game, a dialog, another message, the name question. */
+const taken = () => {
+	const st = document.querySelector('[data-game-shell]')?.dataset.state, start = document.querySelector('.gst__go')?.getBoundingClientRect();
+	if (start && start.top < innerHeight && start.bottom > innerHeight - 180) return true; // low screen: the line would lie on the start button
+	return document.hidden || html.classList.contains('game-focus') || (st && st !== 'idle') || !store.player.nickname || current || document.querySelector('dialog[open], .ka-toast, .ka-iv, .pwa-update, .kc-parade__say:not([hidden]), :popover-open, [data-gh-more][open]');
+};
+
+let waiting = 0;
+/** Visitors in a phone's browser: after some quiet seconds, once a visit, until it is installed. */
 function maybeEncourage() {
-	if (shownThisSession || !installable()) return;
-	const d = read();
-	if (d.snooze && Date.now() < d.snooze) return;
-	if ((d.games || 0) < 2 && (d.visits || 0) < 2) return;
-	// Never interrupt an active game.
-	if (html.classList.contains('game-focus')) return;
+	const q = new URLSearchParams(location.search);
+	if (waiting || shownThisSession || (window.kmprGames || {}).installOffer === '0' || q.has('room') || q.has('create')) return;
+	if (document.querySelector('[data-bibo-world], .ks')) return; // his house and the support page
+	let calm = 0;
+	const stop = () => {
+		clearInterval(waiting);
+		waiting = 0;
+	};
+	waiting = setInterval(() => {
+		const d = read();
+		if (shownThisSession || isStandalone() || d.installed || isInApp() || !phone() || sessionStorage.getItem('kmpr_pwa_offer') || (d.snooze || 0) > Date.now()) return stop();
+		calm = taken() || !(deferred || isIOS() || byHand()) ? 0 : calm + 1;
+		if (calm < 6) return;
+		stop();
+		offer();
+	}, 1000);
+}
+
+function offer() {
 	shownThisSession = true;
-	// Quiet hint: never auto-open the sheet; just make the small header install button glow for a moment.
-	setTimeout(() => {
-		document.querySelectorAll('[data-gh-install-menu]:not([hidden])').forEach((b) => {
-			b.classList.add('is-hint');
-			setTimeout(() => b.classList.remove('is-hint'), 4200);
-		});
-	}, 1500);
+	sessionStorage.setItem('kmpr_pwa_offer', '1');
+	stat('offer');
+	const el = document.createElement('aside');
+	el.className = 'pwa-offer';
+	el.setAttribute('data-pwa-offer', '');
+	el.setAttribute('aria-label', 'نصب اپ Karcade');
+	el.innerHTML = `${ICON ? `<img src="${esc(ICON)}" width="48" height="48" alt="">` : ''}
+		<p><b>مثل اپ داشته باشش</b><span>${isIOS() ? 'Karcade تمام‌صفحه، در سه قدم' : 'Karcade تمام‌صفحه و سبک'}</span></p>
+		<button type="button" class="pwa-btn" data-yes>${deferred ? 'نصب' : 'چطور؟'}</button>
+		<button type="button" class="pwa-offer__x" data-no aria-label="بعداً"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+	const gone = () => {
+		el.classList.add('is-out');
+		setTimeout(() => el.remove(), 260);
+	};
+	el.addEventListener('click', (e) => {
+		if (e.target.closest('[data-yes]')) {
+			if (deferred) systemPrompt(); // straight away: the phone only listens inside the tap
+			else sheet(isIOS() ? 'ios' : 'manual');
+			gone();
+		} else if (e.target.closest('[data-no]')) {
+			refused();
+			stat('dismissed');
+			gone();
+		}
+	});
+	document.body.appendChild(el);
+	// a game starts: out of the way, and it counts as seen for this visit only
+	window.addEventListener('kmpr:focus-change', (e) => e.detail.active && gone());
+	window.addEventListener('appinstalled', gone);
 }
 
 /* ---------------- service worker ---------------- */
@@ -450,6 +520,7 @@ function appNav() {
 	}
 	// Guide popover (single game page): opened from the dock, the ⋮ menu and the shell's bottom bar.
 	const how = document.getElementById('gs-how');
+	howBibo();
 	document.querySelectorAll('[data-gh-how]').forEach((b) => {
 		if (!how || !how.showPopover) b.hidden = true;
 		else b.addEventListener('click', () => how.showPopover());
@@ -644,27 +715,21 @@ export function initPwa() {
 	if (isStandalone() && !d.installed) {
 		d.installed = true;
 	}
-	if (!sessionStorage.getItem('kmpr_pwa_visit')) {
-		try {
-			sessionStorage.setItem('kmpr_pwa_visit', '1');
-		} catch (e) {
-			/* ignore */
-		}
-		d.visits = (d.visits || 0) + 1;
-	}
 	noteSource(d);
 	write(d);
 
 	window.addEventListener('beforeinstallprompt', (e) => {
 		e.preventDefault();
 		deferred = e;
+		const x = read();
+		if (x.installed) write({ ...x, installed: false }); // the browser only offers what is not installed: it was removed
 		if (!sessionStorage.getItem('kmpr_pwa_prompted')) {
 			sessionStorage.setItem('kmpr_pwa_prompted', '1');
 			stat('prompt');
 		}
 		syncButtons();
 		if (current && current.kind === 'manual') current.view('prompt');
-		if (onHub()) maybeEncourage();
+		maybeEncourage();
 	});
 	window.addEventListener('appinstalled', () => {
 		const x = read();
@@ -676,13 +741,7 @@ export function initPwa() {
 		current?.close();
 		installedToast();
 	});
-	window.addEventListener('kmpr:game-over', () => {
-		const x = read();
-		x.games = (x.games || 0) + 1;
-		write(x);
-		// Show after the player leaves the game screen (focus exit) or on the next page.
-	});
-	window.addEventListener('kmpr:focus-change', (e) => !e.detail.active && (read().games || 0) >= 2 && maybeEncourage());
+	window.addEventListener('kmpr:focus-change', (e) => !e.detail.active && maybeEncourage());
 
 	registerSW();
 	appNav();
@@ -695,8 +754,7 @@ export function initPwa() {
 	if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true });
 	else start();
 	syncButtons();
-	// Auto-suggest only on the hub (game pages: right after leaving a finished game, never over the start screen).
-	if (onHub()) maybeEncourage();
+	maybeEncourage();
 	// Test hook (puppeteer): window.__kmprPwa.open('ios'|'prompt')
-	window.__kmprPwa = { open: sheet, state: read };
+	window.__kmprPwa = { open: sheet, state: read, offer };
 }

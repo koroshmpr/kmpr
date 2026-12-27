@@ -57,10 +57,10 @@ while (have_posts()) :
                 <?php endif; ?>
                 <?php if (!$off && ($g['how'] || $g['controls'])) : ?>
                     <div id="gs-how" popover class="gs-pop">
-                        <p class="gs-pop__t">چطور بازی کنم؟</p>
-                        <?php if ($g['how']) : ?><ol class="gs-pop__how"><?php foreach ($g['how'] as $i => $step) : ?><li><b><?= esc_html(kmpr_fa_num($i + 1)); ?></b><span><?= esc_html($step); ?></span></li><?php endforeach; ?></ol><?php endif; ?>
-                        <?php if ($g['controls']) : ?><ul class="gs-pop__keys"><?php foreach ($g['controls'] as $c) : ?><li><kbd dir="ltr"><?= esc_html($c['key']); ?></kbd><span><?= esc_html($c['action']); ?></span></li><?php endforeach; ?></ul><?php endif; ?>
-                        <button type="button" class="gs-pop__x" popovertarget="gs-how" popovertargetaction="hide">فهمیدم</button>
+                        <p class="gs-pop__t">بیبو یادت می‌دهد چطور بازی کنی</p>
+                        <?php get_template_part('template-parts/games/how-bibo', null, array('steps' => $g['how'])); ?>
+                        <?php if ($g['controls']) : ?><ul class="gs-pop__keys gs-only-mouse"><?php foreach ($g['controls'] as $c) : ?><li><kbd dir="ltr"><?= esc_html($c['key']); ?></kbd><span><?= esc_html($c['action']); ?></span></li><?php endforeach; ?></ul><?php endif; ?>
+                        <button type="button" class="gs-pop__x" popovertarget="gs-how" popovertargetaction="hide">فهمیدم، بیبو</button>
                     </div>
                 <?php endif; ?>
             </div>
@@ -82,11 +82,7 @@ while (have_posts()) :
                     <?php if (!$off && ($g['how'] || $g['controls'] || $g['mobile'])) : ?>
                         <section class="gs-card gs-o-how" aria-labelledby="how-title">
                             <h2 id="how-title" class="gs-card__t"><?= esc_html(kmpr_game_opt('gs_how_title')); ?></h2>
-                            <?php if ($g['how']) : ?>
-                                <ol class="gs-steps">
-                                    <?php foreach ($g['how'] as $i => $step) : ?><li><b><?= esc_html(kmpr_fa_num($i + 1)); ?></b><span><?= esc_html($step); ?></span></li><?php endforeach; ?>
-                                </ol>
-                            <?php endif; ?>
+                            <?php get_template_part('template-parts/games/how-bibo', null, array('steps' => $g['how'])); ?>
                             <?php if ($g['controls']) : ?>
                                 <div class="gs-keys gs-only-mouse">
                                     <h3>با کیبورد و ماوس</h3>

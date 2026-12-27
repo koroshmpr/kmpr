@@ -118,11 +118,9 @@ function kmpr_am_num($n)
 
 function kmpr_am_pass_on()
 {
-    // The subscription master switch (inc/arcade-subscription.php) hides every pass surface.
-    if (function_exists('kmpr_sub_enabled') && !kmpr_sub_enabled()) {
-        return false;
-    }
-    return kmpr_am_on('pass');
+    // Nothing is offered that cannot be bought (owner, 2026-12-27): every pass surface waits until an online gateway is switched on
+    // (inc/arcade-subscription.php). Then the banner comes back by itself; am_on_pass still switches it off.
+    return function_exists('kmpr_sub_gateway_on') && kmpr_sub_gateway_on() && kmpr_am_on('pass');
 }
 
 function kmpr_am_support_on()

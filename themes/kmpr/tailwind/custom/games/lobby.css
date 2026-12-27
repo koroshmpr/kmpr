@@ -40,7 +40,6 @@
 	overflow-x: auto;
 	scrollbar-width: none;
 	background: rgb(2 6 23 / 0.82);
-	backdrop-filter: blur(10px);
 	border-block: 1px solid rgb(255 255 255 / 0.08);
 }
 .gc-tabs::-webkit-scrollbar { display: none; }
@@ -247,7 +246,7 @@ html.gc-slide .gc-pane { will-change: transform; }
 }
 .gc-hello:focus,
 .gc-hello:focus-visible { outline: none; } /* the window itself gets the focus when it opens */
-.gc-hello::backdrop { background: rgb(2 6 23 / 0.8); backdrop-filter: blur(6px); }
+.gc-hello::backdrop { background: rgb(2 6 23 / 0.8); }
 .gc-hello__card {
 	display: flex;
 	flex-direction: column;
@@ -260,7 +259,7 @@ html.gc-slide .gc-pane { will-change: transform; }
 	animation: gc-hello 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 @keyframes gc-hello { from { transform: scale(0.9) translateY(12px); opacity: 0; } }
-.gc-hello__t { margin: 0; font-size: 1.2rem; font-weight: 900; color: #fff; }
+.gc-hello__t { margin: 0; outline: none; font-size: 1.2rem; font-weight: 900; color: #fff; }
 .gc-hello__x { margin: -0.35rem 0 0; font-size: 0.82rem; line-height: 1.8; color: #94a3b8; }
 .gc-hello__row { display: flex; gap: 0.5rem; }
 .gc-hello__avs { display: flex; justify-content: center; gap: 0.35rem; }
@@ -346,9 +345,12 @@ a:hover .gc-art__glyph { transform: scale(1.12) rotate(-6deg); }
 
 
 .gs-pop {
-	width: min(100% - 2rem, 28rem);
+	width: min(100% - 2rem, 30rem);
+	max-height: calc(100dvh - 1.5rem);
+	overflow-y: auto;
+	overscroll-behavior: contain;
 	margin: auto;
-	padding: 1.4rem;
+	padding: 1.2rem 1.2rem 0;
 	border: 1px solid rgb(255 255 255 / 0.12);
 	border-radius: 1.5rem;
 	background: #0b1023;
@@ -357,13 +359,10 @@ a:hover .gc-art__glyph { transform: scale(1.12) rotate(-6deg); }
 }
 .gs-pop::backdrop { background: rgb(2 6 23 / 0.7); }
 .gs-pop__t { margin: 0 0 0.8rem; font-size: 1.1rem; font-weight: 900; color: #fff; }
-.gs-pop__how { display: flex; flex-direction: column; gap: 0.6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
-.gs-pop__how li { display: flex; gap: 0.6rem; line-height: 1.8; font-size: 0.9rem; }
-.gs-pop__how b { flex-shrink: 0; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 0.6rem; background: rgb(245 158 11 / 0.15); color: #fcd34d; }
 .gs-pop__keys { display: grid; gap: 0.4rem; margin: 0 0 1rem; padding: 0; list-style: none; font-size: 0.85rem; }
 .gs-pop__keys li { display: flex; justify-content: space-between; gap: 0.6rem; }
 .gs-pop__keys kbd { padding: 0.15rem 0.5rem; border-radius: 0.4rem; background: #1e293b; border: 1px solid rgb(255 255 255 / 0.15); font: inherit; font-weight: 800; }
-.gs-pop__x { width: 100%; min-height: 46px; border-radius: 999px; background: #f59e0b; color: #0f172a; font-weight: 900; }
+.gs-pop__x { position: sticky; bottom: 0; display: block; width: 100%; min-height: 46px; margin-block-end: 1.2rem; box-shadow: 0 0 0 1.2rem #0b1023; border-radius: 999px; background: #f59e0b; color: #0f172a; font-weight: 900; }
 @media (prefers-reduced-motion: reduce) {
 	:is(.gc-tab__live, .lb-row.is-ghost, .lb-count i, .lb-msg.is-new, .lb-code, .lb-msg__menu) { animation: none !important; }
 	.gdock__ink { transition: none; }
@@ -503,22 +502,19 @@ a:hover .gc-art__glyph { transform: scale(1.12) rotate(-6deg); }
 	z-index: -1;
 	overflow: hidden;
 	pointer-events: none;
-	-webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%);
-	mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%);
 }
 .gs-banner img {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
 	opacity: 0.5;
-	filter: saturate(1.15) blur(1px);
 	transform: scale(1.04);
 }
 .gs-banner::after {
 	content: '';
 	position: absolute;
 	inset: 0;
-	background: radial-gradient(90% 70% at 50% 0%, transparent, rgb(2 6 23 / 0.75) 80%), linear-gradient(180deg, rgb(2 6 23 / 0.25), rgb(2 6 23 / 0.9));
+	background: radial-gradient(90% 70% at 50% 0%, transparent, rgb(2 6 23 / 0.75) 80%), linear-gradient(180deg, rgb(2 6 23 / 0.25), rgb(2 6 23 / 0.62) 55%, var(--kc-bg, #020617) 98%); /* fades into the page by colour, not by a mask */
 }
 .gc-art--banner { opacity: 0.55; }
 .gc-art--banner .gc-art__glyph { font-size: clamp(8rem, 22vw, 16rem); opacity: 0.35; transform: rotate(-12deg) translateY(-10%); }

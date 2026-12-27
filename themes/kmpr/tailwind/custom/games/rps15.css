@@ -675,7 +675,6 @@
 	overflow-y: auto;
 	direction: rtl;
 	background: radial-gradient(ellipse at 50% 30%, rgb(15 23 42 / 0.88), rgb(2 6 23 / 0.95));
-	backdrop-filter: blur(6px);
 }
 .rps-end[hidden] {
 	display: none;

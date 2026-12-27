@@ -624,7 +624,7 @@ Text Domain: kmpr
 .vt-entry [data-aos]:not(.aos-replay), .vt-entry [data-split]:not(.aos-replay), .vt-entry [data-hero-rise] {
   animation: none;
 }
-.anim-off [data-aos], .anim-off [data-split], .anim-off [data-hero-rise] {
+:is(.anim-off, .anim-still) :is([data-aos], [data-split], [data-hero-rise]) {
   animation-play-state: running !important;
 }
 .motion-ready [data-aos].aos-wait {
@@ -1131,7 +1131,11 @@ html {
     display: none;
   }
 }
-.anim-off, .anim-off *, .anim-off::before, .anim-off::after, .anim-off *::before, .anim-off *::after {
+[class*='backdrop-blur'] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.game-shell[data-state='idle'] .game-shell__stage:has(+ .game-shell__poster) *, :is(.anim-off, .anim-still), :is(.anim-off, .anim-still) *, :is(.anim-off, .anim-still)::before, :is(.anim-off, .anim-still)::after, :is(.anim-off, .anim-still) *::before, :is(.anim-off, .anim-still) *::after {
   animation-play-state: paused !important;
 }
 .kmpr-tabbar {
@@ -1154,16 +1158,9 @@ html {
   color: var(--color-secondary);
 }
 .kmpr-glass {
-  background: rgb(15 23 42 / 0.62);
+  background: rgb(15 23 42 / 0.96);
   border: 1px solid rgb(255 255 255 / 0.09);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 10px 30px -12px rgb(0 0 0 / 0.7);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .kmpr-glass {
-    background: rgb(15 23 42 / 0.96);
-  }
 }
 .kmpr-tab {
   position: relative;
@@ -1265,11 +1262,9 @@ html {
   transition: stroke-dashoffset 0.1s linear;
 }
 .kmpr-sheet-glass {
-  background: rgb(15 23 42 / 0.86);
+  background: rgb(15 23 42 / 0.97);
   border-top: 1px solid rgb(255 255 255 / 0.08);
   box-shadow: 0 -24px 60px -24px rgb(0 0 0 / 0.8);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
 }
 .kmpr-tile {
   -webkit-tap-highlight-color: transparent;
@@ -3123,7 +3118,6 @@ a.kf-chip:hover {
   color: #e2e8f0;
   background: rgb(2 6 23 / 0.7);
   border: 1px solid rgb(255 255 255 / 0.14);
-  backdrop-filter: blur(8px);
   white-space: nowrap;
 }
 .gc-chip--online {
@@ -4670,7 +4664,6 @@ a.am-sp__brand:hover {
 }
 .am-modal::backdrop {
   background: rgb(2 6 23 / 0.78);
-  backdrop-filter: blur(6px);
 }
 .am-modal[open] {
   animation: am-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15);
@@ -11378,6 +11371,10 @@ input::placeholder, textarea::placeholder {
 }
 .backdrop-blur-xl {
   --tw-backdrop-blur: blur(var(--blur-xl));
+  -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+  backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+}
+.backdrop-filter {
   -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
   backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
 }

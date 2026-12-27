@@ -79,7 +79,6 @@
 	color: #e2e8f0;
 	background: rgb(2 6 23 / 0.7);
 	border: 1px solid rgb(255 255 255 / 0.14);
-	backdrop-filter: blur(8px);
 	white-space: nowrap;
 }
 .gc-chip--online {
@@ -493,7 +492,7 @@
 
 /* ---------- game header / footer ---------- */
 
-/* mobile dock — frosted-glass pill like the site tab bar (no opacity/filter/will-change here: it would kill the blur) */
+/* mobile dock — pill like the site tab bar (no live blur: slow scrolling) */
 .gdock {
 	position: fixed;
 	inset-inline: 1rem;
@@ -507,16 +506,11 @@
 	grid-auto-columns: 1fr;
 	padding: 0 0.3rem;
 	border-radius: 999px;
-	background: rgb(15 23 42 / 0.62);
+	background: rgb(15 23 42 / 0.96);
 	border: 1px solid rgb(255 255 255 / 0.09);
 	box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 10px 30px -12px rgb(0 0 0 / 0.7);
-	-webkit-backdrop-filter: blur(20px) saturate(160%);
-	backdrop-filter: blur(20px) saturate(160%);
 	transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 	animation: gdock-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-	.gdock { background: rgb(15 23 42 / 0.96); }
 }
 @keyframes gdock-in { from { translate: 0 24px; } }
 .gdock.is-away { transform: translateY(calc(100% + 1.25rem + env(safe-area-inset-bottom))); }
@@ -734,8 +728,7 @@ html.is-standalone body {
 .pwa-sheet__backdrop {
 	position: absolute;
 	inset: 0;
-	background: rgb(2 6 23 / 0.7);
-	backdrop-filter: blur(4px);
+	background: rgb(2 6 23 / 0.78);
 	opacity: 0;
 	transition: opacity 0.3s;
 }
@@ -983,7 +976,35 @@ html.is-standalone body {
 		bottom: 6rem;
 	}
 }
-@media (prefers-reduced-motion: reduce) { .pwa-update { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pwa-update, .pwa-offer { animation: none; } }
+/* the offer to install: one line, one button (pwa.js offer()) */
+.pwa-offer {
+	position: fixed;
+	z-index: 109;
+	inset-inline: 0.75rem;
+	bottom: calc(5.25rem + env(safe-area-inset-bottom));
+	max-width: 27rem;
+	margin: 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	padding: 0.65rem;
+	padding-inline-end: 0.1rem;
+	border-radius: 0.3rem;
+	background: #f8fafc;
+	color: #0a1120;
+	box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.9);
+	animation: pwa-up 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+	transition: opacity 0.24s, transform 0.24s;
+}
+.pwa-offer.is-out { opacity: 0; transform: translateY(16px); }
+.pwa-offer img { width: 3rem; height: 3rem; flex: none; border-radius: 0.25rem; }
+.pwa-offer p { flex: 1; min-width: 0; margin: 0; line-height: 1.55; }
+.pwa-offer b { display: block; font-size: 0.92rem; font-weight: 900; }
+.pwa-offer span { display: block; font-size: 0.76rem; font-weight: 600; color: #475569; }
+.pwa-offer .pwa-btn { flex: none; padding-inline: 1.1rem; border-radius: 0.25rem; }
+.pwa-offer__x { width: 2.75rem; height: 2.75rem; flex: none; margin-inline-start: -0.5rem; display: grid; place-items: center; color: #64748b; }
+body:has(.ka-toast, .ka-iv, .pwa-update) .pwa-offer { display: none; }
 .gc-tile__media.is-loaded {
 	animation: none;
 	background: #0f172a;
@@ -1097,8 +1118,6 @@ html.is-standalone body {
 	}
 }
 
-[data-gh-install-menu].is-hint { animation: pwa-hint 1.4s ease-in-out 3; }
-@media (prefers-reduced-motion: reduce) { [data-gh-install-menu].is-hint { animation: none; outline: 2px solid rgb(245 158 11 / 0.6); } }
 
 @media (max-width: 1023.98px) {
 	

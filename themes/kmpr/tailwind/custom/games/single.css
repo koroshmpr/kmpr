@@ -27,9 +27,19 @@
 	.gs-col > * { order: 0; }
 }
 
-.gs-steps { display: grid; gap: 0.7rem; margin: 1rem 0 0; padding: 0; list-style: none; }
-.gs-steps li { display: flex; gap: 0.75rem; line-height: 2; color: #cbd5e1; }
-.gs-steps b { flex-shrink: 0; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 0.7rem; font-size: 0.9rem; color: var(--kc-ink); background: var(--kc-ac); }
+/* the rules, told by «بیبو» (lib/how-bibo.js): he stands in the lane beside what he says */
+.hb { position: relative; display: grid; gap: 0.6rem; margin: 1rem 0 1.1rem; padding: 0; padding-inline-start: 3.35rem; list-style: none; }
+.hb [data-hb-step] { position: relative; display: flex; gap: 0.6rem; min-height: 2.75rem; padding: 0.55rem 0.85rem; border-radius: 0.25rem; line-height: 1.85; font-size: 0.93rem; color: #e2e8f0; background: #17223b; cursor: pointer; transition: opacity 0.22s, transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), background-color 0.2s; }
+.hb [data-hb-step]::before { content: ''; position: absolute; inset-inline-start: -8px; top: 0.9rem; width: 8px; height: 16px; background: inherit; clip-path: polygon(0 0, 50% 0, 50% 25%, 100% 25%, 100% 75%, 50% 75%, 50% 100%, 0 100%); }
+.hb [data-hb-step].is-wait { opacity: 0; transform: translateX(10px) scale(0.96); }
+.hb [data-hb-step].is-now { background: #26365c; }
+.hb b { flex: none; min-width: 0.9rem; font-weight: 900; color: var(--kc-ac); }
+.hb__me { position: absolute; inset-inline-start: 0; top: 0; width: 2.5rem; height: 2.5rem; transform: translateY(2px); }
+.hb__me svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); /* he looks at his words */ }
+.hb__me :is(.is-a, .is-b), .hb__me.is-talk .is-c { visibility: hidden; }
+.hb__me.is-talk .is-a { visibility: visible; animation: hb-lips 0.2s steps(1) infinite; }
+.hb__me.is-talk .is-b { visibility: visible; animation: hb-lips 0.2s -0.1s steps(1) infinite; }
+@keyframes hb-lips { 50% { visibility: hidden; } }
 .gs-keys { margin-top: 1.2rem; padding-top: 1.1rem; border-top: 1px solid var(--kc-line); }
 .gs-keys h3 { margin: 0 0 0.6rem; font-size: 0.9rem; font-weight: 900; color: var(--kc-tx); }
 .gs-keys p { margin: 0; line-height: 2; color: #cbd5e1; }
@@ -59,8 +69,8 @@
 .game-ach__item { opacity: 0.78; }
 
 /* start screen: the real game picture behind the button */
-.game-shell__poster { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; object-fit: cover; filter: blur(14px) saturate(1.35); transform: scale(1.1); }
-.game-shell__overlay--start { backdrop-filter: none; background: linear-gradient(rgb(9 14 28 / 0.8), rgb(9 14 28 / 0.88)), color-mix(in srgb, var(--accent) 38%, transparent); container: gst / size; }
+.game-shell__poster { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; object-fit: cover; } /* a 128 px, ready-blurred picture (tools/posters/blur.sh): no live filter */
+.game-shell__overlay--start { background: linear-gradient(rgb(9 14 28 / 0.8), rgb(9 14 28 / 0.88)), color-mix(in srgb, var(--accent) 38%, transparent); container: gst / size; }
 .single-game .game-shell .game-shell__frame:not(:fullscreen, .is-pseudo-fs) { border-radius: 0.25rem; }
 html.game-focus .game-shell.is-focus .game-shell__frame { border-radius: 0; }
 /* start card: a sharp picture of the game, its name, one big button; the keys stand below in a tidy list */
@@ -277,7 +287,7 @@ html.game-rotate .gx .game-screen__actions .game-btn--primary { flex-basis: auto
 
 /* a game that is switched off (template-parts/games/off.php) */
 .gs-off { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; min-height: min(30rem, 68svh); padding: 2.5rem 1.25rem; border-radius: 1.5rem; border: 1px solid var(--kc-line2); background: var(--kc-s1); text-align: center; }
-.gs-off__bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0.22; filter: blur(10px) grayscale(0.5); transform: scale(1.08); }
+.gs-off__bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0.22; }
 .gs-off__in { display: grid; justify-items: center; gap: 1rem; max-width: 30rem; }
 .gs-off__ic { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 1.4rem; color: var(--kc-ac); background: rgb(245 158 11 / 0.12); border: 1px solid rgb(245 158 11 / 0.35); }
 .gs-off__t { margin: 0; font-size: clamp(1.35rem, 5vw, 1.9rem); font-weight: 900; line-height: 1.6; color: var(--kc-tx); }

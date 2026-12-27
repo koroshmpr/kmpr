@@ -16,14 +16,9 @@
 
 /* Frosted-glass pill + floating action button (quiet, legible on any background) */
 .kmpr-glass {
-	background: rgb(15 23 42 / 0.62);
+	background: rgb(15 23 42 / 0.96); /* no live blur: it is redrawn on every scroll frame (Firefox, in-app browsers) */
 	border: 1px solid rgb(255 255 255 / 0.09);
 	box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 10px 30px -12px rgb(0 0 0 / 0.7);
-	-webkit-backdrop-filter: blur(20px) saturate(160%);
-	backdrop-filter: blur(20px) saturate(160%);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-	.kmpr-glass { background: rgb(15 23 42 / 0.96); }
 }
 .kmpr-tab { position: relative; color: rgb(148 163 184); -webkit-tap-highlight-color: transparent; transition: color 0.25s ease; }
 .kmpr-tab-txt { font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: -0.01em; }
@@ -69,11 +64,9 @@
 
 /* Bottom sheet (glass) */
 .kmpr-sheet-glass {
-	background: rgb(15 23 42 / 0.86);
+	background: rgb(15 23 42 / 0.97);
 	border-top: 1px solid rgb(255 255 255 / 0.08);
 	box-shadow: 0 -24px 60px -24px rgb(0 0 0 / 0.8);
-	-webkit-backdrop-filter: blur(24px) saturate(160%);
-	backdrop-filter: blur(24px) saturate(160%);
 }
 .kmpr-tile { -webkit-tap-highlight-color: transparent; }
 .kmpr-tile-ico { background: rgb(255 255 255 / 0.05); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s; }
