@@ -1,9 +1,9 @@
 <?php
 /**
- * Shop — SEO: title/description fallbacks (a value typed in Yoast always wins), sitemap on/off,
+ * Shop — SEO: title/description fallbacks (a value typed in the SEO box always wins), sitemap on/off,
  * breadcrumb labels, and JSON-LD (Product/Offer|AggregateOffer, CollectionPage + ItemList, FAQPage).
- * With Yoast the nodes join Yoast's @graph (its WebPage + BreadcrumbList stay the single source);
- * without Yoast one standalone graph (with its own BreadcrumbList) is printed in wp_head.
+ * With an SEO plugin the nodes join the page's @graph (its WebPage + BreadcrumbList stay the single source);
+ * without one a standalone graph (with its own BreadcrumbList) is printed in wp_head.
  *
  * @package KMPR
  */
@@ -31,7 +31,7 @@ function kmpr_shop_context()
     return null;
 }
 
-/** Fallback [title|null, desc|null] for the current shop page; null entries = keep Yoast's value. */
+/** Fallback [title|null, desc|null] for the current shop page; null entries = keep the plugin's value. */
 function kmpr_shop_seo_now()
 {
     static $done = false, $out = null;
@@ -43,30 +43,25 @@ function kmpr_shop_seo_now()
     if (!$ctx) {
         return null;
     }
-    $s     = kmpr_shop_settings();
-    $yoast = (array) get_option('wpseo_titles', array());
+    $s = kmpr_shop_settings();
     if ($ctx['kind'] === 'single') {
         $p    = $ctx['product'];
         $desc = trim($p['tagline'] . ($p['tagline'] && $p['excerpt'] ? '؛ ' : '') . $p['excerpt']);
         $out  = array(
-            'title' => get_post_meta($p['id'], '_yoast_wpseo_title', true) ? null : $p['title'],
-            'desc'  => get_post_meta($p['id'], '_yoast_wpseo_metadesc', true) ? null : kmpr_shop_trim($desc ?: $p['title'] . ' — ' . $s['title']),
+            'title' => kmpr_seo_meta($p['id'], 'title') !== '' ? null : $p['title'],
+            'desc'  => kmpr_seo_meta($p['id'], 'desc') !== '' ? null : kmpr_shop_trim($desc ?: $p['title'] . ' — ' . $s['title']),
         );
     } elseif ($ctx['kind'] === 'tax') {
         $t    = $ctx['term'];
-        $meta = (array) (get_option('wpseo_taxonomy_meta', array())['shop_cat'][$t->term_id] ?? array());
         $desc = trim(wp_strip_all_tags((string) $t->description)) ?: 'محصولات آماده «' . $t->name . '» در ' . $s['title'] . '؛ دمو، امکانات، پلن‌ها و قیمت را ببینید و درخواست خرید بدهید.';
         $out  = array(
-            'title' => !empty($meta['wpseo_title']) ? null : $t->name . ' — ' . $s['title'],
-            'desc'  => !empty($meta['wpseo_desc']) ? null : kmpr_shop_trim($desc),
+            'title' => kmpr_seo_term_meta($t, 'title') !== '' ? null : $t->name . ' — ' . $s['title'],
+            'desc'  => kmpr_seo_term_meta($t, 'desc') !== '' ? null : kmpr_shop_trim($desc),
         );
     } else {
-        // Yoast ships a non-empty default template for archives («… Archives …»): only a customised one wins.
-        $yt  = (string) ($yoast['title-ptarchive-shop_product'] ?? '');
-        $yd  = (string) ($yoast['metadesc-ptarchive-shop_product'] ?? '');
         $out = array(
-            'title' => ($yt !== '' && stripos($yt, 'archive') === false && strpos($yt, '%%pt_plural%%') === false) ? null : $s['title'],
-            'desc'  => $yd !== '' ? null : kmpr_shop_trim($s['intro']),
+            'title' => kmpr_seo_archive_typed('shop_product', 'title') !== '' ? null : ($s['title'] === 'فروشگاه' ? 'فروشگاه سایت و پلاگین آماده' : $s['title']),
+            'desc'  => kmpr_seo_archive_typed('shop_product', 'desc') !== '' ? null : kmpr_shop_trim($s['intro']),
         );
     }
     return $out;
@@ -75,7 +70,7 @@ function kmpr_shop_seo_now()
 foreach (array('wpseo_title', 'wpseo_opengraph_title', 'wpseo_twitter_title') as $kmpr_f) {
     add_filter($kmpr_f, function ($t) {
         $s = kmpr_shop_seo_now();
-        return ($s && $s['title']) ? $s['title'] . ' — ' . get_bloginfo('name') : $t;
+        return ($s && $s['title']) ? kmpr_seo_with_brand($s['title']) : $t;
     }, 20);
 }
 foreach (array('wpseo_metadesc', 'wpseo_opengraph_desc', 'wpseo_twitter_description') as $kmpr_f) {
@@ -86,11 +81,11 @@ foreach (array('wpseo_metadesc', 'wpseo_opengraph_desc', 'wpseo_twitter_descript
 }
 unset($kmpr_f);
 add_filter('pre_get_document_title', function ($t) {
-    if (defined('WPSEO_VERSION')) {
+    if (kmpr_seo_active()) {
         return $t;
     }
     $s = kmpr_shop_seo_now();
-    return ($s && $s['title']) ? $s['title'] . ' — ' . get_bloginfo('name') : $t;
+    return ($s && $s['title']) ? kmpr_seo_with_brand($s['title']) : $t;
 }, 20);
 
 /* ---------- Sitemaps: in when on, out when off ---------- */
@@ -330,11 +325,11 @@ add_filter('wpseo_schema_graph', function ($graph) {
     return array_merge($graph, $nodes);
 }, 30);
 
-// No Yoast: one standalone graph with its own WebPage + BreadcrumbList.
+// No SEO plugin: one standalone graph with its own WebPage + BreadcrumbList.
 add_action('wp_head', function () {
     $s   = kmpr_shop_seo_now();
     $ctx = kmpr_shop_context();
-    if (!$ctx || defined('WPSEO_VERSION')) {
+    if (!$ctx || kmpr_seo_active()) {
         return;
     }
     if ($s && $s['desc']) {

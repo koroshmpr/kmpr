@@ -558,13 +558,14 @@ add_action('wp_enqueue_scripts', function () {
     if (!kmpr_sub_enabled() || !function_exists('kmpr_am_on_games_page') || !kmpr_am_on_games_page()) {
         return;
     }
-    $rel  = '/public/js/arcade-sub.js';
+    // javascript/arcade-sub.js is part of this file; inc/arcade-monetize.php (priority 30) has usually asked for it already.
+    $rel  = '/public/js/arcade-monetize.js';
     $file = get_template_directory() . $rel;
     if (!file_exists($file)) {
         return;
     }
-    wp_enqueue_script('kmpr-arcade-sub', get_template_directory_uri() . $rel, array(), (string) filemtime($file), array('in_footer' => true, 'strategy' => 'defer'));
-    wp_add_inline_script('kmpr-arcade-sub', 'window.kmprSub=' . wp_json_encode(array('rest' => esc_url_raw(rest_url('kmpr/v1/arcade/sub'))), JSON_UNESCAPED_UNICODE) . ';', 'before');
+    wp_enqueue_script('kmpr-arcade-monetize', get_template_directory_uri() . $rel, array(), (string) filemtime($file), array('in_footer' => true, 'strategy' => 'defer'));
+    wp_add_inline_script('kmpr-arcade-monetize', 'window.kmprSub=' . wp_json_encode(array('rest' => esc_url_raw(rest_url('kmpr/v1/arcade/sub'))), JSON_UNESCAPED_UNICODE) . ';', 'before');
 }, 31);
 
 function kmpr_sub_toman($n)

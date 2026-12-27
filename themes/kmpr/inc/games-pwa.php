@@ -26,6 +26,22 @@ function kmpr_arcade_install_offer()
 }
 
 /**
+ * Script files of a games page from public/js/games/files.json (written by games-js.js): the core, plus one lazily loaded
+ * module ('engines/hokm', 'ranks', 'profile').
+ */
+function kmpr_games_js_files($lazy = '')
+{
+    static $map = null;
+    if ($map === null) {
+        $f   = get_template_directory() . '/public/js/games/files.json';
+        $map = is_readable($f) ? (array) json_decode((string) file_get_contents($f), true) : array();
+    }
+    return array_map(function ($f) {
+        return '/public/js/games/' . $f;
+    }, array_merge((array) ($map['core'] ?? array()), (array) ($map['lazy'][$lazy] ?? array())));
+}
+
+/**
  * Cache version: changes whenever any arcade asset changes.
  */
 function kmpr_arcade_assets()
@@ -44,6 +60,9 @@ function kmpr_arcade_assets()
     foreach ((array) glob($dir . '/public/js/games/chunks/*.js') as $f) {
         $files[] = '/public/js/games/chunks/' . basename($f);
     }
+    // Fetched when the worker is installed: only what every page needs. The files of one game are kept once it was opened
+    // (`keepFiles` in arcade-sw.js); fetching all of them used to cost ~170 requests behind the first visit.
+    $first = array_merge(array('/public/js/games/index.js', '/public/css/style.css', '/public/css/games.css'), kmpr_games_js_files());
     foreach (array('Yekan-Bakh-FaNum-Regular', 'Yekan_Bakh_FaNum_06_Bold', 'Yekan_Bakh_FaNum_07_Heavy') as $font) {
         $files[] = '/public/fonts/yekanBakh/' . $font . '.woff2';
     }
@@ -55,7 +74,9 @@ function kmpr_arcade_assets()
     foreach ($files as $f) {
         if (file_exists($dir . $f)) {
             // Same URL the page enqueues (css files and index.js carry ?ver=filemtime).
-            $urls[] = $uri . $f . (in_array($f, $ver, true) ? '?ver=' . filemtime($dir . $f) : '');
+            if (in_array($f, $first, true) || strpos($f, '/public/js/') !== 0 && strpos($f, '/public/css/') !== 0) {
+                $urls[] = $uri . $f . (in_array($f, $ver, true) ? '?ver=' . filemtime($dir . $f) : '');
+            }
             $sig   .= $f . filemtime($dir . $f);
         }
     }
@@ -268,7 +289,7 @@ add_action('template_redirect', function () {
         return;
     }
     $uid = get_current_user_id();
-    header('X-KMPR-Keep: ' . kmpr_arcade_assets()['version'] . '.' . ($uid ? substr(wp_hash('keep' . $uid), 0, 10) : 'guest'));
+    header('X-KMPR-Keep: ' . kmpr_arcade_assets()['version'] . '.' . ($uid ? substr(wp_hash('keep' . $uid), 0, 10) : 'guest') . '.' . kpc_stamp());
 }, 6);
 
 /**
@@ -298,6 +319,12 @@ add_action('wp_head', function () {
     echo "<script>addEventListener('pagereveal',function(e){var v=e.viewTransition,a=window.navigation&&navigation.activation;if(!v||!v.types||!a||!a.from)return;var hub=/\\/games\\/$/,f=new URL(a.from.url||location.href).pathname;if(a.navigationType==='traverse'?a.entry.index<a.from.index:hub.test(location.pathname)&&!hub.test(f))v.types.add('kc-back')})</script>\n";
     $entry = get_template_directory() . '/public/js/games/index.js';
     if (file_exists($entry)) {
-        echo '<link rel="modulepreload" href="' . esc_url(get_template_directory_uri() . '/public/js/games/index.js?ver=' . filemtime($entry)) . '">' . "\n";
+        $uri  = get_template_directory_uri();
+        $lazy = is_singular('game') ? 'engines/' . kmpr_game_meta(get_queried_object_id(), 'game_engine', 'jota')
+            : (function_exists('kmpr_is_ranks_page') && kmpr_is_ranks_page() ? 'ranks' : (function_exists('kmpr_is_me_page') && kmpr_is_me_page() ? 'profile' : ''));
+        $prio = is_singular('game') ? '' : ' fetchpriority="low"'; // elsewhere the pictures come first
+        foreach (array_merge(array('/public/js/games/index.js?ver=' . filemtime($entry)), kmpr_games_js_files($lazy)) as $f) {
+            echo '<link rel="modulepreload" href="' . esc_url($uri . $f) . '"' . $prio . '>' . "\n";
+        }
     }
 }, 4);

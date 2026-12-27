@@ -4,7 +4,7 @@ const CFG = self.__ARCADE || { version: 'dev', scope: '/games/', offline: '/game
 const SHELL = `arcade-shell-${CFG.version}`;
 const PAGES = 'arcade-pages-v1';
 const ASSETS = 'arcade-assets-v1';
-const MAX_ASSETS = 60;
+const MAX_ASSETS = 160;
 const MAX_PAGES = 30;
 const NAV_TIMEOUT = 10000; // a slow answer is better than an old page; without a connection the kept page comes at once
 
@@ -19,10 +19,19 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
-		caches
-			.keys()
-			.then((keys) => Promise.all(keys.filter((k) => k === PAGES || (k.startsWith('arcade-shell-') && k !== SHELL)).map((k) => caches.delete(k))))
-			.then(() => self.clients.claim())
+		(async () => {
+			const keys = await caches.keys();
+			// Workers before 2026-12-27 fetched every file of every game and did not tell a page that it is old: a tab that one of
+			// them has just shown is loaded again once, so nobody stays on the old release.
+			let old = false;
+			for (const k of keys) if (k.startsWith('arcade-shell-') && k !== SHELL && (await (await caches.open(k)).keys()).length > 60) old = true;
+			await Promise.all(keys.filter((k) => k === PAGES || (k.startsWith('arcade-shell-') && k !== SHELL)).map((k) => caches.delete(k)));
+			await self.clients.claim();
+			if (!old) return;
+			const open = (await self.clients.matchAll({ type: 'window' })).filter((c) => isTab(new URL(c.url)) && c.navigate);
+			// Not awaited: the new page waits for this worker, which is active only when this function is over.
+			setTimeout(() => open.forEach((c) => c.navigate(c.url).catch(() => null)), 0);
+		})()
 	);
 });
 
@@ -41,8 +50,9 @@ const fromCache = (req, opts) => caches.match(req, opts);
 
 /**
  * The tabs of the game center (hub, ranks, profile) open at once from the copy on the device and are fetched anew behind it.
- * The server marks them with `X-KMPR-Keep: <version>.<who>` (inc/games-pwa.php). A copy counts only for this version of the
- * files, for the same person, and for six hours (the nonces in it live twelve).
+ * The server marks them with `X-KMPR-Keep: <version>.<who>.<stamp>` (inc/games-pwa.php). A copy counts only for this version of the
+ * files, for the same person, and for six hours (the nonces in it live twelve). A new stamp = something on the site has changed since
+ * the copy was made: the page on the screen is told (`kc-changed`) and takes the new one.
  */
 const KEEP = 'x-kmpr-keep', KEPT = 'x-kept-at', KEEP_FOR = 6 * 36e5;
 const isTab = (url) => !url.search && /^$|^(me|ranks)(\/|$)/.test(url.pathname.slice(CFG.scope.length));
@@ -69,15 +79,24 @@ async function renew(url, old, id) {
 	const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }).catch(() => null);
 	if (!res || res.status >= 500) return;
 	const tag = keepOf(res);
-	const [ver, who] = tag.split('.');
+	const [ver, who, stamp] = tag.split('.');
 	if (!res.ok || res.redirected || !tag || ver !== CFG.version || (old && who !== keepOf(old).split('.')[1])) {
 		await caches.delete(PAGES); // new files on the server, or another person
 		if (tag && ver === CFG.version && res.ok && !res.redirected) await keep(url, res);
 		if (old && (!tag || ver === CFG.version)) tell(id, { type: 'kc-other' });
+		else if (old) tell(id, { type: 'kc-changed', stamp }); // a new release: this page still runs the old files
 		return;
 	}
 	await keep(url, res);
-	if (old) tell(id, { type: 'kc-newer' });
+	if (old) tell(id, stamp !== keepOf(old).split('.')[2] ? { type: 'kc-changed', stamp } : { type: 'kc-newer' });
+}
+/** The files of the page just opened (a first visit loads them before this worker is there). They come from the browser's own cache. */
+async function keepFiles(files) {
+	const cache = await caches.open(ASSETS), base = `${self.location.origin}${CFG.theme}/public/`;
+	for (const url of (Array.isArray(files) ? files : []).slice(0, 40)) {
+		if (typeof url === 'string' && url.startsWith(base) && !(await caches.match(url))) await cache.add(url).catch(() => null);
+	}
+	await trim(ASSETS, MAX_ASSETS);
 }
 async function warm(at) {
 	const cache = await caches.open(PAGES);
@@ -89,7 +108,7 @@ async function warm(at) {
 	}
 }
 self.addEventListener('message', (event) => {
-	if (event.data && event.data.type === 'WARM') event.waitUntil(warm(event.data.at));
+	if (event.data && event.data.type === 'WARM') event.waitUntil(Promise.all([warm(event.data.at), keepFiles(event.data.files)]));
 });
 
 async function navigation(event) {

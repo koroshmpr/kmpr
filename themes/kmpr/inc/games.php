@@ -1128,7 +1128,7 @@ function kmpr_game_schema($post_id)
         '@id'                 => $d['url'] . '#game',
         'name'                => $d['title'],
         'url'                 => $d['url'],
-        'description'         => wp_strip_all_tags($d['excerpt']),
+        'description'         => html_entity_decode(wp_strip_all_tags($d['excerpt']), ENT_QUOTES, 'UTF-8'),
         'inLanguage'          => 'fa-IR',
         'applicationCategory' => 'GameApplication',
         'operatingSystem'     => 'Any (web browser)',
@@ -1137,7 +1137,7 @@ function kmpr_game_schema($post_id)
         'genre'               => $d['genre'] ?: null,
         'isAccessibleForFree' => true,
         'offers'              => array('@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'IRR'),
-        'author'              => array('@type' => 'Person', 'name' => 'کوروش محمدپور', 'alternateName' => 'Korosh Mpr', 'url' => home_url('/')),
+        'author'              => kmpr_seo_active() ? array('@id' => KMPR_Schema_Manager::person_id()) : array('@type' => 'Person', 'name' => 'کوروش محمدپور', 'alternateName' => 'Korosh Mpr', 'url' => home_url('/')),
         'datePublished'       => get_the_date('c', $post_id),
         'dateModified'        => get_the_modified_date('c', $post_id),
         'image'               => $d['cover']['url'] ?? null,
@@ -1164,7 +1164,7 @@ function kmpr_game_schema($post_id)
         ),
     );
     return '<script type="application/ld+json">' . wp_json_encode(array_filter($data, fn($v) => $v !== null && $v !== ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'
-        . '<script type="application/ld+json">' . wp_json_encode($crumbs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>';
+        . (kmpr_seo_active() ? '' : '<script type="application/ld+json">' . wp_json_encode($crumbs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'); // the page graph has the breadcrumb
 }
 
 /**
@@ -1172,6 +1172,9 @@ function kmpr_game_schema($post_id)
  */
 function kmpr_games_archive_schema($ids)
 {
+    if (kmpr_seo_active()) {
+        return ''; // the page graph lists the games already (schema-manager.php)
+    }
     $items = array();
     foreach (array_values($ids) as $i => $id) {
         $items[] = array('@type' => 'ListItem', 'position' => $i + 1, 'url' => get_permalink($id), 'name' => get_the_title($id));

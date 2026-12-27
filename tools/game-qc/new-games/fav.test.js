@@ -7,7 +7,8 @@ const { launch, BASE, sleep } = require('./_lib');
 const { execFileSync } = require('child_process'), path = require('path');
 const P = require('./profile-box');
 const sizes = process.argv.slice(2).length ? process.argv.slice(2) : ['p360', 'p390', 'd1280'];
-const wp = (code) => execFileSync('sh', [path.resolve(__dirname, '../../accounts-qc/wp.sh'), code], { encoding: 'utf8' });
+// as the owner saving something: only then the pages kept for guests and on devices are renewed (inc/page-cache.php)
+const wp = (code) => execFileSync('sh', [path.resolve(__dirname, '../../accounts-qc/wp.sh'), `wp_set_current_user(get_users(array('role' => 'administrator', 'number' => 1, 'fields' => 'ID'))[0]); ${code}`], { encoding: 'utf8', env: { ...process.env, REQUEST_METHOD: 'POST' } });
 const OFF = 'cheragh';
 let bad = 0;
 const ok = (v, t, x = '') => { if (!v) bad++; console.log(v ? '  ok ' : 'FAIL ', t, v ? '' : typeof x === 'string' ? x : JSON.stringify(x)); };

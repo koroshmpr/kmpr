@@ -3,7 +3,7 @@
 @AGENTS.md
 
 ## Fast orientation (read this instead of exploring)
-- Repo root = `wp-content/`. Everything custom lives in the theme `themes/kmpr/` (Tailwind v4 + esbuild, no page builder). Plugins: ACF Pro, ACF Extended, Gravity Forms, Yoast, Perfmatters, Classic Editor. **WooCommerce is NOT installed** — don't add it.
+- Repo root = `wp-content/`. Everything custom lives in the theme `themes/kmpr/` (Tailwind v4 + esbuild, no page builder). Plugins: ACF Pro, ACF Extended, Rank Math (until the switch: Yoast), WSP MCP, Classic Editor. Gravity Forms and Perfmatters are no longer needed (2026-12-27): no form plugin; own code in `inc/lean.php` (login page at its own address, option `kmpr_login_slug`, **never write the address in this repo**; lean head) and `inc/page-cache.php` (ready pages for guests, switch «ابزارها › کش صفحه‌ها»; rules in the Game Center guide). **WooCommerce is NOT installed** — don't add it.
 - Language/UI: Persian, RTL. Talk to the owner in Persian; code comments in English.
 - PHP entry: `themes/kmpr/functions.php` → `require_once KMPR_INC . '*.php'` (one file per feature in `inc/`).
 - Settings are ACF options pages; helpers `kmpr_field()`, `kmpr_acf()`, `kmpr_acf_tab()`, `kmpr_lines()`, `kmpr_fa_num()`, `kmpr_latin_digits()`, `shamsi_date()`.
@@ -16,6 +16,7 @@
 - Shop (no WooCommerce, no gateway — buying = purchase request): CPT `shop_product` (/shop/, /shop/<slug>/), tax `shop_cat` (/shop-category/), fields `sp_*`, settings «تنظیمات سایت › فروشگاه» (`shop_on` switch). Code `inc/shop.php` (+`shop-admin.php`, `shop-schema.php`), templates `*-shop_product.php` + `template-parts/shop/`, JS `javascript/shop/`. Requests = `project_request` with `_kmpr_type=shop` (REST `kmpr/v1/shop-request`, Telegram, owner panel, account «درخواست‌های خرید من»). Starter products: `inc/data/shop-products.json` (missing slugs only), images in `public/images/shop/`.
 - Product roadmap (`inc/shop-roadmap.php`): each product has `sp_rm_key`; product repos call the reusable `.github/workflows/product-roadmap.yml` (script `tools/product-roadmap/report.mjs`, HMAC secret `KMPR_ROADMAP_SECRET`, optional Claude summaries) → `kmpr/v1/roadmap/hook` → `shop_change` inbox → decided in owner panel «نقشه راه» (publish to `sp_changelog` + version bump, paid add-on in `sp_addons`, backlog). Weekly Telegram digest cron `kmpr_rm_digest`. Setup page: فروشگاه › نقشه راه و اتصال.
 - Telegram settings/transport helpers (relay, delivery log, e-mail copy mode): `inc/requests-settings.php`; `kmpr_tg_send()` stays in `inc/project-requests.php`.
+- SEO: works with Rank Math or Yoast (`kmpr_seo_active()`). All rules sit on the `wpseo_*` filter names (`inc/seo.php`, `seo-pages.php`, tool-pages, shop-schema, schema-manager); `inc/seo-rankmath.php` hands Rank Math's filters to them and prints the theme's own schema graph (Rank Math's schema module stays off). Read or write SEO fields only through `kmpr_seo_meta()`, `kmpr_seo_term_meta()`, `kmpr_seo_primary()`, `kmpr_seo_write()`, never through a plugin's meta key. A text typed in the SEO box always wins. New game → title + description in `inc/seo-games.php`. `inc/seo-migrate.php` moves the Yoast data once, by itself, when Rank Math is switched on (state: option `kmpr_seo_moved`). Check: `python3 -I tools/site-qc/seo-check.py [--all] [--save a.json] [--compare a.json]`.
 
 ## Client services playbooks
 - `docs/services/` = one playbook per service sold on kmpr.ir/services/ (intake, reusable code, steps, traps, acceptance tests). When the owner brings a client job, read `docs/services/README.md` + that service's file first; work happens in the client's own project, not here.
@@ -23,7 +24,7 @@
 
 ## Build / deploy
 - `cd themes/kmpr && npm run production` → `public/css/style.css`, `public/js/*` (games bundle: `public/js/games/`, hashed chunks are rebuilt — commit deletions too), `public/css/games.css` + `public/css/games/*.css` (Game Center CSS, `games-css.js`).
-- Separate IIFE bundles: `arcade-monetize.js`, `arcade-sub.js`, `owner-panel.js` (scripts `*:monetize`, `*:panel` in package.json).
+- Separate IIFE bundles: `arcade-monetize.js` (contains `arcade-sub.js`), `owner-panel.js` (scripts `*:monetize`, `*:panel` in package.json).
 - Deploy = push to `main` → `.github/workflows/deploy.yml` (FTP). Commit only when asked; follow the QC gate in AGENTS.md.
 - Local site: Local by Flywheel `kmpr.local` (often not running; then verify with `php -l` + build).
 

@@ -160,6 +160,7 @@ export async function createShell(root) {
 	const reduced = reducedMotion();
 	const accent = getComputedStyle(root).getPropertyValue('--accent').trim() || '#f59e0b';
 	const startScreen = overlay.innerHTML;
+	const poster = root.querySelector('.game-shell__poster');
 
 	let state = 'idle';
 	let score = 0;
@@ -225,6 +226,7 @@ export async function createShell(root) {
 		/** Match engines report the active mode ({type:'ai'|'local'|'online', level?, code?}) for resume. */
 		setMode(m) {
 			currentMode = m || null;
+			setModeBtn();
 			saveSnap(true);
 		},
 		/** Engines may call this after a meaningful state change (move, level) to autosave sooner. */
@@ -324,21 +326,77 @@ export async function createShell(root) {
 	const hideOverlay = () => {
 		overlay.hidden = true;
 		overlay.innerHTML = '';
-		root.querySelector('.game-shell__poster')?.remove();
+		poster && poster.remove();
 		root.dataset.state = state;
 	};
 
-	const pauseScreen = (restored = false) =>
+	const pauseScreen = () =>
 		screen(`<div class="game-screen">
-			<p class="game-screen__kicker">${restored ? 'بازی نیمه‌تمام تو' : 'مکث'}</p>
-			<p class="game-screen__title">${restored ? 'از همان‌جا ادامه بده' : 'بازی متوقف شد'}</p>
-			<p class="game-screen__text">${restored ? 'بازی قبلی‌ات سر جایش است؛ هر وقت آماده‌ای ادامه بده.' : 'هر وقت آماده بودی ادامه بده.'}</p>
+			<p class="game-screen__title">بازی متوقف شد</p>
+			<p class="game-screen__text">هر وقت آماده بودی ادامه بده.</p>
 			<div class="game-screen__actions">
 				<button type="button" class="game-btn game-btn--primary" data-act="resume" data-autofocus>${ICONS.play} ادامه</button>
 				<button type="button" class="game-btn" data-act="play">شروع دوباره</button>
 			</div>
 			${root.dataset.fb ? '<button type="button" class="gx-say" data-feedback="bug">مشکل یا پیشنهادی داری؟ بنویس</button>' : ''}
 		</div>`);
+
+	const askRestart = () =>
+		screen(`<div class="game-screen">
+			<p class="game-screen__title">از نو شروع کنیم؟</p>
+			<p class="game-screen__text">این بازی پاک می‌شود.</p>
+			<div class="game-screen__actions">
+				<button type="button" class="game-btn game-btn--primary" data-act="again">بله، از نو</button>
+				<button type="button" class="game-btn" data-act="resume" data-autofocus>نه، ادامه می‌دهم</button>
+			</div>
+		</div>`);
+
+	/* --- Start page: where «خروج», the back button and Esc lead. A game in progress waits there behind «ادامه بازی». --- */
+	// Games with a chooser that knows its own state (lib/match.js, naqqash); «دور» only has a sheet of its own.
+	const matchKit = () => (api._matchUI && api._matchUI.ended ? api._matchUI : null);
+	const inRound = () => {
+		if (state !== 'running' && state !== 'paused') return false;
+		const kit = matchKit();
+		if (kit) return !!currentMode && !kit.ended();
+		if (inst && inst.noAutoPause) return !!(inst.serialize && inst.serialize());
+		let data = null;
+		try {
+			data = inst && inst.serialize && inst.serialize();
+		} catch (e) {
+			/* counts as nothing to keep */
+		}
+		if (data || score > 0) return true;
+		return !(inst && inst.serialize) && activeMs + (state === 'running' ? performance.now() - resumedAt : 0) > 4000;
+	};
+	const startPage = (going) => {
+		if (going) state = 'paused';
+		else {
+			snapWrite(engine, null);
+			matchKit() && matchKit().quit();
+			leftRoom = true;
+			currentMode = null;
+			state = 'idle';
+		}
+		overlay.classList.add('game-shell__overlay--start');
+		overlay.innerHTML = startScreen;
+		overlay.hidden = false;
+		overlay.scrollTop = 0;
+		if (poster && !poster.isConnected) overlay.before(poster);
+		root.dataset.state = state;
+		if (going) {
+			const text = overlay.querySelector('.game-screen__text') || overlay.querySelector('.game-screen__title');
+			const line = currentMode && currentMode.type === 'online' ? 'بازی آنلاینت هنوز باز است؛ زود برگرد.' : !api._matchUI && score > 0 ? `تا اینجا ${fa(score)} امتیاز گرفته‌ای.` : 'بازی‌ات نیمه‌تمام مانده؛ از همان‌جا ادامه بده.';
+			if (text.matches('.game-screen__text')) text.textContent = line;
+			else text.insertAdjacentHTML('afterend', `<p class="game-screen__text">${line}</p>`);
+			const go = overlay.querySelector('[data-act="play"]');
+			go.dataset.act = 'resume';
+			go.lastChild.textContent = ' ادامه بازی ';
+			go.insertAdjacentHTML('afterend', `<button type="button" class="game-btn gst__new" data-act="fresh">${api._matchUI ? 'بازی تازه' : 'شروع از اول'}</button>`);
+		}
+		if (!api.touch) overlay.querySelector('.gst__go')?.focus({ preventScroll: true });
+		setPauseBtn();
+		setModeBtn();
+	};
 
 	/* --- Lifecycle --- */
 	const ensureInst = () => {
@@ -352,7 +410,7 @@ export async function createShell(root) {
 			snapWrite(engine, null);
 			if (!opts.mode) currentMode = null;
 		}
-		enterFocus(!opts.restoring);
+		if (!opts.page) enterFocus(!opts.restoring); // `page`: an unfinished game waits on its start page
 		store.game(engine).at = Date.now();
 		store.save();
 		state = 'running';
@@ -397,6 +455,7 @@ export async function createShell(root) {
 		document.addEventListener('webkitfullscreenchange', () => setTimeout(syncRotate, 60));
 	}
 	let focused = false;
+	let leftRoom = false;
 	let pushed = false;
 	// No zoom while playing: phones zoom on quick repeated taps / two-finger touches (2P games). The viewport
 	// is pinned only while a game is focused and restored on exit, so the rest of the page stays zoomable.
@@ -418,6 +477,7 @@ export async function createShell(root) {
 			lockZoom(true);
 			document.documentElement.classList.add('game-focus');
 			root.classList.add('is-focus');
+			if (history.state && history.state.kmprFocus) pushed = true; // reloaded while playing: the entry is there already
 			if (!pushed) {
 				try {
 					history.pushState({ kmprFocus: engine }, '');
@@ -451,15 +511,21 @@ export async function createShell(root) {
 		if (!focused) return;
 		focused = false;
 		lockZoom(false);
-		if (state === 'running') pause();
+		const going = inRound();
+		if (state === 'running') {
+			activeMs += performance.now() - resumedAt;
+			inst && inst.pause();
+			state = 'paused';
+		}
 		saveSnap(true);
+		startPage(going);
 		document.documentElement.classList.remove('game-focus');
 		root.classList.remove('is-focus');
 		syncRotate();
 		emit('kmpr:focus-change', { active: false });
 		if (fsElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document).catch?.(() => {});
 		setFsBtn();
-		frame.scrollIntoView({ block: 'center' });
+		window.scrollTo(0, 0);
 	};
 	const leaveFocus = () => {
 		// Prefer history.back() so the browser history stays clean; popstate does the work.
@@ -469,6 +535,7 @@ export async function createShell(root) {
 	window.addEventListener('popstate', () => {
 		pushed = false;
 		if (focused) exitFocus();
+		if (leftRoom && state === 'idle' && /[?&]room=/.test(window.location.search)) history.replaceState(history.state, '', window.location.pathname); // that room is over
 	});
 
 	/* --- Snapshots (autosave / resume) --- */
@@ -501,7 +568,9 @@ export async function createShell(root) {
 			play({ restoring: true, join: currentMode.code });
 			return;
 		}
-		play({ restoring: true, mode: currentMode || undefined });
+		// Reloaded in the middle of a round: straight back to the table. Opened anew: the start page offers «ادامه بازی».
+		const straight = inst.noAutoPause && !!(history.state && history.state.kmprFocus);
+		play({ restoring: true, mode: currentMode || undefined, page: !straight });
 		if (snap.data && inst.restore) {
 			try {
 				inst.restore(snap.data);
@@ -517,15 +586,18 @@ export async function createShell(root) {
 				snapWrite(engine, null);
 			}
 		}
-		if (!inst.noAutoPause) {
-			pause();
-			pauseScreen(true);
-		}
+		if (straight) return;
+		activeMs += performance.now() - resumedAt;
+		inst.pause();
+		state = 'paused';
+		startPage(!!(snap.data || currentMode));
+		if (history.state && history.state.kmprFocus) history.back(); // the entry of the round that was left: one «back» must lead out
 	};
 
 	const setModeBtn = () => {
 		const b = btn('mode');
 		root.classList.toggle('has-mode', !!(inst && inst.noAutoPause));
+		if (matchKit()) root.classList.toggle('is-choosing', !currentMode); // nothing to change or restart yet («دور» marks it itself)
 		if (b) b.hidden = !(inst && inst.noAutoPause);
 	};
 
@@ -540,7 +612,7 @@ export async function createShell(root) {
 
 	const resume = () => {
 		if (state !== 'paused') return;
-		if (!focused && api.touch) enterFocus(); // phones have no controls outside focus mode
+		if (!focused) enterFocus(); // the controls are there only while playing
 		state = 'running';
 		resumedAt = performance.now();
 		hideOverlay();
@@ -912,9 +984,20 @@ export async function createShell(root) {
 		} else if (act === 'share') shareScore();
 		else if (act === 'menu') state === 'over' ? play() : null;
 		else if (act === 'resume') resume();
+		else if (act === 'fresh') {
+			// «بازی تازه» beside «ادامه بازی»: a match asks in its own chooser before it replaces the running one
+			if (!api._matchUI) return void play();
+			resume();
+			api._matchUI.open();
+		}
 		else if (act === 'pause') state === 'running' ? pause() : resume();
 		else if (act === 'restart') {
-			// Fresh game in the same mode (match engines) — snapshot cleared.
+			// Fresh game in the same mode. A match in progress asks first; an online one goes through its chooser, which asks too.
+			if (matchKit() && inRound()) {
+				if (currentMode.type === 'online') return void matchKit().open();
+				if (state === 'running') pause();
+				return void askRestart();
+			}
 			snapWrite(engine, null);
 			if (inst && inst.noAutoPause && currentMode && currentMode.type !== 'online') play({ mode: currentMode });
 			else play();
@@ -1009,13 +1092,13 @@ export async function createShell(root) {
 		play({ join: roomCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) });
 	} else if (new URLSearchParams(window.location.search).get('create') && CATALOG[engine] && CATALOG[engine].online) {
 		// From the hub lobby «ساخت اتاق»: open the game and create a private room right away.
+		history.replaceState(history.state, '', window.location.pathname); // before play(): it adds the entry «back» returns from
 		play();
-		history.replaceState(null, '', window.location.pathname);
 		setTimeout(() => api._matchUI && api._matchUI.create && api._matchUI.create(), 60);
 	} else if (new URLSearchParams(window.location.search).get('find') && CATALOG[engine] && CATALOG[engine].online) {
 		// Lobby «حریف پیدا کن»: open the game and look for an opponent right away.
+		history.replaceState(history.state, '', window.location.pathname); // before play(): it adds the entry «back» returns from
 		play();
-		history.replaceState(null, '', window.location.pathname);
 		setTimeout(() => api._matchUI && (api._matchUI.quick || api._matchUI.open)(), 60);
 	} else if (snap && (snap.data || snap.mode)) {
 		restoreSnap(snap);

@@ -1,32 +1,24 @@
 /**
- * KMPR Arcade entry — tiny bootstrap. Everything else is dynamically imported:
- * the shell + one engine on a game page, the hub module on /games/.
- * The engine chunk is requested in parallel with the shell (no import waterfall).
+ * KMPR Arcade entry. The core (shell, hub, app layer) is one file; one engine or one page module comes beside it.
+ * inc/games-pwa.php preloads exactly those files, so nothing waits for another file to name it.
  */
-import './lib/audio-wake.js'; // first: it watches every AudioContext
-import { loaderHTML } from './lib/loader.js';
+import { loaderHTML, initPwa, ENGINE_LOADERS, createShell, initHub, initFeedback } from './core.js';
 
 const boot = () => {
-	// App layer (service worker, install prompt, app bar, prefetch, page loader) — tiny, every game-center page.
-	import('./pwa.js').then(({ initPwa }) => initPwa());
+	const has = (sel) => document.querySelector(sel);
 	const shells = document.querySelectorAll('[data-game-shell]');
-	if (shells.length) {
-		shells.forEach((el) => {
-			const f = el.querySelector('[data-frame]');
-			if (f && !f.querySelector('.kl')) f.insertAdjacentHTML('beforeend', loaderHTML());
-		});
-		const catalog = import('./catalog.js');
-		shells.forEach((el) => catalog.then(({ ENGINE_LOADERS }) => ENGINE_LOADERS[el.dataset.engine] && ENGINE_LOADERS[el.dataset.engine]().catch(() => {})));
-		import('./shell.js').then(({ createShell }) => shells.forEach((el) => createShell(el)));
-	}
-	if (document.querySelector('[data-fav]')) import('./lib/fav.js');
-	if (document.querySelector('[data-me]')) import('./profile.js').then(({ initProfile }) => initProfile());
-	if (document.querySelector('[data-ranks]')) import('./ranks.js').then(({ initRanks }) => initRanks());
-	if (document.querySelector('[data-fbx], [data-suggest]')) import('./lib/feedback.js').then(({ initFeedback }) => initFeedback());
-	if (document.querySelector('[data-bibo-world]')) import('./bibo-world.js').then(({ initWorld }) => initWorld());
-	if (document.querySelector('[data-arcade-hub], [data-game-best], [data-arcade-profile], [data-gh]')) {
-		import('./hub.js').then(({ initHub }) => initHub());
-	}
+	shells.forEach((el) => {
+		const f = el.querySelector('[data-frame]');
+		if (f && !f.querySelector('.kl')) f.insertAdjacentHTML('beforeend', loaderHTML());
+		if (ENGINE_LOADERS[el.dataset.engine]) ENGINE_LOADERS[el.dataset.engine]().catch(() => {});
+	});
+	initPwa(); // service worker, install prompt, app bar, prefetch, page loader
+	shells.forEach((el) => createShell(el));
+	if (has('[data-me]')) import('./profile.js').then(({ initProfile }) => initProfile());
+	if (has('[data-ranks]')) import('./ranks.js').then(({ initRanks }) => initRanks());
+	if (has('[data-fbx], [data-suggest]')) initFeedback();
+	if (has('[data-bibo-world]')) import('./bibo-world.js').then(({ initWorld }) => initWorld());
+	if (has('[data-arcade-hub], [data-game-best], [data-arcade-profile], [data-gh]')) initHub();
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

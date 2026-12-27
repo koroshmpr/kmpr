@@ -108,6 +108,9 @@ function shamsi_date($format = 'd F Y', $timestamp = null, $persian_digits = tru
  */
 function kmpr_filter_wp_date($the_date, $format, $post)
 {
+    if (in_array($format, array('c', 'r', 'U', DATE_W3C, DATE_ATOM), true)) {
+        return $the_date; // for machines (schema, <time datetime>), not for readers
+    }
     $timestamp = get_post_time('U', false, $post);
     if (!$timestamp) {
         return $the_date;

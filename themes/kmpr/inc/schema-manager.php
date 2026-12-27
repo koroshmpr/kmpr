@@ -262,11 +262,11 @@ class KMPR_Schema_Manager {
 
     /**
      * Fallback Schema generator
-     * Only runs if Yoast SEO is NOT installed/active, ensuring schemas are ALWAYS present.
+     * Only runs without an SEO plugin, ensuring schemas are ALWAYS present.
      */
     public function output_fallback_schema() {
-        if (defined('WPSEO_VERSION')) {
-            // Yoast is already handling the main schema graph
+        if (kmpr_seo_active()) {
+            // the page graph (Yoast's, or seo-pages.php with Rank Math) is printed already
             return;
         }
 

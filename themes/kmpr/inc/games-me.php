@@ -91,9 +91,6 @@ add_action('template_redirect', function () {
 add_filter('template_include', function ($template) {
     return kmpr_is_me_page() ? get_template_directory() . '/template-parts/games/me.php' : $template;
 });
-add_filter('pre_get_document_title', function ($title) {
-    return kmpr_is_me_page() ? kmpr_me_tabs()[kmpr_me_tab()][2] . ' — ' . get_bloginfo('name') : $title;
-}, 20);
 add_filter('wp_robots', function ($robots) {
     if (kmpr_is_me_page()) {
         $robots['noindex'] = true; // everybody sees something else here
@@ -105,16 +102,7 @@ add_filter('wp_robots', function ($robots) {
 add_filter('body_class', function ($classes) {
     return kmpr_is_me_page() ? array_merge(array_diff($classes, array('home', 'blog')), array('is-me')) : $classes;
 });
-// Without a post the SEO plugin would describe the blog.
-foreach (array('wpseo_canonical', 'wpseo_opengraph_url') as $kmpr_me_f) {
-    add_filter($kmpr_me_f, fn($v) => kmpr_is_me_page() ? kmpr_me_url(kmpr_me_tab()) : $v, 20);
-}
-add_filter('wpseo_opengraph_title', fn($v) => kmpr_is_me_page() ? 'پروفایل من در Karcade' : $v, 20);
-foreach (array('wpseo_metadesc', 'wpseo_opengraph_desc') as $kmpr_me_f) {
-    add_filter($kmpr_me_f, fn($v) => kmpr_is_me_page() ? 'رتبه، رکورد، نشان‌ها و تنظیمات تو در گیم‌سنتر.' : $v, 20);
-}
-unset($kmpr_me_f);
-add_filter('wpseo_json_ld_output', fn($v) => kmpr_is_me_page() ? false : $v, 20);
+// Title, description, address and share image: kmpr_seo_virtual() in seo-pages.php.
 
 /* ---------- games ---------- */
 

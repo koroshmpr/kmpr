@@ -24,7 +24,8 @@
 | نیاز | منبع |
 |---|---|
 | اسکیما و هماهنگی با Rank Math | `GILDA/theme/inc/seo.php`, `PSB/theme/inc/seo.php` |
-| اسکیما و هماهنگی با Yoast | `KMPR/inc/schema-manager.php`, `KMPR/inc/seo.php` |
+| هماهنگی هم‌زمان با Yoast و Rank Math، انتقال خودکار از Yoast به Rank Math | `KMPR/inc/seo-pages.php`, `seo-rankmath.php`, `seo-migrate.php`, `schema-manager.php` |
+| بررسی خودکار عنوان، توضیح، canonical، تصویر اشتراک و اسکیما در همه صفحه‌ها | `KMPR/tools/site-qc/seo-check.py` |
 | کنترل خزش | `PSB/theme/inc/crawl-hygiene.php` |
 | llms.txt و گزارش ورودی هوش مصنوعی | افزونه `plugins/gilllda-ai/` در ریپوی گیلدا؛ `KMPR/inc/llms/` |
 | ساختار مقاله و خوشه محتوایی | `AGENTS.md` بخش ۶، `tools/content/build-pack.py` |

@@ -160,7 +160,7 @@ function kmpr_vpage_trim($text, $max = 155)
     }
     $cut = mb_substr($text, 0, $max - 1);
     $sp  = mb_strrpos($cut, ' ');
-    return rtrim($sp > 80 ? mb_substr($cut, 0, $sp) : $cut, ' ،,.؛:') . '…';
+    return preg_replace('/[\s،,.؛:]+$/u', '', $sp > 80 ? mb_substr($cut, 0, $sp) : $cut) . '…'; // rtrim() works on bytes and breaks Persian letters
 }
 
 /** Visible breadcrumb (semantic <nav><ol>). $item / $term optional. */
@@ -211,7 +211,7 @@ add_action('init', function () {
             'show_in_rest' => true,
             'taxonomies'   => array($cfg['tax']),
         ));
-        add_post_type_support($cfg['type'], 'wpseo'); // harmless if Yoast is absent
+        add_post_type_support($cfg['type'], 'wpseo'); // SEO box (Yoast); harmless without it
     }
     if (get_option('kmpr_tools_rewrite') !== KMPR_TOOLS_RW) {
         flush_rewrite_rules(false);
@@ -341,36 +341,37 @@ add_action('pre_get_posts', function ($q) {
 });
 
 /* =========================================================================
- * SEO fallbacks — a title/description typed in the Yoast box always wins.
+ * SEO fallbacks — a title/description typed in the SEO box always wins.
  * ====================================================================== */
 function kmpr_tool_seo_now()
 {
     if ($live = kmpr_vpage_live()) {
         $id = $live['item']['id'];
         $s  = call_user_func($live['cfg']['item_seo'], $live['item']);
-        return array('title' => get_post_meta($id, '_yoast_wpseo_title', true) ? null : $s[0], 'desc' => get_post_meta($id, '_yoast_wpseo_metadesc', true) ? null : $s[1]);
+        return array('title' => kmpr_seo_meta($id, 'title') !== '' ? null : $s[0], 'desc' => kmpr_seo_meta($id, 'desc') !== '' ? null : $s[1]);
     }
     if ($arc = kmpr_tool_archive()) {
         $s = $arc['term'] ? call_user_func($arc['cfg']['term_seo'], $arc['term']) : call_user_func($arc['cfg']['list_seo']);
-        return array('title' => $s[0], 'desc' => $s[1]);
+        $typed = fn($k) => ($arc['term'] ? kmpr_seo_term_meta($arc['term'], $k) : kmpr_seo_archive_typed($arc['cfg']['type'], $k)) !== '';
+        return array('title' => $typed('title') ? null : $s[0], 'desc' => $typed('desc') ? null : $s[1]);
     }
     return null;
 }
 
-foreach (array('wpseo_title', 'wpseo_opengraph_title') as $kmpr_f) {
+foreach (array('wpseo_title', 'wpseo_opengraph_title', 'wpseo_twitter_title') as $kmpr_f) {
     add_filter($kmpr_f, function ($t) {
         $s = kmpr_tool_seo_now();
-        return ($s && $s['title']) ? $s['title'] . ' — ' . get_bloginfo('name') : $t;
+        return ($s && $s['title']) ? kmpr_seo_with_brand($s['title']) : $t;
     }, 20);
 }
 add_filter('pre_get_document_title', function ($t) {
-    if (defined('WPSEO_VERSION')) {
+    if (kmpr_seo_active()) {
         return $t;
     }
     $s = kmpr_tool_seo_now();
-    return ($s && $s['title']) ? $s['title'] . ' — ' . get_bloginfo('name') : $t;
+    return ($s && $s['title']) ? kmpr_seo_with_brand($s['title']) : $t;
 }, 20);
-foreach (array('wpseo_metadesc', 'wpseo_opengraph_desc') as $kmpr_f) {
+foreach (array('wpseo_metadesc', 'wpseo_opengraph_desc', 'wpseo_twitter_description') as $kmpr_f) {
     add_filter($kmpr_f, function ($d) {
         $s = kmpr_tool_seo_now();
         return ($s && $s['desc']) ? $s['desc'] : $d;
@@ -380,12 +381,12 @@ unset($kmpr_f);
 
 add_action('wp_head', function () {
     $s = kmpr_tool_seo_now();
-    if ($s && !defined('WPSEO_VERSION') && $s['desc']) {
+    if ($s && !kmpr_seo_active() && $s['desc']) {
         echo '<meta name="description" content="' . esc_attr($s['desc']) . '">' . "\n";
     }
     $live = kmpr_vpage_live();
     if (!$live) {
-        return; // Yoast already describes archives (CollectionPage + breadcrumbs)
+        return; // the page graph already describes archives (CollectionPage + breadcrumbs)
     }
     $node = call_user_func($live['cfg']['item_ld'], $live['item'], $live['item']['url']) + array('inLanguage' => 'fa-IR', 'isAccessibleForFree' => true);
     echo '<script type="application/ld+json">' . wp_json_encode(array('@context' => 'https://schema.org') + $node, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";

@@ -33,7 +33,7 @@ function kmpr_course_of($post_id = null)
     if (!$post_id) {
         return null;
     }
-    $primary = (int) get_post_meta($post_id, '_yoast_wpseo_primary_category', true);
+    $primary = kmpr_seo_primary($post_id, 'category');
     if ($primary) {
         $term = get_term($primary, 'category');
         if ($term && !is_wp_error($term) && has_term($term->term_id, 'category', $post_id)) {
@@ -445,7 +445,7 @@ add_filter('wpseo_schema_graph', function ($graph) {
 }, 30);
 
 add_action('wp_head', function () {
-    if (defined('WPSEO_VERSION') || !(is_singular('post') || is_category())) {
+    if (kmpr_seo_active() || !(is_singular('post') || is_category())) {
         return;
     }
     $pieces = kmpr_blog_schema_pieces(true);

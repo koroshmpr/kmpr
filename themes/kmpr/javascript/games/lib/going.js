@@ -96,7 +96,9 @@ export function leave(el, url, text) {
 	const go = () => {
 		if (gone) return;
 		gone = true;
-		location.href = url;
+		// from inside a round: the new page takes the place of the round's own history entry, so «back» never needs a second press
+		if (document.documentElement.classList.contains('game-focus') && history.state && history.state.kmprFocus) location.replace(url);
+		else location.href = url;
 	};
 	setTimeout(go, 400); // no frames (tab in the background)
 	const frame = (n) => requestAnimationFrame(() => (n ? frame(n - 1) : setTimeout(go, Math.max(0, least - (Date.now() - t0)))));

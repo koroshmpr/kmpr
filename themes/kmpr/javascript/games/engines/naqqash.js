@@ -1299,6 +1299,12 @@ export function mount(stage, api) {
 
 	api._matchUI = {
 		levels: [],
+		ended: () => !!room && (room.solo ? !solo : !!room.st && room.st.ph === 'over'),
+		quit: () => {
+			if (!room) return;
+			dropRoom(true);
+			setUrl('');
+		},
 		open: () => showMenu(),
 		create: () => create(false),
 		quick: () => (cfg.on && cfg.pub ? create(true) : showMenu()),

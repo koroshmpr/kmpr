@@ -93,15 +93,7 @@ function kmpr_sync_process($limit = 50)
 
         $yoast = $decode(get_post_meta($id, 'kmpr_sync_yoast', true));
         if ($yoast) {
-            if (isset($yoast['title'])) {
-                update_post_meta($id, '_yoast_wpseo_title', sanitize_text_field($yoast['title']));
-            }
-            if (isset($yoast['desc'])) {
-                update_post_meta($id, '_yoast_wpseo_metadesc', sanitize_text_field($yoast['desc']));
-            }
-            if (isset($yoast['focuskw'])) {
-                update_post_meta($id, '_yoast_wpseo_focuskw', sanitize_text_field($yoast['focuskw']));
-            }
+            kmpr_seo_write($id, $yoast);
         }
 
         foreach (array('thumbnail', 'excerpt', 'date', 'menu_order', 'slug', 'status', 'terms', 'acf', 'yoast', 'pending') as $k) {
@@ -208,10 +200,7 @@ function kmpr_sync_apply_site(array $data)
             }
         }
         if ($term_id && !empty($t['yoast'])) {
-            $meta = get_option('wpseo_taxonomy_meta', array());
-            $meta[$tax][$term_id]['wpseo_title'] = sanitize_text_field($t['yoast']['title'] ?? '');
-            $meta[$tax][$term_id]['wpseo_desc']  = sanitize_text_field($t['yoast']['desc'] ?? '');
-            update_option('wpseo_taxonomy_meta', $meta);
+            kmpr_seo_write_term($term_id, $tax, (array) $t['yoast']); // both SEO plugins
             wp_update_term($term_id, $tax, array()); // fires edited_term so Yoast rebuilds the term indexable from the new meta
         }
         $log[] = ($term_id ? 'term #' . $term_id : 'ERR term') . ' ' . $tax . ':' . ($t['slug'] ?? $match);
@@ -393,6 +382,9 @@ function kmpr_sync_upsert_post(array $p)
     }
     foreach ((array) ($p['meta'] ?? array()) as $k => $v) {
         update_post_meta($id, sanitize_key($k), kmpr_sync_resolve($v));
+        if (strpos($k, '_yoast_wpseo_primary_') === 0) { // main category: the other SEO plugin's field too
+            update_post_meta($id, 'rank_math_primary_' . substr($k, 21), (string) (int) kmpr_sync_resolve($v));
+        }
     }
     if (function_exists('update_field')) {
         foreach ((array) ($p['acf'] ?? array()) as $name => $value) {
@@ -417,12 +409,7 @@ function kmpr_sync_upsert_post(array $p)
             wp_update_post(wp_slash(array('ID' => $id, 'post_content' => $patched)));
         }
     }
-    $y = (array) ($p['yoast'] ?? array());
-    foreach (array('title' => '_yoast_wpseo_title', 'desc' => '_yoast_wpseo_metadesc', 'focuskw' => '_yoast_wpseo_focuskw') as $k => $mk) {
-        if (isset($y[$k])) {
-            update_post_meta($id, $mk, sanitize_text_field($y[$k]));
-        }
-    }
+    kmpr_seo_write($id, (array) ($p['yoast'] ?? array())); // both SEO plugins
     clean_post_cache($id);
     return $verb . ' #' . $id;
 }

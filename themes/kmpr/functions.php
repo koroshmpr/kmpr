@@ -46,6 +46,8 @@ require_once KMPR_INC . 'assets.php';
  * Performance & Optimization: Emojis disable, cleanup head scripts, bloatware removal
  */
 require_once KMPR_INC . 'optimize.php';
+require_once KMPR_INC . 'lean.php'; // login page at its own address + lean head (took over from the Perfmatters plugin)
+require_once KMPR_INC . 'gf-remove.php';
 
 /**
  * Navigation: Dynamic active menu detection for single/archive pages
@@ -140,14 +142,21 @@ require_once KMPR_INC . 'content-packs.php'; // content/packs/*.json → courses
 /**
  * Performance: speculative prefetch on hover, speculative-request detection
  */
+require_once KMPR_INC . 'page-cache.php'; // ready pages for guests, https, freshness of open pages
 require_once KMPR_INC . 'performance.php';
 require_once KMPR_INC . 'play-nudge.php';
 require_once KMPR_INC . 'nav-icons.php';
 
 /**
- * Technical SEO on top of Yoast: titles, descriptions, robots, OG image fallback, sitemaps, robots.txt, manifest
+ * Technical SEO on top of Rank Math or Yoast: titles, descriptions, robots, share images, sitemaps, robots.txt, manifest
  */
+if (file_exists(KMPR_INC . 'share-images.php')) {
+    require_once KMPR_INC . 'share-images.php'; // the drawn picture of each page
+}
 require_once KMPR_INC . 'seo.php';
+require_once KMPR_INC . 'seo-pages.php';    // every page: title, description, address, image, schema graph; plugin-neutral fields
+require_once KMPR_INC . 'seo-rankmath.php'; // Rank Math's filters → the rules above
+require_once KMPR_INC . 'seo-migrate.php';  // Yoast → Rank Math, by itself on activation
 
 /**
  * Owner panel: mobile-first app-like control panel at /panel/ (REST kmpr/v1/panel/*, own PWA)

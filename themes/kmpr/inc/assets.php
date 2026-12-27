@@ -28,7 +28,8 @@ function kmpr_theme_scripts()
     wp_localize_script('main-js', 'jsData', array(
         'root_url' => get_site_url(),
         'theme_url' => get_template_directory_uri(),
-        'nonce'    => wp_create_nonce('my-nonce')
+        'nonce'    => wp_create_nonce('my-nonce'),
+        'stamp'    => kpc_stamp(), // javascript/fresh.js
     ));
 }
 add_action('wp_enqueue_scripts', 'kmpr_theme_scripts');
@@ -90,6 +91,8 @@ add_action('wp_head', function () {
  * New page (pagereveal): the page H1 ([data-vt-title], else main h1) and [data-vt-media] take the same names,
  * so the card title grows into the page title and the screenshot flies into the page's showcase.
  * Cards opt in with data-vt-card; inside, [data-vt-title] / [data-vt-media] pick the parts (else first heading / img).
+ * While the pages slide the browser finds nothing under a finger (every tap lands on <html>): the first touch ends the slide
+ * at once and the tap is handed to the link or button that stands there.
  * Inline + parser-blocking in <head> on purpose: pagereveal fires before the deferred bundle runs.
  */
 function kmpr_vt_shared_script()
@@ -106,11 +109,26 @@ e.viewTransition.finished.finally(clear);});
 function way(v){var a=window.navigation&&navigation.activation;if(!a||!a.from)return;if(a.navigationType==='reload')return v.types.add('vt-still');if(a.navigationType==='traverse'){if(a.entry.index<a.from.index)v.types.add('vt-back');return;}
 var f=new URL(a.from.url||location.href).pathname,t=location.pathname,at=function(p){var n=-1,l=0;document.querySelectorAll('#header nav a[href]').forEach(function(x,i){var q=new URL(x.href).pathname;if(x.origin===location.origin&&(q===p||(q!=='/'&&p.indexOf(q)===0&&q.length>l))){if(q===p&&l!==1e9){n=i;l=1e9;}else if(l<q.length){n=i;l=q.length;}}});return n;};
 if(f===t)return v.types.add('vt-still');if(f!==t&&f.indexOf(t)===0)return v.types.add('vt-back');if(t.indexOf(f)===0)return;var i=at(f),j=at(t);if(i>-1&&j>-1&&j<i)v.types.add('vt-back');}
-addEventListener('pagereveal',function(e){if(!e.viewTransition)return;var card=0;try{card=sessionStorage.getItem('vtc');sessionStorage.removeItem('vtc')}catch(x){}
+var vt=null,hit=0;
+addEventListener('pointerdown',function(){if(vt){hit=Date.now();vt.skipTransition();}},true);
+addEventListener('click',function(e){var at=hit;hit=0;if(!at||!e.isTrusted||Date.now()-at>900||e.target!==document.documentElement)return;var x=e.clientX,y=e.clientY;requestAnimationFrame(function(){var el=document.elementFromPoint(x,y);el=el&&el.closest('a[href],button,summary,label,input,[role=button]');if(el)el.click();});},true);
+addEventListener('pagereveal',function(e){if(!e.viewTransition)return;vt=e.viewTransition;vt.finished.finally(function(){vt=null;});var card=0;try{card=sessionStorage.getItem('vtc');sessionStorage.removeItem('vtc')}catch(x){}
 if(!card){if(e.viewTransition.types)way(e.viewTransition);return;}if(e.viewTransition.types)e.viewTransition.types.add('vt-card');var t=document.querySelector('[data-vt-title]')||document.querySelector('main h1');name(t,'vt-title');name(document.querySelector('main [data-vt-media]'),'vt-media');
 e.viewTransition.finished.finally(clear);});})();</script>
     <?php
 }
+
+/**
+ * Theme files carry their own time as ?ver=. On the live host something adds a second number to every version («.1796163047»), so
+ * the address in the page was not the one in modulepreload and in the service worker: files came twice. One address per file.
+ */
+function kmpr_asset_src($src)
+{
+    return is_string($src) && strpos($src, '/themes/' . get_template() . '/public/') !== false
+        ? preg_replace('/([?&]ver=\d{10})\.\d+(?=$|&|#)/', '$1', $src) : $src;
+}
+add_filter('script_loader_src', 'kmpr_asset_src', PHP_INT_MAX);
+add_filter('style_loader_src', 'kmpr_asset_src', PHP_INT_MAX);
 
 /**
  * app.js is an ES module (code-split chunks are loaded on demand).

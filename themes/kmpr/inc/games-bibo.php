@@ -36,9 +36,6 @@ add_filter('query_vars', function ($vars) {
 add_filter('template_include', function ($template) {
     return kmpr_is_bibo_page() ? get_template_directory() . '/template-parts/games/bibo-page.php' : $template;
 });
-add_filter('pre_get_document_title', function ($title) {
-    return kmpr_is_bibo_page() ? 'دنیای بیبو — ' . get_bloginfo('name') : $title;
-}, 20);
 add_filter('wp_robots', function ($robots) {
     if (kmpr_is_bibo_page()) {
         $robots['noindex'] = true; // a secret of the players

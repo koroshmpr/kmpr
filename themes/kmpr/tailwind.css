@@ -8,6 +8,7 @@
 @source not "./ui-kit"; /* copyable components build their own CSS (tailwind/ui-kit.css) */
 
 @import "./tailwind/partials/header.css";
+@import "./tailwind/custom/account.css"; /* before the rest: Tailwind utilities keep the last word */
 @import "tailwindcss/preflight";
 @import "./tailwind/custom/base.css";
 @import "./tailwind/custom/going.css";

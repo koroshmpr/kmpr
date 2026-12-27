@@ -285,8 +285,8 @@ function kmpr_ch_summary($post, $max = 380, $meta = '')
         $t = trim((string) $post->post_excerpt);
     }
     if ($t === '') {
-        $t = trim((string) get_post_meta($post->ID, '_yoast_wpseo_metadesc', true));
-        $t = strpos($t, '%%') !== false ? '' : $t;
+        $t = kmpr_seo_meta($post->ID, 'desc');
+        $t = preg_match('/%[a-z_]+%/', $t) ? '' : $t;
     }
     if ($t === '') {
         $t = wp_trim_words(kmpr_ch_clean(strip_shortcodes((string) $post->post_content)), 70, '…');

@@ -57,7 +57,7 @@ $is_match = in_array($g['engine'], array('xo', 'rps15', 'chess', 'color-race', '
             </div>
             <div class="game-shell__toasts" data-toasts aria-live="polite"></div>
         </div>
-        <?php // One bottom bar for phones and desktop (a slim side rail on landscape phones). On phones it only shows while playing: before that the dock has the same jobs. ?>
+        <?php // One bottom bar for phones and desktop (a slim side rail on landscape phones). It only shows while playing: before that the dock has the same jobs. ?>
         <div class="game-shell__bar" role="toolbar" aria-label="کنترل‌های بازی">
             <button type="button" class="gnav" data-act="exit" hidden aria-label="خروج از حالت بازی"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h9"/></svg></span><span class="gnav__t">خروج</span></button>
             <button type="button" class="gnav" data-act="pause" disabled hidden aria-label="توقف بازی"><span class="gnav__i" data-ic><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span><span class="gnav__t">توقف</span></button>

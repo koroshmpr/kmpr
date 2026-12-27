@@ -31,14 +31,31 @@
 			s.textContent = me.active ? 'پاس فعال · تمدید' : s.dataset.orig;
 		});
 	};
-	const load = () => {
+	const KEPT = 'kmpr_sub_me';
+	/** Asked once per visit, not on every page (`fresh` = after a payment). */
+	const load = (fresh) => {
 		const pid = profile().id;
 		if (!pid) return Promise.resolve();
+		try {
+			const k = fresh ? null : JSON.parse(sessionStorage.getItem(KEPT) || 'null');
+			if (k && k.pid === pid && Date.now() - k.at < 18e5) {
+				me = k.me;
+				apply();
+				return Promise.resolve();
+			}
+		} catch (e) {
+			/* private mode */
+		}
 		return fetch(`${C.rest}/me?player_id=${encodeURIComponent(pid)}`, { credentials: 'same-origin' })
 			.then((r) => r.json())
 			.then((j) => {
 				me = j || { active: false };
 				apply();
+				try {
+					sessionStorage.setItem(KEPT, JSON.stringify({ pid, me, at: Date.now() }));
+				} catch (e) {
+					/* private mode */
+				}
 			})
 			.catch(() => {});
 	};
@@ -167,13 +184,13 @@
 		});
 	};
 
-	load().then(() => {
+	load(/[?&]sub=/.test(location.search)).then(() => {
 		if (!d.documentElement.classList.contains('game-focus')) nudge();
 		const q = new URLSearchParams(location.search).get('sub');
 		const ref = new URLSearchParams(location.search).get('ref');
 		if (!q) return;
 		history.replaceState(null, '', location.pathname + location.hash);
-		if (q === 'ok') load(); // the callback has just activated it
+		if (q === 'ok') load(true); // the callback has just activated it
 		if (q === 'ok') {
 			open();
 			const el = $('[data-sub-ref]');

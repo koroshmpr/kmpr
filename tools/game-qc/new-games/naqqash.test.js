@@ -213,7 +213,8 @@ const arabicise = (w) => {
 		await waitFor(D, 'd.st.ph === "draw" && d.st.word', 10000);
 		const word = (await st(D)).word;
 		await draw(D);
-		await sleep(1800);
+		// wait for the thing itself, not for a fixed time: a busy computer answers later
+		await Promise.all(G.map((g) => waitFor(g, 'd.points > 10', 7000).catch(() => {})));
 		for (const g of G) {
 			const pts = await dbg(g, 'd.points');
 			if (pts > 10) strokesSeen++;
@@ -223,7 +224,7 @@ const arabicise = (w) => {
 		// Wrong guess → visible in the others' chat
 		const wrong = `اشتباه${turns}`;
 		await guess(G[0], wrong);
-		await sleep(1600);
+		await Promise.all([D, G[1]].map((c) => c.page.waitForFunction((w) => document.querySelector('[data-chat]').textContent.includes(w), { timeout: 7000 }, wrong).catch(() => {})));
 		const seen = await Promise.all([D, G[1]].map((c) => c.page.$eval('[data-chat]', (el, w) => el.textContent.includes(w), wrong)));
 		if (seen.every(Boolean)) wrongSeen++;
 		else note(`turn ${turns}: wrong guess «${wrong}» not seen (word «${word}», ${D.name} ${seen[0]}, ${G[1].name} ${seen[1]})`);
@@ -254,7 +255,7 @@ const arabicise = (w) => {
 		// Correct guesses
 		const sc0 = (await st(G[0])).sc[(await st(G[0])).me] || 0;
 		await guess(G[0], arabicise(word));
-		await sleep(1500);
+		await waitFor(G[0], `(d.st.sc[d.st.me] || 0) > ${sc0}`, 7000).catch(() => {});
 		const after = await st(G[0]);
 		if ((after.sc[after.me] || 0) > sc0 && (after.gs.includes(after.me) || after.ph === 'reveal')) hits++;
 		else note(`turn ${turns}: guess "${arabicise(word)}" for "${word}" did not score`);

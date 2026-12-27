@@ -1,6 +1,6 @@
 <?php
 /**
- * Technical SEO layer on top of Yoast SEO.
+ * Technical SEO layer on top of the SEO plugin. Hooks carry Yoast's names; Rank Math goes through the same hooks (seo-rankmath.php).
  *
  * - Brand-suffixed titles («… | کوروش محمدپور») when they fit in 60 characters.
  * - Meta description fallbacks per template (excerpt, course intro, term description…).
@@ -9,7 +9,7 @@
  * - XML sitemap scope (post, page, portfolio, services, game, category, portfolio_categories only).
  * - Breadcrumb labels, robots.txt hygiene, web app manifest, theme-color.
  *
- * Content-level values (titles / descriptions per entity) live in Yoast's own fields, not here.
+ * Content-level values (titles / descriptions per entity) live in the plugin's own fields; pages without such fields: seo-pages.php.
  *
  * @package KMPR
  */
@@ -22,6 +22,13 @@ if (!defined('ABSPATH')) {
 function kmpr_seo_brand()
 {
     return 'کوروش محمدپور';
+}
+
+/** «title — site name», without the name where the whole would be cut off in results. */
+function kmpr_seo_with_brand($title)
+{
+    $full = $title . ' — ' . get_bloginfo('name');
+    return mb_strlen($full) <= 62 ? $full : $title;
 }
 
 /** Absolute URL of the branded default share image (1200×630 PNG). */
@@ -90,7 +97,7 @@ add_filter('wpseo_title', function ($title) {
             ? str_replace(' | ' . $brand, ' – ' . $page_label . ' | ' . $brand, $title)
             : $title . ' – ' . $page_label;
     }
-    if (mb_strpos($title, $brand) === false) {
+    if (mb_strpos($title, $brand) === false && mb_strpos($title, KMPR_SEO_GAMES) === false) { // game center pages carry its own name
         $candidate = $title . ' | ' . $brand;
         if (mb_strlen($candidate) <= 60) {
             $title = $candidate;
@@ -100,7 +107,7 @@ add_filter('wpseo_title', function ($title) {
 }, 20);
 
 /* =========================================================================
- * Meta descriptions (fallbacks only — a description written in Yoast always wins)
+ * Meta descriptions (fallbacks only — a description written in the SEO box always wins)
  * ====================================================================== */
 add_filter('wpseo_metadesc', function ($desc) {
     if (is_search() || is_404()) {
@@ -158,31 +165,10 @@ add_filter('wpseo_canonical', function ($canonical) {
  * Open Graph / Twitter image fallback
  * ====================================================================== */
 add_filter('wpseo_frontend_presentation', function ($presentation) {
-    if (is_404() || is_search()) {
-        return $presentation;
-    }
-    $fallback = array(
-        'url'    => kmpr_seo_default_image(),
-        'width'  => 1200,
-        'height' => 630,
-        'type'   => 'image/png',
-        'alt'    => kmpr_seo_brand() . ' | طراح و توسعه‌دهنده وب',
-    );
-
-    $images = (array) $presentation->open_graph_images;
-    $first  = $images ? reset($images) : null;
-    $url    = is_array($first) ? ($first['url'] ?? '') : '';
-    $w      = is_array($first) ? (int) ($first['width'] ?? 0) : 0;
-    $h      = is_array($first) ? (int) ($first['height'] ?? 0) : 0;
-
-    $legacy   = $url && preg_match('~/(webco|kmpr\.com_)[^/]*$~i', $url);
-    $portrait = $w && $h && $h > $w; // full-page screenshots, portraits
-    $tiny     = $w && $w < 600;
-
-    if (!$url || !$w || $url === $fallback['url'] || $legacy || $portrait || $tiny || is_front_page()) {
-        $presentation->open_graph_images = array($fallback['url'] => $fallback);
-        $presentation->twitter_image     = $fallback['url'];
-    }
+    $images = array_values((array) $presentation->open_graph_images);
+    $image  = kmpr_seo_image(isset($images[0]) && is_array($images[0]) ? $images[0] : array()); // rules: seo-pages.php
+    $presentation->open_graph_images = array($image['url'] => $image);
+    $presentation->twitter_image     = $image['url'];
     return $presentation;
 }, 20);
 
@@ -248,6 +234,15 @@ add_filter('wpseo_breadcrumb_links', function ($links) {
         }
     }
 
+    // Category pages of a type with an archive: the archive comes first (the shop has its own rule).
+    if (is_tax() && count($links) >= 2 && !array_filter($links, fn($l) => !empty($l['ptarchive']))) {
+        $type = get_taxonomy(get_queried_object()->taxonomy)->object_type[0] ?? '';
+        $obj  = $type && $type !== 'shop_product' ? get_post_type_object($type) : null;
+        if ($obj && $obj->has_archive) {
+            array_splice($links, 1, 0, array(array('url' => get_post_type_archive_link($type), 'text' => $labels[$type] ?? $obj->labels->name, 'ptarchive' => $type)));
+        }
+    }
+
     // Course / project category crumb before the current item (Yoast only adds it when indexables are built).
     $map = array('post' => 'category', 'portfolio' => 'portfolio_categories');
     if (is_singular(array_keys($map)) && count($links) >= 2) {
@@ -259,7 +254,7 @@ add_filter('wpseo_breadcrumb_links', function ($links) {
             }
         }
         $term    = null;
-        $primary = (int) get_post_meta($id, '_yoast_wpseo_primary_' . $tax, true);
+        $primary = kmpr_seo_primary($id, $tax);
         if ($primary) {
             $term = get_term($primary, $tax);
         }

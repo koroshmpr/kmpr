@@ -4,6 +4,12 @@
  */
 import { esc } from './lib/util.js';
 import { step, watchGoing } from './lib/going.js';
+import { reloadOnce } from '../fresh.js';
+import { store } from './lib/store.js';
+import { online } from './lib/api.js';
+import { avatarSvg, AVATARS, AVATAR_HUES } from './lib/avatar.js';
+import { waitingBadge } from './lib/waiting.js';
+import { suggestNicknames } from './lib/nicknames.js';
 
 const BASE = (() => {
 	const m = location.pathname.match(/^(.*?\/games\/)/);
@@ -487,18 +493,25 @@ function prefetch() {
 	document.addEventListener('touchstart', go, { passive: true });
 }
 
+/** Scripts and styles of this page: the service worker keeps them, so this game opens without a connection too. */
+const ownFiles = () => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith(location.origin) && /\/public\/(js|css)\//.test(n));
+
 /* ---------------- tabs kept on the device (public/js/arcade-sw.js) ---------------- */
 function keptPages() {
 	if (!('serviceWorker' in navigator)) return;
 	const sw = navigator.serviceWorker, t0 = Date.now();
+	let touched = false;
+	['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach((t) => window.addEventListener(t, () => (touched = true), { once: true, passive: true, capture: true }));
 	sw.addEventListener('message', (e) => {
 		const type = e.data && e.data.type;
 		if (type === 'kc-other' && Date.now() - t0 < 12000 && !document.querySelector('[data-game-shell]')) location.reload(); // signed in or out meanwhile: this copy is somebody else's
 		if (type === 'kc-newer') window.dispatchEvent(new Event('kmpr:page-newer'));
+		// the copy shown is older than the last change on the site: take the new one, as long as nobody has started doing something here
+		if (type === 'kc-changed' && !touched && Date.now() - t0 < 12000) reloadOnce(String(e.data.stamp || ''));
 	});
 	sw.startMessages && sw.startMessages();
 	// the other tabs come to the device while nothing else happens
-	const warm = () => sw.ready.then((reg) => reg.active && !(navigator.connection && navigator.connection.saveData) && reg.active.postMessage({ type: 'WARM', at: location.pathname }));
+	const warm = () => sw.ready.then((reg) => reg.active && !(navigator.connection && navigator.connection.saveData) && reg.active.postMessage({ type: 'WARM', at: location.pathname, files: ownFiles() }));
 	const later = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(warm), 2500);
 	if (document.readyState === 'complete') later();
 	else window.addEventListener('load', later, { once: true });
@@ -506,14 +519,13 @@ function keptPages() {
 
 /* ---------------- device player: ask a nickname once, then keep it on this device ---------------- */
 async function devicePlayer() {
-	const [{ store }, { online }, { avatarSvg, AVATARS, AVATAR_HUES }] = await Promise.all([import('./lib/store.js'), import('./lib/api.js'), import('./lib/avatar.js')]);
 	const startPresence = () => {
 		const shell = document.querySelector('[data-game-shell]');
 		const where = shell ? shell.dataset.engine : 'hub';
 		let t = 0;
 		const busy = () => shell && !['idle', 'over', 'loading', 'error'].includes(shell.dataset.state);
 		const inLobby = () => !shell && document.querySelector('[data-pane="lobby"]:not([hidden])');
-		import('./lib/waiting.js').then((m) => m.waitingBadge({ busy, inLobby })).catch(() => {});
+		waitingBadge({ busy, inLobby });
 		const beat = async () => {
 			clearTimeout(t);
 			if (document.hidden) return;
@@ -558,7 +570,6 @@ async function devicePlayer() {
 	const avatars = () => first.map((x) => `<button type="button" class="gc-hello__av" data-st="${x.id}" data-hue="${x.hue}" aria-pressed="${String(x.id === av.style)}" aria-label="${esc(x.label)}">${avatarSvg('', { style: x.id, hue: x.hue }, 48)}</button>`).join('');
 	// Quick: one line, a few ready-made names (tap = done), avatar optional. Logged-in players never see this
 	// (account.js has already set the account name before this module runs).
-	const { suggestNicknames } = await import('./lib/nicknames.js');
 	const sug = suggestNicknames(3);
 	d.innerHTML = `<form method="dialog" class="gc-hello__card">
 		<h2 id="gc-hello-t" class="gc-hello__t" tabindex="-1" autofocus>اسمت توی بازی‌ها چی باشه؟</h2>

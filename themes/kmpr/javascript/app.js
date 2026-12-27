@@ -7,6 +7,7 @@ import initHomeCourses from './home-courses';
 import initHomeKarcade from './home-karcade';
 import initPlayNudge from './play-nudge';
 import initFooterGame from './footer-game';
+import { watchFresh } from './fresh';
 import { isGame, leave, watchGoing } from './games/lib/going';
 
 window.Alpine = Alpine;
@@ -17,6 +18,7 @@ initHomeCourses(Alpine);
 initHomeKarcade();
 initFooterGame();
 watchGoing();
+watchFresh();
 
 // Live search (command-palette style): tabs per content type, keyboard navigation, recent searches.
 const SEARCH_RECENT_KEY = 'kmpr_recent_searches';

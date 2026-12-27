@@ -74,22 +74,6 @@ function my_acf_op_init()
 add_action('acf/init', 'my_acf_op_init');
 
 /**
- * Populate ACF select field options with Gravity Forms
- */
-function acf_populate_gf_forms_ids($field)
-{
-    if (class_exists('GFFormsModel')) {
-        $choices = [];
-        foreach (\GFFormsModel::get_forms() as $form) {
-            $choices[$form->id] = $form->title;
-        }
-        $field['choices'] = $choices;
-    }
-    return $field;
-}
-add_filter('acf/load_field/name=gravity_choices', 'acf_populate_gf_forms_ids');
-
-/**
  * Helper to add custom CSS classes to nav menu link attributes
  */
 function add_menu_link_class($classes, $item, $args)

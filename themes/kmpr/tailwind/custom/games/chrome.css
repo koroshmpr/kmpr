@@ -99,7 +99,8 @@ a.gh__brand:hover .gh__mark { transform: rotate(-9deg); }
 .gs-top__title { flex-shrink: 0; margin: 0; font-size: 1.05rem; font-weight: 900; line-height: 1.7; color: var(--kc-tx); }
 .gs-top__meta { display: flex; align-items: baseline; gap: 0.9rem; min-width: 0; margin: 0; overflow: hidden; font-size: 0.78rem; line-height: 1.7; color: var(--kc-mu); white-space: nowrap; }
 .gs-top__meta [hidden] { display: none; }
-.gs-top__meta a { color: inherit; transition: color 0.2s; }
+.gs-top__meta { padding-block: 0.75rem; margin-block: -0.75rem; }
+.gs-top__meta a { display: inline-block; min-width: 2.75rem; padding-block: 0.75rem; margin-block: -0.75rem; text-align: center; color: inherit; transition: color 0.2s; }
 .gs-top__meta a:hover { color: var(--kc-ac); }
 .gs-top__here { color: var(--kc-live); }
 .gs-top__here::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-end: 0.35rem; border-radius: 50%; background: currentColor; vertical-align: middle; }
@@ -144,9 +145,9 @@ a.gh__brand:hover .gh__mark { transform: rotate(-9deg); }
 	.game-shell:not([data-state='idle']) .hud-pill--best { display: none; }
 }
 
-/* ---------- bottom bar (phones: only while playing; the dock covers the rest) ---------- */
+/* ---------- bottom bar: only while playing, on every width; before and after that the dock is there ---------- */
 .game-shell__bar { position: relative; z-index: 4; display: flex; align-items: stretch; justify-content: center; gap: 0.15rem; padding: 0.15rem 0.35rem; border-top: 1px solid var(--kc-line); background: var(--kc-bg); }
-.gnav { display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.85rem; border-radius: 0.75rem; font-size: 0.8rem; font-weight: 700; color: var(--kc-mu); white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: color 0.2s, background-color 0.2s; }
+.gnav { display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.85rem; border-radius: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--kc-mu); white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: color 0.2s, background-color 0.2s; }
 .gnav[hidden] { display: none; }
 .gnav__i { display: block; }
 .gnav__i svg { width: 1.25rem; height: 1.25rem; }
@@ -156,9 +157,8 @@ a.gh__brand:hover .gh__mark { transform: rotate(-9deg); }
 .gnav:focus-visible { outline: 2px solid var(--kc-ac); outline-offset: -3px; }
 .gnav[data-act='pause'] { color: var(--kc-tx); }
 .game-shell:is([data-state='idle'], [data-state='loading'], [data-state='error']) .gnav[data-act='restart'] { display: none; }
-@media (max-width: 1023.98px) {
-	html:not(.game-focus):not(.game-lock) .game-shell__bar { display: none; }
-}
+html:not(.game-focus):not(.game-lock) .game-shell__bar { display: none; }
+.game-shell.is-choosing .gnav:is([data-act='mode'], [data-act='restart']) { display: none; }
 @media (max-width: 639px) {
 	.gnav { flex: 1; flex-direction: column; gap: 0.2rem; min-height: 3rem; padding: 0; font-size: 0.69rem; line-height: 1; }
 	.gnav[data-act='fullscreen'] { display: none; }
@@ -224,7 +224,7 @@ html.game-rotate .is-focus .gnav__t { display: none; }
 .gsw__clear[hidden] { display: none; }
 .gsw__cats { display: flex; flex-shrink: 0; gap: 1.15rem; margin-inline: -1rem; padding-inline: 1.1rem; overflow-x: auto; scrollbar-width: none; }
 .gsw__cats::-webkit-scrollbar { display: none; }
-.gsw__cats button { position: relative; flex-shrink: 0; min-height: 2.75rem; font-size: 0.85rem; font-weight: 700; color: var(--kc-mu); white-space: nowrap; }
+.gsw__cats button { position: relative; flex-shrink: 0; min-width: 2.75rem; min-height: 2.75rem; font-size: 0.85rem; font-weight: 700; color: var(--kc-mu); white-space: nowrap; }
 .gsw__cats button[aria-pressed='true'] { color: var(--kc-tx); }
 .gsw__cats button[aria-pressed='true']::after { content: ''; position: absolute; inset-inline: 0; bottom: 0.35rem; height: 2px; border-radius: 2px; background: var(--kc-ac); }
 .gsw__grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 0.6rem; margin: 0 -0.25rem; padding: 0.25rem 0.25rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; }

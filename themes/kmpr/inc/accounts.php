@@ -9,7 +9,7 @@
  * - The arcade player uuid of the first device becomes the account's canonical player id (`kmpr_pid`);
  *   other devices' uuids are merged into it on login (scores, XP, subscription) and recorded as aliases.
  *
- * Design notes: inc/ACCOUNTS.md. Front-end: javascript/account/* → public/js/account.js + public/css/account.css.
+ * Design notes: inc/ACCOUNTS.md. Front-end: javascript/account/* → public/js/account.js; styles: tailwind/custom/account.css (in style.css).
  *
  * @package KMPR
  */
@@ -1262,10 +1262,6 @@ add_filter('template_include', function ($template) {
     return $template;
 });
 
-add_filter('pre_get_document_title', function ($title) {
-    return (kmpr_is_account_page() && kmpr_acct_on()) ? 'حساب کاربری — ' . get_bloginfo('name') : $title;
-}, 20);
-
 add_filter('wp_robots', function ($robots) {
     if (kmpr_is_account_page()) {
         $robots['noindex']  = true;
@@ -1309,7 +1305,6 @@ add_action('wp_enqueue_scripts', function () {
     $ver  = function ($f) use ($dir) {
         return file_exists($dir . $f) ? (string) filemtime($dir . $f) : KMPR_VERSION;
     };
-    wp_enqueue_style('kmpr-account', $uri . '/public/css/account.css', array(), $ver('/public/css/account.css'));
     // In <head> + defer: runs before the (footer, deferred) games module, so the server copy is merged into
     // localStorage before any game reads the profile.
     wp_enqueue_script('kmpr-account', $uri . '/public/js/account.js', array(), $ver('/public/js/account.js'), array('in_footer' => false, 'strategy' => 'defer'));

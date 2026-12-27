@@ -143,23 +143,15 @@ class KMPR_LLMs_Manager
         return array_merge(array('services', 'portfolio', 'game'), self::shop_on() ? array('shop_product') : array());
     }
 
-    /** Published, not password-protected, not noindex (Yoast per-post / per-type), not the untranslated privacy page. */
+    /** Published, not password-protected, not noindex (SEO box, per post / per type), not the untranslated privacy page. */
     public static function is_public($p)
     {
-        static $titles = null;
         $p = $p instanceof WP_Post ? $p : get_post($p);
         if (!$p || $p->post_status !== 'publish' || $p->post_password !== '' || !in_array($p->post_type, self::md_types(), true)) {
             return false;
         }
-        $flag = get_post_meta($p->ID, '_yoast_wpseo_meta-robots-noindex', true);
-        if ($flag === '1') {
+        if (kmpr_seo_hidden($p)) {
             return false;
-        }
-        if ($flag !== '2') {
-            $titles = $titles ?? (array) get_option('wpseo_titles', array());
-            if (!empty($titles['noindex-' . $p->post_type])) {
-                return false;
-            }
         }
         if ($p->post_type === 'page' && (int) $p->ID === (int) get_option('wp_page_for_privacy_policy') && !preg_match('/\p{Arabic}/u', $p->post_content)) {
             return false;

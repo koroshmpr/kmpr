@@ -830,6 +830,7 @@ export function mount(stage, api) {
 		phase = p;
 		main.innerHTML = V[p]();
 		root.dataset.phase = p;
+		stage.closest('[data-game-shell]')?.classList.toggle('is-choosing', !playing()); // «حالت» and «از نو» in the bar only during a round
 		closeSheet();
 		root.dataset.mode = st ? st.mode : cfg.mode;
 		lockT = performance.now() + (p === 'bell' || p === 'burn' ? 900 : 350); // a late «درست گفت» must not close the bell

@@ -7,6 +7,8 @@
  *  - fills [data-kmpr-slot="game-intro"|"game-over"] from the templates
  *  - pre-signup dialog → POST /arcade/presignup (never a payment)
  */
+import './arcade-sub.js'; // same file, one request (each part runs only with its own config)
+
 (() => {
 	const C = window.kmprAM;
 	if (!C || !C.rest) return;

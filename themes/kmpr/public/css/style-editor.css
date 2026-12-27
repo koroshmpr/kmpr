@@ -137,109 +137,6 @@ Text Domain: kmpr
   --color-secondary: var(--wp--preset--color--secondary, #d97706);
   --color-secondary-hover: #b45309;
 }
-body .gform_wrapper {
-  color: var(--color-slate-800);
-}
-:is(body .gform_wrapper) .gfield_label.gform-field-label {
-  margin-bottom: calc(var(--spacing) * 2);
-  font-size: var(--text-sm);
-  line-height: var(--tw-leading, var(--text-sm--line-height));
-  --tw-font-weight: var(--font-weight-black);
-  font-weight: var(--font-weight-black);
-  color: var(--color-slate-800);
-}
-@media (width >= 40rem) {
-  :is(body .gform_wrapper) .gfield_label.gform-field-label {
-    font-size: var(--text-base);
-    line-height: var(--tw-leading, var(--text-base--line-height));
-  }
-}
-:is(body .gform_wrapper) .gform_fields {
-  flex-wrap: wrap;
-  gap: calc(var(--spacing) * 4);
-}
-@media (width < 64rem) {
-  :is(body .gform_wrapper) .gform_fields {
-    display: flex !important;
-  }
-}
-@media (width < 64rem) {
-  :is(:is(body .gform_wrapper) .gform_fields) .gfield {
-    width: 100%;
-  }
-}
-:is(body .gform_wrapper) input[id^="gform_submit_button_"] {
-  cursor: pointer;
-  border-radius: var(--radius-2xl);
-  background-color: var(--color-primary) !important;
-  padding-inline: calc(var(--spacing) * 8) !important;
-  padding-block: calc(var(--spacing) * 3.5) !important;
-  font-size: var(--text-sm);
-  line-height: var(--tw-leading, var(--text-sm--line-height));
-  --tw-font-weight: var(--font-weight-black);
-  font-weight: var(--font-weight-black);
-  color: var(--color-white) !important;
-  --tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
-  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  transition-property: all;
-  transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
-  transition-duration: var(--tw-duration, var(--default-transition-duration));
-}
-@media (hover: hover) {
-  :is(:is(body .gform_wrapper) input[id^="gform_submit_button_"]):hover {
-    background-color: var(--color-slate-800) !important;
-  }
-}
-@media (width < 64rem) {
-  :is(body .gform_wrapper) input[id^="gform_submit_button_"] {
-    width: 100% !important;
-  }
-}
-:is(:is(:is(body .gform_wrapper) .gform_body) input:not([type="submit"]):not([type="file"]),:is(:is(body .gform_wrapper) .gform_body) textarea)::placeholder {
-  --tw-font-weight: var(--font-weight-medium);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-slate-400);
-}
-:is(:is(body .gform_wrapper) .gform_body) input:not([type="submit"]):not([type="file"]),:is(:is(body .gform_wrapper) .gform_body) textarea {
-  border-radius: var(--radius-2xl);
-  border-style: var(--tw-border-style);
-  border-width: 1px;
-  border-color: var(--color-slate-200);
-  background-color: var(--color-slate-50);
-  padding: calc(var(--spacing) * 3.5);
-  font-size: var(--text-sm);
-  line-height: var(--tw-leading, var(--text-sm--line-height));
-  --tw-font-weight: var(--font-weight-medium);
-  font-weight: var(--font-weight-medium);
-  transition-property: all;
-  transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
-  transition-duration: var(--tw-duration, var(--default-transition-duration));
-  --tw-outline-style: none;
-  outline-style: none;
-}
-:is(:is(:is(body .gform_wrapper) .gform_body) input:not([type="submit"]):not([type="file"]),:is(:is(body .gform_wrapper) .gform_body) textarea):focus {
-  border-color: var(--color-secondary);
-}
-:is(:is(:is(body .gform_wrapper) .gform_body) input:not([type="submit"]):not([type="file"]),:is(:is(body .gform_wrapper) .gform_body) textarea):focus {
-  background-color: var(--color-white);
-}
-:is(:is(:is(body .gform_wrapper) .gform_body) input:not([type="submit"]):not([type="file"]),:is(:is(body .gform_wrapper) .gform_body) textarea):focus {
-  --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
-  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-}
-:is(:is(:is(body .gform_wrapper) .gform_body) input:not([type="submit"]):not([type="file"]),:is(:is(body .gform_wrapper) .gform_body) textarea):focus {
-  --tw-ring-color: var(--color-secondary);
-}
-@supports (color: color-mix(in lab, red, red)) {
-  :is(:is(:is(body .gform_wrapper) .gform_body) input:not([type="submit"]):not([type="file"]),:is(:is(body .gform_wrapper) .gform_body) textarea):focus {
-    --tw-ring-color: color-mix(in oklab, var(--color-secondary) 20%, transparent);
-  }
-}
-@media (width < 64rem) {
-  :is(:is(body .gform_wrapper) .gform_body) input:not([type="submit"]):not([type="file"]),:is(:is(body .gform_wrapper) .gform_body) textarea {
-    width: 100% !important;
-  }
-}
 .comment-form {
   display: grid;
   gap: calc(var(--spacing) * 4);
@@ -15309,6 +15206,11 @@ input::placeholder, textarea::placeholder {
   syntax: "*";
   inherits: false;
 }
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
 @property --tw-shadow {
   syntax: "*";
   inherits: false;
@@ -15373,11 +15275,6 @@ input::placeholder, textarea::placeholder {
   syntax: "*";
   inherits: false;
   initial-value: 0 0 #0000;
-}
-@property --tw-border-style {
-  syntax: "*";
-  inherits: false;
-  initial-value: solid;
 }
 @property --tw-duration {
   syntax: "*";
@@ -15673,6 +15570,7 @@ input::placeholder, textarea::placeholder {
   @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
     *, ::before, ::after, ::backdrop {
       --tw-font-weight: initial;
+      --tw-border-style: solid;
       --tw-shadow: 0 0 #0000;
       --tw-shadow-color: initial;
       --tw-shadow-alpha: 100%;
@@ -15687,7 +15585,6 @@ input::placeholder, textarea::placeholder {
       --tw-ring-offset-width: 0px;
       --tw-ring-offset-color: #fff;
       --tw-ring-offset-shadow: 0 0 #0000;
-      --tw-border-style: solid;
       --angle: 0deg;
       --tw-duration: initial;
       --tw-scale-x: 1;

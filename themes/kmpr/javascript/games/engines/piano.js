@@ -289,10 +289,13 @@ export function mount(stage, api) {
 		return `<svg viewBox="0 0 520 40" preserveAspectRatio="none" aria-hidden="true"><path fill="#eef2f8" d="M0 0h520v40H0z"/><path stroke="#5f6b80" d="${l}"/><path fill="#0a1120" d="${b}"/></svg>`;
 	})();
 
+	// The shell's bar is gone in the full view, so «خروج» stands here (same icon, same place: the start of the bar).
+	const OUT = `<button type="button" class="pn__ib pn__out" data-act="exit" aria-label="خروج از بازی"><svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h9"/></svg></button>`;
 	const root = document.createElement('div');
 	root.className = 'pn';
 	root.innerHTML = `
 		<div class="pn__bar">
+			${OUT}
 			<div class="pn__tabs" role="tablist" aria-label="حالت پیانو">
 				<button type="button" role="tab" class="pn__tab" data-tab="free">${IC.piano}نواختن آزاد</button>
 				<button type="button" role="tab" class="pn__tab" data-tab="learn">${IC.learn}یادگیری</button>
@@ -318,6 +321,7 @@ export function mount(stage, api) {
 				<button type="button" class="pn__btn" data-soundskip>بی‌صدا ادامه بده</button>
 			</div>
 		</div>
+		${OUT.replace('pn__out', 'pn__out pn__out--song')}
 		<button type="button" class="pn__unfull" data-full aria-label="نمایش ابزارها">${IC.tools}ابزارها</button>
 		<div class="pn__kb" data-kb dir="ltr" role="group" aria-label="صفحه‌کلید پیانو"></div>`;
 	stage.appendChild(root);

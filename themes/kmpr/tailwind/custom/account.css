@@ -1,4 +1,4 @@
-/* Visitor accounts + friends (self-contained; built by `npm run production:account` → public/css/account.css). */
+/* Visitor accounts + friends (part of style.css, see tailwind.css). */
 :root {
 	--ka-bg: #0b1220;
 	--ka-card: #111a2e;

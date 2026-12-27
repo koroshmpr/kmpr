@@ -203,7 +203,7 @@ class KMPR_LLMs_Admin
         if (!empty($st['error'])) {
             $warnings[] = $st['error'];
         }
-        $yoast = get_option('wpseo');
+        $yoast = kmpr_seo_active() === 'yoast' ? get_option('wpseo') : null;
         if (is_array($yoast) && !empty($yoast['enable_llms_txt'])) {
             $warnings[] = 'قابلیت llms.txt افزونه Yoast روشن است و فایل را در ریشه سایت می‌نویسد که جلوی این ماژول را می‌گیرد. آن را در Yoast › تنظیمات › امکانات سایت خاموش کنید.';
         }

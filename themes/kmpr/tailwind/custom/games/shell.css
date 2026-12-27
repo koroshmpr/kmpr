@@ -203,7 +203,7 @@ html.game-lock body {
 	gap: 0.5rem;
 	min-height: 2.9rem;
 	padding: 0.75rem 1.5rem;
-	border-radius: 999px;
+	border-radius: 0.3rem;
 	font-weight: 900;
 	font-size: 0.95rem;
 	white-space: nowrap;
@@ -576,6 +576,14 @@ html.game-focus .game-shell.is-focus .game-shell__frame {
 	border-radius: 0;
 	height: auto;
 	animation: game-focus-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* the page behind must not shine through while the game comes up */
+html.game-focus .game-shell.is-focus::before {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: 94;
+	background: var(--kc-bg);
 }
 html.game-focus .game-shell.is-focus .game-shell__stage {
 	aspect-ratio: auto;

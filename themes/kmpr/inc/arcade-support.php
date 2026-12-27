@@ -116,9 +116,6 @@ add_action('template_redirect', function () {
 add_filter('template_include', function ($template) {
     return kmpr_is_support_page() ? get_template_directory() . '/template-parts/games/support-page.php' : $template;
 });
-add_filter('pre_get_document_title', function ($title) {
-    return kmpr_is_support_page() ? 'حمایت از گیم‌سنتر — ' . get_bloginfo('name') : $title;
-}, 20);
 add_filter('wp_robots', function ($robots) {
     if (kmpr_is_support_page()) {
         $robots['noindex'] = true; // a page for players, not for search results

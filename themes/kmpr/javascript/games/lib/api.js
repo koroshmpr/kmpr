@@ -19,6 +19,19 @@ async function req(path, { method = 'GET', body, query } = {}) {
 	return data || { ok: false };
 }
 
+/** The shell and the hub both ask for the player when a page opens: one request answers both. */
+const asking = new Map();
+function player(player_id) {
+	let p = asking.get(player_id);
+	if (!p) {
+		p = req('/player', { query: { player_id } });
+		asking.set(player_id, p);
+		const done = () => asking.delete(player_id);
+		p.then(done, done);
+	}
+	return p;
+}
+
 export const api = {
 	/** Run token; also counts a play for the player (extra: { player_id, nickname, online }). */
 	start: (game, extra = {}) => req('/start', { method: 'POST', body: { game, ...extra } }),
@@ -26,7 +39,7 @@ export const api = {
 	/** A secret game was found / started / finished (inc/games-secrets.php). */
 	secret: (body) => req('/secret', { method: 'POST', body }),
 	leaderboard: (game, period = 'all') => req('/leaderboard', { query: { game, period } }),
-	player: (player_id) => req('/player', { query: { player_id } }),
+	player,
 	get userName() {
 		return cfg().userName || '';
 	},

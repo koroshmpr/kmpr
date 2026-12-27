@@ -13,6 +13,7 @@ Before pushing any commit to `main`, `master`, or deploying to the server, the a
 ### 2. سئو و ساختار استاندارد (SEO & Semantics)
 - Semantic HTML tags (`<article>`, `<nav>`, `<aside>`, `<h1>`, `<h2>`, `<h3>`).
 - Schema.org JSON-LD structured data on single post and archive templates.
+- Every new page type (also one without a post, like `/games/ranks/`) needs its own title, description, address and share image: `inc/seo-pages.php` (`kmpr_seo_virtual()`, `kmpr_seo_now()`) and `inc/share-images.php`; then run `python3 -I tools/site-qc/seo-check.py` (0 problems).
 - Crawlable standard pagination with `paginate_links()` (never JS-only traps).
 - Persian Jalali dates rendered natively with `shamsi_date()` without external plugin dependencies.
 - Descriptive `alt` attributes on all images.
@@ -38,7 +39,7 @@ Every push to `main` that touches `themes/kmpr/**` runs the deploy workflow. Kee
 - **Content travels as packs, not as builds:** courses/lessons/SEO meta/covers go into `themes/kmpr/content/packs/*.json` + `content/media/` (built with `tools/content/build-pack.py`, covers with `tools/covers/generate.py`) and are applied on the server once per file hash by `inc/content-packs.php`. Adding content never needs an asset rebuild.
 
 ### 6. محتوای دوره‌ها و مقالات (Course & Article Content)
-- A course = a category (ACF `course_title`, `course_intro`, `course_color` ∈ amber|sky|emerald|violet|rose); a lesson = a post with `lesson_order` (0 = pillar with `is_pillar`), `difficulty`, `tldr`, `key_takeaways`, `post_faq`, Yoast title (≤ 60 chars) / description (130–155 chars) / focus keyword, primary category and a 1600×900 webp cover with descriptive alt.
+- A course = a category (ACF `course_title`, `course_intro`, `course_color` ∈ amber|sky|emerald|violet|rose); a lesson = a post with `lesson_order` (0 = pillar with `is_pillar`), `difficulty`, `tldr`, `key_takeaways`, `post_faq`, SEO title (≤ 60 chars) / description (130–155 chars) / focus keyword, primary category and a 1600×900 webp cover with descriptive alt.
 - Pillar links every lesson; every lesson links its pillar, previous and next lesson and at least one relevant lesson from another course. No invented statistics, prices or quotes.
 - **In-article banners are mandatory in every lesson** — use the `[kmpr_banner]` shortcode (editor button «بنر», `inc/article-banners.php`):
   - 1 banner after the 2nd section (`before_h2: 3`) pointing to the most relevant **service**, **course** or **portfolio**; lessons with 6+ `<h2>` get a 2nd banner before the last-but-one `<h2>` (a related **game**, portfolio project or another course). Max 2 per lesson, never inside a list/table, never right after the intro or inside «جمع‌بندی».

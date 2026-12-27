@@ -97,7 +97,6 @@ function kmpr_ranks_seo()
     $g = get_the_title($id);
     return array('جدول رکوردهای ' . $g, 'بالاترین امتیازهای بازی «' . $g . '» در Karcade: بیست نفر اول، رکوردهای این هفته و فاصلهٔ تو با نفر بالایی.');
 }
-add_filter('pre_get_document_title', fn($v) => kmpr_is_ranks_page() ? kmpr_ranks_seo()[0] . ' — ' . get_bloginfo('name') : $v, 20);
 add_filter('wp_robots', function ($robots) {
     // a board with one or two names says nothing to a searcher yet
     if (kmpr_is_ranks_page() && kmpr_ranks_game() && kmpr_ranks_board(kmpr_ranks_game(), 'all')['n'] < 3) {
@@ -108,15 +107,7 @@ add_filter('wp_robots', function ($robots) {
     return $robots;
 });
 add_filter('body_class', fn($c) => kmpr_is_ranks_page() ? array_merge(array_diff($c, array('home', 'blog')), array('is-ranks')) : $c);
-foreach (array('wpseo_canonical', 'wpseo_opengraph_url') as $kmpr_rk_f) {
-    add_filter($kmpr_rk_f, fn($v) => kmpr_is_ranks_page() ? kmpr_ranks_url(kmpr_ranks_game() ? get_post_field('post_name', kmpr_ranks_game()) : '') : $v, 20);
-}
-add_filter('wpseo_opengraph_title', fn($v) => kmpr_is_ranks_page() ? kmpr_ranks_seo()[0] : $v, 20);
-foreach (array('wpseo_metadesc', 'wpseo_opengraph_desc') as $kmpr_rk_f) {
-    add_filter($kmpr_rk_f, fn($v) => kmpr_is_ranks_page() ? kmpr_ranks_seo()[1] : $v, 20);
-}
-unset($kmpr_rk_f);
-add_filter('wpseo_json_ld_output', fn($v) => kmpr_is_ranks_page() ? false : $v, 20);
+// Everything else for search engines and shared links: seo-pages.php.
 
 /* ---------- my place on one board ---------- */
 add_action('rest_api_init', function () {

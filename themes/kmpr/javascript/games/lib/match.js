@@ -624,7 +624,7 @@ export function createMatchUI(stage, api, cfg) {
 		if (!cfg.online || !root.isConnected || Number(e.detail.game) !== Number(api.gameId)) return;
 		e.preventDefault();
 		resetCurrent();
-		history.replaceState(null, '', window.location.pathname);
+		history.replaceState(history.state, '', window.location.pathname);
 		if (askSize) return void fromHubVariant('create');
 		show('online');
 		startOnline('create');
@@ -754,7 +754,7 @@ export function createMatchUI(stage, api, cfg) {
 			<p class="text-xs font-black ${won ? 'text-emerald-400' : 'text-rose-400'}">پایان بازی آنلاین</p>
 			<p class="text-3xl font-black text-white">${esc(title)}</p>
 			<p class="text-sm text-slate-300">${esc(text)}</p>
-			<div class="grid grid-cols-2 gap-2 pt-2">${html}<button type="button" class="${BTN_GHOST}" data-mx="leave">خروج</button></div>
+			<div class="grid grid-cols-2 gap-2 pt-2">${html}<button type="button" class="${BTN_GHOST}" data-mx="leave">تغییر حالت</button></div>
 			${room && room.view ? friendRow(room.view) : ''}
 			${api.endExtras ? api.endExtras() : ''}
 		</div>`);
@@ -843,7 +843,7 @@ export function createMatchUI(stage, api, cfg) {
 							? `<button type="button" class="${BTN_PRIMARY}" data-mx="quick" data-autofocus>حریف تازه پیدا کن</button>`
 							: `<button type="button" class="${BTN_PRIMARY}" data-mx="rematch" ${waitingRematch ? 'disabled' : ''} data-autofocus>${waitingRematch ? 'منتظر جواب حریف…' : 'بازی دوباره با همین حریف'}</button>`
 					}
-					<button type="button" class="${BTN_GHOST}" data-mx="leave">خروج</button>
+					<button type="button" class="${BTN_GHOST}" data-mx="leave">تغییر حالت</button>
 				</div>
 				${oppLeft && !(opp.left && text) ? `<p class="text-sm text-slate-300">${opp.left ? 'حریف رفته است.' : 'ارتباط حریف قطع است؛ شاید جواب ندهد.'}</p>` : ''}
 				${friendRow(view)}
@@ -1178,7 +1178,12 @@ export function createMatchUI(stage, api, cfg) {
 		if (cfg.friends && kind === 'quick') return; // no strangers here: the sheet offers the invitation
 		startOnline(kind);
 	};
-	api._matchUI = { open: () => (hasCurrent() ? chooser() : menu()), create: () => fromHub('create'), quick: () => fromHub('quick'), levels: (cfg.ai || []).map((l) => ({ id: l.id, label: l.label })) };
+	api._matchUI = {
+		/** The result stands on the board: nothing left to continue. */
+		ended: () => !layer.hidden && !!layer.querySelector('[data-mx="r-primary"], [data-mx="rematch"]'),
+		/** Left without a game in progress: a search or an empty room must not stay open behind the start page. */
+		quit: () => (dropBg(), resetCurrent(), hideLayer(), (statusEl.textContent = '')),
+		open: () => (hasCurrent() ? chooser() : menu()), create: () => fromHub('create'), quick: () => fromHub('quick'), levels: (cfg.ai || []).map((l) => ({ id: l.id, label: l.label })) };
 
 	return {
 		root,
