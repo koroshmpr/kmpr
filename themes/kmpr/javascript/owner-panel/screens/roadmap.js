@@ -44,6 +44,7 @@ const tabOf = (status) => TABS.find((t) => t.statuses.includes(status))?.value |
 const statusLabel = (it) => it.status_label || STATUS[it.status] || it.status;
 
 export default {
+	first: () => [['roadmap', { status: 'inbox' }]], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		const st = { tab: 'inbox', product: 0, products: [], items: [], seq: 0 };
 		const prodRow = h('div', { class: 'op-chips op-rm__prods', role: 'radiogroup', 'aria-label': 'فیلتر محصول' });

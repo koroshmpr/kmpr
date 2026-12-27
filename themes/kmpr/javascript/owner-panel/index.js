@@ -2,7 +2,7 @@
  * Owner panel SPA — shell, history router, nav badges, pull-to-refresh, PWA registration.
  */
 import { h, icon, clear, sheet, toast, num, errorBox } from './ui.js';
-import { api, boot } from './api.js';
+import { api, boot, changed, fromMemory, warm } from './api.js';
 import home from './screens/home.js';
 import games from './screens/games.js';
 import players from './screens/players.js';
@@ -41,7 +41,8 @@ const state = { badges: boot.badges || {}, current: null, instance: null, key: n
 const app = document.getElementById('op-app');
 
 /* ---------------- shell ---------------- */
-const view = h('main', { id: 'op-view', class: 'op-view', tabindex: '-1' });
+const newView = () => h('main', { id: 'op-view', class: 'op-view', tabindex: '-1' });
+let view = newView(); // every screen gets its own: a late answer of the last one cannot land in the next
 const title = h('h1', { class: 'op-top__title' }, '');
 const refreshBtn = h('button', { type: 'button', class: 'op-iconbtn', 'aria-label': 'به‌روزرسانی', onClick: () => refresh() }, icon('refresh', 20));
 const ptr = h('div', { class: 'op-ptr', 'aria-hidden': 'true' }, icon('refresh', 20));
@@ -175,7 +176,50 @@ export function closeDetail(listPath) {
 	}
 }
 
-async function route({ soft = false } = {}) {
+/* ---------------- moving between screens ---------------- */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const wide = matchMedia('(min-width: 1024px)'); // side menu instead of tabs
+const place = (key) => NAV.findIndex((n) => n.key === key);
+const reach = {}; // how far each screen was scrolled, for «back»
+let running = [];
+
+/** Phones: like a pager, both screens move together. Wide screens: a short step. Transform only, nothing is waited for. */
+function slide(old, box, now, from, to) {
+	running.forEach((a) => a.finish());
+	if (calm.matches || !now.animate || from === to) return;
+	const dir = place(to) > place(from) ? -1 : 1; // right to left: the next one stands on the left
+	const easing = 'cubic-bezier(0.32, 0.72, 0, 1)';
+	if (wide.matches) {
+		running = [now.animate([{ transform: `translateX(${dir * 28}px)`, opacity: 0.25 }, { transform: 'none', opacity: 1 }], { duration: 220, easing })];
+		return;
+	}
+	const w = window.innerWidth;
+	old.removeAttribute('id');
+	old.inert = true;
+	old.style.cssText = `position:fixed;top:${box.top}px;left:${box.left}px;width:${box.width}px;height:${window.innerHeight - box.top}px;margin:0;overflow:hidden;pointer-events:none`;
+	now.after(old);
+	const out = old.animate([{ transform: 'none' }, { transform: `translateX(${-dir * w}px)` }], { duration: 300, easing, fill: 'forwards' });
+	const come = now.animate([{ transform: `translateX(${dir * w}px)` }, { transform: 'none' }], { duration: 300, easing });
+	running = [out, come];
+	const tidy = () => old.remove();
+	out.finished.then(tidy, tidy);
+}
+
+let turn = 0;
+let touched = 0; // the turn in which the owner already did something on the screen
+for (const t of ['click', 'keydown', 'input']) document.addEventListener(t, (e) => view.contains(e.target) && (touched = turn), true);
+
+/** Fetch the tabs ahead when the panel stands still, the other screens when a finger or the mouse goes to their link. */
+const ahead = (key) => SCREENS[key]?.first && warm(SCREENS[key].first());
+const early = (e) => {
+	const a = e.target.closest?.('a[data-nav]');
+	const key = a && parse(new URL(a.href).pathname).key;
+	if (key && key !== state.key) ahead(key);
+};
+document.addEventListener('pointerover', early, { passive: true });
+document.addEventListener('pointerdown', early, { passive: true });
+
+async function route({ soft = false, back = false, memory = !soft } = {}) {
 	const { key, id } = parse(location.pathname);
 	const meta = NAV.find((n) => n.key === key);
 	for (const a of document.querySelectorAll('[data-key]')) {
@@ -192,22 +236,45 @@ async function route({ soft = false } = {}) {
 		state.instance.params({ id });
 		return;
 	}
+	const my = ++turn;
 	if (state.instance?.dispose) state.instance.dispose();
+	if (!soft) state.instance = null;
+	const from = state.key;
 	state.key = key;
 	if (!soft) {
-		clear(view);
-		window.scrollTo(0, 0);
+		const old = view;
+		const box = old.getBoundingClientRect();
+		if (from) reach[from] = window.scrollY;
+		view = newView();
+		old.replaceWith(view);
+		// after the answers from memory (microtasks), before the next picture
+		if (from) requestAnimationFrame(() => {
+			if (my !== turn) return;
+			window.scrollTo(0, back ? reach[key] || 0 : 0);
+			slide(old, box, view, from, key);
+		});
 	}
+	const mine = view;
 	const ctx = { id, soft, setBadges, navigate, closeDetail, boot, api };
 	try {
-		const host = soft ? h('div') : view;
-		state.instance = (await SCREENS[key].render(host, ctx)) || null;
+		const host = soft ? h('div') : mine;
+		const draw = () => SCREENS[key].render(host, ctx);
+		const { value, urls } = memory ? await fromMemory(draw) : { value: await draw(), urls: [] };
+		if (my !== turn) {
+			value?.dispose?.();
+			return;
+		}
+		state.instance = value || null;
 		if (soft) {
-			clear(view);
-			while (host.firstChild) view.append(host.firstChild);
+			clear(mine);
+			while (host.firstChild) mine.append(host.firstChild);
+		}
+		// Shown from memory: ask the server; redraw when it says something else and the owner has not started working here.
+		if (urls.length && (await changed(urls)) && my === turn && touched !== my && !document.querySelector('dialog[open]') && window.scrollY < window.innerHeight) {
+			await route({ soft: true, memory: true });
 		}
 	} catch (e) {
-		clear(view).append(errorBox(e, () => route()));
+		if (my === turn) clear(mine).append(errorBox(e, () => route()));
 	}
 }
 
@@ -229,7 +296,7 @@ document.addEventListener('click', (e) => {
 });
 window.addEventListener('popstate', () => {
 	state.pushedDetail = !!history.state?.detail;
-	route();
+	route({ back: true });
 });
 
 /* ---------------- badges polling ---------------- */
@@ -289,4 +356,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 window.addEventListener('offline', () => toast('اتصال اینترنت قطع شد', { tone: 'warn' }));
 
 setBadges(state.badges);
-route();
+route().then(() => setTimeout(async () => {
+	for (const k of TABS) if (k !== state.key && !document.hidden) await ahead(k);
+}, 900));

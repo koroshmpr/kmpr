@@ -95,6 +95,7 @@ function commentRow(c, onDone) {
 }
 
 export default {
+	first: () => [['dashboard', { days }]], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		if (!ctx.soft) el.append(skeleton(3, 'is-grid'), skeleton(5));
 		let d;

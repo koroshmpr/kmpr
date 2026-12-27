@@ -60,6 +60,12 @@ body.is-arcade { background: var(--kc-bg); }
 }
 .gfoot__brand p { margin-top: 0.6rem; max-width: 22rem; font-size: 0.9rem; line-height: 1.9; color: var(--kc-mu); }
 .gfoot__brand .gh__brand { padding: 0; min-height: 2.75rem; }
+.gfoot .gfoot__ig { display: inline-flex; gap: 0.6rem; margin-top: 0.75rem; padding: 0 1rem; min-height: 2.75rem; border-radius: 0.125rem; font-size: 0.9rem; font-weight: 700; color: #fff; background: rgb(255 255 255 / 0.08); }
+.gfoot .gfoot__ig svg { color: #ff6b9d; }
+.gfoot .gfoot__ig:hover { background: rgb(255 255 255 / 0.14); }
+.ks__ig { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; margin-top: 1rem; font-size: 0.95rem; line-height: 1.9; color: var(--kc-mu); }
+.ks__ig a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 700; color: var(--kc-ac); }
+.ks__ig a:hover { text-decoration: underline; }
 .gfoot__h { margin-bottom: 0.35rem; font-size: 0.95rem; font-weight: 900; color: var(--kc-tx); }
 .gfoot nav a {
 	display: flex;

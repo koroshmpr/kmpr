@@ -8,6 +8,7 @@ import { api } from '../api.js';
 const STATUS = { publish: 'منتشر شده', draft: 'پیش‌نویس', pending: 'در انتظار', private: 'خصوصی', future: 'زمان‌بندی' };
 
 export default {
+	first: () => [['games'], ['secrets']], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		if (!ctx.soft) el.append(skeleton(8, 'is-list'));
 		let data;

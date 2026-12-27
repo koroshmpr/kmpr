@@ -86,7 +86,9 @@ function kmpr_panel_players_facets()
         }
     }
     $games = array();
-    foreach ((array) $wpdb->get_results('SELECT game_id, COUNT(*) n FROM ' . kmpr_games_table() . ' GROUP BY game_id ORDER BY n DESC LIMIT 100', ARRAY_A) as $r) { // phpcs:ignore
+    $rows  = (array) $wpdb->get_results('SELECT game_id, COUNT(*) n FROM ' . kmpr_games_table() . ' GROUP BY game_id ORDER BY n DESC LIMIT 100', ARRAY_A); // phpcs:ignore
+    _prime_post_caches(array_map('intval', array_column($rows, 'game_id')), false, false);
+    foreach ($rows as $r) {
         $t = get_the_title((int) $r['game_id']);
         if ($t !== '') {
             $games[] = array('value' => (int) $r['game_id'], 'label' => $t, 'n' => (int) $r['n']);

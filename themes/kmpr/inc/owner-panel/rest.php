@@ -261,7 +261,8 @@ function kmpr_panel_rest_dashboard(WP_REST_Request $req)
         $active[(int) $row['game_id']] = (int) $row['n'];
     }
     $top = array();
-    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 100, 'kmpr_all_games' => true, 'fields' => 'ids', 'no_found_rows' => true)) as $gid) {
+    foreach (get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => 100, 'kmpr_all_games' => true, 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false)) as $gp) {
+        $gid   = $gp->ID;
         $plays = kmpr_panel_am_plays($sd, $gid);
         if ($plays || !empty($active[$gid])) {
             $top[] = array('id' => $gid, 'title' => get_the_title($gid), 'plays' => $plays, 'players' => $active[$gid] ?? 0);
@@ -357,7 +358,6 @@ function kmpr_panel_game_item($post, $agg, $s7, $s30)
     $engine  = (string) kmpr_game_meta($id, 'game_engine', 'jota');
     $logo_id = (int) kmpr_panel_get_field('game_sponsor_logo', $id, 0);
     $logo    = $logo_id ? wp_get_attachment_image_url($logo_id, 'medium') : '';
-    $top     = $post->post_status === 'publish' ? kmpr_game_leaderboard($id, 'all', 1) : array();
     $thumb   = get_the_post_thumbnail_url($id, 'thumbnail');
     return array(
         'id'         => $id,
@@ -377,7 +377,7 @@ function kmpr_panel_game_item($post, $agg, $s7, $s30)
         'players'    => (int) ($agg[$id]['players'] ?? 0),
         'best'       => (int) ($agg[$id]['best'] ?? 0),
         'plays7'     => kmpr_panel_am_plays($s7, $id),
-        'champion'   => $top[0]['nickname'] ?? '',
+        'champion'   => $post->post_status === 'publish' && kmpr_games_server_scores() ? ($agg[$id]['champion'] ?? '') : '',
         'sponsor'    => array(
             'name'    => (string) kmpr_panel_get_field('game_sponsor_name', $id, ''),
             'url'     => (string) kmpr_panel_get_field('game_sponsor_url', $id, ''),
@@ -399,6 +399,14 @@ function kmpr_panel_games_agg()
     foreach ((array) $wpdb->get_results('SELECT game_id, SUM(plays) plays, COUNT(*) players, MAX(score) best FROM ' . kmpr_games_table() . ' GROUP BY game_id', ARRAY_A) as $r) { // phpcs:ignore
         $out[(int) $r['game_id']] = $r;
     }
+    // Best player of every game in one query (the boards of the pages are made one by one).
+    $t = kmpr_games_table();
+    foreach ((array) $wpdb->get_results("SELECT s.game_id, s.player_id, s.nickname, s.score, s.created_at FROM {$t} s JOIN (SELECT game_id, MAX(score) m FROM {$t} WHERE score > 0 GROUP BY game_id) b ON b.game_id = s.game_id AND b.m = s.score ORDER BY s.created_at ASC, s.id ASC", ARRAY_A) as $r) { // phpcs:ignore
+        $id = (int) $r['game_id'];
+        if (isset($out[$id]) && !isset($out[$id]['champion'])) {
+            $out[$id]['champion'] = (string) kmpr_game_board_row($r)['nickname'];
+        }
+    }
     return $out;
 }
 
@@ -408,6 +416,12 @@ function kmpr_panel_rest_games()
     $agg   = kmpr_panel_games_agg();
     $s7    = kmpr_panel_am_sum(7);
     $s30   = kmpr_panel_am_sum(30);
+    $pics  = array();
+    foreach ($posts as $p) {
+        $pics[] = (int) get_post_thumbnail_id($p->ID);
+        $pics[] = (int) get_post_meta($p->ID, 'game_sponsor_logo', true);
+    }
+    _prime_post_caches(array_filter(array_unique($pics)), false, true);
     $items = array();
     foreach ($posts as $p) {
         $items[] = kmpr_panel_game_item($p, $agg, $s7, $s30);

@@ -37,6 +37,7 @@ self.addEventListener('fetch', (e) => {
 		e.respondWith(
 			caches.open(CACHE).then(async (c) => {
 				const hit = await c.match(req);
+				if (hit && url.searchParams.has('v')) return hit; // a new build has a new address
 				const net = fetch(req)
 					.then((res) => {
 						if (res.ok) c.put(req, res.clone());

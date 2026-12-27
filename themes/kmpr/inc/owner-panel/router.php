@@ -175,11 +175,23 @@ function kmpr_panel_manifest()
     );
 }
 
-/** Data the SPA needs before its first API call. */
+/** Data the SPA needs before its first API call; the home screen's own numbers come along, so it opens without a second request. */
 function kmpr_panel_boot()
 {
-    $u = wp_get_current_user();
+    $u    = wp_get_current_user();
+    $pre  = array();
+    $here = trim(substr((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), strlen(kmpr_panel_base())), '/');
+    if ($here === '') {
+        try {
+            $req = new WP_REST_Request('GET', '/kmpr/v1/panel/dashboard');
+            $req->set_param('days', 7);
+            $pre['dashboard?days=7'] = kmpr_panel_rest_dashboard($req);
+        } catch (Throwable $e) {
+            $pre = array(); // the screen asks for it itself
+        }
+    }
     return array(
+        'pre'      => (object) $pre,
         'base'     => kmpr_panel_base(),
         'rest'     => esc_url_raw(rest_url('kmpr/v1/panel/')),
         'nonce'    => wp_create_nonce('wp_rest'),

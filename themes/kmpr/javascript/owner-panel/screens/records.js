@@ -7,6 +7,7 @@ import { api } from '../api.js';
 let keep = { game: 0, order: 'new' }; // kept while the panel is open
 
 export default {
+	first: () => [['records', { game: keep.game, order: keep.order, search: '', offset: 0 }]], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		const st = { search: '', next: 0, loading: false, gen: 0, games: [] };
 		const list = h('ul', { class: 'op-list', 'aria-label': 'فهرست رکوردها' });

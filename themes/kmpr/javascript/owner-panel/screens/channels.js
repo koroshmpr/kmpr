@@ -32,6 +32,7 @@ function etaLabel(u) {
 }
 
 export default {
+	first: () => [['channels']], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		const st = { data: null, seq: 0, showAll: false };
 		let disposed = false;

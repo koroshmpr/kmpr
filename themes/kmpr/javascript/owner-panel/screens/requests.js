@@ -7,6 +7,7 @@ import { h, fill, icon, num, ago, sheet, toast, skeleton, errorBox, empty, chips
 import { api } from '../api.js';
 
 export default {
+	first: () => [['requests', { status: 'all', kind: 'all', offset: 0 }]], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		const st = { status: 'all', kind: 'all', next: 0, items: new Map(), statuses: [], tg: true, shop: { on: false, count: 0, statuses: [] } };
 		const list = h('ul', { class: 'op-list' });

@@ -8,6 +8,7 @@ const STATUS = { pending: ['منتظر تأیید', 'is-amber'], approved: ['ف�
 const MONTHS = [1, 2, 3, 6, 12].map((n) => ({ value: n, label: num(n) + ' ماه' }));
 
 export default {
+	first: () => [['subs']], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		if (!ctx.soft) el.append(skeleton(3, 'is-list'));
 		let d;

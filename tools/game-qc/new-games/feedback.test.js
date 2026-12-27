@@ -45,11 +45,12 @@ const ok = (c, m) => {
 		await shot('card');
 		ok((await wide()) <= 0, 'no horizontal scroll');
 		ok(!(await small('#feedback')).length, 'touch targets ≥ 44 ' + (await small('#feedback')));
+		ok((await page.$$eval('#feedback [data-star] small', (l) => l.map((x) => x.textContent).join('|'))) === '۱ بد|۲|۳|۴|۵ عالی', 'a number under every star');
 		await click('#feedback [data-star="4"]');
 		await page.waitForFunction(() => /ثبت شد/.test(document.querySelector('[data-rate-say]').textContent), { timeout: 8000 }).catch(() => {});
 		ok((await page.$$('#feedback .is-on')).length === 4, '4 stars saved: ' + (await text('[data-rate-say]')));
 		await click('#feedback [data-star="2"]');
-		await page.waitForFunction(() => /چه چیزی بهترش/.test(document.querySelector('[data-rate-say]').textContent), { timeout: 8000 }).catch(() => {});
+		await page.waitForFunction(() => /۲ از ۵ ثبت شد.*چه چیزی بهترش/.test(document.querySelector('[data-rate-say]').textContent), { timeout: 8000 }).catch(() => {});
 		ok((await page.$$('#feedback .is-on')).length === 2 && (await page.$eval('#feedback [value=crit]', (e) => e.checked)), 'vote changed to 2, criticism preselected');
 		await click('#feedback [type=submit]');
 		ok(/بنویس/.test(await text('#feedback [data-say]')), 'empty message refused');
@@ -116,6 +117,11 @@ const ok = (c, m) => {
 			await page.waitForFunction(() => /دمت گرم/.test(document.querySelector('[data-rate-end]').textContent), { timeout: 8000 }).catch(() => {});
 			ok((await page.$$('#feedback .is-on')).length === 5, 'card on the page follows the end-screen vote');
 			await shot('end-voted');
+			await click('[data-rate-redo]');
+			ok((await page.$$('[data-rate-end] [data-star].is-on')).length === 5, 'a wrong tap on the end screen can be changed');
+			await click('[data-rate-end] [data-star="4"]');
+			await page.waitForFunction(() => /۴ از ۵/.test(document.querySelector('[data-rate-end]').textContent), { timeout: 8000 }).catch(() => {});
+			ok((await page.$$('#feedback .is-on')).length === 4, 'the changed vote is the one that counts');
 		}
 
 		// ---- hub

@@ -165,7 +165,7 @@ function card(root) {
 			say.textContent = r.message;
 			return;
 		}
-		say.textContent = !form ? 'ثبت شد، ممنون!' : n >= 4 ? 'ثبت شد، دمت گرم! اگر پیشنهادی هم داری همین پایین بنویس.' : 'ثبت شد، ممنون. بنویس چه چیزی بهترش می‌کند.';
+		say.textContent = n <= 2 ? `${fa(n)} از ۵ ثبت شد. اگر اشتباهی خورد، ستاره درست را بزن.${form ? ' وگرنه بنویس چه چیزی بهترش می‌کند.' : ''}` : !form ? 'ثبت شد، ممنون!' : n >= 4 ? 'ثبت شد، دمت گرم! اگر پیشنهادی هم داری همین پایین بنویس.' : 'ثبت شد، ممنون. بنویس چه چیزی بهترش می‌کند.';
 		if (n <= 3 && form && !form.elements.text.value) setKind(form, 'crit');
 	});
 	window.addEventListener('kmpr:rated', ({ detail: d }) => {
@@ -235,8 +235,12 @@ export function endStars(engine, game) {
 	d.e[engine] = (d.e[engine] || 0) + 1;
 	write(d);
 	if (d.v[game] || (d.e[engine] < 2 && (store.game(engine).plays || 0) < 2)) return '';
-	return `<div class="gx-mood" data-rate-end><span>به این بازی چند می‌دهی؟</span><div class="fbx-stars" role="group" aria-label="امتیاز به بازی">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" aria-pressed="false" aria-label="${fa(n)} ستاره از ۵">${STAR}</button>`).join('')}</div></div>`;
+	return `<div class="gx-mood" data-rate-end>${endPick()}</div>`;
 }
+
+/** The number under each star says which side is the good one (not everybody expects right to left). */
+const endPick = () =>
+	`<span>به این بازی چند می‌دهی؟</span><div class="fbx-stars" role="group" aria-label="امتیاز به بازی">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" aria-pressed="false" aria-label="${fa(n)} ستاره از ۵">${STAR}<small aria-hidden="true">${fa(n)}${n === 1 ? ' بد' : n === 5 ? ' عالی' : ''}</small></button>`).join('')}</div>`;
 
 export async function endVote(btn, game, canWrite) {
 	const box = btn.closest('[data-rate-end]');
@@ -249,5 +253,10 @@ export async function endVote(btn, game, canWrite) {
 		return;
 	}
 	const more = canWrite ? `<button type="button" class="gx-say" data-feedback="${n >= 4 ? 'idea' : 'crit'}">${n >= 4 ? 'پیشنهادی داری؟' : 'بنویس چرا'}</button>` : '';
-	box.innerHTML = `<span>${n >= 4 ? 'دمت گرم!' : 'ممنون که گفتی.'}</span>${more}`;
+	box.innerHTML = `<span role="status">${fa(n)} از ۵ ثبت شد. ${n >= 4 ? 'دمت گرم!' : 'ممنون که گفتی.'}</span><div><button type="button" class="gx-say" data-rate-redo>عوض کردن</button>${more}</div>`;
+	box.querySelector('[data-rate-redo]').addEventListener('click', () => {
+		box.innerHTML = endPick();
+		paint(box, n);
+		box.querySelector(`[data-star="${n}"]`).focus({ preventScroll: true });
+	});
 }

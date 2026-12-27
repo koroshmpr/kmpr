@@ -27,7 +27,7 @@ $kinds = array(
             <div class="fbx-rate__pick">
                 <p class="fbx-rate__q" id="fbx-q" data-rate-q>به «<?= esc_html($g['title']); ?>» چند می‌دهی؟</p>
                 <div class="fbx-stars" role="group" aria-labelledby="fbx-q">
-                    <?php for ($i = 1; $i <= 5; $i++) : ?><button type="button" data-star="<?= (int) $i; ?>" aria-pressed="false" aria-label="<?= esc_attr(kmpr_fa_num($i)); ?> ستاره از ۵"><?= $star; // phpcs:ignore ?></button><?php endfor; ?>
+                    <?php for ($i = 1; $i <= 5; $i++) : ?><button type="button" data-star="<?= (int) $i; ?>" aria-pressed="false" aria-label="<?= esc_attr(kmpr_fa_num($i)); ?> ستاره از ۵"><?= $star; // phpcs:ignore ?><small aria-hidden="true"><?= esc_html(kmpr_fa_num($i) . (1 === $i ? ' بد' : (5 === $i ? ' عالی' : ''))); ?></small></button><?php endfor; ?>
                 </div>
             </div>
             <p class="fbx-rate__avg" data-rate-avg<?= $r['show'] ? '' : ' hidden'; ?>><b data-rate-v><?= esc_html(kmpr_fa_num(number_format($r['avg'], 1, '٫', ''))); ?></b><span>از <span data-rate-n><?= esc_html(kmpr_fa_num($r['n'])); ?></span> امتیاز</span></p>

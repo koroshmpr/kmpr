@@ -74,6 +74,8 @@ $games  = get_post_type_archive_link('game');
             <?php endif; ?>
         </div>
 
+        <p class="ks__ig">پول لازم نیست؛ دنبال کردن و معرفی کردن هم حمایت است. <a href="<?= esc_url(KMPR_KARCADE_INSTAGRAM); ?>" target="_blank" rel="noopener"><?= kmpr_instagram_icon(20); // phpcs:ignore ?>اینستاگرام Karcade</a></p>
+
         <?php $new = get_posts(array('post_type' => 'game', 'numberposts' => 6, 'orderby' => 'date', 'order' => 'DESC')); ?>
         <?php if ($new) : ?>
             <section class="ks__box" style="margin-top:1rem" aria-labelledby="ks-made">

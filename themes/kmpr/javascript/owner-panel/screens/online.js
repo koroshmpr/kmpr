@@ -14,6 +14,7 @@ const STATUS = {
 };
 
 export default {
+	first: () => [['online']], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		if (!ctx.soft) el.append(skeleton(2, 'is-grid'), skeleton(4, 'is-cards'));
 		const lobby = h('section', { class: 'op-kpis is-3', 'aria-label': 'وضعیت لابی' });

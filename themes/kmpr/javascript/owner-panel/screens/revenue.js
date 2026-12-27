@@ -8,6 +8,7 @@ import { api } from '../api.js';
 const TONE = { win: ['is-good', 'نتیجه قابل اتکاست'], lean: ['is-amber', 'تمایل دارد، هنوز قطعی نیست'], wait: ['is-muted', 'در انتظار داده'] };
 
 export default {
+	first: () => [['revenue', { range: 30 }]], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		let range = 30;
 		const body = h('div');

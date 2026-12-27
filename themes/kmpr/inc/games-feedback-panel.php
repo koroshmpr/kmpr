@@ -46,6 +46,8 @@ function kmpr_gfb_panel_list(WP_REST_Request $req)
         'post_type' => 'game_feedback', 'post_status' => 'private', 'posts_per_page' => $per + 1, 'offset' => $offset, 'fields' => 'ids', 'no_found_rows' => true,
         'meta_query' => kmpr_gfb_query(sanitize_key((string) $req->get_param('status')), sanitize_key((string) $req->get_param('kind')), (int) $req->get_param('game')),
     ));
+    _prime_post_caches($ids, false, true);
+    _prime_post_caches(array_filter(array_map(fn($id) => (int) get_post_meta($id, '_gfb_game', true), $ids)), false, false);
     $c        = kmpr_gfb_counts();
     $statuses = array();
     foreach (kmpr_gfb_statuses() as $k => $s) {

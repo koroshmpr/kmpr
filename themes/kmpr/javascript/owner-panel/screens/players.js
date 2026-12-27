@@ -40,6 +40,7 @@ let filter = { ...NONE };
 export const setPlayerFilter = (f) => (filter = { ...NONE, ...f });
 
 export default {
+	first: () => [['players', { ...filter, search: '', order: 'last_seen', offset: 0 }]], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		const st = { search: '', order: 'last_seen', next: 0, loading: false, total: null, gen: 0 };
 		const list = h('ul', { class: 'op-list', 'aria-label': 'فهرست بازیکنان' });

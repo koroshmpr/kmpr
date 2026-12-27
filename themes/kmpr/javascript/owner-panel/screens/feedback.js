@@ -10,6 +10,7 @@ const TONE = { idea: 'is-sky', crit: 'is-amber', bug: 'is-bad', love: 'is-good',
 const starsText = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 
 export default {
+	first: () => [['feedback', { status: 'all', kind: 'all', offset: 0 }]], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		const st = { tab: 'messages', status: 'all', kind: 'all', next: 0, seq: 0, items: new Map(), statuses: [], kinds: [], nets: [], settings: '' };
 		const body = h('div', { class: 'op-fb' });

@@ -82,6 +82,10 @@ $gh_count  = kmpr_games_live_count();
                                 <?= esc_html($gh_fb[1]); ?>
                             </a>
                         <?php endif; ?>
+                        <a role="menuitem" href="<?= esc_url(KMPR_KARCADE_INSTAGRAM); ?>" target="_blank" rel="noopener" data-external>
+                            <?= kmpr_instagram_icon(18); // phpcs:ignore ?>
+                            اینستاگرام Karcade
+                        </a>
                         <button type="button" role="menuitem" data-gh-install-menu hidden>
                             <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
                             نصب اپ Karcade

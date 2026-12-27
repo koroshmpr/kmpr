@@ -5,6 +5,7 @@ import { h, fill, icon, num, bytes, sw, toast, confirmBox, sheet, skeleton, erro
 import { api } from '../api.js';
 
 export default {
+	first: () => [['arcade']], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		if (!ctx.soft) el.append(skeleton(4, 'is-list'));
 		let d;

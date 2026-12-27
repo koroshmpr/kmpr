@@ -6,9 +6,11 @@ import { h, fill, icon, num, bytes, ago, toast, confirmBox, skeleton, errorBox, 
 import { api } from '../api.js';
 
 export default {
+	first: () => [['settings'], ['auth']], // what render() asks for first (fetched ahead by index.js)
 	async render(el, ctx) {
 		if (!ctx.soft) el.append(skeleton(4, 'is-cards'));
 		let d;
+		const authAsk = api('auth').catch(() => null); // together with the settings, not after them
 		try {
 			d = await api('settings');
 		} catch (e) {
@@ -30,7 +32,7 @@ export default {
 
 		// Sign-in: session length + trusted devices (inc/owner-panel/auth.php). Degrades to a note if unavailable.
 		const authBox = h('div');
-		let auth = await api('auth').catch(() => null);
+		let auth = await authAsk;
 		function drawAuth() {
 			if (!auth) {
 				fill(authBox, h('p', { class: 'op-muted' }, 'اطلاعات ورود در دسترس نیست.'));

@@ -24,6 +24,7 @@ if (kmpr_am_support_on() && !kmpr_is_support_page()) {
                     <span class="gh__word" aria-hidden="true">arcade</span>
                 </a>
                 <p>بازی‌های فارسی رایگان، بدون نصب و در همین مرورگر. همه را کوروش محمدپور از صفر ساخته است.</p>
+                <a class="gfoot__ig" href="<?= esc_url(KMPR_KARCADE_INSTAGRAM); ?>" target="_blank" rel="noopener"><?= kmpr_instagram_icon(22); // phpcs:ignore ?><span>بازی تازه را اول در اینستاگرام ببین</span></a>
             </div>
             <nav aria-labelledby="gfoot-with">
                 <p id="gfoot-with" class="gfoot__h">با دوستانت بازی کن</p>

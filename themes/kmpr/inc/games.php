@@ -563,6 +563,14 @@ function kmpr_game_data($post_id = null, $cover_size = 'large')
     );
 }
 
+/** Karcade on Instagram (its own page, not the owner's). */
+const KMPR_KARCADE_INSTAGRAM = 'https://www.instagram.com/kmarcade/';
+
+function kmpr_instagram_icon($size = 20)
+{
+    return '<svg width="' . (int) $size . '" height="' . (int) $size . '" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M16.8 7.200h.01"/></svg>';
+}
+
 /** Karcade mark: an arcade joystick is the stem of the «K»; next to the word «arcade» the two read as one name. */
 function kmpr_karcade_mark($size = 34) {
     $n = (int) $size;
