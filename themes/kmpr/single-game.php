@@ -134,7 +134,6 @@ while (have_posts()) :
                 </aside>
                 <?php endif; ?>
             </div>
-            <?php if (!$off) : ?><div class="gs-support max-w-6xl mx-auto"><?php do_action('kmpr_game_slot', $g['id'], 'sidebar'); // full-width row between the details and the other games ?></div><?php endif; ?>
         </div>
 
         <?php if ($others) : ?>

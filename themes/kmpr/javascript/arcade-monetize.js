@@ -211,6 +211,11 @@ import './arcade-sub.js'; // same file, one request (each part runs only with it
 		});
 	}
 	thanks();
+	// 4 or 5 stars on the game's own card: the right moment to mention the coffee (template-parts/games/maker.php)
+	window.addEventListener('kmpr:rated', ({ detail: r }) => {
+		const cof = d.querySelector('[data-rate-cof]');
+		if (cof) cof.hidden = r.stars < 4;
+	});
 	// Official donation banner (external image, sometimes slow or blocked): our own button shows until it has loaded.
 	const bannerWatch = (img) => {
 		const ready = () => {

@@ -33,6 +33,7 @@ $kinds = array(
             <p class="fbx-rate__avg" data-rate-avg<?= $r['show'] ? '' : ' hidden'; ?>><b data-rate-v><?= esc_html(kmpr_fa_num(number_format($r['avg'], 1, '٫', ''))); ?></b><span>از <span data-rate-n><?= esc_html(kmpr_fa_num($r['n'])); ?></span> امتیاز</span></p>
         </div>
         <p class="fbx-say" role="status" aria-live="polite" data-rate-say></p>
+        <?php if (kmpr_am_support_on()) : // after 4 or 5 stars (arcade-monetize.js) ?><p class="fbx-cof" data-rate-cof data-am="sup" data-am-s="rate" hidden><a href="<?= esc_url(kmpr_am_support_url()); ?>" target="_blank" rel="noopener nofollow" data-am-go="sup"><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?>خوشت آمد؟ یک قهوه مهمان کن</a></p><?php endif; ?>
     <?php endif; ?>
     <?php if ($form) : ?>
         <form class="fbx-form" novalidate data-fb-form>

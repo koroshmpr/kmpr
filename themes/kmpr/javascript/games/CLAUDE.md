@@ -186,7 +186,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## 2026-12-24 — poster wall, «کاروان یخ», genre «فیلم», support page
 - Hub order now: hero → «امروز» → sticky chips (همه، تازه‌ها، محبوب‌ترین‌ها، آنلاین، genres; filter on every size, modifier-click opens the genre page) → `.kc-wall`, every game as its poster. No rails and no genre tiles any more (this replaces the 2026-12-21 order). `kcard.php` arg `wall` = poster only, title for screen readers.
-- Single game: the support row is `.gs-support`, full width between the details and «بازی‌های دیگر» (not in the sidebar).
+- Support row: replaced on 2026-12-27 by the band above the footer (see the last section).
 - `ice-caravan` (`engines/ice-caravan.js`, `ice-art.js`, `ice-music.js`): our own story, characters, art and music. Tara's truck = easier, Yunus's three-wheeler = harder. QC: `tools/game-qc/new-games/ice-caravan.test.js [--sizes=] [--balance]`.
 - Genre «فیلم» (slug `film`, one-time option `kmpr_games_film_genre`): cinema-quiz, film-duel, ice-caravan. Cinematic games are always original stories, never a film's name, characters or scenes. A seed may have `also` = second genre.
 - Support (`inc/arcade-support.php`, option `kmpr_support_page`, panel › درآمد): `/games/support/` (goal, supporters, noindex) and the «لذت بردی؟» dialog. Dialog: end screen only, after `every` finished rounds in one visit (4), once a week, 30 days after a refusal or a support click, never for subscribers, never over another dialog or the nickname form. Tracked as `sup.modal` / `sup.page`. Goal amount and names are typed by hand (nothing is read from Coffeebede).
@@ -455,3 +455,9 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Focus mode has its own history entry. Use `history.replaceState(history.state, …)` in games, never `null`. `leave()` in `lib/going.js` replaces that entry when a link is followed from inside a round, so «back» never needs a second press.
 - During a page slide Chrome hits only `<html>`: a touch ends the slide and the tap is handed on (`inc/assets.php`). Check: `tools/game-qc/new-games/quick-tap.test.js [p|d]`.
 - Check: `tools/game-qc/new-games/flow.test.js <p360|p390|l844|d1280> <arcade|match>`.
+
+## End of the page: coffee band + footer (2026-12-27)
+
+- `footer-bar.php` ends every game page: `kmpr_am_render_support_band()` (`.gcof`, «بیبو» beside a pixel cup; the goal of panel › درآمد shows as a bar once it has a title and an amount; surface `foot`) and then the links. No other support row on the hub, genre or game page.
+- Where the coffee is asked for: this band, the end screen (now and then), the «لذت بردی؟» dialog, and under the stars after 4 or 5 of them (`data-rate-cof`, surface `rate`, `arcade-monetize.js` listens to `kmpr:rated`). Not in the middle of a page or a round.
+- Footer order = what a player should do next: online games with friends, the game center, the maker (brand games first), genres. The four games are named by slug; one that is off leaves the list.

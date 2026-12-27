@@ -255,7 +255,6 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                 <?php endif; ?>
 
                 <?php get_template_part('template-parts/games/suggest'); ?>
-                <?php do_action('kmpr_games_hub_slot', 'after_rails', $term); ?>
             </div>
         </section>
 
@@ -322,8 +321,8 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
             </section>
 
             <!-- Pane: ranks & challenge (the player's own page is /games/me/) -->
-            <?php // Addresses in old messages: ranks and profile have their own pages since 2026-12-25. ?>
-            <script>(function(){var h=location.hash.slice(1),to={ranks:'<?= esc_js(kmpr_ranks_url()); ?>',leaders:'<?= esc_js(kmpr_ranks_url()); ?>',profile:'<?= esc_js(kmpr_me_url()); ?>',medals:'<?= esc_js(kmpr_me_url('medals')); ?>',badges:'<?= esc_js(kmpr_me_url('medals')); ?>',friends:'<?= esc_js(kmpr_me_url('friends')); ?>'}[h],p=document.querySelectorAll('[data-pane]'),t=null;if(!h)return;if(to){location.replace(to);return;}try{p.forEach(function(x){if(x.dataset.pane===h||x.querySelector('#'+CSS.escape(h)))t=x;});}catch(e){}if(t)p.forEach(function(x){x.hidden=x!==t;});})();</script>
+            <?php // Addresses in old messages: ranks and profile have their own pages since 2026-12-25. A smooth jump to #suggest is sometimes cut off while the page is still being built: looked at again after loading. ?>
+            <script>(function(){var h=location.hash.slice(1),to={ranks:'<?= esc_js(kmpr_ranks_url()); ?>',leaders:'<?= esc_js(kmpr_ranks_url()); ?>',profile:'<?= esc_js(kmpr_me_url()); ?>',medals:'<?= esc_js(kmpr_me_url('medals')); ?>',badges:'<?= esc_js(kmpr_me_url('medals')); ?>',friends:'<?= esc_js(kmpr_me_url('friends')); ?>'}[h],p=document.querySelectorAll('[data-pane]'),t=null;if(!h)return;if(to){location.replace(to);return;}try{p.forEach(function(x){if(x.dataset.pane===h||x.querySelector('#'+CSS.escape(h)))t=x;});}catch(e){}if(t)p.forEach(function(x){x.hidden=x!==t;});var a=document.getElementById(h);if(a&&!a.dataset.pane)addEventListener('load',function(){setTimeout(function(){if(scrollY<40&&a.getBoundingClientRect().top>innerHeight)a.scrollIntoView({behavior:'instant'});},400);});})();</script>
         <?php endif; ?>
         <?php get_template_part('template-parts/games/hub-feedback'); ?>
     </div>

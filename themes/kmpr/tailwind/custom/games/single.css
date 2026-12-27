@@ -180,6 +180,9 @@ html.game-rotate .gx .game-screen__actions .game-btn--primary { flex-basis: auto
 .fbx-rate__avg b { font-size: 1.9rem; font-weight: 900; line-height: 1; color: var(--kc-tx); }
 .fbx-say { margin: 0; font-size: 0.88rem; font-weight: 700; line-height: 1.9; color: var(--kc-live); }
 .fbx-say:empty { display: none; }
+.fbx-cof[hidden] { display: none; }
+.fbx-cof a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-size: 0.92rem; font-weight: 700; color: var(--kc-ac); }
+.fbx-cof a:hover { text-decoration: underline; }
 .fbx-say.is-bad { color: #fca5a5; }
 .fbx-form { display: grid; gap: 0.9rem; min-width: 0; }
 .fbx .fbx-form { margin-top: 1.1rem; padding-top: 0.5rem; border-top: 1px solid var(--kc-line); }

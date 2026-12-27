@@ -338,7 +338,7 @@ html.game-rotate .gs-pop { width: min(100dvh - 2rem, 30rem); max-height: calc(10
 /* ==========================================================================
    Hub: surfaces only where something is grouped, never a border around it; genres and labels are plain text
    ========================================================================== */
-.kc :is(.kc-gn, .kc-sup, .kc-feat, .kc-empty, .kc-sh__arrows button, .kc-btn--g),
+.kc :is(.kc-gn, .kc-feat, .kc-empty, .kc-sh__arrows button, .kc-btn--g),
 .gc-hello .gc-hello__box, .gc-hello__sug button, .gs-pop { border-color: transparent; }
 .kc .kc-pick { border-color: transparent; }
 .kc .kc-meta { gap: 0.3rem 1rem; }
