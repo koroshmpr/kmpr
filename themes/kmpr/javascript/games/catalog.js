@@ -426,7 +426,7 @@ export const CATALOG = {
 		],
 	},
 	'laleh-zar': {
-		title: 'پرونده لاله‌زار',
+		title: 'معماهای خاله ریزبین',
 		kind: 'arcade',
 		category: 'film',
 		achievements: [
@@ -436,7 +436,7 @@ export const CATALOG = {
 			{ id: 'liar', title: 'دروغ‌گو را شناختم', desc: 'پرونده‌ای با شاهد دروغ‌گو را حل کن', icon: '🧠' },
 			{ id: 'clean', title: 'بی‌تهمت', desc: '۵ پرونده پشت‌سرهم بدون دستگیری اشتباه', icon: '🤝' },
 			{ id: 'five', title: 'کارآگاه محله', desc: '۵ پرونده در یک دور', icon: '🏅' },
-			{ id: 'ten', title: 'بانوی کارآگاه', desc: '۱۰ پرونده در یک دور', icon: '👑' },
+			{ id: 'ten', title: 'دست راست خاله ریزبین', desc: '۱۰ پرونده در یک دور', icon: '👑' },
 		],
 	},
 	'desert-train': {
@@ -699,6 +699,21 @@ export const CATALOG = {
 			{ id: 'online_win', title: 'برد آنلاین', desc: 'یک حریف آنلاین را ببر', icon: '🌐' },
 		],
 	},
+	'khal-akhar': {
+		title: 'خال آخر',
+		kind: 'match',
+		online: true,
+		category: 'board',
+		achievements: [
+			{ id: 'four', title: 'چهار از چهار', desc: 'هر چهار حدس یک نوبت را درست بگو', icon: '🏆' },
+			{ id: 'needle', title: 'از سوراخ سوزن', desc: 'وقتی فقط یک یا دو عدد جا هست «داخل» بگو و درست دربیاید', icon: '🎯' },
+			{ id: 'twice', title: 'دو بار پشت سر هم', desc: 'تکی یا آنلاین، دو نوبت پشت سر هم چهار از چهار بگیر', icon: '🔥' },
+			{ id: 'suits', title: 'هر چهار خال', desc: 'حدس آخر را با هر چهار خال یک بار درست بگو', icon: '🃏' },
+			{ id: 'gold', title: 'سه دقیقه طلایی', desc: 'در سه دقیقه تکی ۸۰۰ امتیاز بگیر', icon: '⏱️' },
+			{ id: 'local', title: 'دورهمی', desc: 'با کسی روی یک گوشی بازی کن', icon: '👥' },
+			{ id: 'online_win', title: 'برد آنلاین', desc: 'یک میز آنلاین را ببر', icon: '🌐' },
+		],
+	},
 	'panj-dast': {
 		title: 'دست پنهان',
 		kind: 'match',
@@ -838,6 +853,7 @@ export const ENGINE_LOADERS = {
 	hokm: () => import('./engines/hokm.js'),
 	pasur: () => import('./engines/pasur.js'),
 	'panj-dast': () => import('./engines/panj-dast.js'),
+	'khal-akhar': () => import('./engines/khal-akhar.js'),
 	takhte: () => import('./engines/takhte.js'),
 	vazhe: () => import('./engines/vazhe.js'),
 	merge: () => import('./engines/merge.js'),

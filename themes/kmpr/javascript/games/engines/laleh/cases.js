@@ -1,5 +1,5 @@
 /**
- * «پرونده لاله‌زار»: the cases. Pure logic, no DOM. A case = people + witnesses + clues; `solve()` lists every answer that
+ * «معماهای خاله ریزبین»: the cases. Pure logic, no DOM. A case = people + witnesses + clues; `solve()` lists every answer that
  * fits, `makeCase()` only returns cases with exactly one. Modes:
  *   plain  every clue is true about the culprit
  *   liar   one witness (nobody says who) lies in everything
@@ -95,6 +95,22 @@ export function plan(n) {
 	return c;
 }
 
+/**
+ * One answer is not enough: the player has learned «who fits everything is the culprit», so nobody innocent may fit every
+ * clue. The first two liars: every innocent is contradicted by two witnesses at least. The first changed face: the culprit
+ * misses fewer clues than anybody else.
+ */
+export function fair(c) {
+	if (c.mode === 'duo' || c.mode === 'plain') return true;
+	const miss = (p) => c.clues.filter((q) => !q.f([p])), own = miss(c.people[c.who[0]]).length;
+	return c.people.every((p) => {
+		if (p.i === c.who[0]) return true;
+		const m = miss(p);
+		if (c.mode === 'liar' && c.n < 10) return new Set(m.map((q) => q.w)).size > 1;
+		return c.n === 4 ? m.length > own : m.length > 0;
+	});
+}
+
 function story(c) {
 	const people = crowd(c.size).map((p, i) => ({ ...p, i, place: pick(Object.keys(PLACES)), hour: pick(HOURS) }));
 	const order = shuffle(people.map((p) => p.i)), who = order.slice(0, c.mode === 'duo' ? 2 : 1).sort((a, b) => a - b);
@@ -131,7 +147,7 @@ export function makeCase(n) {
 		if (set.length < c.total) continue;
 		if (was && set.every((x) => x.f([people[who[0]]]))) continue; // the changed thing must be noticed
 		const made = { n, mode: c.mode, people, who, was, liar, time: c.time, special: c.special, news: c.news, tags: c.qs.includes('where'), witnesses: shuffle(ROLES).slice(0, c.wit), clues: set.sort((a, b) => a.w - b.w) };
-		if (solve(made).length !== 1) continue;
+		if (solve(made).length !== 1 || !fair(made)) continue;
 		// a good choice of questions pays: one of them can be saved (after the first case, where everybody is heard)
 		if (n && c.mode === 'plain' && tries < 6000 && !set.some((x) => solve(made, set.filter((y) => y !== x)).length === 1)) continue;
 		return made;

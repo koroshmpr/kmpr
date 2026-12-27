@@ -14,7 +14,7 @@
  * Online status = the existing presence transient (inc/games-lobby.php); invites ride on the presence heartbeat
  * response (rest_post_dispatch) — no new polling on game pages. «دعوت به بازی» either sends a room code directly
  * (JS API window.kmprFriends.invite) or leaves an "intent" that is fulfilled when the inviter's next online room
- * is created (POST /games/rooms, or the tables: /games/mench, /games/hokm4 …).
+ * is created (POST /games/rooms, or the tables: /games/mench, /games/khal-akhar, /games/hokm4 …).
  * From the moment an invitation goes out: inc/accounts-invites.php (states, notification, settings).
  *
  * @package KMPR

@@ -278,7 +278,7 @@ function kmpr_acct_sync_keys()
 {
     return apply_filters('kmpr_acct_sync_keys', array(
         'keys'     => array(
-            'kmpr_lessons_done', 'kmpr_gc_days', 'kmpr_fav', 'kmpr_merge_tile', 'kmpr_pxr_best', 'kmpr_sping_best',
+            'kmpr_lessons_done', 'kmpr_gc_days', 'kmpr_fav', 'kmpr_merge_tile', 'kmpr_pxr_best', 'kmpr_sping_best', 'kmpr_ch_suits',
             // Bibo and the secret games
             'kmpr_secrets', 'kmpr_secrets_sent', 'kmpr_gapo_found', 'kmpr_gapo_dreamt', 'kmpr_gapo_heard', 'kmpr_bibo_abc', 'kmpr_bibo_free',
             'kmpr_gapo_guard', 'kmpr_gapo_story', 'kmpr_gapo_dream', 'kmpr_gapo_versus', 'kmpr_gapo_maestro', 'kmpr_gapo_dance',

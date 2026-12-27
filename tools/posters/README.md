@@ -29,6 +29,7 @@ A new game: add it to both, write `cfg/<slug>.json`, render with `--final`.
 | `shot` | `auto` | `auto` (wide when it exists) `card` `wide` |
 | `focus`, `zoom` | `[50,50]`, 1 | part of the screenshot that shows: object-position in %, scale |
 | `art` | `{x:-8,y:24,w:56,rot:-7,ar:1.6}` | tilt frame: left, top, width in % of the poster, rotation in deg, aspect ratio |
+| `figure` | none | a cut-out (transparent PNG in `figures/`) in front of the frame: `{src,x,w,y,rot}`, left and width in %, `y` = distance from the bottom in % |
 | `shade` | 100 | `bleed`: strength of the dark side, % |
 
 The site puts one badge on the card (top left: «آنلاین», «جدید» or the play count): keep text out of the top 100px.

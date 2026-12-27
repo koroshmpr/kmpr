@@ -1,0 +1,7 @@
+{
+  "a": "#7a2f63", "b": "#26102e", "ink": "#fff3dc", "shadow": "#16120f", "hl": "#ffc64a",
+  "pattern": "rays", "patA": 9,
+  "title": "خال\nآخر", "size": 92, "tag": "قرمز یا مشکی؟",
+  "shot": "wide", "focus": [50, 42], "zoom": 1.22,
+  "art": { "x": -5, "y": 13, "w": 62, "rot": -6, "ar": 1.22 }
+}

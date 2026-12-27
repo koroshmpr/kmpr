@@ -1,4 +1,4 @@
-/** «پرونده لاله‌زار»: the stolen things (100×100 box), what the paper writes about them, and the small clue pictures. */
+/** «معماهای خاله ریزبین»: the stolen things (100×100 box), what the paper writes about them, and the small clue pictures. */
 import { box, disc, poly, seg, text, INK } from '../cine-kit.js';
 import { fa } from '../../lib/util.js';
 import { COATS } from '../cine-people.js';

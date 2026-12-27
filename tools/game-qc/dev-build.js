@@ -23,6 +23,7 @@ async function build(engine) {
 	const base = !process.env.QC_LIVE && process.env.QC_BASE ? process.env.QC_BASE : LIVE;
 	const src = path.join(dir, 'src');
 	fs.cpSync(base, src, { recursive: true });
+	for (const f of fs.readdirSync(path.join(LIVE, '..')).filter((x) => x.endsWith('.js'))) fs.copyFileSync(path.join(LIVE, '..', f), path.join(dir, f)); // pwa.js imports ../fresh.js
 	fs.rmSync(path.join(src, 'engines'), { recursive: true, force: true });
 	fs.cpSync(path.join(LIVE, 'engines'), path.join(src, 'engines'), { recursive: true });
 	const catalogOnly = {

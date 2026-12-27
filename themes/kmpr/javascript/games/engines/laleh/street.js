@@ -1,5 +1,5 @@
 /**
- * «پرونده لاله‌زار»: the street at night, a quiet backdrop: dark, low in contrast, the only light falls on the witnesses.
+ * «معماهای خاله ریزبین»: the street at night, a quiet backdrop: dark, low in contrast, the only light falls on the witnesses.
  * Signs and lamps stand in the gaps between the people, never behind them. `people` = [{ x, half }] in css pixels.
  */
 import { FONT } from '../../lib/util.js';

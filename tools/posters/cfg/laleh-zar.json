@@ -6,18 +6,25 @@
   "hl": "#ffd23f",
   "pattern": "rays",
   "patA": 7,
-  "title": "پرونده\nلاله‌زار",
-  "size": 88,
+  "title": "معماهای\nخاله ریزبین",
+  "size": 76,
   "focus": [
-    38,
+    30,
     0
   ],
   "zoom": 1.7,
   "art": {
-    "x": -6,
-    "y": 16,
-    "w": 60,
+    "x": -10,
+    "y": 12,
+    "w": 62,
     "rot": 5,
     "ar": 1.35
+  },
+  "figure": {
+    "src": "figures/laleh-zar.png",
+    "x": 1,
+    "w": 43,
+    "y": -1,
+    "rot": 0
   }
 }

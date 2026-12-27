@@ -1,4 +1,4 @@
-/** People of «پرونده لاله‌زار» and «رمزنامه»: random, clearly different portraits and what can be said about them. */
+/** People of «معماهای خاله ریزبین» and «رمزنامه»: random, clearly different portraits and what can be said about them. */
 import { shuffle, pick } from '../lib/util.js';
 
 const NAMES = ['فرخ', 'مهین', 'جهانگیر', 'توران', 'ایرج', 'پروین', 'منوچهر', 'اختر', 'هوشنگ', 'شهلا', 'خسرو', 'نیره', 'بهمن', 'فروغ', 'سیروس', 'ملیحه', 'کیومرث', 'عفت', 'داریوش', 'زری'];

@@ -7,6 +7,7 @@
  *   ai: [{ id, label }],               // AI levels (omit → no AI mode)
  *   local: true, online: true,
  *   solo: { title, desc, go, color, pic, wait }   // a mode for one person, first card; onStart({ type: 'solo' }). `wait` = button while a room waits
+ *   localOwn: true   // the engine has its own sheet for a game on this device (names, how long): no step 2 here
  *   friends: true                      // online only by invitation: no random rival, the other one is called «دوستت»
  *   note: 'one line under «با کی بازی می‌کنی؟»' · ownResult: true (the engine draws the end of an online match itself)
  *   options: [{ key, label, choices: [[value, label]], value }],   // e.g. best_of
@@ -457,7 +458,10 @@ export function createMatchUI(stage, api, cfg) {
 	};
 	const openCard = (id) => {
 		lastWrite({ card: id });
-		if (id === 'solo') return guard(() => enter({ type: 'solo' })); // nothing to choose
+		if (id === 'solo' || (id === 'local' && cfg.localOwn)) return guard(() => {
+			if (id === 'local') api.unlock('local');
+			enter({ type: id }); // nothing to choose, or the engine asks itself
+		});
 		show(id);
 	};
 
@@ -965,7 +969,7 @@ export function createMatchUI(stage, api, cfg) {
 	};
 
 	/* ---------------- result (AI / local) ---------------- */
-	const result = ({ title, text = '', tone = 'accent', primary = 'بازی دوباره', onPrimary, secondary = 'تغییر حالت', onSecondary }) => {
+	const result = ({ title, text = '', html = '', tone = 'accent', primary = 'بازی دوباره', onPrimary, secondary = 'تغییر حالت', onSecondary }) => {
 		// Quick «same level» / «harder» without going back through the chooser.
 		const levels = cfg.ai || [];
 		const li = mode && mode.type === 'ai' ? levels.findIndex((l) => l.id === mode.level) : -1;
@@ -976,6 +980,7 @@ export function createMatchUI(stage, api, cfg) {
 			<p class="text-xs font-black ${color}">پایان مسابقه</p>
 			<p class="text-3xl font-black text-white">${esc(title)}</p>
 			${text ? `<p class="text-sm text-slate-300">${esc(text)}</p>` : ''}
+			${html}
 			<div class="grid grid-cols-2 gap-2 pt-2">
 				<button type="button" class="${BTN_PRIMARY}" data-mx="r-primary" data-autofocus>${esc(primary)}${lvl ? ` (${esc(lvl.label)})` : ''}</button>
 				<button type="button" class="${BTN_GHOST}" data-mx="r-secondary">${esc(secondary)}</button>

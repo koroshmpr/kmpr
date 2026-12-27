@@ -31,6 +31,7 @@ function config(g) {
 		shot: 'auto', // auto | card | wide
 		focus: [50, 50], zoom: 1, // which part of the screenshot shows (object-position %, scale)
 		art: { x: -8, y: 24, w: 56, rot: -7, ar: 1.6 }, // tilt layout: frame left/top/width in % of the poster, rotation, aspect ratio
+		figure: null, // cut-out in front of the frame: { src: 'figures/x.png', x, w (% of the poster), y (bottom, %), rot }
 		shade: 100, // bleed layout: strength of the dark side behind the text, %
 	};
 	const f = path.join(ROOT, 'cfg', g.slug + '.json');
@@ -63,6 +64,7 @@ function html(g, c) {
 .art img{display:block;width:100%;height:100%;object-fit:cover;object-position:${fx}% ${fy}%;transform:scale(${c.zoom});transform-origin:${fx}% ${fy}%}
 .L-bleed .art{inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;border:0;border-radius:0;box-shadow:none}
 .shade{display:none}
+.fig{position:absolute;left:${c.figure?.x ?? 0}%;bottom:${c.figure?.y ?? 0}%;width:${c.figure?.w ?? 40}%;transform:rotate(${c.figure?.rot ?? 0}deg);filter:drop-shadow(9px 7px 0 rgb(22 18 15/.8))}
 .L-bleed .shade{display:block;position:absolute;inset:0;opacity:${c.shade / 100};background:linear-gradient(to left,var(--b) 0%,color-mix(in srgb,var(--b) 86%,transparent) 26%,transparent 64%),linear-gradient(to top,color-mix(in srgb,var(--b) 75%,transparent),transparent 42%)}
 .L-bleed .glow,.L-bleed .pat{display:none}
 .txt{position:absolute;right:38px;bottom:34px;width:${c.tw}%;display:flex;flex-direction:column;align-items:flex-start;text-align:right}
@@ -74,7 +76,7 @@ h1{font-weight:900;font-size:${c.size}px;line-height:1.1;white-space:pre-line;co
 .tag{font-weight:700;font-size:${c.tagSize}px;line-height:1.35;opacity:.86}
 </style><div class="p L-${c.layout} A-${c.align}" style="--a:${c.a};--b:${c.b};--ink:${c.ink};--hl:${c.hl}">
 <div class="glow"></div><div class="pat pat-${c.pattern}"></div>${c.ghost ? `<div class="ghost">${icon}</div>` : ''}
-<div class="art"><img src="${furl(shot)}"></div><div class="shade"></div>
+<div class="art"><img src="${furl(shot)}"></div><div class="shade"></div>${c.figure ? `<img class="fig" src="${furl(path.join(ROOT, c.figure.src))}">` : ''}
 <div class="txt">${c.icon ? `<div class="ico">${icon}</div>` : ''}<h1>${esc(c.title)}</h1><div class="bar"></div>${c.tag ? `<p class="tag">${esc(c.tag)}</p>` : ''}</div>
 </div></html>`;
 }

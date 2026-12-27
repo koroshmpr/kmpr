@@ -1,5 +1,5 @@
 /**
- * QC of «پرونده لاله‌زار».
+ * QC of «معماهای خاله ریزبین».
  *   node laleh-zar.test.js                       rules only: thousands of cases, checked by a second reader of the sentences
  *   node laleh-zar.test.js p360,p390,l844,d1280 [--shots]    + the real page at these sizes (QC_DEV=laleh-zar = private build)
  */
@@ -36,7 +36,7 @@ function logic(R) {
 		if ((x = t.match(/^(.+) (داشت|نداشت)$/))) return thing(x[1], p) === (x[2] === 'داشت');
 		throw new Error('cannot read: ' + t);
 	};
-	let bad = 0, none = 0, n = 0, slow = 0, unread = 0, truth = 0, twice = 0;
+	let bad = 0, none = 0, n = 0, slow = 0, unread = 0, truth = 0, twice = 0, unfair = 0;
 	const kinds = {}, why = [];
 	for (let lv = 0; lv < 40; lv++) for (let j = 0; j < 200; j++) {
 		const t0 = performance.now(), c = makeCase(lv);
@@ -51,6 +51,11 @@ function logic(R) {
 			if (fit.length !== 1 || fit[0] !== c.who.join() + '/' + c.liar) { bad++; why.push(`case ${lv + 1} ${c.mode}: ${fit}`); }
 			if (solve(c).length !== 1) bad++;
 			c.clues.forEach((q) => { kinds[q.kind] = (kinds[q.kind] || 0) + 1; if (groups.some((g) => read(q.t, g, P) !== q.f(g))) unread++; });
+			// nobody innocent may look like the culprit: the player has learned «who fits everything is it»
+			if (c.mode === 'liar' || c.mode === 'mask') {
+				const miss = (p) => c.clues.filter((q) => !read(q.t, [p], P)), own = miss(P[c.who[0]]).length, min = c.mode === 'liar' && lv < 10 ? 2 : 1;
+				if (P.some((p) => p.i !== c.who[0] && (new Set(miss(p).map((q) => q.w)).size < min || (lv === 4 && miss(p).length <= own)))) unfair++;
+			}
 			if (c.mode === 'mask' && c.clues.every((q) => q.f([P[c.who[0]]]))) truth++;
 			if (new Set(c.clues.map((q) => q.w + q.q)).size !== c.clues.length || c.witnesses.some((_, w) => !c.clues.some((q) => q.w === w))) twice++;
 		} catch (e) { unread++; why.push(e.message); }
@@ -58,6 +63,7 @@ function logic(R) {
 	R.ok(!none, `a case is always found (${n} cases, slowest ${Math.round(slow)} ms)`, none ? `${none} missing` : '');
 	R.ok(!bad, 'exactly one answer, read from the sentences alone', why.slice(0, 3).join(' | '));
 	R.ok(!unread, 'sentences and engine agree', `${unread} differ ${why[0] || ''}`);
+	R.ok(!unfair, 'no innocent fits every clue; the first liars and the first changed face are clear', `${unfair} unfair`);
 	R.ok(!truth, 'a changed face is always noticed');
 	R.ok(!twice, 'every witness knows something, no topic twice');
 	R.ok(['is', 'not', 'or', 'nor', 'mix', 'with', 'than', 'any', 'none', 'both', 'one'].every((x) => kinds[x]), 'all kinds of clues appear', JSON.stringify(kinds));
@@ -107,6 +113,7 @@ async function page(browser, size, R) {
 		R.ok(await run('/زود خط زده/.test(s.hint)'), `${tag} hint when the right one is struck out`);
 		await T.tapSel(c, `[data-face="${good}"]`); await T.sleep(100); await T.tapSel(c, pickBtn('back')); await T.sleep(100);
 		await T.tapSel(c, pickBtn('catch')); await T.sleep(300);
+		R.ok(await run('G.save().n === 1'), `${tag} left at the newspaper: the next case waits, not the same points again`);
 		R.ok(await run('k.open && s.solved === 1 && k.score > 300'), `${tag} arrest from the picked photo (${c.touch ? 'touch' : 'mouse'})`);
 		await go();
 		R.ok(await run('document.querySelector(".lz__coach").hidden && k.store.get("taught", 0) === 1'), `${tag} lesson never comes again`);
@@ -115,6 +122,7 @@ async function page(browser, size, R) {
 		await run('s.c.clues.forEach((q, i) => G.answer(i)); s.time = 90');
 		await T.tapSel(c, `[data-face="${no}"]`); await T.sleep(100); await T.tapSel(c, pickBtn('catch')); await T.sleep(150);
 		const w = await run(`({ lives: s.lives, free: s.wrong.has(${no}), time: s.time })`);
+		R.ok(await p.$eval('.cn__tip', (e) => !e.hidden && !!e.querySelector('canvas') && e.textContent.length > 12), `${tag} «خاله ریزبین» says something about it`);
 		R.ok(w.lives === 2 && w.free && w.time < 76 && t0 > 0, `${tag} a wrong arrest costs a life and time`, JSON.stringify(w));
 		await run(`for (const x of s.c.people) if (s.c.who.includes(x.i)) { document.querySelector('[data-face="' + x.i + '"]').click(); document.querySelector('[data-act2="out"]').click(); }`);
 		await run(`for (let g = 0; g < 9 && document.querySelector('[data-act2="catch"]') ; g++) { const r = s.c.people.filter((x) => !s.out.has(x.i)); if (r.length < 2) break; if (s.sel !== r[0].i) document.querySelector('[data-face="' + r[0].i + '"]').click(); document.querySelector('[data-act2="out"]').click(); }`);
@@ -131,8 +139,9 @@ async function page(browser, size, R) {
 			// nobody's balloon hides the face of another witness or leaves the street sideways
 			for (let w = 0; w < (await run('s.c.witnesses.length')); w++) { await run(`G.ask(${w})`); await T.sleep(200); lay.push(...(await p.evaluate((w) => { const b = document.querySelector('.lz__say'), a = b.getBoundingClientRect(), out = [], L = document.querySelector('.lz').getBoundingClientRect(); if (b.hidden) return ['no balloon']; if (a.left < L.left || a.right > L.right || a.top < L.top) out.push('balloon outside'); document.querySelectorAll('.lz__wit').forEach((e, i) => { const r = e.querySelector('canvas').getBoundingClientRect(), f = Math.min(r.height - 4, r.width * 1.6), x = r.left + r.width / 2, y = r.bottom - f * 0.78; if (i !== w && a.left < x + f * 0.12 && a.right > x - f * 0.12 && a.top < y + f * 0.1 && a.bottom > y - f * 0.1) out.push(`balloon hides a face (${Math.round(a.width)}x${Math.round(a.height)})`); }); return out; }, w))); }
 			await run('s.c.clues.forEach((q, i) => G.answer(i))');
-			await T.sleep(120);
+			await T.sleep(480);
 			lay.push(...(await T.layout(c)));
+			lay.push(...(await p.evaluate((n) => { const u = document.querySelector('.lz__book ul').getBoundingClientRect(), l = [...document.querySelectorAll('.lz__book li')], cut = l.filter((e) => { const r = e.getBoundingClientRect(), b = e.firstElementChild; return r.top < u.top - 1 || r.bottom > u.bottom + 1 || b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1; }).length, small = l.filter((e) => e.firstElementChild.offsetHeight < 44 || parseFloat(getComputedStyle(e.querySelector('small')).fontSize) < 11.9).length; return [cut && `case ${n + 1}: ${cut} of ${l.length} clues hidden or cut`, small && `${small} small notes`].filter(Boolean); }, n)));
 			lay.push(...(await p.evaluate(() => { const out = [], st = document.querySelector('.lz').getBoundingClientRect(); document.querySelectorAll('.lz__say, .lz__who button, .lz__wit').forEach((e) => { const r = e.getBoundingClientRect(); if (r.left < st.left - 1 || r.right > st.right + 1 || r.bottom > st.bottom + 1) out.push('outside ' + e.className); if (e.matches('button') && (r.width < 44 || r.height < 44)) out.push(`small ${Math.round(r.width)}x${Math.round(r.height)}`); }); const cards = [...document.querySelectorAll('.lz__who button')], rows = {}; cards.forEach((e) => { const y = Math.round(e.getBoundingClientRect().top); rows[y] = (rows[y] || 0) + 1; }); if (new Set(Object.values(rows)).size !== 1) out.push('uneven rows'); const l = document.querySelector('.lz'); if (l.scrollHeight > l.clientHeight + 1) out.push('board scrolls'); return out; })));
 			// the buttons of every photo stay on the board and never lie on the photo itself
 			for (const i of [0, 3, await run('s.c.people.length - 1')]) { await run(`if (s.sel !== ${i}) document.querySelector('[data-face="${i}"]').click()`); await T.sleep(180); lay.push(...(await p.evaluate((i) => { const a = document.querySelector('.lz__pick').getBoundingClientRect(), b = document.querySelector('.lz').getBoundingClientRect(), f = document.querySelector(`[data-face="${i}"]`).getBoundingClientRect(), out = []; if (a.left < b.left || a.right > b.right || a.bottom > b.bottom) out.push('buttons outside'); if (a.top < f.bottom - 8) out.push(`buttons cover photo ${Math.round(f.bottom - a.top)}`); document.querySelectorAll('.lz__pick button').forEach((e) => { const r = e.getBoundingClientRect(); if (r.height < 43.9 || r.width < 43.9) out.push(`small button ${r.width.toFixed(1)}x${r.height.toFixed(1)}, laid out ${e.offsetWidth}x${e.offsetHeight}, animations ${document.querySelector('.lz__pick').getAnimations().length}`); }); return out; }, i))); }

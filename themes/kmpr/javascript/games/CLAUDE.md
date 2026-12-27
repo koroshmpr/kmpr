@@ -313,14 +313,17 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 ## Update notice (`pwa.js`)
 - A waiting service worker takes over silently on a page open for less than 10 minutes. The notice is only for older pages, once a day, never in a game (`game-focus`). A click shows the busy state and reloads once, after 2.5 s even if the worker does not answer.
 
-## «پرونده لاله‌زار» (`engines/laleh-zar.js` + `engines/laleh/`)
-- `cases.js` = pure rules: clues, `solve(c, known?, cleared?)`, `plan(n)` (how cases grow), `makeCase(n)` (returns only cases with exactly one answer). Modes: `liar` (one witness lies in everything), `mask` (one visible thing changed after the theft; clues tell the old look), `duo` (two culprits). Special case every 5th.
-- `cast.js` = ten witnesses, figure + voice (`%` = the clue) · `mug.js` = suspects · `props.js` = stolen things, headlines, clue pictures · `street.js` = the street: still part cached per size, `lights()` every frame. Styles in `cine.css` (`.lz*`; `.lz__time` and `.lz__face` are shared with `ramz-name`).
+## «معماهای خاله ریزبین» (until 2026-12-28 «پرونده لاله‌زار»; the slug stays `laleh-zar`: links, records, Google) (`engines/laleh-zar.js` + `engines/laleh/`)
+- `cases.js` = pure rules: clues, `solve(c, known?, cleared?)`, `plan(n)` (how cases grow), `makeCase(n)` (returns only cases with exactly one answer). Modes: `liar` (one witness lies in everything), `mask` (one visible thing changed after the theft; clues tell the old look), `duo` (two culprits). Special case every 5th. `fair(c)`: in `liar` and `mask` no innocent fits every clue (first liars: at least two witnesses speak against each innocent; first mask: the culprit misses the fewest).
+- `cast.js` = ten witnesses, figure + voice (`%` = the clue) · `mug.js` = suspects: one own face per name (`FACE` table: build, skin, hair, nose, age…); a new name needs a row there · `props.js` = stolen things, headlines, clue pictures · `street.js` = the street: still part cached per size, `lights()` every frame. Styles in `cine.css` (`.lz*`; `.lz__time` and `.lz__face` are shared with `ramz-name`).
 - «یا … یا …» may be read as one or both: true for exactly one in the story, solved as «at least one». Every new sentence form needs its reader in the test (`read()`), which solves the cases from the Persian text alone.
 - Card counts are 6, 8 or 12 only, so rows are always full. A question costs 4 s (free in case 1), a wrong arrest a life and 15 s.
 - A tap picks a photo; the buttons under it arrest or strike out. No dead ends: the last photo cannot be struck out, `hint()` helps after 12 s without a step (from what the player has heard, never the secret), `coach()` teaches in the first case only (`kmpr_laleh-zar_taught`).
+- **«خاله ریزبین»** (`khaleh.js`, `SAYS`) is the detective and the face of the game: poster, cover, lessons, hints, rule cards, wrong arrest, newspaper, end. Moods `think look glad no`. Dry humour, never insulting; she never names a clue the player has not heard and never adds a tap. On a big notebook she knits on the empty end (`.lz__sit`) and leaves when the notes need the place.
+- All clues stay in sight on every size: `room()` measures the notes, sets `--book`, the street gives the height (`is-tight` = last step, `is-more` = sign when something is still below). Hints and the «۴ ثانیه رفت» badge live in the head line, never over a witness.
+- `save()` at the newspaper keeps the next case, so points are not counted twice.
 - The street is a backdrop: signs and lamps only in the gaps between witnesses. `mug.js` draws a suspect so that every clue is readable at 56 px.
-- Test: `laleh-zar.test.js` (rules only) · `laleh-zar.test.js p360,l844,d1280 [--shots]`.
+- Test: `laleh-zar.test.js` (rules only) · `laleh-zar.test.js p360,l844,d1280 [--shots]`. All faces on sheets: `laleh-faces.sheet.js`. Pictures of the game (shots + cut-out for the poster): `laleh-zar.shots.js --final`.
 
 ## «گل‌چین» (`engines/golchin.js`, `golchin-rules.js`, `golchin-flowers.js`, `inc/games-golchin.php`)
 - Four stems per vase, move the top stems of one kind; four alike are tied and leave. Buds, tied vases and the order slip come with later shelves. No lives, no timer; one helper vase per shelf.
@@ -430,6 +433,19 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Burning: the face of the one who burns comes up laughing (`mood: 'laugh'` in `lib/avatar.js`, works for every character) with `laugh_*` from `lib/foley.js`; which voice = `VOICE` in the engine.
 - In a stage `closest('[data-next]')` finds the game shell itself (`player.php` prints that attribute): use an own name.
 - Test: `panj-dast.test.js --rules | --api | bot [size] | play [a] [b] | late [a] [b] | layout`.
+
+## «خال آخر» (`engines/khal-akhar.js`, `engines/khal-akhar/{rules,art,sound}.js`, `inc/games-khal-akhar.php`, `games/khal-akhar.css`)
+- The dealer is the lovebird «ارزن», who pulls cards out of a wooden box at an evening stall. Four guesses a turn (colour · lower/higher than the first card, ace highest · inside/outside · suit); all four right = 1 point, one wrong ends the turn. A rank equal to the first card or to a border is neither right nor wrong: laid aside, one more card. No bet, chip, money or drinking words anywhere.
+- Ways: alone, 2–4 on one phone, online 2–4 (empty chairs stay empty or robots). Aims: points 1/2/3/5, minutes 3/5/8/10, open (ended by hand, online by the host). The round is always completed; equal points → more right guesses → shared win. Defaults: 2 points (median 4.2 minutes with two people, 5.5 with four); alone three minutes.
+- **The leaderboard only gets three minutes alone** (`RANKED`): points × 100 + right guesses × 10 through `api.over`. Every other match ends in `ui.result`. Cap in `kmpr_game_engines()`; a new value for the time needs a new cap and `min_ms`.
+- Rules live twice: `khal-akhar/rules.js` and `games-khal-akhar.php`. Change both, run `--rules` (the same matches are played in both).
+- Secrets: the pack never leaves the server; a view only says how many cards are left. New state fields → the view function and the key list in the test. A guess carries `n`; the page may play the slide before the answer is there, the face only comes with it.
+- Times online: 18 s for a guess, 8 s after a silence, after two silences the bird guesses until «خودم بازی می‌کنم». The time aim runs on the server's clock.
+- A card goes `play → pull → turn → tell → settle`; every step waits through `later()`/`anim()`, so a sheet stops it and a tap (`hurry()`) makes it quick. A plain `setTimeout` there would run on under the sheet.
+- `Room.move()` drops a call while another one is on its way: two quick taps in the lobby lost the second. All calls of this engine go through `inLine()`.
+- `lib/match.js`: `localOwn` = the card «local» starts at once and the engine asks for names itself; `ui.result({ html })` = own block under the text.
+- Storage: `kmpr_ch_suits` (synced, for the achievement of the four suits), `kmpr_ch_names`, `kmpr_ch_set`.
+- Test: `khal-akhar.test.js --rules | --api | solo | local | online | people [size] | ranked (3:30 minutes) | shots`.
 
 ## Cards: words inside, and «می‌رویم به بازی…»
 - A card whose picture is drawn in HTML (`.kc-secret`, `.kc-mach`) sizes its words with container units, like a poster; in a small cell only the name stays. Never fixed `rem` there.

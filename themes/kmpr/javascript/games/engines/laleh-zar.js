@@ -1,25 +1,24 @@
 /**
- * «پرونده لاله‌زار» — an original detective game. Things vanish from a theatre street in old Tehran. The player asks the
+ * «معماهای خاله ریزبین» — an original detective game. Things vanish from a theatre street in old Tehran. The player asks the
  * people of the street, notes what they saw, picks a photo and either arrests or strikes it out. Cases and solver: laleh/cases.js · witnesses and their
- * voices: laleh/cast.js · stolen things and clue pictures: laleh/props.js · the street: laleh/street.js.
+ * voices: laleh/cast.js · «خاله ریزبین», who leads the game: laleh/khaleh.js · stolen things and clue pictures: laleh/props.js · the street: laleh/street.js.
  */
 import { cine, seg, box, text, clamp } from './cine-kit.js';
-import { fa, pick, esc, loadFont } from '../lib/util.js';
+import { fa, pick, shuffle, esc, loadFont } from '../lib/util.js';
 import { COATS, HATS, ITEMS } from './cine-people.js';
 import { makeCase, solve, plan, PLACES, TOPICS } from './laleh/cases.js';
 import { CAST, ROLE_KEYS, witness } from './laleh/cast.js';
 import { LOOT, cluePic } from './laleh/props.js';
 import { mug } from './laleh/mug.js';
+import { khaleh, SAYS } from './laleh/khaleh.js';
 import { street, lay, lights } from './laleh/street.js';
 
 const COST = 4, NEED = 'مقصر با همه سرنخ‌ها جور است';
-const NOT_ME = ['من؟ تمام شب توی صف بلیت بودم!', 'خجالت بکش، من مادر سه بچه‌ام!', 'اشتباه گرفتی، من خودم دنبال دزدم!', 'دستبندت را باز کن، دیرم شد!', 'این قیافه به دزد می‌خورد؟'];
-const NOT_HIM = NOT_ME.filter((_, i) => i !== 1);
 const BADGE = { liar: 'یک شاهد هر چه بگوید دروغ است', mask: 'یک چیز ظاهرش عوض شده', duo: 'دو نفر بودند؛ هر دو را پیدا کن' };
 const INTRO = {
-	liar: ['شاهد دروغ‌گو', 'یکی از شاهدها با مقصر دوست است و <b>همه</b> حرف‌هایش غلط است. ببین حرف کدام‌یک با بقیه جور درنمی‌آید.'],
-	mask: ['چهره عوضی', 'مقصر بعد از دزدی <b>یک چیز</b> ظاهرش را عوض کرده: کلاه، عینک، پالتو یا وسیله دستش. شاهدها قیافه قبلی را یادشان است.'],
-	duo: ['دست‌به‌یکی', 'این بار <b>دو نفر</b> با هم بودند. شاهدها از هر دو حرف می‌زنند؛ هر دو را دستگیر کن.'],
+	liar: ['شاهد دروغ‌گو', 'یکی از این‌ها رفیق مقصر است جانم؛ <b>همه</b> حرف‌هایش دروغ است. ببین حرف کدامشان با بقیه نمی‌خواند.<br>به هر که شک کردی، روی حرفش در دفترچه بزن تا خط بخورد.'],
+	mask: ['چهره عوضی', 'ناقلا بعد از دزدی <b>یک چیز</b> ظاهرش را عوض کرده: کلاه، عینک، پالتو یا وسیله دستش. شاهدها قیافه قبلی‌اش را یادشان است.'],
+	duo: ['دست‌به‌یکی', 'این کار یک نفر نیست جانم؛ <b>دو نفر</b> با هم بودند. شاهدها از هر دو حرف می‌زنند؛ هر دو را دستگیر کن.'],
 };
 const NEWS = {
 	ask: 'این بار بعضی‌ها بیشتر می‌دانند. هر سؤال ۴ ثانیه وقت می‌برد، پس خوب انتخاب کن',
@@ -33,6 +32,12 @@ const changed = (c) => { const k = c.was.changed, p = c.was; return k === 'hat' 
 export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 	let s = null, board = null, back = null, L = null, byKey = false;
 	const $ = (q) => board && board.querySelector(q);
+	/** «خاله ریزبین» on a small canvas; her lines come from shuffled decks, so none comes back before all were heard. */
+	const aunt = (cv, mood) => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const g = cv.getContext('2d'), z = w / 100; cv.width = w * 2; cv.height = h * 2; g.scale(2 * z, 2 * z); g.translate(3, 5); g.scale(0.94, 0.94); khaleh(g, { mood }); };
+	const decks = {}, line = (kind) => { if (!decks[kind] || !decks[kind].length) decks[kind] = shuffle(SAYS[kind]); return decks[kind].pop(); };
+	const remark = (text, mood) => { k.tip(text, 4.5); const el = k.ui.querySelector('.cn__tip'), cv = document.createElement('canvas'); el.prepend(cv); aunt(cv, mood); };
+	/** What it cost, in the head line where nobody stands. */
+	const cost = (text, long) => { const f = $('.lz__cost'); f.textContent = text; f.classList.remove('is-on', 'is-long'); void f.offsetWidth; f.classList.add('is-on'); f.classList.toggle('is-long', !!long); };
 	const left = () => s.c.people.filter((p) => !s.out.has(p.i) && !s.got.has(p.i));
 	const hud = () => k.api.hud({ level: s.n + 1, levelLabel: 'پرونده', lives: s.lives, extra: fa(Math.max(0, Math.ceil(s.time))), extraLabel: 'ثانیه' });
 	const bar = () => { const u = $('u'); if (u) { u.style.transform = `scaleX(${clamp(s.time / s.c.time, 0, 1)})`; u.parentNode.classList.toggle('is-low', s.time < 15); } };
@@ -48,20 +53,21 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		if (INTRO[s.c.mode] && !quiet && (s.c.special || !s.seen.has(s.c.mode))) {
 			s.seen.add(s.c.mode);
 			const [t, d] = INTRO[s.c.mode];
-			k.panel(`<div class="lz-intro"><canvas aria-hidden="true"></canvas><small>${s.c.special ? 'پرونده ویژه' : 'حواست باشد'}</small><h3>${t}</h3><p>${d}</p><button type="button" class="cn__go" data-do="go" data-main>برویم سراغش</button></div>`, () => k.close());
-			intro(k.ui.querySelector('.lz-intro canvas'));
+			k.panel(`<div class="lz-intro"><canvas aria-hidden="true"></canvas><header><canvas aria-hidden="true"></canvas><div><small>${s.c.special ? 'خاله ریزبین: پرونده ویژه!' : 'خاله ریزبین: حواست باشد!'}</small><h3>${t}</h3></div></header><p>${d}</p><button type="button" class="cn__go" data-do="go" data-main>برویم سراغش</button></div>`, () => k.close());
+			intro(k.ui.querySelector('.lz-intro > canvas'));
+			aunt(k.ui.querySelector('.lz-intro header canvas'), 'look');
 		}
 	};
 	const build = () => {
 		const c = s.c, root = k.pad(`<div class="lz" data-size="${c.people.length}" data-mode="${c.mode}">
-			<header class="lz__top"><canvas aria-hidden="true"></canvas><p><small>گم شده</small><b>${esc(s.loot.t)}</b></p><i class="lz__time"><u></u></i><span class="lz__cost" aria-hidden="true"></span></header>
+			<header class="lz__top"><canvas aria-hidden="true"></canvas><p><small>گم شده</small><b>${esc(s.loot.t)}</b></p><i class="lz__time"><u></u></i><p class="lz__hint" aria-live="polite" hidden><canvas aria-hidden="true"></canvas><span></span></p><span class="lz__cost" aria-hidden="true"></span></header>
 			<section class="lz__street" aria-label="شاهدها">${c.witnesses.map((w, i) => `<button type="button" class="lz__wit" data-ask="${i}"><i aria-hidden="true">؟</i><canvas aria-hidden="true"></canvas><b>${CAST[w].n}</b></button>`).join('')}</section>
-			<section class="lz__book" aria-label="دفترچه"><h4>دفترچه کارآگاه</h4><p class="lz__hint" aria-live="polite" hidden></p><p>هنوز چیزی ننوشته‌ای</p><ul></ul></section>
+			<section class="lz__book" aria-label="دفترچه"><h4>دفترچه کارآگاه</h4><p>هنوز چیزی ننوشته‌ای</p><ul></ul><canvas class="lz__sit" aria-hidden="true"></canvas></section>
 			<ul class="lz__who">${c.people.map((p) => `<li><button type="button" data-face="${p.i}" aria-pressed="false"><canvas aria-hidden="true"></canvas><b>${p.name}</b>${c.tags ? `<small>${PLACES[p.place]}، ${fa(p.hour)}</small>` : ''}</button></li>`).join('')}</ul>
 			<p class="lz__foot">${NEWS[c.news] || BADGE[c.mode] || NEED}</p>
 			<div class="lz__pick" hidden></div>
 			<div class="lz__say" hidden aria-live="polite"></div>
-			<p class="lz__coach" hidden aria-live="polite"></p>
+			<p class="lz__coach" hidden aria-live="polite"><canvas aria-hidden="true"></canvas><span></span></p>
 		</div>`);
 		board = root.firstElementChild;
 		paintAll();
@@ -89,7 +95,9 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		if (cv.width !== w * 2 || cv.height !== h * 2) { cv.width = w * 2; cv.height = h * 2; }
 		g.setTransform(2, 0, 0, 2, 0, 0);
 		g.clearRect(0, 0, w, h);
-		witness(g, s.c.witnesses[i], w / 2, h - 3, Math.min(h - 4, (w / 100) * 160), { look, ...m });
+		// a low street (many clues in the notebook on a phone) shows them from the waist up instead of tiny
+		const fit = Math.min(h - 4, w * 1.6), bust = fit < 62, fig = bust ? Math.min(w * 1.5, h * 2.1) : fit, kid = { shoe: 0.17, news: 0.06 }[s.c.witnesses[i]] || 0;
+		witness(g, s.c.witnesses[i], w / 2, bust ? fig * (0.96 - kid) : h - 3, fig, { look, ...m });
 	};
 	const paintAll = () => {
 		if (!board) return;
@@ -97,7 +105,24 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		s.c.witnesses.forEach((_, i) => stand(i));
 		board.querySelectorAll('[data-note] canvas').forEach((cv) => cluePic(cv, s.c.clues[+cv.dataset.c].pics));
 		loot($('.lz__top canvas'));
+		room(true);
 		back = null;
+	};
+	/** The notebook takes the height its notes need, the street gives it (`--book`): every clue stays in sight, the photos never move. */
+	const room = (painted) => {
+		const bk = $('.lz__book'), ul = bk.querySelector('ul'), st = $('.lz__street'), was = st.offsetHeight, wide = board.offsetWidth > board.offsetHeight && board.offsetHeight > 480;
+		const low = () => Math.max(0, ...[...ul.children].map((li) => li.offsetTop + li.offsetHeight)) + 7;
+		const set = () => { board.style.setProperty('--book', `${Math.ceil(low())}px`); const more = bk.offsetHeight - low(); if (more > 1) board.style.setProperty('--book', `${Math.ceil(low() - more)}px`); };
+		bk.classList.remove('is-tight');
+		bk.classList.toggle('is-list', wide);
+		if (wide && low() > bk.clientHeight) bk.classList.remove('is-list');
+		set();
+		if (low() > bk.clientHeight + 4) { bk.classList.add('is-tight'); set(); }
+		bk.classList.toggle('is-more', ul.scrollHeight > ul.clientHeight + 3);
+		// «خاله ریزبین» knits on the empty end of a big notebook and leaves as soon as the notes need the place
+		bk.classList.toggle('is-free', wide && bk.clientHeight - low() > 165);
+		if (painted) aunt(bk.lastElementChild, 'think');
+		if (st.offsetHeight !== was || painted) { s.c.witnesses.forEach((_, i) => stand(i)); back = null; }
 	};
 	const loot = (cv) => { const g = cv.getContext('2d'), w = cv.clientWidth || 40; cv.width = cv.height = w * 2; g.scale(w / 50, w / 50); s.loot.d(g); };
 	/** Classes, button texts and everything that changes while a case runs. */
@@ -124,8 +149,8 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		board.querySelectorAll('[data-note]').forEach((b) => { const q = c.clues[+b.dataset.note], on = c.mode === 'liar' ? s.doubt.has(q.w) : s.used.has(+b.dataset.note); b.classList.toggle(c.mode === 'liar' ? 'is-lie' : 'is-used', on); b.setAttribute('aria-pressed', on); });
 		board.querySelectorAll('[data-note]').forEach((b) => b.classList.toggle('is-glow', !!s.glow && s.glow.i === +b.dataset.note));
 		const h = $('.lz__hint');
-		if (h.textContent !== s.hint) { h.textContent = s.hint; if (s.hint) $('.lz__book ul').scrollTop = 0; }
 		h.hidden = !s.hint;
+		if (s.hint && h.textContent !== s.hint) { h.lastChild.textContent = s.hint; aunt(h.firstChild, 'look'); }
 		choose(last);
 		coach();
 	};
@@ -163,10 +188,10 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		const all = known();
 		s.still = 0;
 		s.glow = null;
-		if (!t && !all.length) s.hint = 'از آدم‌های خیابان بپرس چه دیده‌اند';
+		if (!t && !all.length) s.hint = 'از آدم‌های خیابان بپرس جانم، همه یک چیزی دیده‌اند';
 		else {
 			const lost = !open1().length, more = all.length < s.c.clues.length;
-			s.hint = t || (lost ? 'شاید یکی را زود خط زده‌ای؛ سرنخ‌ها را دوباره با عکس‌ها مقایسه کن' : more && open1().length > 1 ? 'هنوز همه را نپرسیده‌ای؛ از شاهد بعدی بپرس' : 'سرنخ‌ها را دوباره با عکس‌ها مقایسه کن');
+			s.hint = t || (lost ? 'شاید یکی را زود خط زده‌ای جانم؛ سرنخ‌ها را دوباره با عکس‌ها مقایسه کن' : more && open1().length > 1 ? 'هنوز همه حرف نزده‌اند؛ از شاهد بعدی بپرس' : 'سرنخ‌ها را دوباره با عکس‌ها مقایسه کن');
 			// first the clue that still rules somebody out
 			const use = all.filter((i) => left().some((p) => !fits(i, p))), from = use.length && !lost ? use : all;
 			if (from.length && (lost || !more)) s.glow = { i: from[s.hints++ % from.length], end: k.t + 6 };
@@ -185,7 +210,7 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		b.hidden = !t;
 		board.classList.toggle('is-teach', !!s.teach);
 		if (!t) return;
-		b.textContent = t;
+		if (b.textContent !== t) { b.lastChild.textContent = t; aunt(b.firstChild, s.asked ? 'think' : 'glad'); }
 		const st = $('.lz__street'), cx = at.offsetLeft + at.offsetWidth / 2 + (id ? 0 : st.offsetLeft), bw = b.offsetWidth, x = clamp(cx - bw / 2, 6, board.offsetWidth - bw - 6);
 		b.style.left = `${x}px`;
 		b.style.top = `${id ? at.offsetTop + at.offsetHeight + 6 : st.offsetTop + st.offsetHeight + 6}px`;
@@ -200,8 +225,8 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		s.talk = { w, end: k.t + Math.min(2.6, 0.7 + line.length * 0.035), hide: more.length ? 1e9 : k.t + 5, f: 0 };
 		b.innerHTML = `<p><small>${CAST[role].n}</small>${esc(line)}</p>${more.length ? `<div>${more.map((x) => `<button type="button" data-q="${x.i}">${TOPICS[x.q.q]}</button>`).join('')}</div>` : ''}`;
 		b.hidden = false;
-		place(b, w);
 		if (note !== undefined) write(note);
+		place(b, w);
 		sync();
 	};
 	/** The balloon: over the speaker's head in a tall street, beside it when there is no room; under the street on phones. */
@@ -228,11 +253,12 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		b.style.setProperty('--tail', `${clamp(cx - x, 18, bw - 18)}px`);
 	};
 	const write = (i) => {
-		const q = s.c.clues[i], li = document.createElement('li');
-		li.innerHTML = `<button type="button" data-note="${i}"><canvas data-c="${i}" class="${q.pics.length > 1 ? 'is-two' : ''}" aria-hidden="true"></canvas><span>${esc(q.t)}<small>${CAST[s.c.witnesses[q.w]].n}</small></span></button>`;
+		const q = s.c.clues[i], li = document.createElement('li'), who = CAST[s.c.witnesses[q.w]].n, [half, t] = q.kind === 'mix' ? q.t.split(': ') : ['', q.t];
+		li.innerHTML = `<button type="button" data-note="${i}"><canvas data-c="${i}" class="${q.pics.length > 1 ? 'is-two' : ''}" aria-hidden="true"></canvas><span>${half ? '<em>یکی‌اش غلط:</em> ' : ''}${esc(t)}<small>${who}</small></span></button>`;
 		const ul = $('.lz__book ul');
 		$('.lz__book').classList.add('has');
 		ul.appendChild(li);
+		room();
 		ul.scrollTop = ul.scrollHeight;
 		cluePic(li.querySelector('canvas'), q.pics);
 	};
@@ -255,25 +281,24 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		k.fx('slide');
 		if (s.n) {
 			s.time = Math.max(3, s.time - COST);
-			const f = $('.lz__cost');
-			f.textContent = `${fa(COST)} ثانیه رفت`;
-			f.classList.remove('is-on'); void f.offsetWidth; f.classList.add('is-on');
+			cost(`${fa(COST)} ثانیه رفت`);
 			hud(); bar();
 		}
 		speak(q.w, (q.kind === 'or' ? v.may : q.kind === 'mix' ? v.mix : pick(v.say)).replace('%', q.t), i);
 	};
 
 	/* ---------- suspects ---------- */
-	const lose = (why) => {
+	const lose = (kind, price) => {
 		s.lives--;
 		k.fx('bad');
 		hud();
 		if (s.lives <= 0) {
 			s.done = true;
 			k.tip('');
-			return k.end(false, `${fa(s.solved)} پرونده را بستی. کار ${s.c.who.map((i) => s.c.people[i].name).join(' و ')} بود.`, { level: s.n + 1 });
+			return k.end(false, `${fa(s.solved)} پرونده را بستی. کار ${s.c.who.map((i) => s.c.people[i].name).join(' و ')} بود. خاله ریزبین: «${line('over')}»`, { level: s.n + 1 });
 		}
-		k.tip(why, 4.5);
+		cost(price, true);
+		remark(line(kind), 'no');
 	};
 	const accuse = (i) => {
 		if (s.done || s.got.has(i) || s.wrong.has(i)) return;
@@ -287,7 +312,7 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 			s.time = Math.max(12, s.time - 15);
 			bar();
 			if (left().length < need()) { s.out = new Set(s.wrong); hint('بقیه عکس‌ها برگشتند؛ سرنخ‌ها را دوباره مقایسه کن'); } else sync();
-			return lose(`${p.name}: «${pick(p.woman ? NOT_ME : NOT_HIM)}» یک جان و ۱۵ ثانیه رفت`);
+			return lose('wrong', 'یک جان و ۱۵ ثانیه رفت');
 		}
 		s.got.add(i);
 		s.out.delete(i);
@@ -319,10 +344,12 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 		k.panel(`<div class="lz-reel" aria-hidden="true"><canvas></canvas><b>${c.who.length > 1 ? 'گیر افتادند!' : 'گیر افتاد!'}</b></div>
 			<article class="lz-news"><header><b>شب‌نامه لاله‌زار</b><span>شماره ${fa(s.n + 1)}</span></header><h3>${esc(s.loot.head)}</h3>
 			<div><canvas aria-hidden="true"></canvas><p><strong>کار ${names} بود!</strong>«${esc(s.loot.why)}»<br>${more}</p></div>
+			<p class="lz-news__aunt"><canvas aria-hidden="true"></canvas><span><b>خاله ریزبین</b>${esc(line('won'))}</span></p>
 			<footer><span>${[clean ? 'بدون تهمت اشتباه' : '', saved ? `${fa(saved)} سؤال کمتر` : '', c.special ? 'پرونده ویژه' : ''].filter(Boolean).join('، ')}</span><b>${fa(pts)} امتیاز</b></footer></article>
 			<button type="button" class="cn__go" data-do="n" data-main>پرونده بعدی</button>`, () => open(s.n + 1));
 		scene(k.ui.querySelector('.lz-reel canvas'), false);
 		scene(k.ui.querySelector('.lz-news canvas'), true);
+		aunt(k.ui.querySelector('.lz-news__aunt canvas'), 'glad');
 	};
 	/** The caught one(s) with the stolen thing: in colour under the torch, or as a printed photo behind bars. */
 	const scene = (cv, print) => {
@@ -445,7 +472,7 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 				if (k.t > t.hide) { stand(t.w); hush(); }
 			}
 			if (Math.ceil(s.time) !== a) { hud(); if (s.time < 10) k.fx('tick'); }
-			if (s.time <= 0) { s.time = 45; s.clean = 0; lose('وقت گذشت! یک جان رفت، ۴۵ ثانیه دیگر داری'); bar(); }
+			if (s.time <= 0) { s.time = 45; s.clean = 0; lose('late', 'یک جان رفت، ۴۵ ثانیه دیگر داری'); bar(); }
 		},
 		draw(g) {
 			const v = k.view, W = v.w, H = v.h;
@@ -471,10 +498,11 @@ export const { achievements, mount, destroy } = cine('laleh-zar', (k) => {
 			g.beginPath(); g.rect(x, y, w, h); g.clip();
 			g.translate(x, y);
 			lights(g, L, k.t, k.calm);
-			if (s.idle) cover(W, H).forEach((f) => witness(g, f.role, f.x, H * 0.95, f.h, { look: f.x < W / 2 ? -0.7 : 0.7 }));
+			if (s.idle) { cover(W, H).forEach((f) => witness(g, f.role, f.x, H * 0.86, f.h * 0.86, { look: f.x < W / 2 ? 0.7 : -0.7 })); const z = (Math.min(H * 0.62, W * 0.7)) / 160; g.translate(W / 2 - 50 * z, H * 0.97 - 156 * z); g.scale(z, z); khaleh(g, { mood: 'look', whole: true }); }
 			g.restore();
 		},
-		save() { return s.n ? { n: s.n, lives: s.lives, solved: s.solved, clean: s.clean } : null; },
+		// at the newspaper the case is closed: going on starts with the next one, not with the same points again
+		save() { return s.done && s.lives > 0 ? { n: s.n + 1, lives: s.lives, solved: s.solved, clean: s.clean } : s.n ? { n: s.n, lives: s.lives, solved: s.solved, clean: s.clean } : null; },
 		load(d) { s = { lives: d.lives, solved: d.solved, clean: d.clean || 0, tried: true, teach: false, seen: new Set(), seed: Math.floor(Math.random() * LOOT.length) }; open(d.n, true); },
 	};
 }, {

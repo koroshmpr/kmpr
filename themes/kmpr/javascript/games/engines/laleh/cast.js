@@ -1,5 +1,5 @@
 /**
- * «پرونده لاله‌زار»: the witnesses of the street: figure (100×160 box, feet at y 156) and voice. `%` in a line = the clue.
+ * «معماهای خاله ریزبین»: the witnesses of the street: figure (100×160 box, feet at y 156) and voice. `%` in a line = the clue.
  * hi = when asked what they know, say = a sure clue, may = «یا … یا …», mix = one half of it is wrong.
  */
 import { box, disc, poly, seg, INK } from '../cine-kit.js';
@@ -48,6 +48,7 @@ function head(g, o, { talk = 0, look = 0, up = 0 }) {
 		disc(g, x + ex, y, 5, 5.6, '#fff', 1.8);
 		disc(g, x + ex * 1.7, y + 0.6, 2.6, 3.2, INK, 0);
 		disc(g, x + ex * 1.7 + 0.9, y - 0.6, 0.9, 0.9, '#fff', 0);
+		if (o.lid) path(g, o.skin, 1.8, (c) => { const a = Math.asin(1 - o.lid); c.ellipse(x + ex, y, 5, 5.6, 0, Math.PI + a, -a); c.closePath(); });
 		if (o.lash) seg(g, [x + ex - 6, y - 3, x + ex, y - 6.2, x + ex + 6, y - 3], INK, 2.4);
 		seg(g, [x - 5 + ex * 0.4, y - 9 - up + (x < 50 ? -1 : 1), x + 5 + ex * 0.4, y - 9 - up + (x < 50 ? 1 : -1)], o.brow || o.hair || INK, 3);
 	}
@@ -65,7 +66,7 @@ const flat = (c) => (g) => { path(g, c, 3, (p) => { p.moveTo(27, 30); p.bezierCu
 
 const FIG = {
 	constable(g, m) {
-		const o = { skin: '#e3a877', coat: '#2f4a86', legs: '#233461', hair: '#2a1b14', face: curly('#2a1b14') };
+		const o = { skin: '#e3a877', lid: 0.3, coat: '#2f4a86', legs: '#233461', hair: '#2a1b14', face: curly('#2a1b14') };
 		body(g, o);
 		arm(g, [31, 76, 22, 92, 27, 108], o.coat, '#f3f0e6');
 		seg(g, [27, 104, 20, 134], INK, 8); seg(g, [27, 104, 20, 134], '#7a4b2a', 4);
@@ -77,7 +78,7 @@ const FIG = {
 		head(g, { ...o, hat: (c) => { cap('#2f4a86', '#a92f3a')(c); disc(c, 50, 17, 5, 5, '#f4c34a', 2.2); } }, m);
 	},
 	coach(g, m) {
-		const o = { skin: '#d59a68', coat: '#7b4a2c', legs: '#3d3029', long: true, hair: '#6e6a66' };
+		const o = { skin: '#d59a68', lid: 0.45, coat: '#7b4a2c', legs: '#3d3029', long: true, hair: '#6e6a66' };
 		body(g, o);
 		poly(g, [43, 67, 50, 96, 57, 67], '#d8c08a', 2.4); poly(g, [40, 65, 50, 74, 60, 65, 56, 82, 48, 78], '#b03a34', 2.4);
 		seg(g, [46, 104, 46, 130], 'rgba(22,18,15,.4)', 2);
@@ -87,7 +88,7 @@ const FIG = {
 		head(g, { ...o, face: (c) => { path(c, '#8b8580', 2.4, (p) => { p.moveTo(30, 42); p.bezierCurveTo(32, 52, 40, 50, 50, 50); p.bezierCurveTo(60, 50, 68, 52, 70, 42); p.bezierCurveTo(74, 66, 62, 76, 50, 76); p.bezierCurveTo(38, 76, 26, 66, 30, 42); }); if (m.talk > 0.1) path(c, '#6d1f22', 1.8, (p) => p.ellipse(50, 58, 5, 1.6 + m.talk * 3, 0, 0, 7)); else seg(c, [45, 57, 50, 58.5, 55, 57], INK, 2.4); }, hat: (c) => { disc(c, 50, 27, 31, 6, '#4a3323'); path(c, '#4a3323', 3, (p) => { p.moveTo(33, 26); p.bezierCurveTo(32, 6, 42, 4, 50, 8); p.bezierCurveTo(58, 4, 68, 6, 67, 26); p.closePath(); }); box(c, 33.5, 20, 33, 5, 0, '#b03a34', 0); } }, m);
 	},
 	cafe(g, m) {
-		const o = { skin: '#efbd8d', coat: '#f2ead8', legs: '#3a3f55', hair: '#4a2c1a', face: curly('#4a2c1a') };
+		const o = { skin: '#efbd8d', lid: 0.12, coat: '#f2ead8', legs: '#3a3f55', hair: '#4a2c1a', face: curly('#4a2c1a') };
 		body(g, o);
 		poly(g, [38, 82, 62, 82, 68, 134, 32, 134], '#c33c3c'); seg(g, [38, 82, 40, 68], '#c33c3c', 4); seg(g, [62, 82, 60, 68], '#c33c3c', 4);
 		box(g, 42, 104, 16, 14, 1, '#a92f3a', 2);
@@ -96,7 +97,7 @@ const FIG = {
 		arm(g, [69, 76, 82, 86, 84, 72], o.coat, o.skin);
 		disc(g, 84, 66, 15, 3.6, '#c9ced8', 2.4);
 		path(g, '#e8913a', 2, (c) => { c.moveTo(77, 52); c.quadraticCurveTo(80, 58, 78, 64); c.lineTo(88, 64); c.quadraticCurveTo(86, 58, 89, 52); c.closePath(); });
-		head(g, { ...o, hairF: (c) => { path(c, o.hair, 2.4, (p) => { p.moveTo(29, 40); p.quadraticCurveTo(26, 28, 34, 24); p.quadraticCurveTo(34, 32, 32, 40); p.closePath(); }); path(c, o.hair, 2.4, (p) => { p.moveTo(71, 40); p.quadraticCurveTo(74, 28, 66, 24); p.quadraticCurveTo(66, 32, 68, 40); p.closePath(); }); seg(c, [42, 20, 50, 17, 58, 20], 'rgba(255,255,255,.55)', 3); } }, m);
+		head(g, { ...o, hairF: (c) => { path(c, o.hair, 2.4, (p) => { p.moveTo(29, 40); p.quadraticCurveTo(26, 28, 34, 24); p.quadraticCurveTo(34, 32, 32, 40); p.closePath(); }); path(c, o.hair, 2.4, (p) => { p.moveTo(71, 40); p.quadraticCurveTo(74, 28, 66, 24); p.quadraticCurveTo(66, 32, 68, 40); p.closePath(); }); c.beginPath(); c.arc(50, 34, 15, 4.95, 5.6); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 3; c.stroke(); } }, m);
 	},
 	ticket(g, m) {
 		const o = { skin: '#f3c79c', coat: '#a8283c', skirt: '#2c2436', hair: '#6b2f1c', lash: true, lips: '#d2343f', noEars: true, back: (c) => path(c, '#6b2f1c', 3, (p) => { p.moveTo(26, 34); p.bezierCurveTo(20, 60, 30, 66, 36, 62); p.lineTo(64, 62); p.bezierCurveTo(70, 66, 80, 60, 74, 34); p.bezierCurveTo(70, 10, 30, 10, 26, 34); }) };
@@ -141,13 +142,13 @@ const FIG = {
 		g.restore();
 	},
 	singer(g, m) {
-		const o = { skin: '#f5cda6', coat: '#1f8a83', skirt: '#1f8a83', hair: '#17131c', lash: true, lips: '#d2343f', noEars: true, back: (c) => path(c, '#17131c', 3, (p) => { p.moveTo(27, 32); p.bezierCurveTo(14, 44, 22, 64, 34, 62); p.lineTo(66, 62); p.bezierCurveTo(78, 64, 86, 44, 73, 32); p.bezierCurveTo(70, 6, 30, 6, 27, 32); }) };
+		const o = { skin: '#f5cda6', lid: 0.3, coat: '#1f8a83', skirt: '#1f8a83', hair: '#17131c', lash: true, lips: '#d2343f', noEars: true, back: (c) => path(c, '#17131c', 3, (p) => { p.moveTo(27, 32); p.bezierCurveTo(14, 44, 22, 64, 34, 62); p.lineTo(66, 62); p.bezierCurveTo(78, 64, 86, 44, 73, 32); p.bezierCurveTo(70, 6, 30, 6, 27, 32); }) };
 		body(g, o);
 		for (let i = 0; i < 16; i++) disc(g, 36 + ((i * 11) % 29), 82 + Math.floor(i / 3) * 12, 1.5, 1.5, i % 2 ? '#bff5ea' : '#ffe08a', 0);
 		arm(g, [31, 78, 18, 88, 16, 74], o.skin, o.skin);
 		path(g, '#f3e9ef', 2.8, (c) => { c.moveTo(24, 74); c.bezierCurveTo(30, 60, 42, 66, 50, 74); c.bezierCurveTo(58, 66, 70, 60, 76, 74); c.bezierCurveTo(82, 84, 66, 88, 50, 86); c.bezierCurveTo(34, 88, 18, 84, 24, 74); });
-		arm(g, [69, 80, 82, 88, 74, 72], o.skin, o.skin);
-		seg(g, [74, 74, 68, 62], INK, 6); disc(g, 67, 60, 5, 5.5, '#aeb6c4', 2.4);
+		arm(g, [69, 80, 85, 92, 86, 76], o.skin, o.skin);
+		seg(g, [86, 74, 82, 60], INK, 6); disc(g, 81, 57, 5.6, 6, '#aeb6c4', 2.4); seg(g, [77.5, 56, 84.5, 56], 'rgba(22,18,15,.5)', 1.4);
 		head(g, { ...o, hairF: (c) => path(c, o.hair, 2.4, (p) => { p.moveTo(29, 40); p.bezierCurveTo(24, 10, 74, 6, 71, 38); p.bezierCurveTo(64, 26, 52, 24, 44, 23); p.bezierCurveTo(40, 32, 34, 34, 29, 40); }), face: (c) => { disc(c, 29, 55, 2.6, 4, '#f4c34a', 1.6); disc(c, 71, 55, 2.6, 4, '#f4c34a', 1.6); disc(c, 62, 51, 1, 1, INK, 0); }, hat: (c) => { path(c, '#e2517a', 2.4, (p) => { p.moveTo(66, 20); p.bezierCurveTo(70, 2, 88, 0, 90, 6); p.bezierCurveTo(84, 8, 80, 18, 70, 24); p.closePath(); }); seg(c, [68, 20, 84, 7], INK, 1.6); disc(c, 68, 21, 4, 4, '#ffd23f', 2); } }, m);
 	},
 	news(g, m) {
@@ -164,7 +165,7 @@ const FIG = {
 		g.restore();
 	},
 	sweeper(g, m) {
-		const o = { skin: '#c98e60', coat: '#d97a34', legs: '#3f4a3c', hair: '#d9d6cf', brow: '#d9d6cf', face: curly('#d9d6cf') };
+		const o = { skin: '#c98e60', lid: 0.5, coat: '#d97a34', legs: '#3f4a3c', hair: '#d9d6cf', brow: '#d9d6cf', face: curly('#d9d6cf') };
 		body(g, o);
 		seg(g, [50, 68, 50, 114], 'rgba(22,18,15,.45)', 2); box(g, 30, 92, 40, 6, 0, '#f7d67a', 2);
 		arm(g, [31, 76, 23, 92, 30, 106], o.coat, o.skin);

@@ -156,6 +156,16 @@ const hokmPlay = async (H, ms) => {
 };
 
 // five-hand poker: my first card to the first place that is free, taps skip the comparison
+/** «خال آخر»: any allowed button, as soon as it can be pressed; a tap on the card in between makes it quick. */
+const chPlay = async (H, ms) => {
+	const t0 = Date.now();
+	while (Date.now() - t0 < ms) {
+		const s = await H.state();
+		if (s.s !== 'running' || s.result) return;
+		await H.page.evaluate(() => { const b = document.querySelectorAll('.ch-btns.is-on .ch-btn'); b[Math.floor(Math.random() * b.length)]?.click(); });
+		await H.sleep(120);
+	}
+};
 const pdPlay = async (H, ms) => {
 	const t0 = Date.now();
 	while (Date.now() - t0 < ms) {
@@ -239,6 +249,16 @@ module.exports = {
 	chess: { over: false },
 	kashi: { over: false },
 	'dice-poker': { over: false }, // a full match is longer than the harness wait
+	'khal-akhar': {
+		matchStart: async (H) => {
+			if (!(await H.tapSel('[data-mx-card="solo"]')) || !(await H.sleep(400), await H.tapSel('[data-begin]'))) H.res.fail.push('START solo sheet not found');
+			await H.sleep(700);
+		},
+		play: chPlay,
+		toOver: chPlay,
+		overMs: 230000, // three minutes and the last turn
+		overRequired: true,
+	},
 	'panj-dast': { play: pdPlay, toOver: pdPlay, overMs: 150000, overRequired: true },
 	naqqash: {
 		matchStart: async (H) => {

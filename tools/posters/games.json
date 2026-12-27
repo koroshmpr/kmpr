@@ -100,6 +100,16 @@
   "diff": "متوسط"
  },
  {
+  "slug": "khal-akhar",
+  "title": "خال آخر",
+  "engine": "khal-akhar",
+  "genre": "دونفره / رومیزی",
+  "tagline": "رنگ، کمتر یا بیشتر، داخل یا بیرون، خال؛ چهار حدس درست، یک امتیاز",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "آسان"
+ },
+ {
   "slug": "pasur",
   "title": "پاسور",
   "engine": "pasur",
@@ -541,7 +551,7 @@
  },
  {
   "slug": "laleh-zar",
-  "title": "پرونده لاله‌زار",
+  "title": "معماهای خاله ریزبین",
   "engine": "laleh-zar",
   "genre": "فیلم",
   "tagline": "از آدم‌های خیابان بپرس، مقصر را دستگیر کن",
