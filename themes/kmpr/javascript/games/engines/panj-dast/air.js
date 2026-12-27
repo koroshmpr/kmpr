@@ -1,5 +1,5 @@
 /**
- * «پوکر پنج‌دست»: how a card moves. A card on the table is one element for its whole life ({ el, c, up, x, y, r, s, z }); it never
+ * «دست پنهان»: how a card moves. A card on the table is one element for its whole life ({ el, c, up, x, y, r, s, z }); it never
  * jumps, it goes from where it is to where it belongs. Five ways of putting it down, chosen by the player and seen by the rival.
  */
 import { cardFace, paintCard } from './cards.js';

@@ -261,12 +261,21 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
         <?php if (!$term) : ?>
             <!-- Pane: lobby -->
             <section class="gc-pane" id="lobby" role="tabpanel" data-pane="lobby" aria-label="لابی" hidden>
-                <?php /* Order (owner, 2026-12-25): who is here and what they play → start a game → chat. */ ?>
+                <?php /* Order (owner, 2026-12-27): requests to play (for me, then for everybody) → who is here, with the search → start a game → chat. */ ?>
                 <div class="kc-pane-head lb-head"><h2>لابی</h2><p class="lb-count"><i aria-hidden="true"></i><span data-online-label>نگاه می‌کنم کی اینجاست…</span></p></div>
                 <div class="lb">
-                    <section class="lb-box lb-who" aria-labelledby="lb-on-t">
-                        <h3 id="lb-on-t">کی چه بازی می‌کند؟</h3>
+                    <?php if ($online_ids) : ?>
+                    <section class="lb-box lb-req" aria-labelledby="lb-req-t" data-lb-req>
+                        <h3 id="lb-req-t">درخواست‌های بازی</h3>
+                        <ul class="lb-list" data-req-mine aria-live="polite" hidden></ul>
                         <ul class="lb-list" data-lobby aria-live="polite" hidden></ul>
+                        <div class="lb-none" data-req-none><p>الان کسی منتظر نیست. تو درخواست بده تا بقیه اینجا ببینند.</p><button type="button" class="lb-btn" data-req-start>درخواست می‌دهم</button></div>
+                        <ul class="lb-list" data-req-friends aria-live="polite" aria-label="درخواست‌های دوستی" hidden></ul>
+                    </section>
+                    <?php endif; ?>
+                    <section class="lb-box lb-who" aria-labelledby="lb-on-t">
+                        <h3 id="lb-on-t">کی اینجاست؟</h3>
+                        <?php if (kmpr_friends_on()) : // search of members and of who is here (javascript/account/find.js) ?><div class="lb-find" data-friend-find></div><?php endif; ?>
                         <ul class="lb-list" data-online aria-live="polite"><li class="lb-row is-ghost"><i></i><span></span></li><li class="lb-row is-ghost"><i></i><span></span></li></ul>
                         <button type="button" class="lb-more" data-online-more hidden></button>
                     </section>
@@ -279,7 +288,7 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                                 $rd = kmpr_game_data($rid, 'thumbnail');
                                 $rp = $rd['poster'] ?: kmpr_game_shot_url($rid); ?>
                                 <label class="lb-game">
-                                    <input type="radio" name="lb-game" value="<?= esc_attr($rd['engine']); ?>" data-url="<?= esc_url($rd['url']); ?>" <?= checked($k, 0, false); ?>>
+                                    <input type="radio" name="lb-game" value="<?= esc_attr($rd['engine']); ?>" data-url="<?= esc_url($rd['url']); ?>" data-id="<?= (int) $rid; ?>"<?= empty(kmpr_game_room_handlers()[$rd['engine']]['friends']) ? '' : ' data-friends'; ?> <?= checked($k, 0, false); ?>>
                                     <?php if ($rp) : ?><img src="<?= esc_url($rp); ?>" alt="" width="160" height="100" loading="lazy" decoding="async"><?php else : ?><span class="lb-game__ic"><?= kmpr_game_icon_svg($rd['engine']); // phpcs:ignore ?></span><?php endif; ?>
                                     <b><?= esc_html($rd['title']); ?></b>
                                     <small data-lb-wait="<?= esc_attr($rd['engine']); ?>" hidden></small>
@@ -290,7 +299,7 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                             <a class="lb-btn lb-btn--main" data-lb-find href="<?= esc_url(add_query_arg('find', '1', $lb0)); ?>" rel="nofollow">حریف پیدا کن</a>
                             <a class="lb-btn" data-lb-invite href="<?= esc_url(add_query_arg('create', '1', $lb0)); ?>" rel="nofollow">دوستم را دعوت می‌کنم</a>
                         </div>
-                        <p class="lb-note">اگر کسی منتظر نباشد، اسم تو در فهرست بالا می‌آید تا یکی وارد شود.</p>
+                        <p class="lb-note">اگر کسی منتظر نباشد، درخواستت در فهرست بالا می‌آید تا یکی قبول کند.</p>
                         <?php /* The field is not on the page until it is asked for: nothing can put the keyboard up by itself. */ ?>
                         <button type="button" class="lb-code-open" data-lb-code-open aria-expanded="false" aria-controls="lb-code-form">کد دعوت دارم</button>
                         <form class="lb-code" id="lb-code-form" data-lb-code hidden>

@@ -14,6 +14,7 @@ const tokens = () => {
 		return {};
 	}
 };
+export const tokenOf = (code) => tokens()[code] || '';
 const saveToken = (code, token) => {
 	try {
 		const t = tokens();

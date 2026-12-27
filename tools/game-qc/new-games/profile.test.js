@@ -60,7 +60,7 @@ async function me(b) {
 	await nav(p, () => document.querySelector('.me-g a[href*="/ranks/jota/"]').click());
 	ok((await at(p)) === '/games/ranks/jota/', 'a row leads to the board of its game', await at(p));
 	// addresses of old messages, and wrong ones
-	for (const [from, to] of [['/games/#ranks', '/games/ranks/'], ['/games/#leaders', '/games/ranks/'], ['/games/#profile', '/games/me/'], ['/games/#medals', '/games/me/medals/'], ['/games/#badges', '/games/me/medals/'], ['/games/#friends', '/games/me/'], ['/games/me/nope/', '/games/me/'], ['/games/me/ranks', '/games/me/ranks/']]) {
+	for (const [from, to] of [['/games/#ranks', '/games/ranks/'], ['/games/#leaders', '/games/ranks/'], ['/games/#profile', '/games/me/'], ['/games/#medals', '/games/me/medals/'], ['/games/#badges', '/games/me/medals/'], ['/games/#friends', '/account/'], ['/games/me/nope/', '/games/me/'], ['/games/me/ranks', '/games/me/ranks/']]) {
 		await p.goto('about:blank');
 		await p.goto(BASE + from, { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
 		for (let i = 0; i < 30 && (await at(p).catch(() => '')) !== to; i++) await sleep(150);

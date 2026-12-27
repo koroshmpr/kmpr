@@ -139,16 +139,37 @@ const device = () => { const ua = c.createECDH('prime256v1'); return { pub: ua.g
 		await A.go('/games/');
 		await A.page.evaluate((h) => window.kmprFriends && fetch('/wp-json/kmpr/v1/account/friends/request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-KMPR-Acct': '1', 'X-WP-Nonce': window.kmprAccount.nonce }, body: JSON.stringify({ player: h }) }), S.b.pub);
 		await B.go('/games/me/friends/');
-		R.ok((await B.has('[data-acc]')) && !(await B.says('.ka-toast', 'خبرت کنیم', 1500)) && (await asked(B)) === 0, 'on arrival: no question, the browser is not asked');
+		R.ok((await B.has('[data-acc]')) && !(await B.says('.ka-toast', 'خبرها روی این دستگاه خاموش', 1500)) && (await asked(B)) === 0, 'on arrival: no question, the browser is not asked');
 		await B.tap('[data-acc]');
-		R.ok((await B.says('.ka-toast', 'خبرت کنیم')) && (await asked(B)) === 0, 'after the first friend: an own line first', await B.text('.ka-toasts'));
+		R.ok((await B.says('.ka-toast', 'خبرها روی این دستگاه خاموش')) && (await asked(B)) === 0, 'after the first friend: an own line first', await B.text('.ka-toasts'));
 		await B.fits('question');
 		await B.shot('01-question');
-		await B.page.evaluate(() => [...document.querySelectorAll('.ka-toast button')].find((x) => x.textContent.trim() === 'خبرم کن').setAttribute('data-qc', ''));
+		await B.page.evaluate(() => [...document.querySelectorAll('.ka-toast button')].find((x) => x.textContent.trim() === 'روشن کن').setAttribute('data-qc', ''));
 		await B.tap('[data-qc]');
 		R.ok((await B.says('.ka-toast', 'خبرت می‌کنیم')) && (await asked(B)) === 1 && wp(`echo count(kmpr_push_devices(${uid('b')}));`) === '1', 'yes: the browser is asked, the device is saved', await B.text('.ka-toasts'));
 		await B.go('/games/me/friends/');
-		R.ok(!(await B.says('.ka-toast', 'خبرت کنیم', 2500)) && (await asked(B)) === 1, 'once');
+		R.ok(!(await B.says('.ka-toast', 'خبرها روی این دستگاه خاموش', 2500)) && (await asked(B)) === 1, 'once');
+		// whoever leaves it off is asked again: after 7, 14, then every 30 days, once a day at most, never during a game
+		{
+			const Q = 'خبرها روی این دستگاه خاموش', D = 864e5;
+			const at = async (u, v, ms, prep) => { // state of this device → is there a question?
+				await A.page.evaluate((o) => (localStorage.setItem('ka_push', JSON.stringify(o)), localStorage.removeItem('qc_perm')), v(Date.now()));
+				await A.go(u);
+				if (prep) await A.page.evaluate(prep);
+				return A.says('.ka-toast', Q, ms);
+			};
+			R.ok(!(await at('/games/', () => ({}), 13000)), 'reminder: not on the first day');
+			R.ok(!(await at('/games/', (n) => ({ asked: n - 6 * D, no: 1 }), 13000)), 'reminder: not after 6 days');
+			R.ok(await at('/games/', (n) => ({ asked: n - 8 * D, no: 1 }), 20000), 'reminder: again after a week');
+			await A.shot('04-reminder');
+			await A.go('/games/');
+			R.ok(!(await A.says('.ka-toast', Q, 13000)), 'reminder: once a day until it is answered');
+			R.ok(!(await at('/games/', (n) => ({ asked: n - 8 * D, no: 2 }), 13000)) && (await at('/games/', (n) => ({ asked: n - 15 * D, no: 2 }), 20000)), 'reminder: the second pause is two weeks');
+			await A.page.evaluate(() => [...document.querySelectorAll('.ka-toast button')].find((x) => x.textContent.trim() === 'بعداً').click());
+			R.ok((await A.page.evaluate(() => JSON.parse(localStorage.ka_push).no)) === 3 && (await asked(A)) === 0, 'reminder: «بعداً» counts, the browser was not asked');
+			R.ok(!(await at('/games/', (n) => ({ asked: n - 40 * D, no: 3 }), 13000, () => document.body.insertAdjacentHTML('beforeend', '<div data-game-shell data-state="playing"></div>'))), 'reminder: never during a game');
+			await A.page.evaluate(() => localStorage.removeItem('ka_push'));
+		}
 		R.ok(await B.says('.is-friend [data-inv]', '^دعوت به بازی$'), 'friends tab: «دعوت به بازی»');
 		await B.fits('friends tab');
 		await B.shot('02-friends');
@@ -253,16 +274,16 @@ const device = () => { const ua = c.createECDH('prime256v1'); return { pub: ua.g
 			gapless();
 			await A.go('/games/#lobby');
 			await A.beat();
-			const btn = `[data-online] [data-friend="${S.b.pub}"] .ka-fb.is-play`;
+			const btn = `[data-online] [data-ask-play][data-id="${S.b.pub}"]`;
 			R.ok(await A.has(btn, 30000), 'lobby: «دعوت» beside a friend who is here');
 			await A.page.$eval('[data-online]', (e) => e.scrollIntoView({ block: 'center' }));
 			await A.fits('lobby');
 			await A.shot('11-lobby');
 			await A.tap(btn);
-			R.ok(await A.has('.ka-dlg[open] select'), 'lobby: which game?');
-			await A.page.select('.ka-dlg[open] select', await A.page.$eval('.ka-dlg[open] select', (x) => [...x.options].find((o) => /ایکس/.test(o.textContent)).value));
+			R.ok(await A.has('.lb-ask[open] input[value="xo"]'), 'lobby: which game?');
+			await A.page.$eval('.lb-ask input[value="xo"]', (e) => e.click());
 			n = pushed.length;
-			await Promise.all([A.page.waitForNavigation({ timeout: 60000 }), A.tap('.ka-dlg[open] [value="go"]')]);
+			await Promise.all([A.page.waitForNavigation({ timeout: 60000 }), A.tap('.lb-ask [value="go"]')]);
 			await sleep(800);
 			if (await A.page.$('[data-overlay]:not([hidden]) [data-act="play"]')) await A.tap('[data-overlay]:not([hidden]) [data-act="play"]');
 			await A.has('.ka-iv li', 25000);

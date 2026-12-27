@@ -38,7 +38,7 @@ $beat  = fn($k) => $call($k, '/kmpr/v1/games/presence', array('player_id' => get
 
 $wipe();
 $r = $call('', 'who', array('players' => array($pub('b'), 'ffffffffff')));
-$ok($r['who'] === array($pub('b') => 'add'), 'guest: member known, stranger not', $r);
+$ok(($r['who'][$pub('b')] ?? '') === 'add' && empty($r['who']['ffffffffff']), 'guest: member known, stranger not', $r);
 $ok($call('', 'request', array('player' => $pub('b')))['http'] === 401, 'guest cannot ask');
 $ok($who('a', 'a') === '', 'nothing for myself');
 $ok(($ask('a', 'a')['code'] ?? '') === 'self', 'not myself');

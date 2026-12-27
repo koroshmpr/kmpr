@@ -1,7 +1,7 @@
 /**
  * Game Center hub: "your best" on cards, continue playing, daily challenge, online lobby; also the header
  * of every game page. The player's own page is profile.js.
- * Only network polling: lobby every 6s while the tab is visible and the lobby is on screen.
+ * The lobby lives on the presence heartbeat of pwa.js (every 5 s there): who is here, who waits, requests for me (lib/ask.js).
  */
 import { busy, leave } from './lib/going.js';
 import { store } from './lib/store.js';
@@ -15,6 +15,7 @@ import { gapo } from './lib/gapo.js';
 import { secrets } from './lib/secrets.js';
 import { lobbyChat } from './lib/lobby-chat.js';
 import { friendSlot } from './lib/friend-button.js';
+import { askButton, initAsks } from './lib/ask.js';
 import { askStage } from './lib/ask-stage.js';
 import { hubMusic } from './lib/hub-music.js';
 
@@ -480,43 +481,56 @@ function lobbyStart() {
 	});
 }
 
+/** The server sends whoever moved last first. Under a finger nobody may change places: known ones stay, new ones come at the end. */
+function steady(turn, list, key) {
+	list.forEach((x) => turn.has(key(x)) || turn.set(key(x), turn.size));
+	return [...list].sort((a, b) => turn.get(key(a)) - turn.get(key(b)));
+}
+
+/** «درخواست‌های بازی»: whoever waits for anybody. The rooms come with the heartbeat; until there is one (no name yet) they are asked for. */
 function lobby() {
 	const el = $('[data-lobby]');
 	if (!el) return;
-	let timer = 0;
-	let visible = false;
+	const turn = new Map();
+	let timer = 0, visible = false, beats = false;
+	const paint = (rooms) => {
+		const rows = steady(turn, rooms.filter((r) => !r.player || r.player !== store.player.hash), (r) => r.code);
+		document.querySelectorAll('.lb-start [data-lb-wait]').forEach((w) => {
+			const n = rows.filter((r) => r.engine === w.dataset.lbWait).length;
+			w.hidden = !n;
+			w.textContent = n ? `${fa(n)} نفر منتظر` : '';
+		});
+		const html = rows.map((r) => `<li class="lb-row is-wait" data-k="${esc(r.code)}">${avatarSvg(r.player || r.code, r.avatar || {}, 44)}<span><b>${esc(r.host)}</b><small>بیا «${esc(r.title)}»</small></span><a href="${esc(r.url)}" class="lb-btn lb-btn--main" rel="nofollow" aria-label="قبول: بازی ${esc(r.title)} با ${esc(r.host)}">قبول</a></li>`).join('');
+		el.hidden = !html;
+		waiting = new Set(rows.map((r) => r.player));
+		soft(el, html);
+	};
+	window.addEventListener('kmpr:presence', (e) => {
+		beats = true;
+		paint((e.detail || {}).waiting || []);
+	});
 	const load = async () => {
 		clearTimeout(timer);
-		if (document.hidden || !visible) return;
-		try {
-			const res = await online.lobby();
-			if (res && res.ok) {
-				const mine = (r) => r.player && r.player === store.player.hash;
-				const rows = res.rooms.filter((r) => !mine(r));
-				document.querySelectorAll('[data-lb-wait]').forEach((w) => {
-					const n = rows.filter((r) => r.engine === w.dataset.lbWait).length;
-					w.hidden = !n;
-					w.textContent = n ? `${fa(n)} نفر منتظر` : '';
-				});
-				const html = res.rooms.map((r) => `<li class="lb-row is-wait" data-k="${esc(r.code)}">${avatarSvg(r.player || r.code, r.avatar || {}, 44)}<span><b>${esc(r.host)}${mine(r) ? ' (تو)' : ''}</b><small>منتظر حریف در «${esc(r.title)}»</small></span>${mine(r) ? '' : `<a href="${esc(r.url)}" class="lb-btn lb-btn--main" rel="nofollow" aria-label="برو تو: بازی ${esc(r.title)} با ${esc(r.host)}">بازی کن</a>`}</li>`).join('');
-				el.hidden = !html;
-				waiting = new Set(res.rooms.map((r) => r.player));
-				window.dispatchEvent(new Event('kmpr:lobby-rooms'));
-				soft(el, html);
-			}
-		} catch (e) {
-			/* ignore */
-		}
+		if (document.hidden || !visible || beats) return;
+		const res = await online.lobby().catch(() => null);
+		if (res && res.ok && !beats) paint(res.rooms);
 		timer = setTimeout(load, 6000);
 	};
 	new IntersectionObserver((en) => {
 		visible = en[en.length - 1].isIntersecting; // several entries can arrive together: the last one is now
 		if (visible) {
-			load();
+			setTimeout(load, 1500);
 			window.dispatchEvent(new Event('kmpr:lobby-open')); // who is here: now, not at the next beat
 		} else clearTimeout(timer);
-	}).observe(el.closest('.lb') || el); // the whole pane: the game row above also shows who waits
+	}).observe(el.closest('.lb') || el); // the whole pane
 	document.addEventListener('visibilitychange', () => !document.hidden && visible && load());
+	$('[data-req-start]')?.addEventListener('click', () => {
+		const to = $('.lb-start');
+		to.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+		to.classList.remove('is-hint');
+		void to.offsetWidth;
+		to.classList.add('is-hint');
+	});
 }
 
 /* ---------------- tabs: games / lobby (hash-addressable, both slide) ---------------- */
@@ -729,6 +743,7 @@ function presence() {
 	const more = $('[data-online-more]');
 	const counts = document.querySelectorAll('[data-online-count]');
 	const label = $('[data-online-label]');
+	const turn = new Map();
 	let d = null, all = false;
 	const paint = () => {
 		if (!d) return;
@@ -741,11 +756,12 @@ function presence() {
 		if (label) label.textContent = others ? `${fa(d.count || 0)} نفر اینجاست` : 'الان فقط تو اینجایی';
 		if (!list) return;
 		const rank = (u) => (u.me ? 2 : u.where === 'hub' ? 1 : 0);
-		const rows = [...rest].sort((a, b) => rank(a) - rank(b));
+		const group = (u) => (u.me ? 2 : window.kmprFriends?.state?.(u.id) === 'friends' ? 0 : 1); // friends are never behind «نفر دیگر»
+		const rows = steady(turn, [...rest].sort((a, b) => rank(a) - rank(b)), (u) => u.id).sort((a, b) => group(a) - group(b));
 		const html = rows.slice(0, all ? 40 : SHORT).map((u) => {
 			const g = u.where !== 'hub' && games.find((x) => x.engine === u.where);
-			return `<li class="lb-row${g ? ' is-play' : ''}" data-k="${esc(u.id)}">${avatarSvg(u.id, u.avatar || {}, 44)}<span><b>${esc(u.nick)}${u.me ? ' (تو)' : ''}</b><small>${u.where === 'hub' ? 'توی لابی می‌چرخد' : `دارد «${esc(u.title)}» بازی می‌کند`}</small></span>${g && !u.me ? `<a href="${esc(g.url)}" class="lb-row__g" aria-label="بازی ${esc(g.title)} را باز کن">${g.cover || g.shot ? `<img src="${esc(g.cover || g.shot)}" width="80" height="50" alt="" loading="lazy" decoding="async">` : ''}<i>من هم</i></a>` : ''}${u.me ? '' : friendSlot(u.id, { name: u.nick, mini: true, play: true })}</li>`;
-		}).join('') + (others || waiting.size ? '' : '<li class="lb-empty">هنوز کس دیگری نیامده. یک بازی انتخاب کن و دوستت را بیاور، یا توی گپ پیام بگذار.</li>');
+			return `<li class="lb-row${g ? ' is-play' : ''}" data-k="${esc(u.id)}">${avatarSvg(u.id, u.avatar || {}, 44)}<span><b>${esc(u.nick)}${u.me ? ' (تو)' : ''}</b><small>${u.where === 'hub' ? 'توی لابی می‌چرخد' : `مشغول «${esc(u.title)}»`}</small></span>${g && !u.me ? `<a href="${esc(g.url)}" class="lb-row__g" aria-label="بازی ${esc(g.title)} را باز کن">${g.cover || g.shot ? `<img src="${esc(g.cover || g.shot)}" width="80" height="50" alt="" loading="lazy" decoding="async">` : ''}<i>من هم</i></a>` : ''}${u.me ? '' : friendSlot(u.id, { name: u.nick, mini: true }) + askButton(u)}</li>`;
+		}).join('') + (others ? '' : '<li class="lb-empty">هنوز کس دیگری نیامده. یک بازی انتخاب کن و دوستت را بیاور، یا توی گپ پیام بگذار.</li>');
 		soft(list, html);
 		more.hidden = rows.length <= SHORT;
 		more.textContent = all ? 'کمتر' : `${fa(rows.length - SHORT)} نفر دیگر`;
@@ -758,7 +774,6 @@ function presence() {
 		d = e.detail || {};
 		paint();
 	});
-	window.addEventListener('kmpr:lobby-rooms', paint);
 }
 
 /* spotlight: animated pixel Korosh (running in place) when the featured game has no cover */
@@ -784,7 +799,8 @@ export function initHub() {
 	rails();
 	starfield();
 	lobbyStart();
-	lobby();
+	lobby(); // before initAsks: it says whether the list is empty
+	initAsks(soft);
 	lobbyChat();
 	tabs();
 	presence();

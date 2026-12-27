@@ -263,11 +263,15 @@ html.game-lock body {
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #f59e0b) 25%, transparent);
 }
 .game-hp {
-	position: absolute !important;
-	left: -9999px !important;
+	position: absolute;
 	width: 1px;
 	height: 1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%); /* never far outside: in a dialog that makes it scroll sideways */
 	opacity: 0;
+	pointer-events: none;
 }
 
 /* toasts */
@@ -749,6 +753,14 @@ body.admin-bar {
 .mxm-duel__empty { display: grid; place-items: center; width: 52px; height: 52px; border: 2px dashed #b9e2cf; border-radius: var(--r); font-size: 1.5rem; font-weight: 900; color: #fff; }
 .mxm-slow { margin: 0; font-size: 0.95rem; font-weight: 700; line-height: 1.8; color: #ffd97a; }
 .mxm-slow[hidden] { display: none; }
+.mxm-ask { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border-radius: var(--r); background: #0a1120; }
+.mxm-ask svg { flex: none; }
+.mxm-ask p { flex: 1; min-width: 0; margin: 0; }
+.mxm-ask :is(b, p > span) { display: block; }
+.mxm-ask b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 900; color: #fff; }
+.mxm-ask p > span { font-size: 0.88rem; line-height: 1.7; color: #ffd97a; }
+.mxm-ask.is-coming p > span { color: #7ce3b5; }
+.mxm-ask [hidden] { display: none; }
 .mxm-invite { display: grid; gap: 0.6rem; }
 .mxm-invite__code { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0; padding: 0.5rem 0.9rem; border-radius: var(--r); background: #0a1120; color: #c3cddd; font-size: 0.9rem; }
 .mxm-invite__code b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.9rem; font-weight: 900; letter-spacing: 0.14em; color: #fff; user-select: text; }

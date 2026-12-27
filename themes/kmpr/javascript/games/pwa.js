@@ -549,7 +549,7 @@ async function devicePlayer() {
 				/* offline: ignore */
 			}
 			clearTimeout(t); // a call that overlapped this one
-			t = setTimeout(beat, inLobby() ? 8000 : busy() ? 25000 : 12000);
+			t = setTimeout(beat, inLobby() ? 5000 : busy() ? 25000 : 12000);
 		};
 		document.addEventListener('visibilitychange', () => !document.hidden && beat());
 		window.addEventListener('kmpr:lobby-open', beat);

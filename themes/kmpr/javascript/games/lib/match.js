@@ -39,6 +39,7 @@ import { online, api as rest } from './api.js';
 import { avatarSvg } from './avatar.js';
 import { esc, fa, h } from './util.js';
 import { friendSlot, friendRow, inviteSlot } from './friend-button.js';
+import { askOf, askSlot } from './ask.js';
 
 const BTN = 'inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded font-black text-sm whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 export const BTN_PRIMARY = `${BTN} bg-secondary hover:bg-amber-500 text-slate-950`;
@@ -574,6 +575,7 @@ export function createMatchUI(stage, api, cfg) {
 		const url = shareUrl(view);
 		const text = `بیا با هم «${document.title.split('|')[0].trim()}» بازی کنیم! کد اتاق: ${view.code}`;
 		return `<div class="mxm-invite">
+				${askSlot(view)}
 				${inviteSlot(view)}
 				<p class="mxm-invite__code"><span>کد اتاق</span><b dir="ltr" data-code>${esc(view.code)}</b></p>
 				<button type="button" class="mxm-go" data-mx="copy" data-url="${esc(url)}"${view.public ? '' : ' data-autofocus'}>کپی لینک دعوت</button>
@@ -588,14 +590,15 @@ export function createMatchUI(stage, api, cfg) {
 		if (layer.querySelector(`[data-wait="${view.code}"]`)) return; // already on screen: keep focus, clock and scroll
 		const invite = inviteBox(view);
 		const mine = view.players.find((p) => p.seat === view.seat) || {};
+		const asked = askOf(view.code); // «درخواست بازی» to one person
 		waitAt = Date.now();
 		showLayer(`<div class="mxm mxm--wait" data-wait="${esc(view.code)}" ${color('online')}>
 			${sheetTop(2, 'cancel')}
-			${heading(view.public ? 'منتظر یک حریف…' : 'منتظر دوستت…', view.public ? 'همین‌جا بمان. تا کسی برسد، بازی خودش شروع می‌شود.' : 'لینک را برایش بفرست و همین‌جا بمان. وقتی بازش کند، بازی خودش شروع می‌شود.')}
+			${heading(view.public ? 'منتظر یک حریف…' : asked ? `منتظر ${esc(asked.name)}…` : 'منتظر دوستت…', asked && !view.public ? 'همین‌جا بمان. وقتی قبول کند، بازی خودش شروع می‌شود.' : view.public ? 'همین‌جا بمان. تا کسی برسد، بازی خودش شروع می‌شود.' : 'لینک را برایش بفرست و همین‌جا بمان. وقتی بازش کند، بازی خودش شروع می‌شود.')}
 			<div class="mxm-duel">
 				<div>${playerAvatar('me', 52)}<b>${esc(mine.nick || store.player.nickname || '')}</b><small>تو</small></div>
 				<span class="mxm-duel__vs"><span class="mx-dots" aria-hidden="true"><i></i><i></i><i></i></span><small data-mx-secs>${fa(0)} ثانیه</small></span>
-				<div><span class="mxm-duel__empty" aria-hidden="true">؟</span><b>${view.public ? 'حریف' : 'دوستت'}</b><small>هنوز نیامده</small></div>
+				<div><span class="mxm-duel__empty" aria-hidden="true">؟</span><b>${view.public ? 'حریف' : asked ? esc(asked.name) : 'دوستت'}</b><small>هنوز نیامده</small></div>
 			</div>
 			${view.public ? `<p class="mxm-slow" data-mx-slow role="status" hidden>هنوز کسی نیامده. می‌توانی منتظر بمانی، یا تا آن موقع ${cfg.ai ? 'با ربات' : 'تنها'} بازی کنی.</p>` : invite}
 			${cfg.ai || cfg.solo ? `<button type="button" class="${view.public ? 'mxm-go' : 'mxm-small'}" data-mx="robot"${view.public ? ' data-autofocus' : ''}>${cfg.ai ? 'تا بیاید با ربات بازی می‌کنم' : cfg.solo.wait || 'تا بیاید تنها بازی می‌کنم'}</button>` : ''}
@@ -636,6 +639,8 @@ export function createMatchUI(stage, api, cfg) {
 		if (x) el.textContent = `${x.name} ${x.s === 'coming' ? 'دارد می‌آید' : 'الان نمی‌تواند'}`;
 	};
 	window.addEventListener('kmpr:invite-state', onInvited);
+	const onAsked = (e) => onInvited({ detail: { code: e.detail.code, list: [e.detail.ask] } });
+	window.addEventListener('kmpr:ask-state', onAsked);
 
 	/* «تا بیاید با ربات بازی می‌کنم»: the room stays open behind a robot game (its own variable, so engines never see it) */
 	let bg = null;
@@ -1235,6 +1240,7 @@ export function createMatchUI(stage, api, cfg) {
 			window.removeEventListener('keydown', onEsc, true);
 			window.removeEventListener('kmpr:room-wanted', onWanted);
 			window.removeEventListener('kmpr:invite-state', onInvited);
+			window.removeEventListener('kmpr:ask-state', onAsked);
 			clearTimeout(liveT);
 			clearTimeout(waitT);
 			dropBg();

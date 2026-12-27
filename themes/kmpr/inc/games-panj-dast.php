@@ -1,6 +1,6 @@
 <?php
 /**
- * «پوکر پنج‌دست» (engine `panj-dast`) — online room handler, 2 seats, match to 1, 3 or 5 points.
+ * «دست پنهان» (engine `panj-dast`) — online room handler, 2 seats, match to 1, 3 or 5 points.
  *
  * Rules = javascript/games/engines/panj-dast/rules.js (change both; panj-dast.test.js --rules compares them).
  * The server shuffles and deals. What a seat may not know (the rival's hand, the card he just drew, the card he burnt, the pack)

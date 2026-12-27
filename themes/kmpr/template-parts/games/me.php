@@ -114,7 +114,7 @@ $wait  = '<p class="me-wait" role="status"><i></i><i></i><i></i><span class="sr-
                                     <?= $ic('users', 24); // phpcs:ignore ?><span><b>دعوت به بازی</b><small>خاموش باشد، هیچ دعوتی به تو نمی‌رسد.</small></span><i class="me-sw" aria-hidden="true"></i>
                                 </button>
                                 <button type="button" class="me-opt" role="switch" aria-checked="false" data-inv-sw="here">
-                                    <?= $ic('bell', 24); // phpcs:ignore ?><span><b>خبر روی این دستگاه</b><small>وقتی سایت بسته است هم دعوت دوستت برسد.</small></span><i class="me-sw" aria-hidden="true"></i>
+                                    <?= $ic('bell', 24); // phpcs:ignore ?><span><b>خبر روی این دستگاه</b><small>وقتی سایت بسته است هم درخواست بازی دوستت برسد.</small></span><i class="me-sw" aria-hidden="true"></i>
                                 </button>
                                 <button type="button" class="me-opt" role="switch" aria-checked="false" data-inv-sw="quiet">
                                     <?= $ic('moon', 24); // phpcs:ignore ?><span><b>ساعت آرامش</b><small>در این ساعت‌ها هیچ خبری به گوشی‌ات نمی‌آید.</small></span><i class="me-sw" aria-hidden="true"></i>

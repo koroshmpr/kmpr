@@ -191,8 +191,8 @@ const rules = async (R) => {
 		return out.concat(out.length ? l.join() : []);
 	});
 	/** Plays by itself until it is my turn on a trick somebody else opened, then stops there. */
-	const myMoment = async (p, ms = 60000) => {
-		await p.page.evaluate(() => { window.qcReady = false; window.qcStop = (s) => s.ph === 'play' && s.turn === 0 && s.trick.length >= 1 && s.trick.length < s.cnt.length && (document.querySelector('.hk-fx') ? 'wait' : (window.qcReady = true)); });
+	const myMoment = async (p, ms = 60000, lead = false) => {
+		await p.page.evaluate((lead) => { window.qcReady = false; window.qcStop = (s) => s.ph === 'play' && s.turn === 0 && s.trick.length >= (lead ? 0 : 1) && s.trick.length < s.cnt.length && (document.querySelector('.hk-fx') ? 'wait' : (window.qcReady = true)); }, lead);
 		await auto(p);
 		const ok = await wait(p, () => window.qcReady, ms);
 		await auto(p, false);
@@ -584,6 +584,74 @@ const rules = async (R) => {
 			s = await S(p);
 			const w = s.won.slice().sort((a, b) => b - a);
 			R.ok(LONG || (w[0] === 7 && w[1] < 7) || (w[0] === 6 && w[1] === 6), 'three: the round ends with 7 tricks or two players at 6', s.won.join('-'));
+			return [p];
+		},
+		/** My hand on a phone: one row, and a finger always gets the card it sees. */
+		async hand() {
+			let p = await person('a', '/games/hokm/');
+			await board(p, 'three');
+			// what the eye sees at half the height of the row: [card, middle, width] of every strip
+			const strips = () => p.page.evaluate(() => {
+				const all = [...document.querySelectorAll('.hk-hand .hk-card')], b = all.map((e) => e.getBoundingClientRect());
+				const y = Math.max(...b.map((r) => r.top)) + b[0].height * 0.45, out = [];
+				for (let x = 0; x < innerWidth; x++) {
+					const e = document.elementFromPoint(x, y)?.closest('.hk-hand .hk-card');
+					if (!e) continue;
+					const l = out[out.length - 1];
+					if (l && l.c === Number(e.dataset.c)) l.w++;
+					else out.push({ c: Number(e.dataset.c), x, w: 1, ok: e.classList.contains('is-ok') });
+				}
+				const tops = b.map((r) => r.top);
+				return { y, n: all.length, spread: Math.max(...tops) - Math.min(...tops), h: b[0].height, left: Math.min(...b.map((r) => r.left)), right: innerWidth - Math.max(...b.map((r) => r.right)), l: out.map((o) => ({ ...o, x: o.x + o.w / 2 })) };
+			});
+			const lifted = () => p.page.evaluate(() => Number(document.querySelector('.hk-hand .is-sel')?.dataset.c ?? -1));
+			let [free, bound] = [0, 0];
+			for (let round = 0; round < 24 && (free < 1 || bound < 2); round++) {
+				const s = await myMoment(p, 60000, true);
+				if (!s) break;
+				if (!free && s.hand.length < 15) { // the full hand, all of it open, has not come: deal again
+					const next = await person('a', '/games/hokm/');
+					await p.page.browserContext().close();
+					p = next;
+					await board(p, 'three');
+					continue;
+				}
+				await sleep(700);
+				const v = await strips(), open = v.l.every((x) => x.ok);
+				if (open ? free : bound > 1 || v.n < 9) { await p.page.evaluate(() => hkAuto()); await sleep(500); continue; }
+				open ? free++ : bound++;
+				const t = `${v.n} cards, ${open ? 'all may be played' : `${v.l.filter((x) => x.ok).length} may be played`}`;
+				R.ok(v.l.length === v.n && v.spread < v.h * 0.4 && v.left >= 0 && v.right >= 0, `hand: one row, every card shows (${t})`, `${v.l.length} strips, tops ${v.spread.toFixed(0)} px apart, edges ${v.left.toFixed(0)}/${v.right.toFixed(0)}`);
+				R.ok(open || Math.min(...v.l.filter((x) => x.ok).map((x) => x.w)) >= 20, `hand: room for the finger (${t})`, v.l.map((x) => (x.ok ? x.w : `(${x.w})`)).join(' '));
+				await shot(p, `hand-${v.n}-${open ? 'all' : 'some'}`);
+				const bad = [];
+				for (const k of v.l.filter((x) => x.ok)) for (const dx of [-0.3, 0, 0.3]) {
+					const x = k.x + dx * k.w;
+					await p.page.touchscreen.touchStart(x, v.y);
+					const got = await lifted();
+					await p.page.touchscreen.touchMove(x, 60);
+					await p.page.touchscreen.touchEnd();
+					if (got !== k.c) bad.push(`${k.c}→${got} (${dx})`);
+				}
+				R.ok(!bad.length && (await S(p)).hand.length === v.n, `hand: the finger lifts what it touches, pulled away nothing is played (${t})`, bad.join(' '));
+				const k = v.l.filter((x) => x.ok)[Math.floor(v.l.filter((x) => x.ok).length / 2)];
+				await p.page.touchscreen.tap(k.x, v.y);
+				await sleep(300);
+				const after = await S(p);
+				if (k.w < 21) {
+					R.ok(after.hand.length === v.n && (await lifted()) === k.c, 'hand: a narrow strip: the first tap only lifts', await p.page.$eval('[data-msg]', (e) => e.textContent));
+					await shot(p, 'hand-lifted');
+					const other = v.l.filter((x) => x.ok).at(1);
+					await p.page.touchscreen.tap(other.x, v.y);
+					await sleep(300);
+					R.ok((await S(p)).hand.length === v.n && (await lifted()) === other.c, 'hand: another strip: that one instead');
+					const top = await p.page.$eval('.hk-hand .is-sel', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + 14]; });
+					await p.page.touchscreen.tap(...top);
+					await sleep(350);
+					R.ok(!(await S(p)).hand.includes(other.c), 'hand: a tap on the part that stands out plays it');
+				} else R.ok(!after.hand.includes(k.c), 'hand: a wide strip: one tap plays', String(k.w));
+			}
+			R.ok(free && bound, 'hand: seen both ways', `${free} free, ${bound} bound`);
 			return [p];
 		},
 		async four() {

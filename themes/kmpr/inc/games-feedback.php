@@ -8,6 +8,7 @@
  *   new game, sent from the hub (no `_gfb_game`). `_gfb_hub` = a message about the whole game center (hub: 1, any other kind).
  * - REST: POST kmpr/v1/games/rate {game, player_id, stars}
  *         POST kmpr/v1/games/feedback {game | hub: 1, kind, text, contact?, stars?, env?} · {kind:'game', title, text?, mode?, contact?}
+ * - Answers to the player + the assistant's desk key: games-feedback-reply.php.
  * - Owner: games-feedback-notify.php (Telegram + Bale), games-feedback-admin.php (wp-admin), games-feedback-panel.php (/panel/feedback/).
  * - Switches in «بازی‌ها › تنظیمات آرشیو › صفحه هر بازی»: gs_feedback_on (messages), gs_rating_on (stars), gs_suggest_on (hub).
  *
@@ -254,6 +255,7 @@ function kmpr_gfb_rest(WP_REST_Request $req)
             '_gfb_mode'    => $is_new && isset($modes[$mode]) ? $mode : '',
             '_gfb_stars'   => !$is_new && $stars >= 1 && $stars <= 5 ? $stars : 0,
             '_gfb_nick'    => $nick,
+            '_gfb_pub'     => kmpr_gfb_pub($req->get_param('player_id')), // for the answer (games-feedback-reply.php)
             '_gfb_contact' => mb_substr(sanitize_text_field((string) $req->get_param('contact')), 0, 80),
             '_gfb_env'     => mb_substr(sanitize_text_field((string) $req->get_param('env')), 0, 160),
         )),
@@ -303,6 +305,8 @@ function kmpr_gfb_item($id)
         'env'     => (string) $m('env'),
         'note'    => (string) $m('note'),
         'sent'    => (array) ($m('sent') ?: array()),
+        'known'   => $m('pub') !== '', // the answer can go to the player's game center
+        'reply'   => $m('reply') !== '' ? array('text' => html_entity_decode((string) $m('reply'), ENT_QUOTES, 'UTF-8'), 't' => (int) $m('reply_t'), 'seen' => (int) $m('reply_seen')) : null,
         'ts'      => (int) get_post_time('U', true, $p),
     );
 }
@@ -359,6 +363,7 @@ function kmpr_gr_table_rows()
 
 require_once __DIR__ . '/games-feedback-notify.php';
 require_once __DIR__ . '/games-feedback-panel.php';
+require_once __DIR__ . '/games-feedback-reply.php';
 if (is_admin()) {
     require_once __DIR__ . '/games-feedback-admin.php';
 }

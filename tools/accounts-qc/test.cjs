@@ -31,13 +31,13 @@ const XO_URL = php('echo get_permalink(get_posts(array("post_type"=>"game","numb
 const PID_A = 'aaaaaaaa-1111-4111-8111-' + Date.now().toString(16).padStart(12, '0').slice(-12);
 const PID_B = 'bbbbbbbb-2222-4222-8222-' + Date.now().toString(16).padStart(12, '0').slice(-12);
 const RUN = Date.now().toString(36).slice(-5);
-const U1 = 'qcacct1' + RUN;
-const U2 = 'qcacct2' + RUN;
+const U1 = `qcacct1${RUN}@example.com`; // accounts are made with an e-mail address
+const U2 = `qcacct2${RUN}@example.com`;
 const PW = 'Qc-strong-pass-42';
 
 const CLEANUP = `
 global $wpdb;
-foreach (get_users(array("search"=>"qcacct*","search_columns"=>array("user_login"))) as $u) {
+foreach (get_users(array("search"=>"qcacct*","search_columns"=>array("user_login","user_email"))) as $u) {
   $pid = get_user_meta($u->ID, "kmpr_pid", true);
   if ($pid) { $wpdb->delete(kmpr_games_table(), array("player_id"=>$pid)); $wpdb->delete(kmpr_games_players_table(), array("player_id"=>$pid)); $m=get_option("kmpr_sub_members",array()); unset($m[$pid]); update_option("kmpr_sub_members",$m,false); }
   require_once ABSPATH."wp-admin/includes/user.php"; wp_delete_user($u->ID);
@@ -57,6 +57,7 @@ function seedAnon(pid, best, kr, stars, lessons, extraGames = {}) {
 (async () => {
 	const prevOn = php('echo (int) get_option("options_acct_on", 0);');
 	php(CLEANUP);
+	php(`foreach (array("127.0.0.1", "::1") as $ip) { $_SERVER["REMOTE_ADDR"] = $ip; kmpr_acct_reset_count("reg", kmpr_acct_ip_key()); } global $wpdb; $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '%kmpr_grl_%'");`); // 5 sign-ups an hour, 20 rooms in ten minutes: the tests before may have used them up
 	php('update_option("options_acct_on",1); update_option("_options_acct_on","field_kmpr_acct_on"); update_option("options_friends_on",1); update_option("_options_friends_on","field_kmpr_friends_on"); update_option("options_acct_notify_signup",0); echo 1;');
 	// Server-side anonymous history for both devices: a leaderboard row each + a paid subscription each.
 	const now = Math.floor(Date.now() / 1000);
@@ -76,8 +77,9 @@ function seedAnon(pid, best, kr, stars, lessons, extraGames = {}) {
 		a.on('pageerror', (e) => errs.push(e.message));
 		await a.goto(BASE + '/account/', { waitUntil: 'domcontentloaded' });
 		await a.evaluate(seedAnon(PID_A, 120, 3, { 0: 2, 1: 3 }, [11, 12]));
-		await a.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-		await a.click('[data-acct-btn][data-acct-open]');
+		await a.goto(BASE + '/games/', { waitUntil: 'load' }); // the way in is the menu of the game center, not the site header (owner's choice)
+		await sleep(1200);
+		await a.evaluate(() => (document.querySelectorAll('dialog[open]').forEach((d) => d.close()), window.kmprAccounts.open('login')));
 		await a.waitForSelector('.ka-dlg[open] [data-form="login"]');
 		await a.click('.ka-dlg [data-tab="register"]');
 		await sleep(200);
@@ -86,9 +88,9 @@ function seedAnon(pid, best, kr, stars, lessons, extraGames = {}) {
 		await a.type('.ka-dlg [data-form="register"] [name="username"]', U1);
 		await a.type('.ka-dlg [data-form="register"] [name="password"]', PW);
 		await Promise.all([a.waitForNavigation({ waitUntil: 'domcontentloaded' }), a.click('.ka-dlg [data-form="register"] [type="submit"]')]);
-		const uid1 = Number(php(`echo get_user_by("login","${U1}")->ID;`));
+		const uid1 = Number(php(`echo get_user_by("email","${U1}")->ID;`));
 		check('sign-up creates a subscriber visitor account', uid1 > 0 && php(`$u=get_userdata(${uid1}); echo implode(",",$u->roles), get_user_meta(${uid1},"kmpr_acct",true)?"+acct":"";`) === 'subscriber+acct');
-		check('header shows initials after sign-up', await a.$('.ka-hbtn.is-in'));
+		check('the page knows the member after sign-up', await a.evaluate(() => !!window.kmprAccount.user));
 		const accPid = php(`echo get_user_meta(${uid1},"kmpr_pid",true);`);
 		check('first device keeps its player id as the account id', accPid === PID_A, accPid);
 		const profA = await a.evaluate(() => JSON.parse(localStorage.getItem('kmpr_arcade_v1')));
@@ -175,10 +177,11 @@ function seedAnon(pid, best, kr, stars, lessons, extraGames = {}) {
 		await c.waitForSelector('[data-friends-root] [data-settings]');
 		const handle2 = await c.$eval('[data-settings] [name="handle"]', (e) => e.value);
 		await b.goto(BASE + '/account/?f=1#friends', { waitUntil: 'domcontentloaded' });
-		await b.waitForSelector('[data-add] [name="handle"]');
-		await b.type('[data-add] [name="handle"]', '@' + handle2);
-		await b.click('[data-add] [type="submit"]');
-		await b.waitForFunction(() => /فرستاده شد/.test(document.querySelector('[data-add] [data-err]')?.textContent || ''));
+		await b.waitForSelector('[data-friend-find] input');
+		await b.type('[data-friend-find] input', '@' + handle2);
+		await b.waitForSelector('[data-friend-find] .ka-fb.is-add');
+		await b.click('[data-friend-find] .ka-fb.is-add');
+		await b.waitForSelector('[data-friend-find] .ka-fb.is-sent');
 		check('friend request by handle sent', true, '@' + handle2);
 		await c.reload({ waitUntil: 'domcontentloaded' });
 		await c.waitForSelector('[data-acc]');
@@ -213,7 +216,7 @@ function seedAnon(pid, best, kr, stars, lessons, extraGames = {}) {
 		await b.waitForFunction(() => /[?&]room=|data-room|کد اتاق/.test(location.href + document.body.innerText), { timeout: 20000 }).catch(() => {});
 		await sleep(3000);
 		await b.screenshot({ path: path.join(OUT, 'm-06-inviter-room.png') });
-		const inv = JSON.parse(php(`echo wp_json_encode(get_transient("kmpr_finv_" . get_user_by("login","${U2}")->ID));`) || 'null');
+		const inv = JSON.parse(php(`echo wp_json_encode(get_transient("kmpr_finv_" . get_user_by("email","${U2}")->ID));`) || 'null');
 		check('invite stored for the friend with the room code', Array.isArray(inv) && inv.length === 1 && /^[A-Z0-9]{6}$/.test(inv[0].code), inv && inv[0] && inv[0].code);
 		const toast = await c.waitForSelector('.ka-toast', { timeout: 40000 }).catch(() => null);
 		check('friend sees the invite toast in the game center (presence piggyback)', !!toast);

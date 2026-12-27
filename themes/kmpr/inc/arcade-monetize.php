@@ -793,6 +793,18 @@ function kmpr_am_render_support_card($surface, $compact = false)
     <?php
 }
 
+/** Text of the support button without the emoji somebody may have typed. */
+function kmpr_am_support_label()
+{
+    return trim(preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/u', '', (string) kmpr_am_opt('am_support_btn'))) ?: 'حمایت با یک قهوه';
+}
+
+/** The cup and the little one beside it: support band and the card at the end of a game. */
+function kmpr_am_cup_svg()
+{
+    return '<svg class="gcof__pic" viewBox="0 0 33 18" shape-rendering="crispEdges" aria-hidden="true"><g class="gcof__steam" fill="#f4e3d0"><path d="M19 3h1v2h-1zM20 1h1v2h-1z"/><path d="M24 3h1v2h-1zM23 1h1v2h-1z"/></g><path fill="#f7ecdf" d="M15 7h14v9h-14zM17 16h10v2h-10zM29 9h3v1h-3zM31 10h1v3h-1zM29 13h3v1h-3z"/><path fill="#d8bfa6" d="M27 8h2v8h-2zM25 16h2v2h-2z"/><path fill="#4a2413" d="M16 7h12v1h-12z"/><path fill="#ff4d5a" d="M18 10h2v1h-2zM21 10h2v1h-2zM18 11h5v1h-5zM19 12h3v1h-3zM20 13h1v1h-1z"/><g class="gcof__me"><g transform="translate(1 8)"><path fill="#38e0c8" d="M4 0h2v2h-2zM1 9h2v1h-2zM7 9h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h10v6h-10z"/><path fill="#b3202f" d="M0 8h10v1h-10z"/><path fill="#ff8f98" d="M.5 6.3h1.6v.8h-1.6zM7.9 6.3h1.600v.8h-1.600z"/><path fill="#7c1220" d="M3.200 6.400h.5v.5h-.5zM3.700 6.900h2.600v.5h-2.600zM6.300 6.400h.5v.5h-.5z"/><path fill="#fff" d="M4.150 7.400h.8v.7h-.8zM5.050 7.400h.8v.7h-.8z"/><g class="is-look"><path fill="#fff" d="M1 3h3v3h-3zM6 3h3v3h-3z"/><path fill="#05070f" d="M3 4h1v1h-1zM8 4h1v1h-1z"/></g><path class="is-glad" fill="#05070f" d="M1.500 3h2v.5h-2zM1 3.500h1v.5h-1zM3 3.500h1v.5h-1zM1 4h.5v1h-.5zM3.500 4h.5v1h-.5zM6.500 3h2v.5h-2zM6 3.500h1v.5h-1zM8 3.500h1v.5h-1zM6 4h.5v1h-.5zM8.500 4h.5v1h-.5z"/></g></g></svg>';
+}
+
 /**
  * The support offer of the arcade: one band above the footer of every game page (template-parts/games/footer-bar.php).
  * «بیبو» waits beside a cup of coffee; styles .gcof in tailwind/custom/games/karcade.css. The owner's goal shows when it is set.
@@ -800,7 +812,6 @@ function kmpr_am_render_support_card($surface, $compact = false)
  */
 function kmpr_am_render_support_band()
 {
-    $btn = trim(preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/u', '', (string) kmpr_am_opt('am_support_btn')));
     $o   = function_exists('kmpr_sup_opts') ? kmpr_sup_opts() : array('target' => 0, 'raised' => 0, 'title' => '');
     $pct = $o['target'] > 0 && $o['title'] !== '' ? min(100, (int) floor($o['raised'] / $o['target'] * 100)) : -1;
     ?>
@@ -815,16 +826,10 @@ function kmpr_am_render_support_band()
                 <p class="gcof__thanks" data-am-thanks role="status" hidden><?= esc_html(kmpr_am_opt('am_support_thanks')); ?></p>
             </div>
             <div class="gcof__go">
-                <a class="kc-btn kc-btn--p" href="<?= esc_url(kmpr_am_support_url()); ?>" target="_blank" rel="noopener nofollow" data-am-go="sup"><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?><span><?= esc_html($btn ?: 'حمایت با یک قهوه'); ?></span></a>
+                <a class="kc-btn kc-btn--p" href="<?= esc_url(kmpr_am_support_url()); ?>" target="_blank" rel="noopener nofollow" data-am-go="sup"><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?><span><?= esc_html(kmpr_am_support_label()); ?></span></a>
                 <?php if (function_exists('kmpr_sup_page_on') && kmpr_sup_page_on()) : ?><a class="gcof__more" href="<?= esc_url(kmpr_sup_page_url()); ?>">هدف و حامی‌ها</a><?php endif; ?>
             </div>
-            <svg class="gcof__pic" viewBox="0 0 33 18" shape-rendering="crispEdges" aria-hidden="true">
-                <g class="gcof__steam" fill="#f4e3d0"><path d="M19 3h1v2h-1zM20 1h1v2h-1z"/><path d="M24 3h1v2h-1zM23 1h1v2h-1z"/></g>
-                <path fill="#f7ecdf" d="M15 7h14v9h-14zM17 16h10v2h-10zM29 9h3v1h-3zM31 10h1v3h-1zM29 13h3v1h-3z"/>
-                <path fill="#d8bfa6" d="M27 8h2v8h-2zM25 16h2v2h-2z"/><path fill="#4a2413" d="M16 7h12v1h-12z"/>
-                <path fill="#ff4d5a" d="M18 10h2v1h-2zM21 10h2v1h-2zM18 11h5v1h-5zM19 12h3v1h-3zM20 13h1v1h-1z"/>
-                <g class="gcof__me"><g transform="translate(1 8)"><path fill="#38e0c8" d="M4 0h2v2h-2zM1 9h2v1h-2zM7 9h2v1h-2z"/><path fill="#ff4d5a" d="M0 2h10v6h-10z"/><path fill="#b3202f" d="M0 8h10v1h-10z"/><path fill="#ff8f98" d="M.5 6.3h1.6v.8h-1.6zM7.9 6.3h1.600v.8h-1.600z"/><path fill="#7c1220" d="M3.200 6.400h.5v.5h-.5zM3.700 6.900h2.600v.5h-2.600zM6.300 6.400h.5v.5h-.5z"/><path fill="#fff" d="M4.150 7.400h.8v.7h-.8zM5.050 7.400h.8v.7h-.8z"/><g class="is-look"><path fill="#fff" d="M1 3h3v3h-3zM6 3h3v3h-3z"/><path fill="#05070f" d="M3 4h1v1h-1zM8 4h1v1h-1z"/></g><path class="is-glad" fill="#05070f" d="M1.500 3h2v.5h-2zM1 3.500h1v.5h-1zM3 3.500h1v.5h-1zM1 4h.5v1h-.5zM3.500 4h.5v1h-.5zM6.500 3h2v.5h-2zM6 3.500h1v.5h-1zM8 3.500h1v.5h-1zM6 4h.5v1h-.5zM8.500 4h.5v1h-.5z"/></g></g>
-            </svg>
+            <?= kmpr_am_cup_svg(); // phpcs:ignore ?>
         </div>
     </aside>
     <?php
@@ -861,7 +866,7 @@ add_action('wp_footer', function () {
             echo '<template data-am-tpl="pass"><div class="am-mini am-mini--pass" data-am="pass" data-am-s="over"><span class="am-mini__ic">' . kmpr_am_icon('crown', 22) . '</span><div class="am-mini__body"><p class="am-mini__title">' . esc_html(kmpr_am_opt('am_pass_mini')) . '</p><p class="am-mini__text">' . esc_html(kmpr_am_opt('am_pass_title')) . ' · ' . kmpr_am_price_html() . ' <small>' . esc_html(kmpr_am_opt('am_price_period')) . '</small></p></div>' . kmpr_am_buy_html('over', 'am-btn am-btn--gold am-btn--sm') . '</div></template>'; // phpcs:ignore
         }
         if (kmpr_am_support_on()) {
-            echo '<template data-am-tpl="support"><div class="am-mini" data-am="sup" data-am-s="over"><span class="am-mini__ic am-mini__ic--sup">' . kmpr_am_icon('coffee', 22) . '</span><div class="am-mini__body"><p class="am-mini__title">' . esc_html(kmpr_am_opt('am_support_title')) . '</p><p class="am-mini__text">' . esc_html(kmpr_am_opt('am_support_text')) . '</p></div><a class="am-btn am-btn--ghost am-btn--sm" href="' . esc_url(kmpr_am_opt('am_support_url')) . '" target="_blank" rel="noopener nofollow" data-am-go="sup">' . esc_html(kmpr_am_opt('am_support_btn')) . '</a></div></template>'; // phpcs:ignore
+            echo '<template data-am-tpl="support"><div class="am-cup" data-am="sup" data-am-s="over"><div class="am-cup__b"><p class="am-cup__t">خوش گذشت؟ یک قهوه مهمان کن</p><a class="kc-btn kc-btn--p" href="' . esc_url(kmpr_am_support_url()) . '" target="_blank" rel="noopener nofollow" data-am-go="sup">' . kmpr_am_icon('coffee', 20) . '<span>' . esc_html(kmpr_am_support_label()) . '</span></a></div>' . kmpr_am_cup_svg() . '</div></template>'; // phpcs:ignore
         }
         if (kmpr_am_on('adv')) {
             echo '<template data-am-tpl="adv"><div class="am-mini am-mini--adv" data-am="adv"><span class="am-mini__ic am-mini__ic--adv">' . kmpr_am_icon('pad', 22) . '</span><div class="am-mini__body"><p class="am-mini__title">' . esc_html(kmpr_am_opt('am_adv_title')) . '</p><p class="am-mini__text">' . esc_html(kmpr_am_opt('am_adv_text')) . '</p></div><a class="am-btn am-btn--fuchsia am-btn--sm" href="' . esc_url(kmpr_am_adv_url()) . '" data-am-go="adv">' . esc_html(kmpr_am_opt('am_adv_btn')) . '</a></div></template>'; // phpcs:ignore

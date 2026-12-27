@@ -775,7 +775,7 @@ function kmpr_panel_rest_online()
         $players = array();
         foreach ((array) json_decode((string) $r['players'], true) as $p) {
             $seat      = (int) ($p['seat'] ?? 0);
-            $is_on     = in_array($r['status'], array('waiting', 'playing'), true) && !$r['is_over'] && $now - (int) $r['seen' . $seat] < 12 && empty($p['left']);
+            $is_on     = in_array($r['status'], array('waiting', 'playing'), true) && !$r['is_over'] && $now - (int) ($r['seen' . $seat] ?? $r['seen0']) < 12 && empty($p['left']);
             $online   += $is_on ? 1 : 0;
             $players[] = array('nick' => (string) ($p['nick'] ?? 'مهمان'), 'avatar' => kmpr_game_avatar_clean($p['avatar'] ?? ''), 'online' => $is_on, 'left' => !empty($p['left']), 'pid' => (string) ($p['pid'] ?? ''));
         }

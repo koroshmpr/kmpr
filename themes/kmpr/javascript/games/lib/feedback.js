@@ -3,6 +3,7 @@
  *   initFeedback()   the card on a game page ([data-fbx]) and the form on the hub ([data-suggest])
  *   openFeedback()   the same form in a dialog, for the pause / end screens (also works in fullscreen) and, without a game,
  *                    about the whole game center ([data-hub-say], template-parts/games/hub-feedback.php)
+ *   answers()        the maker answered: a toast (never during a game), then the answer in a dialog; comes with the heartbeat
  *   rate() / myStars() / countEnd()   used by the end screen in shell.js
  * Server: inc/games-feedback.php.
  */
@@ -85,7 +86,7 @@ function bind(form, build, done, onDone) {
 		}
 		btn.disabled = true;
 		say('در حال فرستادن…');
-		const r = await post('/feedback', { ...b, contact: form.elements.contact.value.trim(), nickname: store.player.nickname || '', website: form.elements.website.value });
+		const r = await post('/feedback', { ...b, contact: form.elements.contact.value.trim(), nickname: store.player.nickname || '', player_id: store.player.id, website: form.elements.website.value });
 		btn.disabled = false;
 		if (!r.ok) {
 			say(r.message, true);
@@ -178,7 +179,31 @@ function card(root) {
 	});
 }
 
+/* ---------------- answers of the maker ---------------- */
+const told = new Set();
+function readAnswer(r) {
+	const d = h(`<dialog class="gfb gfb--re" aria-labelledby="gfb-r">
+		<div class="gfb__head"><p id="gfb-r" class="gfb__t">جواب کوروش درباره «${esc(r.about)}»</p><button type="button" class="gfb__x" data-x aria-label="بستن"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+		<div class="gfb__re">${r.text ? `<p class="gfb__q"><b>تو نوشته بودی</b>${esc(r.text)}</p>` : ''}<p class="gfb__a" tabindex="-1" autofocus>${esc(r.reply)}</p><button type="button" class="kc-btn kc-btn--p" data-x>خواندم</button></div>
+	</dialog>`);
+	document.body.append(d);
+	d.addEventListener('close', () => d.remove());
+	d.addEventListener('click', (e) => (e.target === d || e.target.closest('[data-x]')) && d.close());
+	d.showModal();
+	post('/feedback/read', { player_id: store.player.id, id: r.id });
+}
+function answers({ detail }) {
+	const f = window.kmprFriends;
+	if (!detail.replies?.length || document.querySelector('dialog[open]') || f?.playing?.()) return;
+	const r = detail.replies.find((x) => !told.has(x.id));
+	if (!r) return;
+	told.add(r.id);
+	if (f?.toast) f.toast(`کوروش به پیامت درباره «${esc(r.about)}» جواب داد.`, [{ label: 'بخوان', run: () => readAnswer(r) }, { label: 'بعداً', ghost: true }], 0);
+	else readAnswer(r);
+}
+
 export function initFeedback() {
+	window.addEventListener('kmpr:presence', answers);
 	// Typing here must never steer a game that is still on the page (engines listen on window, some in the capture phase).
 	const own = (e) => e.target.closest && e.target.closest('[data-fbx], [data-suggest], .gfb') && e.stopImmediatePropagation();
 	['keydown', 'keyup', 'keypress'].forEach((t) => window.addEventListener(t, own, true));
@@ -208,7 +233,7 @@ export function openFeedback({ game = 0, title, kind = 'idea', host = document.b
 		<form class="fbx-form" novalidate>
 			${opts}
 			<label class="fbx-l"><span class="sr-only">متن پیام</span><textarea name="text" rows="4" maxlength="1200"></textarea></label>
-			<label class="fbx-l"><span>اگر جواب می‌خواهی: موبایل، ایمیل یا آیدی تلگرام (اختیاری)</span><input name="contact" maxlength="80" autocomplete="off" dir="auto"></label>
+			<label class="fbx-l"><span>جواب همین‌جا در گیم‌سنتر می‌آید. جای دیگری می‌خواهی؟ موبایل، ایمیل یا آیدی تلگرام (اختیاری)</span><input name="contact" maxlength="80" autocomplete="off" dir="auto"></label>
 			<input type="text" name="website" tabindex="-1" autocomplete="off" class="game-hp" aria-hidden="true">
 			<div class="fbx-end"><button type="submit" class="kc-btn kc-btn--p">فرستادن پیام</button><p class="fbx-say" role="status" aria-live="polite" data-say></p></div>
 		</form>

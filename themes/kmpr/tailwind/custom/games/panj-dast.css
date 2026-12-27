@@ -1,4 +1,4 @@
-/* games: panj-dast («پوکر پنج‌دست») — four lanes like iwans that look at each other, ivory cards, a brazier (engine: javascript/games/engines/panj-dast.js + panj-dast/) */
+/* games: panj-dast («دست پنهان») — four lanes like iwans that look at each other, ivory cards, a brazier (engine: javascript/games/engines/panj-dast.js + panj-dast/) */
 .pd-stage { --brass: #d9b46c; --pale: #f4e3bd; --sea: #7fc4bf; background: radial-gradient(ellipse 95% 70% at 50% 45%, #0f4a51 0%, #0a2e35 48%, #061b20 100%); }
 .pd-stage, .pd-stage .mx { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .pd-stage .mx-bar { display: none; }

@@ -294,7 +294,7 @@ button.hk-won:disabled { pointer-events: none; }
 .hk-msg[data-tone='turn'], .hk-msg[data-tone='good'] { color: #ffc65c; }
 .hk-msg[data-tone='bad'] { color: #e8edf5; }
 .hk-hand { position: relative; flex: none; height: calc(var(--ch) + 1.9rem); touch-action: none; --base: 1.1rem; }
-.hk-hand .hk-card { --lift: 0rem; position: absolute; left: calc(50% - var(--cw) / 2); top: calc(var(--base) - var(--row, 0) * var(--rh, 0px)); transform: translate(calc(var(--i) * var(--st, 1px)), calc(var(--y) * var(--arc, 1) - var(--lift))) rotate(var(--r)) scale(var(--sc, 1)); transform-origin: 50% 100%; transition: transform 0.2s ease-out, filter 0.18s; cursor: default; touch-action: none; }
+.hk-hand .hk-card { --lift: 0rem; position: absolute; left: calc(50% - var(--cw) / 2); top: var(--base); transform: translate(var(--x, 0), calc(var(--y) * var(--arc, 1) - var(--lift))) rotate(var(--r)) scale(var(--sc, 1)); transform-origin: 50% 100%; transition: transform 0.2s ease-out, filter 0.18s; cursor: default; touch-action: none; }
 .hk-hand .hk-card.is-trump { box-shadow: 0 0 0 2px #f0ae35, 0 2px 7px rgb(0 0 0 / 0.35); }
 .hk-hand .hk-card.is-ok { --lift: 0.55rem; cursor: pointer; }
 .hk-hand .hk-card.is-off { filter: brightness(0.55); }
@@ -302,12 +302,15 @@ button.hk-won:disabled { pointer-events: none; }
 .hk-hand .hk-card.is-pick, .hk-hand .hk-card.is-pick.is-sel { --lift: 1.05rem; box-shadow: 0 0 0 3px #e4572e, 0 6px 16px rgb(0 0 0 / 0.5); }
 .hk-hand .hk-card.is-got { box-shadow: 0 0 0 3px #8fe3c4, 0 6px 16px rgb(0 0 0 / 0.5); }
 .hk-hand .hk-card:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
-/* three on a phone: seventeen cards lie in two rows */
+/* seventeen cards in one row of a phone: a slimmer index in the corner, the chosen card stands well out of the row */
+.hk-hand.is-dense .hk-card__ix { left: 1.5%; width: 27%; }
+.hk-hand.is-dense .hk-card__ix b { font-size: calc(var(--cw) * 0.31); letter-spacing: -0.13em; }
+.hk-hand.is-dense .hk-card__ix svg { width: calc(var(--cw) * 0.22); height: calc(var(--cw) * 0.22); }
+.hk-hand.is-dense .hk-card.is-sel.is-ok { --lift: 2.3rem; }
 @media (max-width: 660px) {
 	/* four: a panel lies below the faces at the sides */
 	[data-n='4'] .hk-panel { top: auto; bottom: 0.5rem; translate: -50% 0; }
-	.hk[data-n='3'] { --rh: calc(var(--ch) * 0.52); }
-	.hk[data-n='3'] .hk-hand { --base: calc(1.1rem + var(--rh)); height: calc(var(--ch) + var(--rh) + 1.7rem); }
+	.hk[data-n='3'] .hk-hand { --base: 1.9rem; height: calc(var(--ch) + 2.8rem); }
 }
 
 @media (min-width: 640px) {

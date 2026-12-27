@@ -1,4 +1,4 @@
-/** «پوکر پنج‌دست»: cards that can be read when only a strip of them shows, their back, the table with its four iwans, the fire. */
+/** «دست پنهان»: cards that can be read when only a strip of them shows, their back, the table with its four iwans, the fire. */
 import { cardName, SPRITE as PASUR, SUITS } from '../pasur-art.js';
 import { rankOf, suitOf } from './rules.js';
 

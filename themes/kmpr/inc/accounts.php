@@ -556,6 +556,9 @@ function kmpr_acct_link($uid, $device_pid)
     if (function_exists('kmpr_games_players_table')) {
         $wpdb->query($wpdb->prepare('UPDATE ' . kmpr_games_players_table() . ' SET nickname = %s, user_id = %d WHERE player_id = %s', $name, $uid, $acc)); // phpcs:ignore
     }
+    if ($device_ok) {
+        do_action('kmpr_acct_linked', $uid, $device_pid);
+    }
     return $acc;
 }
 
@@ -1325,6 +1328,7 @@ add_action('wp_enqueue_scripts', function () {
         $cfg['nonce'] = wp_create_nonce('wp_rest');
         $cfg['pid']   = kmpr_acct_pid($user->ID);
         $cfg['data']  = kmpr_acct_get_data($user->ID);
+        $cfg['invOff']  = function_exists('kmpr_inv_set') && kmpr_inv_set($user->ID)['off']; // wants no invitations: is not asked about notifications
         $cfg['visitor'] = true; // every signed-in user (owner included) has one synced player
         $cfg['owner']   = !kmpr_acct_is_visitor($user);
     }

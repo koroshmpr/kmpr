@@ -123,6 +123,12 @@ function kmpr_gfb_panel_update(WP_REST_Request $req)
     if (isset($p['note'])) {
         update_post_meta($id, '_gfb_note', wp_slash(mb_substr(sanitize_textarea_field((string) $p['note']), 0, 2000)));
     }
+    if (isset($p['reply'])) {
+        $bad = kmpr_gfb_reply($id, $p['reply']);
+        if ($bad !== '') {
+            return kmpr_panel_err($bad);
+        }
+    }
     if (!empty($p['resend'])) {
         kmpr_gfb_notify($id, true);
     }

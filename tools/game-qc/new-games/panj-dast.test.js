@@ -1,5 +1,5 @@
 /**
- * QC of «پوکر پنج‌دست» (panj-dast). NODE_PATH=../../korosh-qc/node_modules node panj-dast.test.js [--rules|--api|bot|play|late|layout] [sizeA] [sizeB]
+ * QC of «دست پنهان» (panj-dast). NODE_PATH=../../korosh-qc/node_modules node panj-dast.test.js [--rules|--api|bot|play|late|layout] [sizeA] [sizeB]
  *   --rules   the value of five cards against all 2,598,960 hands and a plain comparison; PHP = JS; robots; the server's own card; nothing secret in a view
  *   --api     a match over REST: wrong turn, wrong card, full slot, second burning, old event refused; every answer searched for secrets
  *   bot       one size: a whole round against the robot by touch (tap and drag) or keys, reload in the middle, result

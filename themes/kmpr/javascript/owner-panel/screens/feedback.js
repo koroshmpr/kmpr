@@ -140,12 +140,15 @@ export default {
 				['بازیکن', it.nick],
 				['دستگاه', it.env && h('bdi', { dir: 'ltr' }, it.env)],
 				['تاریخ', it.date.fa],
+				['جواب', it.reply && (it.reply.seen ? 'بازیکن دید' : 'رفت، هنوز ندیده')],
 			].filter(([, v]) => v);
+			const reply = h('textarea', { class: 'op-input', rows: '3', maxlength: '1200', 'aria-label': 'جواب به بازیکن', placeholder: 'جواب؛ بازیکن آن را داخل گیم‌سنتر می‌بیند' }, it.reply?.text || '');
 			const undelivered = st.nets.filter((n) => it.sent[n.key] && !it.sent[n.key].ok);
 			fill(s.body,
 				it.text ? h('blockquote', { class: 'op-quote' }, it.text) : null,
 				it.contact ? h('div', { class: 'op-contact' }, h('button', { type: 'button', class: 'op-btn is-primary', onClick: () => copyText(it.contact) }, icon('copy', 18), h('bdi', { dir: 'ltr' }, it.contact))) : null,
 				h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'وضعیت'), chips(st.statuses.filter((x) => x.key !== 'new').map((x) => ({ value: x.key, label: x.label })), it.status, (v) => save({ status: v }, 'وضعیت: ' + status(v).label), 'وضعیت')),
+				it.known ? h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'جواب به بازیکن'), reply, h('div', { class: 'op-actions' }, h('button', { type: 'button', class: 'op-btn is-primary is-sm', onClick: async () => reply.value.trim() && (await save({ reply: reply.value }, 'جواب رفت')) && openDetail(id) }, icon('send', 16), it.reply ? 'فرستادن جواب تازه' : 'فرستادن جواب'))) : null,
 				h('dl', { class: 'op-dl' }, info.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
 				h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'یادداشت'), note),
 				h('div', { class: 'op-actions' },

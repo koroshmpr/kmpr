@@ -449,7 +449,6 @@
 [data-kind='mini'] > .ka-fb.is-add { background: none; color: #a9b8ce; }
 [data-kind='mini'] span { display: none; }
 .lb-row > .ka-fs { flex: none; }
-@media (max-width: 479px) { .lb-row.is-play > .ka-fs { display: none; } } /* no room beside the picture of the game */
 /* the end of a match: one place per rival */
 .ka-rivals { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 .ka-rivals:not(:has(.ka-fb)) { display: none; }
@@ -504,7 +503,24 @@
 [data-kind='mini'] > .ka-fb.is-play { padding: 0 0.8rem; }
 [data-kind='mini'] > .ka-fb.is-play span { display: inline; }
 .ka-rivals .ka-fb.is-play { background: var(--ka-acc); color: var(--ka-acc-ink); }
-@media (max-width: 479px) {
-	.lb-row.is-play > .ka-fs:has(.is-play) { display: inline-flex; }
-	.lb-row.is-play:has(.ka-fb.is-play) > .lb-row__g { display: none; } /* a friend: inviting comes before «من هم» */
-}
+
+/* ---------- search for a player (javascript/account/find.js) ---------- */
+.ka-find__f { position: relative; margin: 0; }
+.ka-find__f svg { position: absolute; inset-block: 0; inset-inline-start: 0.85rem; margin-block: auto; color: #8f9bb1; pointer-events: none; }
+.ka-find__f .ka-in { width: 100%; min-height: 3rem; padding-inline: 2.75rem 0.85rem; border-radius: 0.2rem; }
+.ka-find__f input::-webkit-search-cancel-button { filter: invert(0.7); width: 1.25rem; height: 1.25rem; }
+.ka-find__s { margin: 0.6rem 0 0; font-size: 0.88rem; line-height: 1.9; color: #c3cddd; }
+.ka-find__s:empty { display: none; }
+.ka-find { display: grid; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.ka-find[hidden] { display: none; }
+.ka-find li { display: flex; align-items: center; gap: 0.7rem; min-height: 4rem; min-width: 0; animation: ka-found 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ka-find li + li { border-top: 1px solid rgb(255 255 255 / 0.08); }
+@keyframes ka-found { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ka-find li { animation: none; } }
+.ka-find__n { flex: 1; min-width: 0; }
+.ka-find__n > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ka-find__n b { font-size: 0.98rem; font-weight: 800; color: #fff; }
+.ka-find__n small { font-size: 0.83rem; color: #a9b5c8; }
+.ka-find__n small.is-on { color: #7ce3b5; }
+.ka-face { position: relative; flex: none; display: block; line-height: 0; }
+.ka-face.is-on::after { content: ''; position: absolute; bottom: -0.2rem; right: -0.2rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px solid #131d31; background: #34d399; }

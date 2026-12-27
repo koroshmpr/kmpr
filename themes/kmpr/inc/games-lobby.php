@@ -25,7 +25,9 @@ add_action('rest_api_init', function () {
 
 function kmpr_games_rest_presence(WP_REST_Request $req)
 {
+    global $wpdb;
     $pid  = strtolower((string) $req->get_param('player_id'));
+    $lock = $wpdb->get_var("SELECT GET_LOCK('kmpr_presence', 1)"); // two at the same moment: nobody falls off the list
     $list = get_transient('kmpr_presence');
     $list = is_array($list) ? $list : array();
     $now  = time();
@@ -61,6 +63,9 @@ function kmpr_games_rest_presence(WP_REST_Request $req)
         }
         set_transient('kmpr_presence', $list, KMPR_PRESENCE_TTL * 2);
     }
+    if ($lock) {
+        $wpdb->query("DO RELEASE_LOCK('kmpr_presence')");
+    }
     $titles = array();
     $out    = array();
     uasort($list, fn($a, $b) => $b['t'] <=> $a['t']);
@@ -78,6 +83,8 @@ function kmpr_games_rest_presence(WP_REST_Request $req)
         'count'   => count($out),
         'online'  => array_slice($out, 0, 40),
         'waiting' => array_values(array_filter($rooms, fn($r) => $r['player'] !== $me)),
+        'asks'    => $me !== '' && !$req->get_param('bye') ? kmpr_asks_for($me) : array(), // «درخواست بازی» for me (inc/games-asks.php)
+        'replies' => $me !== '' && !$req->get_param('bye') && function_exists('kmpr_gfb_replies_for') ? kmpr_gfb_replies_for($me) : array(), // answers to feedback (inc/games-feedback-reply.php)
         'hosting' => $me !== '' && in_array($me, array_column($rooms, 'player'), true), // waits himself: no invitations over it
     ));
     $res->header('Cache-Control', 'no-store');

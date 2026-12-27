@@ -1,66 +1,27 @@
 <?php
 /**
- * End of every Karcade page (replaces the site footer, see footer.php): the support band, then what we want a player to do
- * next — play online with friends, the parts of the game center, the maker's work — and the genres.
+ * End of every Karcade page (replaces the site footer, see footer.php): the support band, then the control panel of the
+ * cabinet — four push buttons — and one line of small print. No link columns (owner, 2026-12-27: «مثل اپ بازی»): the dock and
+ * the ⋮ menu already lead to games, ranks, profile and the main site; genres are the chips of the hub.
  *
  * @package KMPR
  */
 $games_url = get_post_type_archive_link('game') ?: home_url('/games/');
-$genres    = get_terms(array('taxonomy' => 'game_category', 'hide_empty' => true, 'orderby' => 'count', 'order' => 'DESC'));
-$blog      = get_term_by('slug', 'web-game-development', 'category');
-$sup_page  = function_exists('kmpr_sup_page_on') && kmpr_sup_page_on();
-// Best known games for two and more people; one that is off or renamed simply leaves the list.
-$with      = get_posts(array('post_type' => 'game', 'post_name__in' => array('hokm', 'pasur', 'takhte', 'mench'), 'orderby' => 'post_name__in', 'numberposts' => 4, 'suppress_filters' => false));
+$ic        = fn($d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';
+$buttons   = array_filter(array(
+    array('y', $games_url . '?lucky=1', 'بازی شانسی', $ic('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.8"/>'), ' rel="nofollow"'),
+    array('g', $games_url . '#lobby', 'لابی', $ic('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 7.5-3.3"/>'), ''),
+    kmpr_gsug_on() ? array('b', $games_url . '#suggest', 'پیشنهاد بازی', $ic('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.100 1.3 1.3 2.100h5c.2-.8.6-1.5 1.3-2.100A6 6 0 0 0 12 3Z"/>'), '') : null,
+    array('r', KMPR_KARCADE_INSTAGRAM, 'اینستاگرام', kmpr_instagram_icon(26), ' target="_blank" rel="noopener"'),
+));
 
 if (kmpr_am_support_on() && !kmpr_is_support_page()) {
     kmpr_am_render_support_band();
 }
 ?>
     <div class="gfoot">
-        <div class="gfoot__in">
-            <div class="gfoot__brand">
-                <a href="<?= esc_url($games_url); ?>" class="gh__brand" aria-label="Karcade، خانه گیم‌سنتر">
-                    <?= kmpr_karcade_mark(34); // phpcs:ignore ?>
-                    <span class="gh__word" aria-hidden="true">arcade</span>
-                </a>
-                <p>بازی‌های فارسی رایگان، بدون نصب و در همین مرورگر. همه را کوروش محمدپور از صفر ساخته است.</p>
-                <a class="gfoot__ig" href="<?= esc_url(KMPR_KARCADE_INSTAGRAM); ?>" target="_blank" rel="noopener"><?= kmpr_instagram_icon(22); // phpcs:ignore ?><span>بازی تازه را اول در اینستاگرام ببین</span></a>
-            </div>
-            <nav aria-labelledby="gfoot-with">
-                <p id="gfoot-with" class="gfoot__h">با دوستانت بازی کن</p>
-                <ul>
-                    <li><a href="<?= esc_url($games_url); ?>#lobby">لابی آنلاین</a></li>
-                    <?php foreach ($with as $p) : ?><li><a href="<?= esc_url(get_permalink($p)); ?>"><?= esc_html(get_the_title($p)); ?></a></li><?php endforeach; ?>
-                </ul>
-            </nav>
-            <nav aria-labelledby="gfoot-com">
-                <p id="gfoot-com" class="gfoot__h">گیم‌سنتر</p>
-                <ul>
-                    <li><a href="<?= esc_url($games_url); ?>">همه بازی‌ها</a></li>
-                    <li><a href="<?= esc_url(kmpr_ranks_url()); ?>">برترین بازیکن‌ها</a></li>
-                    <li><a href="<?= esc_url(kmpr_me_url()); ?>">پروفایل من</a></li>
-                    <?php if (kmpr_gsug_on()) : ?><li><a href="<?= esc_url($games_url); ?>#suggest">پیشنهاد بازی تازه</a></li><?php endif; ?>
-                    <?php if ($sup_page) : ?><li><a href="<?= esc_url(kmpr_sup_page_url()); ?>">حمایت از گیم‌سنتر</a></li><?php endif; ?>
-                </ul>
-            </nav>
-            <nav class="gfoot__me" aria-labelledby="gfoot-me">
-                <p id="gfoot-me" class="gfoot__h">کوروش محمدپور</p>
-                <ul>
-                    <li><a href="<?= esc_url(kmpr_request_url()); ?>" class="gfoot__b2b">ساخت بازی برای برند تو</a></li>
-                    <li><a href="<?= esc_url(home_url('/')); ?>">سایت اصلی</a></li>
-                    <li><a href="<?= esc_url(get_post_type_archive_link('services') ?: home_url('/services/')); ?>">خدمات</a></li>
-                    <li><a href="<?= esc_url($blog && !is_wp_error($blog) ? get_term_link($blog) : home_url('/blog/')); ?>">مقاله‌های بازی‌سازی</a></li>
-                </ul>
-            </nav>
-            <?php if ($genres && !is_wp_error($genres)) : ?>
-                <nav class="gfoot__genres" aria-labelledby="gfoot-gen">
-                    <p id="gfoot-gen" class="gfoot__h">نوع بازی</p>
-                    <ul><?php foreach ($genres as $gt) : ?><li><a href="<?= esc_url(get_term_link($gt)); ?>"><?= esc_html($gt->name); ?></a></li><?php endforeach; ?></ul>
-                </nav>
-            <?php endif; ?>
-            <div class="gfoot__copy">
-                <span>© <?= esc_html(shamsi_date('Y', time())); ?> Karcade</span>
-                <a href="<?= esc_url(get_privacy_policy_url() ?: home_url('/privacy-policy/')); ?>">حریم خصوصی</a>
-            </div>
-        </div>
+        <nav class="gfoot__keys" aria-label="میان‌برهای گیم‌سنتر">
+            <?php foreach ($buttons as $b) : ?><a class="gfoot__k is-<?= esc_attr($b[0]); ?>" href="<?= esc_url($b[1]); ?>"<?= $b[4]; // phpcs:ignore ?>><i><?= $b[3]; // phpcs:ignore ?></i><span><?= esc_html($b[2]); ?></span></a><?php endforeach; ?>
+        </nav>
+        <p class="gfoot__fine"><a href="<?= esc_url(home_url('/')); ?>">ساخته‌ی کوروش محمدپور</a><a href="<?= esc_url(get_privacy_policy_url() ?: home_url('/privacy-policy/')); ?>">حریم خصوصی</a></p>
     </div>

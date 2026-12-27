@@ -119,6 +119,7 @@ html.gc-slide .gc-pane { will-change: transform; }
 .lb-row__g { position: relative; flex: none; display: block; width: 5.4rem; height: 3.375rem; border-radius: var(--r); overflow: hidden; background: #26334b; }
 .lb-row__g img { width: 100%; height: 100%; object-fit: cover; }
 .lb-row__g i { position: absolute; inset: auto 0 0; padding: 0.1rem 0; font-size: 0.75rem; font-style: normal; font-weight: 800; line-height: 1.5; text-align: center; color: #fff; background: rgb(7 12 24 / 0.78); transition: background-color 0.2s, color 0.2s; }
+@media (max-width: 639px) { .lb-row__g { display: none; } } /* no room beside the two buttons; the line says what they play */
 @media (hover: hover) { .lb-row__g:hover i { color: #1a1204; background: var(--go); } }
 /* the one thing in the list that asks for an answer: somebody who waits */
 .lb-row.is-wait { margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: var(--r); border-top: 0 !important; background: #17324a; }
@@ -129,6 +130,33 @@ html.gc-slide .gc-pane { will-change: transform; }
 @keyframes lb-ghost { to { opacity: 0.45; } }
 .lb-row.is-ghost > i { width: 44px; height: 44px; border-radius: var(--r); background: #1d2a43; }
 .lb-row.is-ghost > span { height: 1.1rem; max-width: 55%; border-radius: var(--r); background: #1d2a43; }
+.lb-play { flex: none; padding: 0 0.95rem; font-size: 0.9rem; }
+.lb-row > .lb-btn { flex: none; }
+.lb-row > .ka-fs + .lb-play { margin-inline-start: -0.35rem; }
+.lb-x { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-inline: -0.45rem -0.4rem; color: #9fb0c7; }
+.lb-x:hover { color: #fff; }
+/* requests to play: for me first (warm), then for everybody */
+.lb-row.is-wait.is-mine { background: #3a2c12; }
+.lb-row.is-wait.is-mine small { color: #ffd98a; white-space: normal; line-height: 1.6; }
+.lb-list:not([hidden]) + .lb-list { margin-top: 0.4rem; }
+.lb-none { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; margin-top: 0.2rem; }
+.lb-none[hidden] { display: none; }
+.lb-none p { flex: 1 1 13rem; margin: 0; font-size: 0.92rem; line-height: 1.9; color: #c3cddd; }
+.lb-find { margin: 0.5rem 0 0.25rem; }
+.lb-start.is-hint { animation: lb-hint 0.9s ease-out; }
+@keyframes lb-hint { 30% { background: #24375c; } }
+/* which game? */
+.lb-ask { --r: 0.2rem; --go: #ffc233; width: min(30rem, calc(100vw - 1.5rem)); max-width: none; }
+.lb-ask .gc-hello__card { min-width: 0; }
+.lb-ask__h { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.lb-who.is-found :is([data-online], [data-online-more]) { display: none; }
+.lb-ask__h h2 { outline: none; }
+.lb-ask__h svg { flex: none; }
+.lb-ask__h h2 { min-width: 0; overflow-wrap: anywhere; line-height: 1.6; }
+.lb-ask .lb-games { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: min(24rem, 48dvh); margin: 0; padding: 0.25rem; overflow: hidden auto; }
+.lb-ask .lb-game b { font-size: 0.78rem; padding: 0.35rem 0.2rem; }
+.lb-ask .lb-btn { width: 100%; min-height: 3rem; }
+.lb-ask .lb-err { margin: 0; }
 .lb-more, .lb-code-open { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.9rem; font-weight: 800; color: #ffd98a; }
 .lb-more[hidden] { display: none; }
 .lb-empty { padding: 0.6rem 0; font-size: 0.92rem; line-height: 1.9; color: #c3cddd; }
@@ -197,10 +225,11 @@ html.gc-slide .gc-pane { will-change: transform; }
 .lb-chat.is-sending .lb-chat__send svg { animation: lb-send 0.5s ease-in-out infinite alternate; }
 @keyframes lb-send { to { transform: translateX(-4px); } }
 @media (min-width: 900px) {
-	.lb { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
-	.lb-who { grid-column: 1; grid-row: 1; }
-	.lb-start { grid-column: 1; grid-row: 2; }
-	.lb-chat { grid-column: 2; grid-row: 1 / 3; position: sticky; top: calc(5rem + var(--kc-bar, 0px)); height: min(44rem, calc(100dvh - 7rem - var(--kc-bar, 0px))); max-height: none; }
+	.lb { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; }
+	.lb-req { grid-column: 1; grid-row: 1; }
+	.lb-who { grid-column: 1; grid-row: 2; }
+	.lb-start { grid-column: 1; grid-row: 3; }
+	.lb-chat { grid-column: 2; grid-row: 1 / 4; position: sticky; top: calc(5rem + var(--kc-bar, 0px)); height: min(44rem, calc(100dvh - 7rem - var(--kc-bar, 0px))); max-height: none; }
 	.lb-games { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); overflow: visible; }
 	.lb-go { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 	.lb-go > .lb-btn { min-height: 3.4rem; }

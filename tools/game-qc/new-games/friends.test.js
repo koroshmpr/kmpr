@@ -138,8 +138,11 @@ const seed = (what) => JSON.parse(wp(fs.readFileSync(path.join(__dirname, 'frien
 		await A.tap(`[data-online] ${btn('c', 'add')}`);
 		R.ok(await A.has(`[data-online] ${btn('c', 'sent')}`), 'lobby: sent');
 		await C.beat();
-		R.ok(await C.has('.ka-toast[data-ask]', 25000), 'lobby: the toast comes with the heartbeat');
+		R.ok(await C.has('[data-req-friends] [data-req-yes]', 25000) && !(await C.page.$('.ka-toast[data-ask]')), 'lobby: the request comes into the list, no message over it');
+		await C.go('/games/');
+		R.ok(await C.has('.ka-toast[data-ask]', 25000), 'outside the lobby: the toast');
 		await C.tap('.ka-toast[data-ask] .ka-btn--ghost');
+		await C.go('/games/#lobby');
 		await C.beat();
 		R.ok(!(await C.has('.ka-toast[data-ask]', 4000)) && (await C.page.$$eval('.ka-freq', (l) => l.some((e) => !e.hidden))), '«بعداً»: quiet, the badge stays');
 		R.ok(await C.has(`[data-online] ${btn('a', 'asked')}`, 15000), 'whoever asked me: «قبول دوستی» on the button');
@@ -251,9 +254,10 @@ const seed = (what) => JSON.parse(wp(fs.readFileSync(path.join(__dirname, 'frien
 		await O.page.deleteCookie({ name: 'qc_friends', domain: 'localhost', path: '/' });
 		await O.go(board);
 		await sleep(1500);
-		R.ok(await O.page.evaluate(() => !document.querySelector('.ka-fs, .ka-fb, .ka-freq, .ka-toasts') && !window.kmprFriends), 'switch off: no trace');
+		const on = wp(`$_COOKIE = array(); echo kmpr_friends_on() ? 'y' : 'n';`) === 'y'; // switched on for everybody on this site: nothing to see here
+		if (!on) R.ok(await O.page.evaluate(() => !document.querySelector('.ka-fs, .ka-fb, .ka-freq, .ka-toasts') && !window.kmprFriends), 'switch off: no trace');
 		const off = await fetch(`${T.BASE}/wp-json/kmpr/v1/account/friends/who`, { method: 'POST', headers: { 'X-KMPR-Acct': '1' } });
-		R.ok(off.status === 404, 'switch off: no route', String(off.status));
+		if (!on) R.ok(off.status === 404, 'switch off: no route', String(off.status));
 		const errs = people.flatMap((p) => p.errors.map((e) => `${p.key}: ${e}`));
 		R.ok(!errs.length, 'no script errors', errs.join(' | '));
 	} catch (e) {

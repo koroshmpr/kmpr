@@ -51,6 +51,7 @@ async function roomReq(path, { method = 'GET', body, query, token } = {}) {
 	const url = new URL(base + path, window.location.origin);
 	if (query) Object.entries(query).forEach(([k, v]) => v !== undefined && url.searchParams.set(k, v));
 	if (method === 'GET' && token && window.kmprFriends?.asks?.(path.slice(-6))) url.searchParams.set('inv', '1'); // how my invitations into this room stand
+	if (method === 'GET' && token && window.kmprAsk?.asks(path.slice(-6))) url.searchParams.set('ask', '1'); // … and my «درخواست بازی» (lib/ask.js)
 	const headers = { Accept: 'application/json' };
 	if (body) headers['Content-Type'] = 'application/json';
 	if (cfg().nonce) headers['X-WP-Nonce'] = cfg().nonce;
@@ -64,6 +65,7 @@ async function roomReq(path, { method = 'GET', body, query, token } = {}) {
 	}
 	if (!res.ok && data) data.ok = false;
 	if (data && data.inv) window.dispatchEvent(new CustomEvent('kmpr:invite-state', { detail: { code: data.code || path.slice(-6), list: data.inv } }));
+	if (data && data.ask) window.dispatchEvent(new CustomEvent('kmpr:ask-state', { detail: { code: data.code || path.slice(-6), ask: data.ask } }));
 	return data || { ok: false };
 }
 
@@ -76,6 +78,10 @@ export const online = {
 	/** My place on one board (inc/games-ranks.php). */
 	myPlace: (body) => roomReq('/ranks/me', { method: 'POST', body }),
 	lobby: (game) => roomReq('/rooms/lobby', { query: { game } }),
+	/** «درخواست بازی» (inc/games-asks.php, lib/ask.js). */
+	ask: (body) => roomReq('/ask', { method: 'POST', body }),
+	askAnswer: (body) => roomReq('/ask/answer', { method: 'POST', body }),
+	askOpen: (code, token) => roomReq('/ask/open', { method: 'POST', body: { code }, token }),
 	chat: (after) => roomReq('/chat', { query: { after } }),
 	chatSend: (body) => roomReq('/chat', { method: 'POST', body }),
 	chatReport: (body) => roomReq('/chat/report', { method: 'POST', body }),

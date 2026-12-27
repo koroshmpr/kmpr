@@ -208,6 +208,8 @@ document.addEventListener('click', async (e) => {
 });
 
 /* ---------- invitations for me ---------- */
+/** The lobby is in front of me: requests stand in its list (games/lib/ask.js), no message over it. */
+export const inLobby = () => !!document.querySelector('[data-pane="lobby"]:not([hidden]) [data-lb-req]');
 const ack = (id, s) => call('/friends/invite/ack', { inv: id, s });
 const said = new Map(); // number → its toast, null once answered
 const KEY = 'ka_inv_';
@@ -221,6 +223,10 @@ const before = (id) => {
 	return false;
 };
 let last = [];
+const seenThere = new Set();
+/** Answers from the list of the lobby. */
+export const comeTo = (i, go) => (said.set(i.id, null), ack(i.id, 'coming').finally(go));
+export const refuse = (i) => (said.set(i.id, null), ack(i.id, 'no'));
 /** `all` = this is my whole list: what is no longer on it goes. */
 export function show(list, all = false) {
 	if (all) {
@@ -229,6 +235,7 @@ export function show(list, all = false) {
 	}
 	(list || []).forEach((i) => {
 		if (i.quiet || said.has(i.id) || window.location.search.includes(i.code)) return;
+		if (inLobby()) return void (seenThere.has(i.id) || (seenThere.add(i.id), ack(i.id, 'got')));
 		if (before(i.id)) return void said.set(i.id, null);
 		tell(i);
 	});

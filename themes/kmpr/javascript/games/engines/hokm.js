@@ -548,7 +548,8 @@ export function mount(stage, api) {
 	const burning = () => !!st && st.ph === 'burn' && !st.sent && !st.burnt[0];
 	const canTouch = () => myTurn() || burning() || early();
 	let sel = -1; // keyboard / finger selection (a card)
-	let geo = { step: 0, left: 0, cw: 0, rows: 1, cut: 0 };
+	let armed = -1; // lifted by a first tap: the next tap on it plays it
+	let geo = { cw: 0, at: [], strip: new Map(), key: '', moved: 0 }; // where every card of my hand stands
 	/** Black and red alternate, the trump first. Settled anew only when a card with another suit arrives or trump is named. */
 	const sortSuits = () => {
 		const has = [0, 1, 2, 3].filter((x) => st.hand.some((c) => suitOf(c) === x));
@@ -577,10 +578,9 @@ export function mount(stage, api) {
 				el.remove();
 				handEls.delete(c);
 			}
-		if (!list.includes(sel)) sel = -1;
+		if (!list.includes(sel) || (armed >= 0 && !canTouch())) sel = armed = -1;
 		const fresh = [];
-		const rows = N === 3 && list.length > 9 && hand.clientWidth < 620 ? 2 : 1;
-		const cut = rows === 2 ? Math.ceil(list.length / 2) : 0; // cards in the upper row
+		const bend = list.length > 13 ? 0.5 : 1;
 		list.forEach((c, i) => {
 			let el = handEls.get(c);
 			if (!el) {
@@ -594,13 +594,9 @@ export function mount(stage, api) {
 				handEls.set(c, el);
 				fresh.push(el);
 			}
-			const up = i < cut;
-			const m = rows === 2 ? (up ? i - (cut - 1) / 2 : i - cut - (list.length - cut - 1) / 2) : i - (list.length - 1) / 2;
-			const bend = rows === 2 ? 0.5 : 1;
-			el.style.setProperty('--i', m);
+			const m = i - (list.length - 1) / 2;
 			el.style.setProperty('--r', (el.dataset.r = (m * 0.95 * bend).toFixed(2)) + 'deg');
 			el.style.setProperty('--y', (m * m * 0.36 * bend).toFixed(1) + 'px');
-			el.style.setProperty('--row', up ? 1 : 0);
 			el.style.zIndex = i + 1;
 			const ok = legal.includes(c);
 			el.classList.toggle('is-trump', suitOf(c) === st.trump);
@@ -611,22 +607,45 @@ export function mount(stage, api) {
 			el.setAttribute('aria-disabled', String(!((turn && ok) || burning())));
 			if (hand.children[i] !== el) hand.insertBefore(el, hand.children[i] || null);
 		});
-		geo.rows = rows;
-		geo.cut = cut;
 		measure();
 		if (fresh.length) void hand.offsetWidth;
 		fresh.forEach((el) => el.classList.remove('is-new'));
 	};
-	/** Spread the fan over the available width. */
+	/** One row, spread over the width. Where the strips get narrow, the cards that may be played take the room of the others. */
 	const measure = () => {
-		const n = geo.rows === 2 ? geo.cut : handEls.size;
-		if (!handEls.size) return;
-		const cw = hand.firstElementChild.offsetWidth;
-		const W = hand.clientWidth;
+		const els = [...hand.children];
+		const n = els.length;
+		if (!n) return;
+		const cw = els[0].offsetWidth;
+		const room = hand.clientWidth - cw - 24;
+		const most = cw * (n > 5 ? 0.66 : 1.06);
+		const even = Math.min(most, room / Math.max(1, n - 1));
+		const ok = els.slice(0, -1).map((el) => el.classList.contains('is-ok'));
+		const [on, off] = [ok.filter(Boolean).length, ok.filter((x) => !x).length];
+		let [wide, thin] = [even, even];
+		if (even < 34 && off && (on || els[n - 1].classList.contains('is-ok'))) {
+			wide = on ? Math.max(even, Math.min(38, most, (room - off * Math.min(even, 12)) / on)) : even;
+			thin = Math.min(even, (room - on * wide) / off);
+		}
+		const steps = ok.map((x) => (x ? wide : thin));
+		let x = -steps.reduce((a, b) => a + b, 0) / 2;
+		const arc = parseFloat(getComputedStyle(hand).getPropertyValue('--arc')) || 1;
 		geo.cw = cw;
-		geo.step = Math.min(cw * (n > 5 ? 0.66 : 1.06), (W - cw - 24) / Math.max(1, n - 1));
-		geo.mid = W / 2;
-		hand.style.setProperty('--st', geo.step.toFixed(2) + 'px');
+		geo.ch = els[0].offsetHeight;
+		geo.base = els[0].offsetTop;
+		geo.at = [];
+		geo.strip.clear();
+		els.forEach((el, i) => {
+			const a = (parseFloat(el.dataset.r) * Math.PI) / 180;
+			geo.at.push({ c: Number(el.dataset.c), x: hand.clientWidth / 2 + x, y: parseFloat(el.style.getPropertyValue('--y')) * arc, sin: Math.sin(a), cos: Math.cos(a) });
+			geo.strip.set(Number(el.dataset.c), i < n - 1 ? steps[i] : cw);
+			el.style.setProperty('--x', x.toFixed(1) + 'px');
+			x += steps[i] || 0;
+		});
+		hand.classList.toggle('is-dense', even < 21);
+		const key = `${n}:${wide.toFixed(0)}:${thin.toFixed(0)}`;
+		if (key !== geo.key) geo.moved = performance.now();
+		geo.key = key;
 	};
 	const clearTable = () => {
 		trickEl.textContent = '';
@@ -1326,7 +1345,7 @@ export function mount(stage, api) {
 			renderFan(s);
 		} else st.hand = st.hand.filter((x) => x !== c);
 		st.turn = (s + 1) % N;
-		sel = -1;
+		sel = armed = -1;
 		renderHand();
 		const ruff = !!before && suitOf(c) === st.trump && suitOf(st.trick[0].c) !== st.trump && beats(c, before.c, st.trump);
 		if (ruff) return cutWith(s, c, from, before);
@@ -1621,6 +1640,7 @@ export function mount(stage, api) {
 		if (net === my && !step) advance();
 	};
 	const select = (c) => {
+		if (c !== armed) armed = -1;
 		if (c === sel) return;
 		sel = c;
 		for (const [k, el] of handEls) el.classList.toggle('is-sel', k === sel);
@@ -1628,17 +1648,32 @@ export function mount(stage, api) {
 	/** Card under a pointer; near a border the playable neighbour wins (strips are narrow on phones). */
 	const cardAt = (x, y) => {
 		const box = hand.getBoundingClientRect();
-		let list = [...hand.children].map((el) => Number(el.dataset.c));
-		if (!list.length) return -1;
-		if (geo.rows === 2) list = y - box.top < hand.lastElementChild.offsetTop - 4 ? list.slice(0, geo.cut) : list.slice(geo.cut);
-		const px = x - box.left - geo.mid + (geo.step * (list.length - 1) + geo.cw) / 2;
-		if (px < -14 || px > geo.step * (list.length - 1) + geo.cw + 14) return -1;
-		const at = (p) => list[Math.max(0, Math.min(list.length - 1, Math.floor(p / geo.step)))];
-		const c = at(px);
+		const n = geo.at.length;
+		if (!n) return -1;
+		// the point as the leaning card sees it: from its left side and from its top
+		const inside = (k, px) => {
+			const [dx, dy] = [px - box.left - k.x, y - box.top - geo.base - geo.ch - k.y];
+			return [dx * k.cos + dy * k.sin + geo.cw / 2, geo.ch - dx * k.sin + dy * k.cos];
+		};
+		const lifted = armed >= 0 && geo.at.find((k) => k.c === armed);
+		if (lifted) {
+			const [ix, iy] = inside(lifted, x);
+			if (iy < 0 && ix > -8 && ix < geo.cw + 8) return armed; // the part that stands out of the row
+		}
+		const at = (px) => {
+			let i = n - 1;
+			while (i > 0 && inside(geo.at[i], px)[0] < 0) i--;
+			return geo.at[i].c;
+		};
+		if (inside(geo.at[0], x)[0] < -14 || inside(geo.at[n - 1], x)[0] > geo.cw + 14) return -1;
+		const c = at(x);
 		const ok = legalOf(st.hand, st.trick);
 		if (ok.includes(c)) return c;
-		return [at(px - 9), at(px + 9)].find((k) => ok.includes(k)) ?? c;
+		return [at(x - 9), at(x + 9)].find((k) => ok.includes(k)) ?? c;
 	};
+	/** A finger is wider than these strips, or the row has moved this very moment: the first tap lifts, the second one plays. */
+	const unsure = (c) => !burning() && legalOf(st.hand, st.trick).includes(c) && (geo.strip.get(c) < 21 || downAt - geo.moved < 350);
+	let downAt = 0;
 	let finger = null;
 	const inHand = (e) => {
 		const r = hand.getBoundingClientRect();
@@ -1655,6 +1690,7 @@ export function mount(stage, api) {
 	L.on(hand, 'pointerdown', (e) => {
 		if (!live() || !canTouch() || (e.button && e.pointerType === 'mouse')) return;
 		grab(hand, e);
+		downAt = performance.now();
 		select(cardAt(e.clientX, e.clientY));
 	});
 	L.on(hand, 'pointermove', (e) => {
@@ -1667,14 +1703,21 @@ export function mount(stage, api) {
 		finger = null;
 		if (!live() || !inHand(e)) return select(-1);
 		const c = cardAt(e.clientX, e.clientY);
-		if (e.pointerType !== 'mouse') select(-1);
+		if (e.pointerType !== 'mouse') {
+			if (c >= 0 && c !== armed && unsure(c)) {
+				select(c);
+				armed = c;
+				return say('دوباره روی همین برگ بزن تا بازی شود', 'turn');
+			}
+			select(-1);
+		}
 		if (c >= 0) tryPlay(c);
 	});
 	L.on(hand, 'pointercancel', () => {
 		finger = null;
 		select(-1);
 	});
-	L.on(hand, 'pointerleave', () => finger === null && select(-1));
+	L.on(hand, 'pointerleave', () => finger === null && armed < 0 && select(-1));
 	// screen readers / keyboards activate the button itself (no pointer involved)
 	L.on(hand, 'click', (e) => {
 		const b = e.target.closest('[data-c]');

@@ -1,5 +1,5 @@
 /**
- * «پوکر پنج‌دست» — two players build five poker hands each: four open ones on the table, card by card, and the hidden one in the
+ * «دست پنهان» (until 2026-12-27 «پوکر پنج‌دست») — two players build five poker hands each: four open ones on the table, card by card, and the hidden one in the
  * hand. Points only. Rules + robot: panj-dast/rules.js · cards, table: panj-dast/cards.js · movement, fire: panj-dast/air.js ·
  * online: inc/games-panj-dast.php (the server deals; it never sends what a seat may not know). Side 0 on this screen is always me.
  */
@@ -145,7 +145,7 @@ export function mount(stage, api) {
 	const isNet = () => !!mode && mode.type === 'online';
 
 	/* ---------- DOM ---------- */
-	ui.board.innerHTML = `<div class="pd" data-pd dir="ltr" tabindex="0" role="application" aria-label="پوکر پنج‌دست: با جهت‌ها کارت را انتخاب کن، با ۱ تا ۴ بگذار، با B بسوزان">${SPRITE}
+	ui.board.innerHTML = `<div class="pd" data-pd dir="ltr" tabindex="0" role="application" aria-label="دست پنهان: با جهت‌ها کارت را انتخاب کن، با ۱ تا ۴ بگذار، با B بسوزان">${SPRITE}
 		<div class="pd-art" data-art></div>
 		${[0, 1, 2, 3].map((k) => `<div class="pd-lane" data-lane="${k}"><i class="pd-ghost"></i></div>`).join('')}
 		<div class="pd-pack" data-pack aria-hidden="true"><i></i><i></i><i></i></div>
@@ -321,7 +321,8 @@ export function mount(stage, api) {
 		T.slot.forEach((all, s) => all.forEach((a, k) => a.forEach((c, i) => air.set(c, slotAt(s, k, i)))));
 		if (duel) duelPlaces(true);
 	};
-	const settleHand = (s, ms = 320) => T.hand[s].forEach((c, i, a) => {
+	const settleHand = (s, ms = 320, but = null) => T.hand[s].forEach((c, i, a) => {
+		if (c === but) return; // it comes by itself: a second glide would put it there at once
 		const p = s ? backAt(i, a.length) : handAt(i, a.length);
 		if (Math.abs(c.x - p.x) + Math.abs(c.y - p.y) > 1 || c.z !== p.z) air.go(c, p, { ms });
 	});
@@ -477,8 +478,8 @@ export function mount(stage, api) {
 		T.hand[s].push(card);
 		const n = T.hand[s].length;
 		api.sfx('card_deal');
-		settleHand(s, 260);
-		const ms = air.go(card, s ? backAt(n - 1, n) : handAt(n - 1, n), { ms: s ? 380 : 480, up: !s, lift: 0.08, arc: s ? 0 : 14 });
+		settleHand(s, 300, card); // the others make room first
+		const ms = air.go(card, s ? backAt(n - 1, n) : handAt(n - 1, n), { ms: s ? 460 : 640, up: !s, lift: s ? 0.12 : 0.35, arc: s ? 0 : 22, turnAt: 0.28 });
 		render();
 		later(next, ms + 20);
 	};

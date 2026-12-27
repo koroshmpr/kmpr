@@ -43,7 +43,6 @@
 .gs-tech summary { min-height: 44px; display: flex; align-items: center; font-weight: 800; color: #cbd5e1; cursor: pointer; }
 .gs-tech a { display: inline-flex; min-height: 44px; align-items: center; color: var(--kc-ac); }
 
-.gs-maker__biz { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.6rem; font-size: 0.85rem; font-weight: 700; color: var(--kc-ac); }
 
 /* more games: swipe row on phones, six in a row on wide screens */
 .gs-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 42%; gap: 0.75rem; margin: 0 -1rem; padding: 0 1rem 0.25rem; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 1rem; scrollbar-width: none; }
@@ -266,6 +265,13 @@ html.game-rotate .gx .game-screen__actions .game-btn--primary { flex-basis: auto
 .gfb .fbx-form, .gfb .fbx-done { padding: 0.75rem 1.25rem 1.25rem; margin: 0; }
 .gfb__t { margin: 0; font-size: 1.15rem; font-weight: 900; }
 .gfb__x { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 0.125rem; color: #94a3b8; }
+.gfb__re { display: grid; gap: 1rem; padding: 0.75rem 1.25rem 1.25rem; }
+.gfb__re p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 2; }
+.gfb__q { max-height: 9rem; overflow: auto; padding-inline-start: 0.85rem; border-inline-start: 2px solid var(--kc-line2); color: #94a3b8; font-size: 0.88rem; }
+.gfb__q b { display: block; font-size: 0.8rem; }
+.gfb__re .kc-btn { justify-content: center; text-align: center; }
+.gfb__a:focus { outline: none; }
+.gfb__a { max-height: 45vh; overflow: auto; font-weight: 700; }
 .gfb .fbx-kinds label span, .gfb .fbx-l :is(textarea, input), .gfb .kc-btn { border-radius: 0.125rem; }
 @media (prefers-reduced-motion: reduce) { .gx-bar i { animation: none; } }
 

@@ -243,8 +243,7 @@ import './arcade-sub.js'; // same file, one request (each part runs only with it
 		const out = [];
 		let main = null;
 		if (C.pass && overs > 1 && overs % every === 0) main = 'pass';
-		else if (C.adv && (overs % 2 === 0 || !C.sup)) main = 'adv';
-		else if (C.sup) main = 'support';
+		else if (C.sup) main = 'support'; // the coffee comes before the order form (owner, 2026-12-27)
 		else if (C.adv) main = 'adv';
 		if (d.querySelector('template[data-am-tpl="sponsor"]') || main !== 'adv') out.push('sponsor');
 		if (main) out.push(main);

@@ -43,10 +43,9 @@ $kinds = array(
                 <?php foreach ($kinds as $k => $v) : ?><label><input type="radio" name="kind" value="<?= esc_attr($k); ?>" data-ph="<?= esc_attr($v[1]); ?>"<?= $k === 'idea' ? ' checked' : ''; ?>><span><?= esc_html($v[0]); ?></span></label><?php endforeach; ?>
             </fieldset>
             <label class="fbx-l"><span class="sr-only">متن پیام</span><textarea name="text" rows="3" maxlength="1200" placeholder="<?= esc_attr($kinds['idea'][1]); ?>"></textarea></label>
-            <label class="fbx-l"><span>اگر جواب می‌خواهی: موبایل، ایمیل یا آیدی تلگرام (اختیاری)</span><input name="contact" maxlength="80" autocomplete="off" dir="auto"></label>
+            <label class="fbx-l"><span>جواب همین‌جا در گیم‌سنتر می‌آید. جای دیگری می‌خواهی؟ موبایل، ایمیل یا آیدی تلگرام (اختیاری)</span><input name="contact" maxlength="80" autocomplete="off" dir="auto"></label>
             <input type="text" name="website" tabindex="-1" autocomplete="off" class="game-hp" aria-hidden="true">
             <div class="fbx-end"><button type="submit" class="kc-btn kc-btn--p">فرستادن پیام</button><p class="fbx-say" role="status" aria-live="polite" data-say></p></div>
         </form>
     <?php endif; ?>
-    <a class="gs-maker__biz" href="<?= esc_url(kmpr_request_url()); ?>">برای کسب‌وکارت بازی اختصاصی می‌خواهی؟ سفارش بده</a>
 </section>

@@ -125,7 +125,7 @@ function chuckle(d, sr, { p, size = 1, open = 1, gap = 0.17, breath = 0.3, n = 3
 }
 
 const SOUNDS = {
-	/** Laughs of the people of «پوکر پنج‌دست»: bright, deep, small, big and old, a robot. */
+	/** Laughs of the people of «دست پنهان»: bright, deep, small, big and old, a robot. */
 	laugh_high: [1.05, (d, sr) => chuckle(d, sr, { p: 262, size: 0.86, gap: 0.158 })],
 	laugh_low: [1.1, (d, sr) => chuckle(d, sr, { p: 138, size: 1, gap: 0.176, breath: 0.26 })],
 	laugh_tiny: [0.95, (d, sr) => chuckle(d, sr, { p: 372, size: 0.72, gap: 0.138, open: 0.8, breath: 0.34 })],

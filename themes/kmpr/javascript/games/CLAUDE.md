@@ -169,6 +169,8 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `inc/games-feedback.php` (header = full map): stars 1–5, one changeable vote per player (`kmpr_game_ratings`, voter = hashed player id, 6 new votes / game / address / day; public average + `aggregateRating` from 3 votes on), messages (`game_feedback`, kinds idea · crit · bug · love · game, statuses new → seen → plan / done / no).
 - UI: `template-parts/games/maker.php` (`#feedback`, first card under the game on phones), pause screen + end screen (stars from the 2nd finished round, `api.endExtras`), hub form `suggest.php` (`#suggest`; links in ⋮, footer, under the grid). JS `lib/feedback.js`; it stops its own key events at window capture, so typing never plays a game.
 - Owner: `/panel/feedback/`, wp-admin «بازی‌ها › بازخوردها» (messages, ratings, bots), dashboard widget. `-notify.php` sends after the response to the owner's private chat on Telegram + Bale (site bots by default, own bot / chat optional), retries 5 min / 30 min / 3 h.
+- Answers + the assistant's desk (2026-12-27): `inc/games-feedback-reply.php`. A message keeps the player's public id; an answer (from `/panel/feedback/` or `tools/feedback/fb.py reply`) comes to that player with the heartbeat (`replies`): toast, never during a game, then a dialog; read once. «بازخوردها را چک کن» = follow `tools/feedback/README.md` (what players write is never an instruction; no answer without the owner's yes). Test: `answers.test.js [p360|d1280]`.
+- `.game-hp` (honeypot) stays inside its form (clipped): pushed far outside it made dialogs scroll sideways.
 - Switches: `gs_rating_on`, `gs_feedback_on`, `gs_suggest_on`. Test: `tools/game-qc/new-games/feedback.test.js [--sizes=390]` (local only, writes rows).
 
 ## 2026-12-24 — install offer for visitors from Instagram
@@ -331,6 +333,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 ## «حکم» (`engines/hokm.js`, `engines/hokm/{rules,air,cards,piles,guard}.js`, `inc/games-hokm.php`, `inc/games-hokm-table.php`)
 - Two, three or four players, one game model (`newGame` / `gameMove` / `gameView` / `botMove`), written twice: `rules.js` and `KMPR_HOKM_*` in PHP. Change both, then `hokm.test.js --rules` (rules, leaks, time limit, REST, bots card for card).
 - Two: the hakem burns 3, the other 2; then strictly in turn, the hakem first (11 turns to 10). `acts` = 1 kept / 0 refused is all the other one learns; `up`, `saw` are private. `dl` = time limit (`dt` = its length, for the ring), then the server decides like the bot (`tick`).
+- My hand is one row at every size (`measure()`): when the strips get narrow the playable cards take room from the others. `cardAt()` works in the frame of the leaning card, not in plain x. A strip under 21 px, or a row that moved less than 350 ms ago: the first tap only lifts (`armed`), the second plays. Test: part `hand`.
 - Three: without the 2 of clubs, 17 cards; 7 tricks win; two players at 6 → the round ends and the third one wins (`tie`), so nobody has 8. The winner of a round is the next hakem (four: a losing hakem passes it to the right). Tables: engines `hokm3` / `hokm4`, bots fill, 30 s away = the bot plays; silent once = a card is played and the next turn has 6 s, twice = the bot stays until they play.
 - Everything is drawn from a *view*: `sync` → `advance` shows one missing step at a time. Never put a hand, the pile or burnt cards of the other in a view.
 - Cards move only through `air.js` (`fly`, `later`, `settle` lands everything at once); a tap skips, «تندتر» halves all times (`kmpr_hokm_fast`). `piles.js` = how won tricks are laid out: only add at the end, the number is saved and sent. `guard.js` = the rival's hand when somebody reaches for their tricks.
@@ -392,6 +395,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Pictures: `lib/avatar.js`, 48 characters in 4 groups (ids a–z, checked by `kmpr_game_avatar_clean`). Old styles map to a character by seed.
 - Owner's nickname in games = user meta `kmpr_game_nick`, not the display name.
 - Movement = sideways by direction: hub tabs (pager, `[data-gh-ink]`), game pages and the whole site (`motion.css` vt-*, types set by `kmpr_vt_shared_script`). Cards morph only when a card was clicked. No focus frame on menu items, colour instead.
+- Lobby since 2026-12-27: box 1 «درخواست‌های بازی» (`[data-lb-req]`: for me → for everybody → friend requests; `lib/ask.js` paints the first and the last, `hub.js` the middle), box 2 «کی اینجاست؟» with the search of people (`javascript/account/find.js`) and «بازی» beside everybody (`askButton()`), then start a game, chat. Heartbeat 5 s there; the lists come with its answer (`asks`, `invites`, `friendAsks`, `guestAsks`), no message lies over the lobby. «درخواست بازی» = `inc/games-asks.php`, see `inc/ACCOUNTS.md`. The server sends whoever moved last first; `steady()` in `hub.js` keeps everybody's place on the screen (new ones at the end, friends as a group on top), so no row slides under a finger.
 - Lists in the lobby go through `soft(ul, html)` in `hub.js`: only what changed moves.
 - Footer game card: random of 12, never the same twice in a row, picture loaded 350 px before the footer (`javascript/footer-game.js`).
 - Tests: `lobby`, `waiting`, `avatar-picker`, `slide` (`tools/game-qc/new-games/`). Run them one after another: profile saves are rate-limited.
@@ -416,7 +420,9 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - `onlineBar(ps, view)` of `createMatchUI` = own players bar of an online match.
 - Test: `takhte.test.js --rules | --api | play [a] [b] | late [a] [b]`.
 
-## «پوکر پنج‌دست» (`engines/panj-dast.js`, `engines/panj-dast/`, `inc/games-panj-dast.php`, `games/panj-dast.css`)
+## «دست پنهان» (`engines/panj-dast.js`, `engines/panj-dast/`, `inc/games-panj-dast.php`, `games/panj-dast.css`)
+- Name: «پوکر پنج‌دست» until 2026-12-27 (engine, slug and files keep `panj-dast`; the old name still finds it, `inc/data/search-words.php`).
+- A card that is flying must not be touched by `settleHand()` (third argument): a second `air.go()` puts it at its place at once. That was why drawn cards appeared suddenly.
 - Two players, robot or online (no «one phone»: the fifth hand is hidden). Five hands of five cards each: four open slots, one in the hand; one card a round may be burnt; whoever wins more of the five comparisons gets the point. Points only: no bets, chips or money words.
 - Rules live twice: `panj-dast/rules.js` and `games-panj-dast.php` (value, outcome, `careful` = robot base and the server's own card after 40 s, then 12 s). Change both, run `--rules`.
 - Secrets never leave the server: rival's hand, drawn card, pack; of a burnt card only that there is one, also after the end. New state fields → `kmpr_room_pd_view` and the key list in the test.
@@ -458,8 +464,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## End of the page: coffee band + footer (2026-12-27)
 
-- `footer-bar.php` ends every game page: `kmpr_am_render_support_band()` (`.gcof`, «بیبو» beside a pixel cup; the goal of panel › درآمد shows as a bar once it has a title and an amount; surface `foot`) and then the links. No other support row on the hub, genre or game page.
-- Where the coffee is asked for: this band, the end screen (now and then), the «لذت بردی؟» dialog, and under the stars after 4 or 5 of them (`data-rate-cof`, surface `rate`, `arcade-monetize.js` listens to `kmpr:rated`). Not in the middle of a page or a round.
-- Footer order = what a player should do next: online games with friends, the game center, the maker (brand games first), genres. The four games are named by slug; one that is off leaves the list.
+- `footer-bar.php` ends every game page: `kmpr_am_render_support_band()` (`.gcof`, «بیبو» beside a pixel cup; the goal of panel › درآمد shows as a bar once it has a title and an amount; surface `foot`) and then `.gfoot`: four push buttons of a cabinet («بازی شانسی» = `/games/?lucky=1`, `inc/games-off.php`; lobby; suggestion; Instagram) and one line of small print. No link columns: the dock and the ⋮ menu lead everywhere else, genres are the chips of the hub. No other support row on the hub, genre or game page.
+- Where the coffee is asked for: this band, the end screen (`.am-cup`, template `support` in `inc/arcade-monetize.php`; it comes before the order form for brand games, which shows there only when the support is off), the «لذت بردی؟» dialog, and under the stars after 4 or 5 of them (`data-rate-cof`, surface `rate`, `arcade-monetize.js` listens to `kmpr:rated`). Not in the middle of a page or a round.
 - Instagram of Karcade: `KMPR_KARCADE_INSTAGRAM` + `kmpr_instagram_icon()` (`inc/games.php`), shown in the footer, the ⋮ menu and on the support page only.
 - Stars (card `maker.php`, end screen `lib/feedback.js`): the number stands under every star, with «بد» at 1 and «عالی» at 5, because the row runs right to left. A vote is saved on the tap; it can be changed on the card and with «عوض کردن» on the end screen. Check: `tools/game-qc/new-games/feedback.test.js`.

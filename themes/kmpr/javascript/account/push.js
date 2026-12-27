@@ -1,13 +1,15 @@
 /**
  * «خبر دعوت» = Web Push for invitations of friends (server: inc/accounts-invites.php, inc/accounts-push.php; the notification itself:
- * public/js/arcade-sw.js). The browser is asked only after an own line of explanation, and that comes once per device, after the
- * first friend was added or invited. Settings: /games/me/settings/ ([data-inv-set], printed by the server).
+ * public/js/arcade-sw.js). The browser is asked only after an own line of explanation. That line comes after the first friend or
+ * invitation, else from the second day on; whoever leaves it off is asked again after 7, 14 and then every 30 days (`remind()`),
+ * never on arrival, during a game or over another window. Settings: /games/me/settings/ ([data-inv-set], printed by the server).
  */
 import { C, call } from './sync.js';
 import { esc, fa } from './ui.js';
 import { toast } from './toast.js';
 
-const KEY = 'ka_push'; // { u: member who switched it on here, n: nonce of the last visit, asked: time }
+const DAY = 864e5, GAP = [0, 7, 14, 30]; // days until the next question, after so many times «بعداً»
+const KEY = 'ka_push'; // { u: member who switched it on here, n: nonce of the last visit, asked: time of the last answer, no: times «بعداً», shown: time, since: first visit }
 const mem = {};
 const read = () => {
 	try {
@@ -73,7 +75,7 @@ async function enable() {
 }
 
 async function disable() {
-	write({ u: 0 });
+	write({ u: 0, no: GAP.length - 1 }); // switched off by hand: the longest pause
 	const reg = await navigator.serviceWorker.getRegistration(BASE).catch(() => null);
 	const sub = reg && (await reg.pushManager.getSubscription());
 	if (!sub) return;
@@ -96,39 +98,59 @@ export async function keepPush() {
 const SAY = {
 	on: 'خبرت می‌کنیم.',
 	denied: 'مرورگر اجازه نداد. هر وقت خواستی از تنظیمات مرورگر، اعلان این سایت را باز کن.',
-	off: 'باشد. هر وقت خواستی در تنظیمات پروفایلت روشنش کن.',
+	off: 'باشد، خاموش ماند. در تنظیمات پروفایلت هم می‌شود روشنش کرد.',
 	error: 'مرورگر به سرویس اعلانش وصل نشد. بعداً در تنظیمات پروفایلت دوباره بزن.',
 };
 
-/* ---------- the question, once ---------- */
+/* ---------- the question ---------- */
 let asking = false;
-/** Text and buttons of the question, or null: asked before, on already, cannot. */
+/** Text and buttons of the question, or null: not now, on already, cannot. */
 export function question() {
 	const s = pushState();
 	if (!asking || !(s === 'off' || s === 'ios')) return null;
 	return s === 'ios'
-		? { text: 'می‌خواهی دعوت دوستانت روی آیفون هم برسد؟ اول گیم‌سنتر را به صفحهٔ اصلی گوشی اضافه کن.', yes: 'نشانم بده', no: 'نه، ممنون' }
-		: { text: 'اگر دوستی دعوتت کرد و اینجا نبودی، خبرت کنیم؟ فقط برای دعوت بازی.', yes: 'خبرم کن', no: 'نه، ممنون' };
+		? { text: 'می‌خواهی درخواست بازی دوستانت روی آیفون هم برسد؟ اول گیم‌سنتر را به صفحهٔ اصلی گوشی اضافه کن.', yes: 'نشانم بده', no: 'بعداً' }
+		: { text: 'خبرها روی این دستگاه خاموش است. روشنش کن تا وقتی دوستی درخواست بازی داد، همان لحظه بفهمی؛ حتی اگر سایت بسته باشد. فقط برای بازی، بدون تبلیغ.', yes: 'روشن کن', no: 'بعداً' };
 }
-const done = () => {
+const done = (no) => {
 	asking = false;
-	write({ asked: Date.now() });
+	write({ asked: Date.now(), no: no ? Math.min((read().no || 0) + 1, GAP.length - 1) : read().no || 1 });
 	window.dispatchEvent(new CustomEvent('kmpr:push-asked'));
 };
 export async function answer(yes) {
 	const ios = pushState() === 'ios';
 	const result = yes && !ios ? enable() : null; // first thing in the tap: Safari forgets the finger otherwise
-	done();
+	done(!yes);
 	if (!yes) return;
 	if (ios) return void window.dispatchEvent(new CustomEvent('kmpr:install-guide'));
 	toast(SAY[await result], [], 5000);
 }
+/** Is it time? `moment` = something with friends happened just now. An answer from before the counting stands for one «بعداً». */
+function due(moment) {
+	const r = read(), now = Date.now();
+	if (r.asked) return now - r.asked > GAP[Math.max(1, r.no || 0)] * DAY;
+	if (!r.since) write({ since: now });
+	return moment || (now - (r.since || now) > DAY && now - (r.shown || 0) > DAY);
+}
+/** In the game center, when nothing else is going on: once a page, once a day at most until it is answered. */
+export function remind(playing) {
+	if (!C.user || C.invOff || !window.location.pathname.startsWith(BASE) || !due(false) || Date.now() - (read().shown || 0) < DAY) return;
+	let calm = 0;
+	const t = setInterval(() => {
+		calm = document.hidden || playing() || document.querySelector('dialog[open], .ka-toast, .ka-iv, .gdock [aria-expanded="true"]') ? 0 : calm + 1;
+		if (calm < 5) return; // ten quiet seconds
+		clearInterval(t);
+		ask();
+	}, 2000);
+}
 /** After my first friend or invitation. An open box of friends (invites.js) shows the question itself, elsewhere a small message. */
-export function offerPush() {
-	if (!C.user || read().asked || read().u || asking) return;
+export const offerPush = () => C.user && due(true) && ask();
+function ask() {
+	if (asking) return;
 	asking = true;
 	const q = question();
 	if (!q) return void (asking = false);
+	write({ shown: Date.now() });
 	window.dispatchEvent(new CustomEvent('kmpr:push-ask'));
 	setTimeout(() => {
 		if (!asking || document.querySelector('[data-iv-ask]')) return;
@@ -151,8 +173,8 @@ export function pushSettings() {
 		t = setTimeout(() => (said.textContent = ''), 6000);
 	};
 	const HERE = {
-		on: 'حتی وقتی سایت بسته است، دعوت دوستت می‌رسد.',
-		off: 'وقتی سایت بسته است هم دعوت دوستت برسد.',
+		on: 'حتی وقتی سایت بسته است، درخواست بازی دوستت می‌رسد.',
+		off: 'وقتی سایت بسته است هم درخواست بازی دوستت برسد.',
 		denied: 'مرورگر اعلان این سایت را بسته. اول از تنظیمات مرورگر بازش کن.',
 		ios: 'روی آیفون فقط با آیکون گیم‌سنتر روی صفحهٔ اصلی می‌شود. اول اضافه‌اش کن.',
 		none: iPhone ? 'این نسخهٔ آیفون بلد نیست؛ iOS را به‌روز کن.' : 'این مرورگر بلد نیست. با کروم یا فایرفاکس امتحان کن.',

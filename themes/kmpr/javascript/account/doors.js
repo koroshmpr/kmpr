@@ -10,7 +10,7 @@ import { C, call } from './sync.js';
 import { esc, fa, openAuth } from './ui.js';
 import { toast } from './toast.js';
 import { offerPush } from './push.js';
-import { playing } from './invites.js';
+import { playing, inLobby } from './invites.js';
 
 const on = !!(C.rest && C.friends);
 const WORD = { add: 'دوست شویم', sent: 'فرستاده شد', asked: 'قبول دوستی', friends: 'دوست هستید' };
@@ -75,6 +75,9 @@ async function scan() {
 	paint();
 }
 
+/** How I stand with somebody, as far as this page knows. */
+export const stateOf = (id) => known.get(id) || '';
+
 /** What another part of the page learned about somebody (friends.js, the heartbeat). */
 export function learn(id, state) {
 	if (known.get(id) === state) return;
@@ -120,9 +123,56 @@ document.addEventListener('click', async (e) => {
 	b.setAttribute('aria-disabled', 'false');
 	b.classList.remove('is-busy');
 	if (!r.ok) toast(esc(r.message || 'نشد؛ اینترنتت را نگاه کن و دوباره بزن.'), [], 6000);
-	else if (box.dataset.kind === 'mini' || !box.isConnected) toast(r.state === 'friends' ? `حالا با <b>${esc(name)}</b> دوستی.` : `درخواست دوستی برای <b>${esc(name)}</b> فرستاده شد.`, [], 3500);
+	else if (box.dataset.kind === 'mini' || !box.isConnected) toast(r.state === 'friends' ? `حالا با <b>${esc(name)}</b> دوستی.` : r.guest ? `درخواستت برای <b>${esc(name)}</b> رفت. هنوز حساب ندارد؛ وقتی بسازد و قبول کند، دوست می‌شوید.` : `درخواست دوستی برای <b>${esc(name)}</b> فرستاده شد.`, [], r.guest ? 6000 : 3500);
 	paint();
 });
+
+/* a guest said no: this device remembers it, the server knows guests by their device only */
+const NOT = 'ka_no';
+const no = () => {
+	try {
+		return JSON.parse(localStorage.getItem(NOT) || '[]');
+	} catch (e) {
+		return [];
+	}
+};
+export const refused = (a) => no().includes(key(a));
+
+/** Yes or no to somebody who asked me ({ player, name }) → done? A guest makes an account first; the yes goes out after that. */
+export async function answer(a, yes) {
+	if (!C.user) {
+		if (yes) {
+			keep({ id: a.player, name: a.name, t: Date.now() });
+			openAuth('register', `${a.name} می‌خواهد با تو دوست شود. حساب بساز یا وارد شو؛ بعد از آن خودش دوست می‌شوید.`)?.addEventListener('close', () => keep(null));
+		} else {
+			seen.add([key(a)]);
+			try {
+				localStorage.setItem(NOT, JSON.stringify([...no(), key(a)].slice(-30)));
+			} catch (e) {
+				/* only for this page then */
+			}
+		}
+		return !yes;
+	}
+	const r = await call('/friends/respond', { player: a.player, accept: yes });
+	if (r.ok) {
+		learn(a.player, yes ? 'friends' : 'add');
+		badge((r.incoming || []).length);
+		changed();
+		if (yes) offerPush();
+	}
+	if (yes || !r.ok) toast(r.ok ? `حالا با <b>${esc(a.name)}</b> دوستی.` : esc(r.message), [], 5000);
+	return r.ok;
+}
+
+/** Guests: somebody wants to be friends. Once per person on this device; in the lobby it stands in the list. */
+function tellGuest(d) {
+	const a = (d.guestAsks || []).find((x) => !seen.read().includes(key(x)) && !refused(x));
+	if (!a || playing() || inLobby() || document.hidden || (open && open.isConnected) || document.querySelector('dialog[open]')) return;
+	seen.add([key(a)]);
+	open = toast(`<b>${esc(a.name)}</b> می‌خواهد با تو دوست شود. با ساختن حساب، دوست می‌شوید و می‌توانید همدیگر را به بازی دعوت کنید.`, [{ label: 'حساب می‌سازم', run: () => answer(a, true) }, { label: 'بعداً', ghost: true }], 20000);
+	open.dataset.ask = a.player;
+}
 
 /** A guest tapped, signed in, and the page came back. */
 async function afterSignIn() {
@@ -177,14 +227,14 @@ const seen = {
 		}
 	},
 };
-const key = (a) => `${C.user.id}.${a.player}.${a.t}`;
+const key = (a) => `${C.user ? C.user.id : 'g'}.${a.player}.${a.t}`;
 
 /** «قبول دوستی» in words is in front of me already (the end of a match with them). */
 const inSight = (id) => [...document.querySelectorAll(`[data-friend="${id}"]:not([data-kind="mini"]) .is-asked`)].some((e) => e.getClientRects().length);
 
 let last = null, open = null, told = new Set();
 function tell() {
-	if (!last || playing() || document.hidden || (open && open.isConnected) || document.querySelector('dialog[open]')) return;
+	if (!last || playing() || inLobby() || document.hidden || (open && open.isConnected) || document.querySelector('dialog[open]')) return;
 	const news = (last.friendNews || []).filter((p) => !told.has(p.player));
 	if (news.length) {
 		news.forEach((p) => told.add(p.player));
@@ -200,19 +250,7 @@ function tell() {
 	const a = asks[asks.length - 1]; // the oldest first, one at a time
 	seen.add([key(a)]);
 	open = toast(`<b>${esc(a.name)}</b> می‌خواهد با تو دوست شود.`, [
-		{
-			label: 'قبول',
-			run: async () => {
-				const r = await call('/friends/respond', { player: a.player, accept: true });
-				if (r.ok) {
-					learn(a.player, 'friends');
-					badge((r.incoming || []).length);
-					changed();
-					offerPush();
-				}
-				toast(r.ok ? `حالا با <b>${esc(a.name)}</b> دوستی.` : esc(r.message), [], 5000);
-			},
-		},
+		{ label: 'قبول', run: () => answer(a, true) },
 		{ label: 'بعداً', ghost: true },
 	], 20000);
 	open.dataset.ask = a.player;
@@ -221,7 +259,10 @@ function tell() {
 export function initDoors() {
 	if (!on) return;
 	scan();
-	if (!C.user) return;
+	if (!C.user) {
+		window.addEventListener('kmpr:presence', (e) => tellGuest(e.detail || {}));
+		return;
+	}
 	badge(C.reqs || 0);
 	afterSignIn();
 	window.addEventListener('kmpr:presence', (e) => {

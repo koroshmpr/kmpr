@@ -81,3 +81,17 @@ function kmpr_game_set_on($post_id, $on)
     // Saving the post also makes page caches drop its page and the lists.
     return wp_update_post(array('ID' => $post_id, 'post_status' => 'publish'), true);
 }
+
+/** «بازی شانسی» of the footer: /games/?lucky=1 → any game that is on (template-parts/games/footer-bar.php). */
+add_action('template_redirect', function () {
+    if (!isset($_GET['lucky']) || !is_post_type_archive('game')) {
+        return;
+    }
+    $ids  = array_values(array_diff(get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids', 'no_found_rows' => true)), kmpr_games_off_ids()));
+    $from = url_to_postid((string) wp_get_referer()); // not the one just played
+    $ids  = count($ids) > 1 ? array_values(array_diff($ids, array($from))) : $ids;
+    nocache_headers();
+    header('X-Robots-Tag: noindex');
+    wp_safe_redirect($ids ? get_permalink($ids[wp_rand(0, count($ids) - 1)]) : get_post_type_archive_link('game'), 302);
+    exit;
+}, 1);

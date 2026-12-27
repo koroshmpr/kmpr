@@ -700,7 +700,7 @@ export const CATALOG = {
 		],
 	},
 	'panj-dast': {
-		title: 'پوکر پنج‌دست',
+		title: 'دست پنهان',
 		kind: 'match',
 		online: true,
 		category: 'board',
@@ -711,7 +711,7 @@ export const CATALOG = {
 			{ id: 'four', title: 'چهارتایی', desc: 'چهار کارت هم‌شماره را در یک دست جمع کن', icon: '💎' },
 			{ id: 'hidden', title: 'برگ برنده', desc: 'با دست پنهانت نتیجه را به نفع خودت تمام کن', icon: '🔥' },
 			{ id: 'sweep', title: 'هر پنج دست', desc: 'هر پنج دست را از حریف ببر', icon: '🖐️' },
-			{ id: 'win_hard', title: 'استاد پنج‌دست', desc: 'ربات حرفه‌ای را ببر', icon: '👑' },
+			{ id: 'win_hard', title: 'استاد دست پنهان', desc: 'ربات حرفه‌ای را ببر', icon: '👑' },
 			{ id: 'online_win', title: 'برد آنلاین', desc: 'یک حریف آنلاین را ببر', icon: '🌐' },
 		],
 	},

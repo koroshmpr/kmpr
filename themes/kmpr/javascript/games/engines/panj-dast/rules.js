@@ -1,5 +1,5 @@
 /**
- * «پوکر پنج‌دست»: rules and robot. The same rules live in inc/games-panj-dast.php: change both (panj-dast.test.js --rules).
+ * «دست پنهان»: rules and robot. The same rules live in inc/games-panj-dast.php: change both (panj-dast.test.js --rules).
  *
  * Two players, 52 cards. The dealer (alternates) gives five cards each, one by one, first to the other: that is the hidden hand.
  * The other one begins. A turn: a card from the pack comes into the hand, then one of the six goes open on one of your own four

@@ -88,6 +88,13 @@ add_action('admin_post_kmpr_gfb_notify', function () {
 
     $tab = array('tab' => 'notify');
     $do  = explode(':', (string) ($in['do'] ?? 'save'));
+    if ($do[0] === 'desk') {
+        if (($do[1] ?? '') === 'new') {
+            kmpr_gfb_admin_done($tab, true, 'کلید تازه ساخته شد. همین یک بار دیده می‌شود.', array('desk' => kmpr_gfb_desk_new()));
+        }
+        delete_option('kmpr_gfb_desk');
+        kmpr_gfb_admin_done($tab, true, 'دسترسی دستیار بسته شد.');
+    }
     $net = isset(kmpr_gfb_nets()[$do[1] ?? '']) ? $do[1] : '';
     if ($do[0] === 'chats' && $net) {
         $r = kmpr_ch_find_chats($net, kmpr_gfb_target($net));
@@ -167,6 +174,9 @@ function kmpr_gfb_tab_messages()
         echo '<p class="kmpr-gfb-m">';
         foreach ($meta as $m) {
             echo '<span><bdi>' . esc_html($m) . '</bdi></span>';
+        }
+        if ($it['reply']) {
+            echo '<span>جواب: ' . esc_html($it['reply']['text']) . ($it['reply']['seen'] ? ' (دیده شد)' : ' (هنوز ندیده)') . '</span>';
         }
         foreach ($it['sent'] as $net => $s) {
             echo '<span title="' . esc_attr($s['msg'] ?? '') . '">' . esc_html((kmpr_gfb_nets()[$net] ?? $net) . (empty($s['ok']) ? ': نرسید' : ': رسید')) . '</span>';
@@ -248,6 +258,15 @@ function kmpr_gfb_tab_notify($extra)
         echo '<label><input type="checkbox" name="kinds[]" value="' . esc_attr($k) . '"' . checked(in_array($k, $o['kinds'], true), true, false) . '> ' . esc_html($l) . '</label>';
     }
     echo '</p>';
+    kmpr_ui_card_close();
+    $desk = (array) get_option('kmpr_gfb_desk', array());
+    kmpr_ui_card_open(3, 'دسترسی دستیار (Claude)', 'با این کلید، دستیار روی کامپیوتر خودتان بازخوردها و امتیازها را می‌خواند، وضعیت می‌زند و به بازیکن جواب می‌دهد. به چیز دیگری از سایت دسترسی ندارد.');
+    if (is_array($extra) && !empty($extra['desk'])) {
+        echo '<p><label class="kmpr-ui-l" for="gfb-desk">کلید تازه: کپی کنید و در هیچ گفتگویی نفرستید</label><input id="gfb-desk" type="text" class="ltr w-full" readonly onfocus="this.select()" value="' . esc_attr($extra['desk']) . '"></p><p class="kmpr-ui-help">بعد از کپی، این را در ترمینال مک بزنید:</p><p><code dir="ltr">pbpaste &gt; ~/.kmpr-feedback-key &amp;&amp; chmod 600 ~/.kmpr-feedback-key</code></p>';
+    } elseif (!empty($desk['h'])) {
+        echo '<p>' . kmpr_ui_pill('فعال', 'ok') . ' ساخته‌شده در ' . esc_html(kmpr_panel_date($desk['made'])) . '، آخرین استفاده: ' . esc_html(empty($desk['used']) ? 'هنوز نه' : kmpr_panel_date($desk['used'])) . '</p>'; // phpcs:ignore
+    }
+    echo '<p><button class="button" name="do" value="desk:new">' . (empty($desk['h']) ? 'ساختن کلید' : 'کلید تازه (قبلی باطل می‌شود)') . '</button> ' . (empty($desk['h']) ? '' : '<button class="button" name="do" value="desk:off" data-confirm="دسترسی دستیار بسته شود؟">بستن دسترسی</button>') . '</p>';
     kmpr_ui_card_close();
     echo '</div><aside class="kmpr-ui-side"><div class="kmpr-ui-box kmpr-ui-save"><button class="button button-primary" name="do" value="save">ذخیره</button></div></aside></div></form>';
 }
