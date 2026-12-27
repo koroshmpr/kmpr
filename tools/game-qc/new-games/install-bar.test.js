@@ -40,7 +40,7 @@ const DAY = 864e5;
 			window.addEventListener('beforeinstallprompt', (e) => e.isTrusted && e.stopImmediatePropagation(), true);
 		}, bip, pwa);
 		await p.goto(BASE + url, { waitUntil: 'load', timeout: 90000 });
-		if (nick && await p.waitForSelector('.gc-hello[open]', { timeout: 20000 }).catch(() => 0)) await p.evaluate(() => { const i = document.querySelector('.gc-hello input'); i.value = 'تست نصب'; i.form.requestSubmit(); });
+		if (nick && await p.waitForSelector('.gc-hello[open]', { timeout: 20000 }).catch(() => 0)) await p.evaluate(() => { const i = document.querySelector('.gc-hello input'); i.value = 'تست نصب ' + Math.random().toString(36).slice(2, 7); i.form.requestSubmit(); }); // a name has one holder
 		p.bar = (ms = 22000) => p.waitForSelector('[data-pwa-offer]', { timeout: ms }).then(() => W(700)).then(() => p.evaluate(() => { const e = document.querySelector('[data-pwa-offer]'), r = e.getBoundingClientRect(), d = document.querySelector('.gdock')?.getBoundingClientRect(); return { text: e.innerText, small: [...e.querySelectorAll('button')].filter((x) => x.offsetHeight < 44 || x.offsetWidth < 44).length, wide: document.documentElement.scrollWidth - innerWidth, in: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, clash: d ? d.top - r.bottom : 9, cut: [...e.querySelectorAll('b,span')].filter((x) => x.scrollWidth > x.clientWidth + 1).length }; })).catch(() => null);
 		p.tap1 = (s) => p.evaluate((q) => document.querySelector(q).click(), s);
 		p.pwa = () => p.evaluate(() => JSON.parse(localStorage.getItem('kmpr_pwa') || '{}'));

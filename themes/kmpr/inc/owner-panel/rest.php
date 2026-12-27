@@ -174,6 +174,8 @@ add_action('rest_api_init', function () {
         'order'  => array('type' => 'string', 'enum' => array('last_seen', 'xp', 'plays', 'new'), 'default' => 'last_seen'),
     ) + kmpr_panel_players_args());
     $r('players/tests', 'GET', 'kmpr_panel_rest_players_tests');
+    $r('players/twins', 'GET', 'kmpr_panel_rest_players_twins');
+    $r('players/merge', 'POST', 'kmpr_panel_rest_players_merge', array('pids' => array('type' => 'array', 'items' => array('type' => 'string'), 'required' => true)));
     $r('players/delete', 'POST', 'kmpr_panel_rest_players_delete', array('pids' => array('type' => 'array', 'items' => array('type' => 'string'), 'required' => true)));
     $r('players/prune', 'POST', 'kmpr_panel_rest_players_prune', array(
         'days' => array('type' => 'integer', 'enum' => array(30, 60, 90, 180, 365), 'required' => true),
@@ -615,6 +617,7 @@ function kmpr_panel_player_item($row)
         'lastSeen'  => kmpr_panel_when(kmpr_panel_ts($row['last_seen_at'])),
         'firstSeen' => kmpr_panel_when(kmpr_panel_ts($row['first_seen'] ?? '')),
         'user'      => $u ? $u->display_name : '',
+        'light'     => $u && kmpr_acct_is_light($u->ID), // connected by code, no e-mail
     );
 }
 
@@ -711,8 +714,11 @@ function kmpr_panel_rest_player_update(WP_REST_Request $req)
         if (mb_strlen($nick) < 2) {
             return kmpr_panel_err('نام مستعار باید حداقل ۲ حرف باشد (لینک و تگ مجاز نیست).', 400, 'nickname');
         }
-        $wpdb->update(kmpr_games_players_table(), array('nickname' => $nick), array('player_id' => $pid));
-        $wpdb->update(kmpr_games_table(), array('nickname' => $nick), array('player_id' => $pid));
+        $named = kmpr_name_choose($pid, $nick, (int) $row['user_id']);
+        if (is_wp_error($named)) {
+            $free = (array) ($named->get_error_data()['suggest'] ?? array());
+            return kmpr_panel_err('این اسم را بازیکن دیگری دارد.' . ($free ? ' آزاد است: ' . implode('، ', $free) : ''), 409, 'nickname');
+        }
     } else {
         $wpdb->query($wpdb->prepare('UPDATE ' . kmpr_games_table() . ' SET score = 0, duration_ms = 0 WHERE player_id = %s', $pid)); // phpcs:ignore
         if ($req['xp']) {

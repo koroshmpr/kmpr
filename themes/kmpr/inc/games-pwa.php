@@ -95,8 +95,8 @@ add_action('init', function () {
     if ($rest === 'manifest.webmanifest') {
         status_header(200);
         header('Content-Type: application/manifest+json; charset=utf-8');
-        header('Cache-Control: public, max-age=3600');
-        echo wp_json_encode(kmpr_arcade_manifest(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        header('Cache-Control: ' . (isset($_GET['carry']) ? 'no-store' : 'public, max-age=3600')); // phpcs:ignore
+        echo wp_json_encode(kmpr_link_manifest(kmpr_arcade_manifest()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
 

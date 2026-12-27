@@ -1028,3 +1028,10 @@ html.game-focus body {
 @keyframes rx-star { to { opacity: 0.2; } }
 @keyframes rx-z { from { opacity: 0; } 40% { opacity: 1; } to { opacity: 0; transform: translate(1px, -2px); } }
 @media (prefers-reduced-motion: reduce) { .rx-say, .rx-say *, .rx-tray { animation: none !important; } }
+
+/* the name is somebody else's: free ones to tap (lib/identity.js) */
+.game-nick__free { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.game-nick__free p { flex-basis: 100%; margin: 0; font-size: 0.85rem; line-height: 1.8; color: #fda4af; }
+:is(.game-nick__free, .pf-free) button { min-height: 2.75rem; padding: 0 0.9rem; border-radius: 0.2rem; background: rgb(255 255 255 / 0.08); color: #e2e8f0; font-size: 0.875rem; font-weight: 700; }
+:is(.game-nick__free, .pf-free) .is-me { color: #fbbf24; }
+.pf-free { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }

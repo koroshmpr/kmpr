@@ -35,3 +35,4 @@ See `themes/kmpr/javascript/games/CLAUDE.md` (architecture, engine contract, sub
 ## Working preferences (owner)
 - Token budget is tight: read targeted line ranges, don't re-explore; batch edits; verify with build + `php -l`.
 - Everything new must be switchable from the dashboard and degrade gracefully.
+- Players and accounts: one person = one player (unique names, joining devices by a code, merging same names in the panel) → `themes/kmpr/inc/ACCOUNTS.md`.

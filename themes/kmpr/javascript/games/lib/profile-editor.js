@@ -7,6 +7,7 @@ import { api as rest, online } from './api.js';
 import { avatarSvg, avatarId, AVATARS, AVATAR_GROUPS, AVATAR_HUES } from './avatar.js';
 import { esc } from './util.js';
 import { watchKeyboard } from './keyboard.js';
+import { freeNamesHtml } from './identity.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -65,6 +66,12 @@ export function profileEditor(onSaved) {
 		const s = e.target.closest('[data-style]');
 		const h = e.target.closest('[data-hue]');
 		const g = e.target.closest('[data-group]');
+		const n = e.target.closest('[data-nick]'); // a free name
+		if (n) {
+			dlg.querySelector('[name="nickname"]').value = n.dataset.nick;
+			err.textContent = '';
+		}
+		if (e.target.closest('[data-acct-link]')) shut();
 		if (g && g.dataset.group !== group) {
 			faces(g.dataset.group);
 			preview();
@@ -127,6 +134,7 @@ export function profileEditor(onSaved) {
 		if (!res || !res.ok) {
 			save.dataset.state = '';
 			err.textContent = (res && res.message) || 'ذخیره نشد؛ اینترنتت را نگاه کن و دوباره بزن.';
+			if (res && res.code === 'name_taken') err.insertAdjacentHTML('beforeend', `<span class="pf-free">${freeNamesHtml(res.suggest)}</span>`);
 			return;
 		}
 		store.set('nickname', (res.profile && res.profile.nickname) || nick);

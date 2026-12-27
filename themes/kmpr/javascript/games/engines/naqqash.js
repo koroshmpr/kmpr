@@ -16,6 +16,7 @@
  */
 import { CATALOG } from '../catalog.js';
 import { store } from '../lib/store.js';
+import { online } from '../lib/api.js';
 import { avatarSvg } from '../lib/avatar.js';
 import { esc, fa, h, listeners, pick, shuffle } from '../lib/util.js';
 
@@ -359,7 +360,10 @@ export function mount(stage, api) {
 			menuErr('اول یک اسم برای خودت بنویس.');
 			return false;
 		}
-		if (nick !== store.player.nickname) store.set('nickname', nick);
+		if (nick !== store.player.nickname) {
+			store.set('nickname', nick);
+			online.profile({ player_id: store.player.id, nickname: nick }).catch(() => {}); // only the profile changes a name
+		}
 		return true;
 	};
 	const busyBtns = (on) => layer.querySelectorAll('button').forEach((b) => (b.disabled = on));

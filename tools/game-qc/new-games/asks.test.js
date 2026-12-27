@@ -214,7 +214,7 @@ const uuid = () => 'aaaaaaaa-5555-4555-8555-' + crypto.randomBytes(6).toString('
 				await K.tap('[data-req-friends] [data-req-yes]');
 				R.ok(await K.has('.ka-dlg[open] [data-form="register"]') && /می‌خواهد با تو دوست شود/.test(await K.text('.ka-dlg .ka-note')), 'accepting = making an account, with the reason');
 				await K.shot('15-guest-account');
-				await K.page.type('.ka-dlg [data-form="register"] [name="name"]', 'QC بهرام');
+				await K.page.type('.ka-dlg [data-form="register"] [name="name"]', `QC ${crypto.randomBytes(3).toString('hex')}`);
 				await K.page.type('.ka-dlg [data-form="register"] [name="username"]', `qcfr${crypto.randomBytes(5).toString('hex')}@example.com`);
 				await K.page.type('.ka-dlg [data-form="register"] [name="password"]', 'Qc-strong-pass-42');
 				await K.page.$eval('.ka-dlg [data-form="register"]', (f) => f.requestSubmit());

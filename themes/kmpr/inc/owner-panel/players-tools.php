@@ -17,7 +17,7 @@ function kmpr_panel_players_args()
 {
     $enum = fn($v) => array('type' => 'string', 'enum' => array_merge(array(''), $v), 'default' => '');
     return array(
-        'kind'   => $enum(array('new', 'played', 'idle', 'members', 'guests', 'app', 'secret')),
+        'kind'   => $enum(array('all', 'new', 'played', 'idle', 'members', 'guests', 'app', 'secret')),
         'period' => $enum(array('1', '7', '30', '90')),
         'os'     => $enum(array('android', 'ios', 'desktop')),
         'region' => array('type' => 'string', 'default' => ''),
@@ -39,7 +39,9 @@ function kmpr_panel_players_conds(WP_REST_Request $req)
     if ($days) {
         $c[] = $wpdb->prepare(($kind === 'new' ? 'first_seen' : 'last_seen_at') . ' >= %s', kmpr_panel_day_start($days - 1)); // phpcs:ignore
     }
-    if ($kind === 'played') {
+    if ($kind === '' && !$days && !$req['game'] && !$req['src'] && !$req['region'] && !$req['os'] && trim((string) $req['search']) === '') {
+        $c[] = '(plays_total > 0 OR user_id > 0)'; // the plain list: guests who only looked in are under «فقط سر زده» and «همه»
+    } elseif ($kind === 'played') {
         $c[] = 'plays_total > 0';
     } elseif ($kind === 'idle') {
         $c[] = 'plays_total = 0';
@@ -125,4 +127,68 @@ function kmpr_panel_rest_players_tests()
 function kmpr_panel_rest_players_delete(WP_REST_Request $req)
 {
     return array('ok' => true, 'deleted' => kmpr_game_delete_players(array_slice((array) $req['pids'], 0, 500)));
+}
+
+/**
+ * GET panel/players/twins — people with the same name («علی», «علی ۲»): probably one person on several devices, or not.
+ * Only the owner can tell; device, place and dates stand side by side. New ones hardly come up any more (inc/player-names.php).
+ */
+function kmpr_panel_rest_players_twins()
+{
+    global $wpdb;
+    $pt     = kmpr_games_players_table();
+    $like   = array_map(fn($n) => $wpdb->prepare('name_base NOT LIKE %s', $n), array('qc%', 'test%', 'تست%')); // those have their own clean-up
+    $where  = "name_base <> '' AND " . implode(' AND ', $like);
+    $bases  = $wpdb->get_col("SELECT name_base FROM {$pt} WHERE {$where} GROUP BY name_base HAVING COUNT(*) > 1 AND SUM(plays_total) > 0 ORDER BY MAX(last_seen_at) DESC LIMIT 60"); // phpcs:ignore
+    $groups = array();
+    if ($bases) {
+        $in    = implode(',', array_fill(0, count($bases), '%s'));
+        $rows  = (array) $wpdb->get_results($wpdb->prepare("SELECT * FROM {$pt} WHERE name_base IN ({$in}) ORDER BY (COALESCE(user_id, 0) > 0) DESC, plays_total DESC, last_seen_at DESC LIMIT 600", $bases), ARRAY_A); // phpcs:ignore
+        $env   = kmpr_env_rows(array_column($rows, 'player_id'));
+        $by    = array_fill_keys($bases, array());
+        foreach ($rows as $r) {
+            $it            = kmpr_panel_player_item($r);
+            $e             = (array) ($env[$r['player_id']] ?? array());
+            $it['env']     = implode(' · ', array_filter(array(kmpr_env_device_short($e), ($e['country'] ?? '') !== '' ? kmpr_env_place_label($e) : '')));
+            $by[$r['name_base']][] = $it;
+        }
+        foreach ($by as $list) {
+            if (count($list) > 1) {
+                $groups[] = array('name' => $list[0]['nickname'], 'items' => array_slice($list, 0, 20));
+            }
+        }
+    }
+    return array('groups' => $groups);
+}
+
+/** POST panel/players/merge {pids: [...]} — these are one person (kmpr_players_merge: an account wins, else whoever played most). */
+function kmpr_panel_rest_players_merge(WP_REST_Request $req)
+{
+    $pids = array_values(array_filter(array_map('strtolower', array_slice((array) $req['pids'], 0, 20)), 'kmpr_acct_uuid_ok'));
+    // Accounts without e-mail may go into another one; two with e-mail addresses stay two (kmpr_players_merge says so).
+    $own  = array_values(array_unique(array_filter(array_map('kmpr_acct_pid_owner', $pids))));
+    if (count($own) > 1) {
+        usort($own, fn($a, $b) => (int) kmpr_acct_is_light($a) <=> (int) kmpr_acct_is_light($b));
+        if (!kmpr_acct_is_light($own[1])) {
+            return kmpr_panel_err('دو تا از این‌ها حساب با ایمیل دارند و یکی نمی‌شوند.', 409, 'merge');
+        }
+        $keep = $own[0];
+        foreach (array_slice($own, 1) as $u) {
+            $pids = array_values(array_diff($pids, array(kmpr_acct_pid($u))));
+            if (!kmpr_link_fold($u, $keep)) {
+                return kmpr_panel_err('یکی کردن کامل نشد؛ دوباره امتحان کنید.', 500, 'merge');
+            }
+        }
+        $pids = array_values(array_unique(array_merge($pids, array(kmpr_acct_pid($keep)))));
+        if (count($pids) < 2) {
+            kmpr_panel_bust_boards();
+            return array('ok' => true, 'player' => kmpr_panel_player_item(kmpr_game_profile_row($pids[0])));
+        }
+    }
+    $to = kmpr_players_merge($pids);
+    if (is_wp_error($to)) {
+        return kmpr_panel_err($to->get_error_message(), 409, 'merge');
+    }
+    kmpr_panel_bust_boards();
+    return array('ok' => true, 'player' => kmpr_panel_player_item(kmpr_game_profile_row($to)));
 }

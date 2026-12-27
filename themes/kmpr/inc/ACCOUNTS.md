@@ -55,6 +55,16 @@ Logged-in game REST calls (`/games/*`, `/arcade/*`) get `player_id`/`nickname` f
 one leaderboard player. Log-out wipes the synced keys on the device. Expired session → device keeps its copy as a new
 anonymous uuid.
 
+## «یک نفر، یک بازیکن» (2026-12-28)
+Owner's decision: no forced sign-in, no automatic merging by name (two people can both be «علی»). Instead a name has one holder, and joining devices is easy.
+- **Names** (`inc/player-names.php`): column `name_key` of the players table (normalised spelling, UNIQUE, NULL = holds none) + `name_base` (without the number at its end, for the panel). Only `games/profile`, `account/profile` and sign-up change a name; a taken one → 409 `name_taken` + `suggest[3]`. Every other call of `/games/*`, `/arcade/*` acts under the held name (filter, priority 11 after accounts.php); without one the browser's name is claimed, a taken one becomes «علی ۲». The heartbeat answers `name: {now, taken}` when the browser believes something else → `javascript/games/lib/identity.js` (`claimName`, `askName`, `nameNews`). Guests let go of a name after 60 days, members never. A form that changes a name must call `claimName()`/`online.profile()`; `store.set('nickname')` alone is undone by the next heartbeat.
+- **Connect by code** (`inc/player-link.php`, `javascript/account/link.js`, `qr.js`): `link/new` → 8 digits + token (10 min, once), `link/look` (who is it), `link/join`, `link/state`. Whoever shows gives, whoever types receives, never the other way (a link sent by somebody must not open your account). A guest who shows becomes a *light* account (`kmpr_acct_light`: no e-mail, no password, session 400 days); a light account that types a code goes into the other one (`kmpr_link_fold`); one with e-mail is refused with «برعکس». Accounts with rights on the site: never. `account/secure` gives a light account e-mail + password (sign-up and sign-in from a light account do the same / fold it in).
+- **Hand-over**: `?carry=TOKEN` (7 days, once) in the address that leaves Instagram's browser and in the start address of the iPhone app (`/games/manifest.webmanifest?carry=`). Always a question first. The last one is untested on a real iPhone; the way out there is «کد دارم» in the name dialog.
+- **Cookie `kmpr_dev`** (HttpOnly, path of the REST API, signed player id): Safari deletes localStorage after seven days without a visit. `account/device` gives a guest their player back and opens a light account's session. The player id is a guest's only key and stays one for light accounts; with an e-mail address it opens nothing.
+- **Sessions** of visitors begin again after a quarter of their time (same token), so whoever keeps coming is never thrown out.
+- **Panel**: players › broom › «اسم‌های تکراری» (`players/twins`, `players/merge`). The plain list leaves out guests who never played (kinds «فقط سر زده», «همه»).
+- Tests in tools/accounts-qc: `sh wp.sh "$(cat identity-rules.php)"`, `identity.test.cjs [size] [code,carry,back]`, `qr.test.cjs`, `safari.swift`.
+
 ## Security
 - Passwords: WP core hashing (bcrypt in WP ≥ 6.8), policy 8–128 chars + weak list; rehash on login when needed.
 - CSRF: every account call needs header `X-KMPR-Acct: 1` (forces CORS preflight) + same-host Origin/Referer;
@@ -73,6 +83,7 @@ anonymous uuid.
 ## REST (`kmpr/v1/account/…`)
 `POST register {name, login, email?, password, pid, data}` · `POST login {login, password, remember, pid, data}` ·
 `POST logout` · `GET me` · `POST sync {pid, data}` · `POST profile {name} | {email, password}` · `POST password {current, password}` ·
+`POST device {pid?}` · `POST link/new {pid, data, carry?}` · `POST link/look | link/join {code | token, pid, data}` · `POST link/state {token}` · `POST secure {email, password}` ·
 `POST reset/request {login}` (e-mail via `wp_mail`; action `kmpr_acct_reset_sent($uid, $url)` for a future SMS) · `POST reset/confirm {u, key, password}`.
 Friends: `GET friends` · `POST friends/request {handle|code|player}` · `POST friends/who {players[]}` (guests too) · `friends/seen {players[]}` · `friends/respond {id, accept}` · `friends/remove {id}` ·
 `friends/block {id, unblock?}` · `friends/settings {handle?, findable?, new_link?}` · `friends/invite {to[], game, code?}` · `friends/invite/dismiss {code}` ·

@@ -375,12 +375,19 @@ export function bootSync() {
 		return;
 	}
 	if (!C.user) {
-		// Session ended (expired or logged out elsewhere): keep this device's own copy, but as a new anonymous player.
+		// Session ended (expired or logged out elsewhere). An account without e-mail opens again by itself (link.js); otherwise
+		// this device keeps its copy, but as a new anonymous player, and is told that it is signed out.
 		const p = readProfile();
 		if (p.acct) {
-			delete p.acct;
-			p.id = uuid();
-			writeProfile(p);
+			import('./link.js').then(({ resume }) => resume()).then((back) => {
+				if (back === true) return;
+				const q = readProfile();
+				delete q.acct;
+				q.id = uuid();
+				writeProfile(q);
+				window.dispatchEvent(new CustomEvent('kmpr:profile-reload'));
+				if (back === 'member') window.dispatchEvent(new CustomEvent('kmpr:signed-out', { detail: { name: q.nickname } }));
+			});
 		}
 	}
 }

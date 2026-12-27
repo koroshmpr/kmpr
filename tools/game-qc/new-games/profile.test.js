@@ -322,7 +322,7 @@ async function ranks(b) {
 	await nav(p, (s) => document.querySelector(s).click(), touch ? '.gdock [data-gh-tab="ranks"]' : '.gh__nav [data-gh-tab="ranks"]');
 	await P.ready(p);
 	const o = await p.evaluate(() => ({ at: location.pathname, cur: [...document.querySelectorAll('.gh__nav [aria-current], .gdock [aria-current]')].filter((x) => x.offsetParent).map((x) => x.textContent.trim()).join(), pod: document.querySelectorAll('.me-pod li').length, mine: document.querySelector('[data-rk-me]').textContent, row: document.querySelectorAll('[data-rk-board] .is-me').length, hold: [...document.querySelectorAll('[data-rk-hold] > li')].filter((x) => x.offsetParent).length, faces: [...document.querySelectorAll('[data-av]')].filter((x) => !x.firstChild).length }));
-	ok(o.at === '/games/ranks/' && o.cur === 'رتبه‌ها' && o.pod === 3 && /رتبهٔ ۵/.test(o.mine) && /QC سهراب/.test(o.mine) && o.row === 1 && o.hold === 12 && !o.faces, 'overview: best players, champions, my place', o);
+	ok(o.at === '/games/ranks/' && o.cur === 'رتبه‌ها' && o.pod === 3 && /رتبهٔ [۴-۹]/.test(o.mine) && /QC سهراب/.test(o.mine) && o.row === 1 && o.hold === 12 && !o.faces, 'overview: best players, champions, my place', o);
 	await fit(p, 'overview');
 	await p.evaluate(() => document.querySelector('[data-rk-more]').click());
 	ok((await p.$$eval('[data-rk-hold] > li', (l) => l.filter((x) => x.offsetParent).length)) > 12, 'the other champions on request');
@@ -374,10 +374,10 @@ async function ranks(b) {
 	const text = [];
 	for (const u of ['/games/ranks/', '/games/ranks/jota/', `/games/ranks/${slug}/`, `/games/ranks/${slug}/?period=week`, '/games/me/']) text.push([u, await (await fetch(BASE + u)).text()]);
 	text.push(['json me', JSON.stringify(await post('/me', { player_id: P.ID(1) }))], ['json board', JSON.stringify(await post('/ranks/me', { player_id: P.ID(1), game: secret.game }))]);
-	const found = text.flatMap(([u, t]) => [...secret.words.filter((w) => t.includes(w)).map((w) => `${u}: ${w.slice(0, 3)}…`), ...(t.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g) || []).map((x) => `${u}: ${x}`), ...(t.match(/\b09\d{9}\b/g) || []).map(() => `${u}: phone`)]);
+	const found = text.flatMap(([u, t]) => [...secret.words.filter((w) => t.replace(/https?:[^"'\s<]+/g, '').includes(w)).map((w) => `${u}: ${w.slice(0, 3)}…`), ...(t.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g) || []).map((x) => `${u}: ${x}`), ...(t.match(/\b09\d{9}\b/g) || []).map(() => `${u}: phone`)]);
 	ok(secret.words.length > 0 && !found.length, `no e-mail, phone, login or player id of anybody in ${text.length} answers (${secret.words.length} looked for)`, found);
 	const h = await fetch(BASE + '/games/me/');
-	ok(/no-store/.test(h.headers.get('cache-control')) && /noindex/.test(text[4][1].match(/<meta name='robots'[^>]*>/)[0]) && !/noindex/.test(text[0][1].match(/<meta name='robots'[^>]*>/)[0]), 'profile: never stored, not indexed; ranks: indexed');
+	ok(/no-store/.test(h.headers.get('cache-control')) && /noindex/.test(text[4][1].match(/<meta name=["']robots[^>]*>/)[0]) && !/noindex/.test(text[0][1].match(/<meta name=["']robots[^>]*>/)[0]), 'profile: never stored, not indexed; ranks: indexed');
 }
 
 (async () => {

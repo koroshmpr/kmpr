@@ -10,6 +10,7 @@ import { avatarSvg } from './lib/avatar.js';
 import { achIcon, ACH_LOCK } from './lib/ach-icons.js';
 import { createSound } from './lib/sound.js';
 import { fa, esc, h, reducedMotion, isTouch } from './lib/util.js';
+import { claimName, freeNamesHtml } from './lib/identity.js';
 import { endStars, endVote, openFeedback } from './lib/feedback.js';
 import { snapRead, snapWrite, unfinished } from './lib/snap.js';
 import { CATALOG, ENGINE_LOADERS } from './catalog.js';
@@ -653,7 +654,7 @@ export async function createShell(root) {
 	};
 	// After the first finished game: one quiet offer to save progress in an account (guests), or to add an
 	// e-mail (old accounts without one). «بعداً» hides it for 7 days; otherwise at most once a day.
-	const acctNudge = () => {
+	const acctNudge = (best = false) => {
 		const A = window.kmprAccount;
 		if (!A || !A.rest) return '';
 		const K = 'kmpr_acct_nudge';
@@ -665,13 +666,13 @@ export async function createShell(root) {
 		}
 		const now = Date.now();
 		const day = new Date().toLocaleDateString('en-CA');
-		if ((n.later && now - n.later < 7 * 864e5) || n.day === day) return '';
+		if ((n.later && now - n.later < 7 * 864e5) || n.day === day || (!best && !n.day && !A.user)) return ''; // the first time: with a record or a medal in hand
 		let html = '';
 		if (!A.user) {
-			html = `<p><b>امتیازت فقط روی همین دستگاه است.</b> با یک حساب رایگان (اسم، ایمیل، رمز) رکوردهایت روی هر گوشی و کامپیوتری با تو می‌آید.</p>
+			html = `<p><b>${best ? 'این رکورد فقط روی همین دستگاه است.' : 'امتیازت فقط روی همین دستگاه است.'}</b> حساب بساز تا گم نشود و روی هر گوشی و کامپیوتری با تو بیاید؛ رایگان است.</p>
 				<div><button type="button" class="game-btn game-btn--primary" data-acct-open="register">ساخت حساب</button><button type="button" class="game-btn" data-acct-later>بعداً</button></div>`;
 		} else if (!A.user.hasEmail) {
-			html = `<p><b>حسابت ایمیل ندارد.</b> ایمیلت را اضافه کن تا اگر رمز یادت رفت، حسابت را از دست ندهی.</p>
+			html = `<p><b>حسابت ایمیل ندارد.</b> ایمیلت را اضافه کن تا اگر دستگاهت عوض شد، حسابت را از دست ندهی.</p>
 				<div><a class="game-btn game-btn--primary" href="${esc(A.page)}">تکمیل حساب</a><button type="button" class="game-btn" data-acct-later>بعداً</button></div>`;
 		}
 		if (!html) return '';
@@ -808,7 +809,7 @@ export async function createShell(root) {
 			<div class="game-screen__actions">${overActions(needsNick)}</div>
 			<p class="game-screen__status" data-submit-status aria-live="polite"></p>
 			${endExtras()}
-			${acctNudge()}
+			${acctNudge((isBest && before > 0) || runAch.length > 0)}
 			<div data-kmpr-slot="game-over"></div>
 			<p class="game-screen__keys" aria-hidden="true">Enter = دوباره${api._matchUI ? ' · M = تغییر حالت' : ''}</p>
 		</div>`);
@@ -833,11 +834,26 @@ export async function createShell(root) {
 					form.nickname.focus();
 					return;
 				}
-				store.set('nickname', nick);
-				online.profile({ player_id: store.player.id, nickname: nick }).catch(() => {});
-				renderStats(engine, achievements);
-				form.remove();
-				submit({ ...payload, nickname: nick, website: form.website.value });
+				const go = form.querySelector('[type=submit]');
+				go.disabled = true;
+				claimName(nick).then((r) => {
+					go.disabled = false;
+					if (!r.ok) {
+						let box = form.querySelector('.game-nick__free');
+						if (!box) form.append((box = Object.assign(document.createElement('div'), { className: 'game-nick__free' })));
+						box.innerHTML = `<p role="alert">${esc(r.message)}</p>${freeNamesHtml(r.suggest)}`;
+						return;
+					}
+					renderStats(engine, achievements);
+					form.remove();
+					submit({ ...payload, nickname: store.player.nickname, website: form.website.value });
+				});
+			});
+			form.addEventListener('click', (e) => {
+				const b = e.target.closest('[data-nick]');
+				if (!b) return;
+				form.nickname.value = b.dataset.nick;
+				form.requestSubmit();
 			});
 		} else {
 			submit({ ...payload, nickname: p.nickname });

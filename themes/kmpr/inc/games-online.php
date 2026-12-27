@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('KMPR_GAMES_ONLINE_DB', '3.0.0');
+define('KMPR_GAMES_ONLINE_DB', '3.1.0');
 
 function kmpr_games_players_table()
 {
@@ -71,7 +71,11 @@ add_action('init', function () {
   user_id bigint(20) unsigned NULL DEFAULT NULL,
   first_seen datetime NOT NULL DEFAULT '2000-01-01 00:00:00',
   last_seen_at datetime NOT NULL,
+  name_key varchar(48) COLLATE utf8mb4_bin NULL DEFAULT NULL,
+  name_base varchar(48) COLLATE utf8mb4_bin NOT NULL DEFAULT '',
   PRIMARY KEY  (player_id),
+  UNIQUE KEY name_key (name_key),
+  KEY name_base (name_base),
   KEY xp (xp),
   KEY last_seen (last_seen_at)
 ) {$c};");
@@ -95,6 +99,7 @@ add_action('init', function () {
   KEY updated (updated_at)
 ) {$c};");
     $wpdb->query("UPDATE {$pt} SET first_seen = last_seen_at WHERE first_seen < '2001-01-01'"); // phpcs:ignore
+    kmpr_name_seed(); // v3.1: who holds which name (inc/player-names.php)
     update_option('kmpr_games_online_db', KMPR_GAMES_ONLINE_DB, true);
 }, 6);
 
@@ -884,10 +889,10 @@ add_action('rest_api_init', function () {
             kmpr_game_profile_row($pid, true);
             $data = array('last_seen_at' => current_time('mysql', true));
             $nick = $req->get_param('nickname');
-            if ($nick !== null) {
-                $nick = kmpr_game_clean_nick($nick);
-                if ($nick !== '') {
-                    $data['nickname'] = $nick;
+            if ($nick !== null) { // the only place where a player changes their name (inc/player-names.php)
+                $named = kmpr_name_choose($pid, mb_substr(kmpr_game_clean_nick($nick), 0, 24), get_current_user_id());
+                if (is_wp_error($named)) {
+                    return kmpr_name_error_response($named);
                 }
             }
             if ($req->get_param('avatar') !== null) {

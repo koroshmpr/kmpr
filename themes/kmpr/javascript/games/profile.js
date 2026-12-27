@@ -317,6 +317,7 @@ function settings() {
 	const out = $('[data-me-logout]');
 	if (out) out.addEventListener('click', async () => {
 		if (!window.kmprAccounts || !window.kmprAccounts.logout) return void (location.href = $('a.me-opt').href);
+		if (!window.kmprAccounts.sure()) return;
 		out.disabled = true;
 		ok('یک لحظه…');
 		await window.kmprAccounts.logout(location.pathname);

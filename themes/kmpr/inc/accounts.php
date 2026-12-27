@@ -258,6 +258,7 @@ function kmpr_acct_user_public($user)
         'mobile'   => (string) get_user_meta($user->ID, 'kmpr_mobile', true),
         'joined'   => function_exists('shamsi_date') ? shamsi_date('j F Y', strtotime($user->user_registered)) : '',
         'login'    => $user->user_login,
+        'light'    => kmpr_acct_is_light($user->ID), // several devices, no e-mail yet (inc/player-link.php)
     );
 }
 
@@ -549,7 +550,7 @@ function kmpr_acct_link($uid, $device_pid)
     }
 
     // Leaderboards / profile show the member's nickname; rows carry the user id.
-    $name = kmpr_acct_game_name($user);
+    $name = function_exists('kmpr_games_players_table') ? kmpr_name_of_member($uid, $acc) : kmpr_acct_game_name($user);
     if (function_exists('kmpr_games_table')) {
         $wpdb->query($wpdb->prepare('UPDATE ' . kmpr_games_table() . ' SET nickname = %s, user_id = %d WHERE player_id = %s', $name, $uid, $acc)); // phpcs:ignore
     }
@@ -876,15 +877,8 @@ add_filter('rest_request_before_callbacks', function ($response, $handler, $requ
     if ($request->get_param('player_id') !== null) {
         $request->set_param('player_id', $pid);
     }
-    if ($request->get_param('nickname') !== null) {
-        $nick = '';
-        if (preg_match('#^/kmpr/v1/games/profile$#', $request->get_route())) { // the profile form: the only place that changes it
-            $nick = mb_substr(kmpr_acct_clean_name($request->get_param('nickname')), 0, 24);
-            if (mb_strlen($nick) >= 2) {
-                kmpr_acct_set_game_nick($uid, $nick);
-            }
-        }
-        $request->set_param('nickname', mb_strlen($nick) >= 2 ? $nick : kmpr_acct_game_name($uid));
+    if ($request->get_param('nickname') !== null && $request->get_route() !== '/kmpr/v1/games/profile') { // the profile form is the only place that changes it
+        $request->set_param('nickname', kmpr_acct_game_name($uid));
     }
     return $response;
 }, 10, 3);
@@ -977,6 +971,7 @@ function kmpr_acct_session_start($user, WP_REST_Request $req, $remember)
 {
     wp_set_current_user($user->ID);
     wp_set_auth_cookie($user->ID, (bool) $remember, is_ssl());
+    do_action('kmpr_acct_session', $user);
     $pid  = kmpr_acct_link($user->ID, (string) $req->get_param('pid'));
     $data = kmpr_acct_merge(kmpr_acct_get_data($user->ID), $req->get_param('data'));
     kmpr_acct_save_data($user->ID, $data);
@@ -1006,9 +1001,17 @@ function kmpr_acct_rest_register(WP_REST_Request $req)
     if ($problem = kmpr_acct_password_problem($pw)) {
         return kmpr_acct_err($problem, 400, 'password');
     }
+    $device = strtolower((string) $req->get_param('pid'));
+    $held   = kmpr_name_holder(kmpr_name_key($name)); // the name in the games is one of a kind; this device's own name is fine
+    if (kmpr_name_reserved(kmpr_name_key($name)) || ($held && $held['player_id'] !== (kmpr_player_merged_to($device) ?: $device) && !kmpr_name_lapsed($held))) {
+        return kmpr_name_error_response(kmpr_name_taken_error($name));
+    }
     // Clear message (registration is IP rate-limited, so this is not a cheap way to probe e-mails).
     if (email_exists($email)) {
         return kmpr_acct_err('با این ایمیل قبلاً حساب ساخته شده؛ از «ورود» وارد شو یا رمز را بازیابی کن.', 409, 'taken');
+    }
+    if (($now = get_current_user_id()) && kmpr_acct_is_light($now)) {
+        return kmpr_link_rest_secure($req); // connected without an e-mail address: the same account gets one
     }
     $user_login = 'p' . strtolower(wp_generate_password(9, false, false)); // internal only; people log in with the e-mail
     while (username_exists($user_login)) {
@@ -1070,6 +1073,10 @@ function kmpr_acct_rest_login(WP_REST_Request $req)
     if (function_exists('wp_password_needs_rehash') && wp_password_needs_rehash($user->user_pass, $user->ID)) {
         wp_set_password(kmpr_acct_pw_norm($pw), $user->ID);
     }
+    // This device was connected without an e-mail address: what it had goes into the account that was just opened.
+    if (get_current_user_id()) {
+        kmpr_link_fold(get_current_user_id(), $user->ID);
+    }
     do_action('wp_login', $user->user_login, $user);
     return kmpr_acct_session_start($user, $req, (bool) $req->get_param('remember'));
 }
@@ -1119,6 +1126,11 @@ function kmpr_acct_rest_profile(WP_REST_Request $req)
         $name = kmpr_acct_clean_name($req->get_param('name'));
         if (mb_strlen($name) < 2) {
             return kmpr_acct_err('نام باید دست‌کم ۲ حرف باشد.', 400, 'name');
+        }
+        $pid   = kmpr_acct_pid($u->ID) ?: kmpr_acct_link($u->ID, '');
+        $named = $name === kmpr_acct_game_name($u) ? true : kmpr_name_choose($pid, $name);
+        if (is_wp_error($named)) {
+            return kmpr_name_error_response($named);
         }
         wp_update_user(array('ID' => $u->ID, 'display_name' => $name, 'nickname' => $name));
         delete_user_meta($u->ID, 'kmpr_game_nick'); // one name again: the one just written

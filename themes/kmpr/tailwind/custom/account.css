@@ -523,3 +523,40 @@
 .ka-find__n small.is-on { color: #7ce3b5; }
 .ka-face { position: relative; flex: none; display: block; line-height: 0; }
 .ka-face.is-on::after { content: ''; position: absolute; bottom: -0.2rem; right: -0.2rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px solid #131d31; background: #34d399; }
+
+/* ---------- one player on several devices (javascript/account/link.js) ---------- */
+.ka-link-dlg .ka-sheet { display: grid; gap: 0.75rem; }
+.ka-link-dlg [data-body] { display: grid; gap: 0.9rem; }
+.ka-link-dlg .ka-sheet__t { outline: none; }
+.ka-code { display: grid; gap: 1rem; justify-items: center; text-align: center; }
+.ka-code__qr { width: 11.5rem; max-width: 100%; line-height: 0; border-radius: 0.2rem; overflow: hidden; }
+.ka-code__qr svg { display: block; width: 100%; height: auto; }
+.ka-code__t p { margin: 0; font-size: 0.95rem; line-height: 1.9; color: #cbd5e1; }
+.ka-code__t b { color: #f8fafc; }
+.ka-code__t .ka-code__n { display: flex; justify-content: center; gap: 0.9rem; margin-top: 0.35rem; font-size: 2.1rem; font-weight: 900; line-height: 1.5; letter-spacing: 0.08em; color: #fbbf24; user-select: all; }
+.ka-code__s { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 0; min-height: 2rem; font-size: 0.9rem; font-weight: 700; color: var(--ka-mute); }
+.ka-code__s i { width: 0.55rem; height: 0.55rem; border-radius: 99px; background: var(--ka-acc); animation: ka-wait 1.2s ease-in-out infinite alternate; }
+.ka-code__s.is-ok { color: var(--ka-ok); }
+.ka-code__s:is(.is-ok, .is-end) i { display: none; }
+@keyframes ka-wait { to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .ka-code__s i { animation: none; } }
+@media (min-width: 520px) {
+	.ka-code { grid-template-columns: 11.5rem minmax(0, 1fr); align-items: center; }
+}
+.ka-btn--wide { width: 100%; white-space: normal; }
+.ka-link-dlg .ka-btn { border-radius: 0.2rem; }
+.ka-in.ka-in--code { min-height: 3.75rem; border-radius: 0.2rem; font-size: 1.7rem; font-weight: 900; text-align: center; letter-spacing: 0.12em; }
+.ka-in.ka-in--code::placeholder { text-align: center; opacity: 0.28; }
+.ka-who { display: flex; align-items: center; gap: 0.9rem; }
+.ka-who .ka-av { width: 3.25rem; height: 3.25rem; font-size: 1.3rem; border-radius: 0.2rem; }
+.ka-who div { min-width: 0; }
+.ka-who b { display: block; font-size: 1.15rem; color: #f8fafc; overflow-wrap: anywhere; }
+.ka-who small { color: var(--ka-mute); font-size: 0.85rem; }
+.ka-who__a { display: grid; grid-template-columns: 2fr 1fr; gap: 0.6rem; }
+.ka-who__a .ka-btn { padding-inline: 0.5rem; }
+.ka-free { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.ka-free button { min-height: 2.75rem; padding: 0 0.9rem; border: 0; border-radius: 0.2rem; background: rgb(255 255 255 / 0.08); color: var(--ka-text); font: inherit; font-weight: 700; cursor: pointer; }
+.gc-hello__acct { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem; }
+.gc-hello__acct span { flex-basis: 100%; }
+.gc-hello__no { min-height: 2.75rem; font-size: 0.85rem; color: #94a3b8; overflow-wrap: anywhere; }
+.gc-hello__sug .is-me { color: #fbbf24; }

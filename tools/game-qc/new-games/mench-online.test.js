@@ -198,7 +198,7 @@ const rules = (R, env) => {
 			await A.page.keyboard.press('2');
 			R.ok(await has(A, '.mn-places', 12000) && (await has(B, '.mn-places', 12000)), 'a finished match shows the result to both');
 			await sleep(600); await layerFits(A, 'result'); await shot(A, 'o5won'); await shot(B, 'o5lost');
-			R.ok(/بردی/.test(await text(A, '[data-layer]')) && /QC یک برد/.test(await text(B, '[data-layer]')) && !(await B.page.$('[data-tb="more"]')), 'winner and loser read the right thing', (await text(B, '[data-layer]')).slice(0, 80));
+			R.ok(/بردی/.test(await text(A, '[data-layer]')) && /QC یک( [۰-۹]+)? برد/.test(await text(B, '[data-layer]')) && !(await B.page.$('[data-tb="more"]')), 'winner and loser read the right thing', (await text(B, '[data-layer]')).slice(0, 80));
 			R.ok(/online_win/.test(await unlocked(A)) && !/online_win/.test(await unlocked(B)), 'only the winner gets «برد آنلاین»');
 			await tap(B, '[data-tb="again"]');
 			R.ok(await has(A, '.mn-chairs', 9000), 'rematch: both are back in the lobby');

@@ -11,6 +11,7 @@ get_header();
 
 $acct    = function_exists('kmpr_acct_on') && kmpr_acct_on();
 $member  = is_user_logged_in();
+$light   = $member && kmpr_acct_is_light(get_current_user_id()); // connected by code, no e-mail yet
 $tabs    = kmpr_me_tabs();
 $tab     = kmpr_me_tab();
 $daily   = kmpr_games_daily();
@@ -128,14 +129,19 @@ $wait  = '<p class="me-wait" role="status"><i></i><i></i><i></i><span class="sr-
                         <h3>حساب</h3>
                         <div class="me-card">
                             <?php if ($member) : ?>
-                                <div class="me-opt me-opt--text"><?= $ic('users', 24); // phpcs:ignore ?><span><b data-me-mail dir="ltr"><?= esc_html(wp_get_current_user()->user_email); ?></b><small>با همین وارد شده‌ای. امتیازها و نشان‌هایت با حسابت می‌مانند.</small></span></div>
+                                <div class="me-opt me-opt--text"><?= $ic('users', 24); // phpcs:ignore ?><span><?php if ($light) : ?><b>دستگاه‌هایت به هم وصل‌اند</b><small>رکوردها، نشان‌ها و مرحله‌ها روی همه یکی است.</small><?php else : ?><b data-me-mail dir="ltr"><?= esc_html(wp_get_current_user()->user_email); ?></b><small>با همین وارد شده‌ای. امتیازها و نشان‌هایت با حسابت می‌مانند.</small><?php endif; ?></span></div>
                                 <?php if ($acct) : ?>
-                                    <a class="me-opt" href="<?= esc_url(home_url('/account/')); ?>#ka-sec-t"><?= $ic('key', 24); // phpcs:ignore ?><span><b>رمز و مشخصات حساب</b><small>در صفحهٔ حساب باز می‌شود.</small></span><?= $ic('chev', 20); // phpcs:ignore ?></a>
+                                    <?php if (kmpr_acct_is_visitor(get_current_user_id())) : ?>
+                                        <button type="button" class="me-opt" data-acct-link="show"><?= $ic('devices', 24); // phpcs:ignore ?><span><b>دستگاه دیگرم را وصل کن</b><small>با یک کد، بدون ایمیل و رمز.</small></span><?= $ic('chev', 20); // phpcs:ignore ?></button>
+                                    <?php endif; ?>
+                                    <a class="me-opt" href="<?= esc_url(home_url('/account/')); ?>#<?= $light ? 'ka-secure-t' : 'ka-sec-t'; ?>"><?= $ic('key', 24); // phpcs:ignore ?><span><b><?= $light ? 'ایمیل و رمز بگذار' : 'رمز و مشخصات حساب'; ?></b><small><?= $light ? 'تا اگر همهٔ دستگاه‌هایت عوض شد هم برگردی.' : 'در صفحهٔ حساب باز می‌شود.'; ?></small></span><?= $ic('chev', 20); // phpcs:ignore ?></a>
                                     <button type="button" class="me-opt me-opt--out" data-me-logout><?= $ic('exit', 24); // phpcs:ignore ?><span><b>خروج از حساب</b><small>اول همه‌چیز ذخیره می‌شود، بعد از این دستگاه پاک.</small></span></button>
                                 <?php endif; ?>
                             <?php elseif ($acct) : ?>
+                                <button type="button" class="me-opt" data-acct-link="show"><?= $ic('devices', 24); // phpcs:ignore ?><span><b>دستگاه دیگرم را وصل کن</b><small>همین بازیکن روی گوشی و کامپیوتر دیگرت؛ با یک کد، بدون ایمیل.</small></span><?= $ic('chev', 20); // phpcs:ignore ?></button>
+                                <button type="button" class="me-opt" data-acct-link="enter"><?= $ic('key', 24); // phpcs:ignore ?><span><b>کد دارم</b><small>کدی که دستگاه دیگرت نشان می‌دهد.</small></span><?= $ic('chev', 20); // phpcs:ignore ?></button>
                                 <div class="me-join">
-                                    <p><b>الان فقط همین مرورگر تو را می‌شناسد.</b> با یک حساب، رکوردها و نشان‌هایت گم نمی‌شوند، روی گوشی و کامپیوتر یکی‌اند و می‌توانی دوست اضافه کنی. یک ایمیل و یک رمز کافی است.</p>
+                                    <p><b>الان فقط همین مرورگر تو را می‌شناسد.</b> با یک حساب، رکوردها و نشان‌هایت گم نمی‌شوند، حتی اگر گوشی‌ات عوض شود، و می‌توانی دوست اضافه کنی. یک ایمیل و یک رمز کافی است.</p>
                                     <div><a class="kc-btn kc-btn--p kc-btn--sm" href="<?= esc_url(home_url('/account/?tab=register')); ?>" data-acct-open="register">ساخت حساب</a><a class="kc-btn kc-btn--g kc-btn--sm" href="<?= esc_url(home_url('/account/')); ?>" data-acct-open="login">ورود</a></div>
                                 </div>
                             <?php else : ?>

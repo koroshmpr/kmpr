@@ -11,6 +11,7 @@ import { avatarSvg, AVATARS, AVATAR_HUES } from './lib/avatar.js';
 import { waitingBadge } from './lib/waiting.js';
 import { suggestNicknames } from './lib/nicknames.js';
 import { howBibo } from './lib/how-bibo.js';
+import { claimName, freeNamesHtml, nameNews } from './lib/identity.js';
 
 const BASE = (() => {
 	const m = location.pathname.match(/^(.*?\/games\/)/);
@@ -65,9 +66,13 @@ function installUrl() {
 	const u = new URL(location.href);
 	[...u.searchParams.keys()].forEach((k) => /^(fbclid|igsh|ig_)/i.test(k) && u.searchParams.delete(k));
 	u.searchParams.set('install', '1');
+	if (ticket) u.searchParams.set('carry', ticket);
 	u.hash = '';
 	return u;
 }
+/** The player comes along to the browser (or the app on an iPhone's home screen): javascript/account/link.js, inc/player-link.php. */
+let ticket = '';
+const packUp = async () => (ticket = window.kmprAccounts && window.kmprAccounts.carry ? await window.kmprAccounts.carry().catch(() => '') : '');
 
 /** Hands the page to the phone's own browser. Resolves true when this page went to the background. */
 function openOutside() {
@@ -238,8 +243,18 @@ function sheet(kind) {
 	document.body.appendChild(el);
 	requestAnimationFrame(() => el.classList.add('is-open'));
 	el.querySelector('.pwa-sheet__panel').focus({ preventScroll: true });
-	if (kind === 'ios') stat('ios_sheet');
-	if (kind === 'inapp') stat('inapp');
+	if (kind === 'ios') {
+		stat('ios_sheet');
+		// an iPhone keeps the app's storage apart from Safari's: its first start brings the ticket (the start address of the manifest)
+		packUp().then((t) => {
+			const m = t && document.querySelector('link[rel="manifest"]');
+			if (m) m.href = `${m.href.split('?')[0]}?carry=${t}`;
+		});
+	}
+	if (kind === 'inapp') {
+		stat('inapp');
+		packUp().then((t) => t && new URLSearchParams(location.search).has('install') && history.replaceState(history.state, '', installUrl().href)); // the app's own «open in browser» takes the address
+	}
 
 	return new Promise((resolve) => {
 		const close = () => {
@@ -604,6 +619,7 @@ async function devicePlayer() {
 			try {
 				const res = await online.presence({ player_id: p.id, nickname: p.nickname, avatar: p.avatar || {}, where, env: envInfo() });
 				if (res && res.ok) {
+					if (p.id === store.player.id) nameNews(res.name, busy());
 					window.kmprPresence = res;
 					window.dispatchEvent(new CustomEvent('kmpr:presence', { detail: res }));
 					document.querySelectorAll('.gh__nav [data-online-count], .gdock [data-online-count]').forEach((el) => {
@@ -630,6 +646,9 @@ async function devicePlayer() {
 	};
 	if (store.player.nickname) return startPresence();
 	if (document.querySelector('.ks')) return; // support page: no name question over it
+	// Safari forgets a page after seven days, the server does not: whoever played here before is not asked again
+	const back = window.kmprAccounts && window.kmprAccounts.known ? await Promise.race([window.kmprAccounts.known().catch(() => false), new Promise((r) => setTimeout(r, 2500, false))]) : false;
+	if (back) return store.player.nickname ? startPresence() : undefined;
 
 	// Five faces to start with, not always the same ones; all 48 are in the profile.
 	const mix = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
@@ -652,7 +671,7 @@ async function devicePlayer() {
 		<p class="gc-hello__err" data-err aria-live="polite"></p>
 		<div class="gc-hello__sug" data-sug><span>یا یکی از این‌ها:</span>${sug.map((n) => `<button type="button" data-nick="${esc(n)}">${esc(n)}</button>`).join('')}</div>
 		<div class="gc-hello__avs" data-avs role="group" aria-label="عکس پروفایل">${avatars()}</div>
-		${window.kmprAccount && !window.kmprAccount.user ? '<p class="gc-hello__acct">حساب داری؟ <button type="button" data-acct-open>ورود</button></p>' : ''}
+		${window.kmprAccount && !window.kmprAccount.user ? '<p class="gc-hello__acct"><span>قبلاً بازی کرده‌ای؟</span> <button type="button" data-acct-link="enter">کد دارم</button> <button type="button" data-acct-open>ورود با ایمیل</button></p>' : ''}
 	</form>`;
 	document.body.appendChild(d);
 	d.addEventListener('cancel', (e) => e.preventDefault()); // nickname is required once
@@ -668,17 +687,21 @@ async function devicePlayer() {
 		d.querySelector('input').value = b.dataset.nick;
 		d.querySelector('form').requestSubmit();
 	});
-	d.querySelector('form').addEventListener('submit', (e) => {
+	d.querySelector('form').addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const go = d.querySelector('[type=submit]'), err = d.querySelector('[data-err]');
 		const nick = d.querySelector('input').value.trim().replace(/\s+/g, ' ').slice(0, 24);
-		if (nick.length < 2) {
-			e.preventDefault();
-			d.querySelector('[data-err]').textContent = 'حداقل دو حرف بنویس.';
+		if (nick.length < 2) return void (err.textContent = 'حداقل دو حرف بنویس.');
+		if (go.disabled) return;
+		go.disabled = true;
+		const r = await claimName(nick, av);
+		go.disabled = false;
+		if (!r.ok) {
+			err.textContent = r.message;
+			d.querySelector('[data-sug]').innerHTML = freeNamesHtml(r.suggest);
 			return;
 		}
-		store.set('nickname', nick);
-		store.set('avatar', av);
-		online.profile({ player_id: store.player.id, nickname: nick, avatar: av }).catch(() => {});
-		window.dispatchEvent(new CustomEvent('kmpr:profile-changed'));
+		d.close();
 		setTimeout(() => d.remove(), 300);
 		startPresence();
 	});
@@ -750,7 +773,7 @@ export function initPwa() {
 	watchGoing();
 	// Not while speculatively prerendered: wait until the visitor actually sees the page.
 	if (document.querySelector('[data-bibo-world]')) return; // his own house: nobody asks for a name at the door
-	const start = () => firstSheet().catch(() => {}).then(devicePlayer);
+	const start = () => Promise.resolve(window.kmprArriving).then(firstSheet).catch(() => {}).then(devicePlayer); // first whoever comes with a link of their own (account/link.js)
 	if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true });
 	else start();
 	syncButtons();

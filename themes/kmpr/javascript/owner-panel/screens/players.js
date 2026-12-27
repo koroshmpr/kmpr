@@ -13,7 +13,8 @@ const ORDERS = [
 ];
 
 const KINDS = [
-	{ value: '', label: 'همه' },
+	{ value: '', label: 'بازیکن‌ها و عضوها' },
+	{ value: 'all', label: 'همه، حتی مهمان‌هایی که بازی نکرده‌اند' },
 	{ value: 'new', label: 'تازه‌وارد' },
 	{ value: 'played', label: 'بازی کرده' },
 	{ value: 'idle', label: 'فقط سر زده، بدون بازی' },
@@ -147,9 +148,57 @@ export default {
 
 		function openTools() {
 			const s = sheet('پاک‌سازی فهرست', h('div', { class: 'op-toggles' }, [
+				['اسم‌های تکراری', 'هم‌اسم‌ها کنار هم؛ اگر یک نفرند یکی‌شان کنید', twins],
 				['بازیکن‌های تست', 'اول فهرستشان را می‌بینید، بعد حذف', cleanTests],
 				['بازیکن‌های غیرفعال', 'کسانی که مدت‌هاست نیامده‌اند', prune],
 			].map(([t, hint, fn]) => h('button', { type: 'button', class: 'op-link-row', onClick: () => { s.close(); fn(); } }, h('span', null, t, h('small', null, hint)), icon('chevron', 18)))));
+		}
+
+		/* ---------- same names ---------- */
+		async function twins() {
+			const s = sheet('اسم‌های تکراری', skeleton(4));
+			const load = async () => {
+				let r;
+				try {
+					r = await api('players/twins');
+				} catch (e) {
+					return void fill(s.body, errorBox(e));
+				}
+				if (!r.groups.length) return void fill(s.body, empty('هیچ دو بازیکنی اسم یکسان ندارند.'));
+				fill(
+					s.body,
+					h('p', { class: 'op-muted' }, 'هم‌اسم بودن یعنی «شاید» یک نفر. فقط وقتی مطمئنید تیک بزنید و یکی کنید: رکوردها جمع می‌شود و برنمی‌گردد.'),
+					r.groups.map(group),
+				);
+			};
+			const group = (g) => {
+				const boxes = g.items.map((p) => ({ p, box: h('input', { type: 'checkbox' }) }));
+				const go = h('button', { type: 'button', class: 'op-btn is-primary', disabled: true }, 'یکی کن');
+				const picked = () => boxes.filter((x) => x.box.checked);
+				boxes.forEach((x) => x.box.addEventListener('change', () => {
+					go.disabled = picked().length < 2;
+					go.textContent = picked().length < 2 ? 'یکی کن' : `یکی کردن ${num(picked().length)} بازیکن`;
+				}));
+				go.addEventListener('click', async () => {
+					const names = picked().map((x) => x.p.nickname);
+					if (!(await confirmBox('یکی کردن بازیکن‌ها', `${names.map((n) => `«${n}»`).join(' و ')} یک نفر شوند؟ از این به بعد هر دستگاهشان با همان یک بازیکن ادامه می‌دهد.`, { ok: 'بله، یک نفرند' }))) return;
+					go.disabled = true;
+					try {
+						const d = await api('players/merge', { method: 'POST', body: { pids: picked().map((x) => x.p.pid) } });
+						toast(`یکی شد: «${d.player.nickname}»، ${num(d.player.plays)} دست`);
+						load();
+						reset();
+					} catch (e) {
+						toast(e.message, { tone: 'err' });
+						go.disabled = false;
+					}
+				});
+				return h('section', { class: 'op-twin' }, h('h3', { class: 'op-form__sub' }, `«${g.name}»`), h('ul', { class: 'op-tests' }, boxes.map(({ p, box }) =>
+					h('li', null, h('label', { class: 'op-check' }, box, h('span', null, h('strong', null, p.nickname), h('small', { class: 'op-muted' },
+						[p.user ? (p.light ? 'چند دستگاه' : 'عضو سایت') : '', p.plays ? num(p.plays) + ' دست' : 'بدون بازی', p.env, 'آخرین بار ' + ago(p.lastSeen.ts), 'از ' + p.firstSeen.fa].filter(Boolean).join(' · ')))))),
+				), h('div', { class: 'op-actions' }, go));
+			};
+			load();
 		}
 
 		/* ---------- test players ---------- */
@@ -275,7 +324,7 @@ export default {
 					st2('کل دست‌ها', num(p.plays)),
 					st2('آنلاین (ب/ب/م)', `${num(p.wins)} / ${num(p.losses)} / ${num(p.draws)}`),
 					st2('دستاورد', num(p.ach)),
-					st2('کاربر سایت', p.user || '—'),
+					st2('حساب', p.user ? (p.light ? 'چند دستگاه وصل، بدون ایمیل' : p.user) : 'مهمان'),
 					p.src ? st2('از کجا آمده', p.src) : null,
 					p.device && p.device !== '—' ? st2('دستگاه', p.device, p.place) : null,
 					st2('آخرین فعالیت', ago(p.lastSeen.ts), p.lastSeen.fa),

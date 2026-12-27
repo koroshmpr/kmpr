@@ -2692,3 +2692,5 @@ select.op-input { appearance: none; padding-left: 34px; text-overflow: ellipsis;
 .op-field:has(> .op-chips) > .op-chips:not(.is-seg) { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
 .op-ch__kpis { padding: 4px; border-radius: var(--radius); background: var(--surface); }
 .op-mini .op-iconbtn.is-quiet { margin-block: -8px; }
+.op-twin { margin-top: 1.25rem; }
+.op-twin .op-tests { max-height: none; }

@@ -30,6 +30,7 @@ function forms(note = '') {
 			<p class="ka-err" data-err role="alert"></p>
 			<button type="submit" class="ka-btn">ورود</button>
 			<button type="button" class="ka-link" data-show="reset">رمز را فراموش کرده‌ام</button>
+			<button type="button" class="ka-link" data-acct-link="enter">دستگاه دیگرم کنارم است؛ با کد وصل می‌شوم</button>
 		</form>
 		<form class="ka-form" data-form="register" hidden novalidate>
 			<label class="ka-f"><span class="ka-f__l">اسمت (در بازی‌ها دیده می‌شود)</span>
@@ -70,6 +71,21 @@ function busy(form, on) {
 		b.disabled = on;
 		b.classList.toggle('is-busy', on);
 	}
+}
+
+/** The name is somebody else's: three free ones to tap. */
+function freeNames(err, list, pick) {
+	const box = document.createElement('span');
+	box.className = 'ka-free';
+	(list || []).forEach((n) => {
+		const b = Object.assign(document.createElement('button'), { type: 'button', textContent: n });
+		b.addEventListener('click', () => {
+			pick(n);
+			err.textContent = '';
+		});
+		box.appendChild(b);
+	});
+	err.appendChild(box);
 }
 
 /** Wire an auth block (modal or page). */
@@ -122,6 +138,7 @@ function wireAuth(root) {
 			busy(form, false);
 			if (!r.ok) {
 				err.textContent = r.message || 'خطایی رخ داد؛ دوباره تلاش کن.';
+				if (r.code === 'name_taken') freeNames(err, r.suggest, (n) => (form.elements.name.value = n));
 				if (kind === 'register' && r.code === 'taken') {
 					// Already has an account → same e-mail straight into the login form.
 					const lf = root.querySelector('[data-form="login"]');
@@ -152,7 +169,7 @@ function wireAuth(root) {
 /* ---------- modal sheet ---------- */
 let dlg = null;
 export function openAuth(tab = 'login', note = '') {
-	if (C.user) {
+	if (C.user && !C.user.light) {
 		window.location.href = C.page;
 		return;
 	}
@@ -226,7 +243,10 @@ function syncLine() {
 }
 
 /** The pages of the game center kept on the device (public/js/arcade-sw.js) belong to whoever was signed in. */
-const forgetPages = () => (window.caches ? window.caches.delete('arcade-pages-v1').catch(() => {}) : null);
+export const forgetPages = () => (window.caches ? window.caches.delete('arcade-pages-v1').catch(() => {}) : null);
+
+/** Without an e-mail address the way back is another connected device only: said before it is too late. */
+export const sure = () => !C.user || !C.user.light || window.confirm('این حساب ایمیل ندارد. اگر دستگاه دیگری وصل نباشد، بعد از خروج دیگر نمی‌توانی به آن برگردی. بیرون می‌روی؟');
 
 /** Sign out: the last changes go up before this device forgets them. */
 export async function logout(to = C.page) {
@@ -266,6 +286,7 @@ export function renderPage(root) {
 					<li><b>${fa(s.ach)}</b><span>مدال</span></li>
 				</ul>
 				<p class="ka-fine" data-sync-line>${syncLine()}</p>
+				${C.owner ? '' : '<button type="button" class="ka-btn ka-btn--ghost" data-acct-link="show">دستگاه دیگرم را وصل کن</button>'}
 				<button type="button" class="ka-btn ka-btn--ghost" data-sync>همگام‌سازی حالا</button>
 				<a class="ka-btn" href="${esc(C.games)}">رفتن به گیم‌سنتر</a>
 			</section>
@@ -278,7 +299,7 @@ export function renderPage(root) {
 					<p class="ka-err" data-err role="alert"></p>
 					<button type="submit" class="ka-btn">ذخیره</button>
 				</form>
-				${u.hasEmail ? '' : `<details class="ka-more" open><summary>افزودن ایمیل (برای ورود و بازیابی رمز)</summary>
+				${u.hasEmail || u.light ? '' : `<details class="ka-more" open><summary>افزودن ایمیل (برای ورود و بازیابی رمز)</summary>
 					<form class="ka-form" data-email novalidate>
 						<input type="text" name="username" autocomplete="username" value="${esc(u.email || u.login)}" hidden>
 						<label class="ka-f"><span class="ka-f__l">ایمیل</span><input class="ka-in" type="email" name="email" autocomplete="email" dir="ltr" maxlength="100"></label>
@@ -288,7 +309,18 @@ export function renderPage(root) {
 					</form>
 				</details>`}
 			</section>
-			<section class="ka-card" aria-labelledby="ka-sec-t">
+${u.light ? `<section class="ka-card" id="ka-secure" aria-labelledby="ka-secure-t">
+				<h2 id="ka-secure-t" class="ka-h2">ایمیل و رمز</h2>
+				<p class="ka-fine">الان فقط دستگاه‌های وصل‌شده تو را می‌شناسند. با ایمیل و رمز، اگر همه را هم عوض کنی باز وارد می‌شوی.</p>
+				<form class="ka-form" data-secure novalidate>
+					<label class="ka-f"><span class="ka-f__l">ایمیل</span><input class="ka-in" type="email" name="email" autocomplete="username" inputmode="email" dir="ltr" maxlength="100" placeholder="name@gmail.com" required></label>
+					${pwField('password', 'رمز دلخواه (دست‌کم ۶ کاراکتر)', 'new-password')}
+					<p class="ka-err" data-err role="alert"></p>
+					<button type="submit" class="ka-btn">ذخیره</button>
+					<p class="ka-fine">بعد از این، دستگاه‌های دیگرت یک بار با همین ایمیل و رمز وارد می‌شوند.</p>
+					<button type="button" class="ka-link" data-acct-open="login">قبلاً با ایمیل حساب ساخته‌ام</button>
+				</form>
+			</section>` : `<section class="ka-card" aria-labelledby="ka-sec-t">
 				<h2 id="ka-sec-t" class="ka-h2">امنیت</h2>
 				<form class="ka-form" data-password novalidate>
 					<input type="text" name="username" autocomplete="username" value="${esc(u.email || u.login)}" hidden>
@@ -298,7 +330,7 @@ export function renderPage(root) {
 					<button type="submit" class="ka-btn">تغییر رمز</button>
 					<p class="ka-fine">با تغییر رمز، از همه دستگاه‌های دیگر خارج می‌شوی.</p>
 				</form>
-			</section>
+			</section>`}
 		</div>
 		<div class="ka-col" id="friends" data-friends-root></div>
 	</div>`;
@@ -309,7 +341,7 @@ export function renderPage(root) {
 			const inp = eye.parentElement.querySelector('input');
 			inp.type = inp.type === 'password' ? 'text' : 'password';
 		}
-		if (e.target.closest('[data-logout]')) await logout();
+		if (e.target.closest('[data-logout]') && sure()) await logout();
 		if (e.target.closest('[data-sync]')) {
 			await push('', true);
 			const l = root.querySelector('[data-sync-line]');
@@ -330,6 +362,7 @@ export function renderPage(root) {
 			busy(form, false);
 			err.textContent = r.ok ? 'ذخیره شد ✓' : r.message || 'خطا';
 			err.classList.toggle('is-ok', !!r.ok);
+			if (r.code === 'name_taken') freeNames(err, r.suggest, (n) => (form.elements.name.value = n));
 			if (r.ok && r.reload) setTimeout(() => window.location.reload(), 600);
 		});
 	};
@@ -337,5 +370,6 @@ export function renderPage(root) {
 	if (root.querySelector('[data-email]')) submit('[data-email]', async (f) => ({ ...(await call('/profile', { email: f.elements.email.value, password: f.elements.password.value })), reload: true }));
 	const part = /^#ka-[\w-]+$/.test(window.location.hash) && root.querySelector(window.location.hash); // «پروفایل من» links to the password
 	if (part) requestAnimationFrame(() => part.closest('.ka-card').scrollIntoView({ block: 'center' }));
-	submit('[data-password]', async (f) => ({ ...(await call('/password', { current: f.elements.current.value, password: f.elements.password.value })), reload: true }));
+	if (u.light) submit('[data-secure]', async (f) => ({ ...(await call('/secure', { email: f.elements.email.value.trim(), password: f.elements.password.value })), reload: true }));
+	else submit('[data-password]', async (f) => ({ ...(await call('/password', { current: f.elements.current.value, password: f.elements.password.value })), reload: true }));
 }
