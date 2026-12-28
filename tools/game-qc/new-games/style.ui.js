@@ -406,6 +406,7 @@ async function shots(browser, R) {
 	}
 }
 
+Object.assign(exports, { player, tap, dbg, until, fits, figureSeen, unlocked });
 exports.run = async (args) => {
 	const R = await load();
 	const names = args.filter((a) => !a.startsWith('--'));

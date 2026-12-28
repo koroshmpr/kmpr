@@ -640,6 +640,10 @@ export const CATALOG = {
 			{ id: 'three_days', title: 'سه موضوع', desc: 'در سه روز مختلف استایل بساز', icon: '🌅' },
 			{ id: 'first_win', title: 'برنده دوئل', desc: 'یک دوئل استایل را ببر', icon: '🏆' },
 			{ id: 'online_win', title: 'برد آنلاین', desc: 'یک حریف آنلاین را ببر', icon: '🌐' },
+			{ id: 'first_client', title: 'اولین مشتری', desc: 'یک مشتری را با لباس تازه راه بینداز', icon: '🛍️' },
+			{ id: 'mind_reader', title: 'ذهن‌خوان', desc: 'هر سه خواسته یک مشتری را بدون پرسیدن بفهم', icon: '🔮' },
+			{ id: 'whole_story', title: 'قصه کامل', desc: 'هر سه دیدار یک مشتری را تمام کن', icon: '📖' },
+			{ id: 'maison', title: 'مزون', desc: 'با انعام مشتری‌ها مغازه‌ات را به مزون برسان', icon: '👗' },
 		],
 	},
 	rafigh: {

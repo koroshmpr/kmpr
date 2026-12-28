@@ -2,8 +2,9 @@
  * «استایل روز» — a daily styling theme, a runway with votes, and a duel.
  *   style-data.js wardrobe + themes · style-rules.js codes, scoring, stylist · style-art.js drawing · inc/games-style.php server
  *   style-show.js catwalk + audience · style-bibo.js «بیبو» and «نینو» at the window
+ *   style-shop.js + style-people.js the shop: customers with a story (the main way to play)
  *
- * Screens: home → studio → walk → note (daily look) · help → sets → look («استایل‌یار», real life, no points) · runway (vote / yesterday) · duel (match.js: robot or online).
+ * Screens: home → shop:talk → studio:shop → shop:show → shop:after … → shop:end · studio → walk → note (daily look) · help → sets → look («استایل‌یار», real life, no points) · runway (vote / yesterday) · duel (match.js: robot or online).
  * Duel: online = server view, robot = createBot() with the same view, so one renderer serves both (0 = me, 1 = opponent).
  * The robot's clock stands still while the menu is open or the tab is hidden; online follows the server clock.
  */
@@ -17,6 +18,7 @@ import { CLOTH, SLOTS, needs, encode, parse, score, note, suggest, randomLook, d
 import { figure, swatch } from './style-art.js';
 import { walk, people } from './style-show.js';
 import { visit, biboSeat } from './style-bibo.js';
+import { createShop } from './style-shop.js';
 
 export const achievements = CATALOG.style.achievements;
 
@@ -81,8 +83,10 @@ const memSave = () => {
 const myFace = () => ({ skin: 1, hair: 0, hc: 1, ...(mem.me || {}) });
 const basic = () => ({ ...copy(BASIC), ...myFace() });
 
-/** Backdrop picture of a theme (drawn by style-places.js, saved by tools/game-qc/new-games/style.places.js). */
-const sceneUrl = (t) => `${((window.kmprGames || {}).img || '/wp-content/themes/kmpr/public/images/').replace(/\/?$/, '/')}games/style/${row(t)[5]}.webp`;
+/** Backdrop picture of a theme or a place (drawn by style-places.js, saved by tools/game-qc/new-games/style.places.js). */
+const placeUrl = (k) => `${((window.kmprGames || {}).img || '/wp-content/themes/kmpr/public/images/').replace(/\/?$/, '/')}games/style/${k}.webp`;
+const sceneUrl = (t) => placeUrl(row(t)[5]);
+const place = (k, cls = 'st-scene') => `<img class="${cls}" src="${placeUrl(k)}" alt="" width="600" height="760" decoding="async" draggable="false">`;
 const scene = (t, cls = '') => `<img class="${cls}" src="${sceneUrl(t)}" alt="" width="600" height="760" decoding="async" draggable="false">`;
 
 async function call(path, body = {}) {
@@ -173,7 +177,7 @@ export function mount(stage, api) {
 	const L = listeners();
 	let dead = false;
 	let scr = '';
-	let mode = null; // null | 'solo' | 'runway' | 'ai' | 'online'
+	let mode = null; // null | 'shop' | 'solo' | 'runway' | 'ai' | 'online'
 	let level = 'easy';
 	let E = null; // the open studio
 	let V = null; // duel view
@@ -271,18 +275,21 @@ export function mount(stage, api) {
 		scr = '';
 		const t = theme();
 		const mine = todays();
-		const [title, , , , , , hint] = row(t);
-		go('home', `<div class="st-pic">${scene(t, 'st-scene')}${figure(mine || suggest(t, 30, myFace(), seeded(today())), { cls: 'st-fig' })}</div>
+		const [title] = row(t);
+		const f = shop.front();
+		go('home', `<div class="st-pic st-in">${f.pic}</div>
 			<div class="st-side">
-				<p class="st-kick">موضوع امروز${dots(t)}</p>
-				<h2 class="st-title">${title}</h2>
-				<p class="st-hint">${hint}</p>
+				<p class="st-kick">${f.kick}</p>
+				<h2 class="st-title">${f.title}</h2>
+				<p class="st-hint">${f.hint}</p>
+				${btn('shop', f.main, 'is-main')}
+				<button type="button" class="st-card st-card--day" data-do="solo"><b>موضوع امروز: ${title}</b><span>${mine ? 'استایلت را کامل کن و' : 'یک استایل بساز،'} بفرست روی رانوی</span>${dots(t)}</button>
 				<button type="button" class="st-rank" data-do="runway" data-rank hidden></button>
-				${btn('solo', mine ? 'ادامه استایل امروز' : 'یک استایل بساز', 'is-main')}
-				<button type="button" class="st-card st-card--help" data-do="help">${IC.help}<b>استایل‌یار</b><span>امروز واقعاً کجا می‌روی؟ سه ست آماده با دلیلش بگیر</span></button>
-				<div class="st-two">
-					<button type="button" class="st-card" data-do="runway">${IC.walk}<b>رانوی</b><span>به استایل‌های امروز رأی بده</span></button>
-					<button type="button" class="st-card" data-do="duel">${IC.duel}<b>دوئل</b><span>با دوست یا ربات، ۹۰ ثانیه</span></button>
+				<div class="st-grid">
+					<button type="button" class="st-card" data-do="runway">${IC.walk}<b>رانوی</b><span>رأی بده، رتبه بگیر</span></button>
+					<button type="button" class="st-card" data-do="duel">${IC.duel}<b>دوئل</b><span>با دوست یا ربات</span></button>
+					<button type="button" class="st-card" data-do="help">${IC.help}<b>استایل‌یار</b><span>برای لباس‌های خودت</span></button>
+					<button type="button" class="st-card" data-do="s-people">${IC.F}<b>مشتری‌ها</b><span>قصه‌شان تا اینجا</span></button>
 				</div>
 			</div>`, 'st-split st-home');
 		bibo();
@@ -300,6 +307,7 @@ export function mount(stage, api) {
 		el.innerHTML = rankLine(me, res.career, live);
 		if (!live) el.dataset.do = 'rw-top';
 		el.hidden = false;
+		root.classList.add('has-rank'); // small phones: the place is worth more than the explanation
 	};
 	const rankLine = (me, career, live) => {
 		const nx = nextTitle(career);
@@ -326,29 +334,30 @@ export function mount(stage, api) {
 	/* ================================================================== *
 	 * Studio (daily look and duel)
 	 * ================================================================== */
-	function studio(key, t, look, { duel = false, back = 'home' } = {}) {
+	function studio(key, t, look, { duel = false, back = 'home', cust = null } = {}) {
 		const [title, , , , , , hint] = row(t);
 		if (!go(`studio:${key}`, `<div class="st-pic">
-				${scene(t, 'st-scene')}
-				<div class="st-top">${duel ? `<b class="st-clock" data-clock aria-hidden="true"></b>` : back === 'home' ? backBtn : backBtn.replace('data-do="home" aria-label="برگشت به صفحه اول بازی"', `data-do="${back}" aria-label="برگشت"`)}<div class="st-theme"><b>${title}</b><span>${hint || `${WEATHER[row(t)[2]]}؛ هر تکه را که خواستی عوض کن.`}</span></div>${dots(t)}</div>
+				${cust ? cust.pic : scene(t, 'st-scene')}
+				<div class="st-top">${cust ? `${cust.head}${dots(t)}</div>${cust.extra}` : `${duel ? `<b class="st-clock" data-clock aria-hidden="true"></b>` : back === 'home' ? backBtn : backBtn.replace('data-do="home" aria-label="برگشت به صفحه اول بازی"', `data-do="${back}" aria-label="برگشت"`)}<div class="st-theme"><b>${title}</b><span>${hint || `${WEATHER[row(t)[2]]}؛ هر تکه را که خواستی عوض کن.`}</span></div>${dots(t)}</div>`}
 				<div class="st-figbox" data-fig></div>
 				<p class="st-live" data-live aria-live="polite"></p>
-				<div class="st-tools"><button type="button" class="st-ic" data-do="undo" aria-label="یک قدم برگشت">${IC.undo}</button><button type="button" class="st-ic st-ic--wide" data-do="magic">${IC.magic}<span>کمک کن</span><em data-left-magic></em></button></div>
-				${btn('done', duel ? 'آماده‌ام' : 'تمام شد', 'is-main st-done')}
+				<div class="st-tools"><button type="button" class="st-ic" data-do="undo" aria-label="یک قدم برگشت">${IC.undo}</button>${cust ? '' : `<button type="button" class="st-ic st-ic--wide" data-do="magic">${IC.magic}<span>کمک کن</span><em data-left-magic></em></button>`}</div>
+				${btn('done', cust ? cust.done : duel ? 'آماده‌ام' : 'تمام شد', 'is-main st-done')}
 			</div>
 			<div class="st-tray">
-				<div class="st-tabs" role="tablist" aria-label="کمد لباس" data-row="tabs">${TABS.map(([s, n]) => `<button type="button" role="tab" data-do="tab" data-s="${s}">${IC[s]}<span>${n}</span></button>`).join('')}</div>
+				<div class="st-tabs" role="tablist" aria-label="کمد لباس" data-row="tabs">${TABS.filter(([s]) => !cust || s !== 'F').map(([s, n]) => `<button type="button" role="tab" data-do="tab" data-s="${s}">${IC[s]}<span>${n}</span></button>`).join('')}</div>
 				<div class="st-items" data-row="items"></div>
 				<p class="st-cap" data-cap aria-live="polite"></p>
 				<div class="st-cols" data-row="cols"></div>
 				<div class="st-pats" data-row="pats"></div>
-			</div>`, 'st-split st-studio')) return;
-		E = { t, look, hist: [], magic: 3, tab: look.D && !look.T ? 'D' : 'T', acc: 0, memo: { T: look.T || BASIC.T, B: look.B || BASIC.B, D: look.D || { i: 0, c: 15, p: 0 }, O: look.O || { i: 0, c: 6, p: 0 }, G: look.G || { i: 2, c: 3 } } };
+			</div>`, `st-split st-studio${cust ? ' is-shop' : ''}`)) return;
+		E = { t, look, cust, mood: cust ? cust.mood : 0, hist: [], magic: 3, tab: look.D && !look.T ? 'D' : 'T', acc: 0, memo: { T: look.T || BASIC.T, B: look.B || BASIC.B, D: look.D || { i: 0, c: 15, p: 0 }, O: look.O || { i: 0, c: 6, p: 0 }, G: look.G || { i: 2, c: 3 } } };
 		draw();
 		tray(true);
 	}
 	/** One short line under the figure: the next thing the stylist would do. */
 	const live = () => {
+		if (E.cust) return; // the customer speaks for herself
 		const r = score(E.look, E.t);
 		const el = $('[data-live]');
 		el.innerHTML = `<i style="--p:${r.total / 100}"></i><span>${E.say || (r.total >= 92 ? 'همین خوب است؛ دست نزن!' : note(E.look, E.t, r).tip)}</span>`;
@@ -356,14 +365,16 @@ export function mount(stage, api) {
 	};
 	const draw = (fresh) => {
 		const box = $('[data-fig]');
-		box.innerHTML = figure(E.look, { cls: 'st-fig' });
+		box.innerHTML = figure(E.look, { cls: 'st-fig', mood: E.mood });
 		if (fresh) {
 			box.querySelectorAll(fresh === 'all' ? '.hd, .g-T, .g-O, .g-B, .g-D, .g-S, .g-G' : ['hair', 'hc', 'skin'].includes(fresh) ? '.hd' : `.g-${fresh}`).forEach((g) => g.classList.add('is-new'));
 			sparks(box, fresh);
 		}
 		live();
-		$('[data-left-magic]').textContent = fa(E.magic);
-		$('[data-do="magic"]').disabled = !E.magic;
+		if (!E.cust) {
+			$('[data-left-magic]').textContent = fa(E.magic);
+			$('[data-do="magic"]').disabled = !E.magic;
+		}
 		$('[data-do="undo"]').disabled = !E.hist.length;
 	};
 	const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -457,6 +468,7 @@ export function mount(stage, api) {
 		changed(fresh);
 	};
 	const changed = (fresh) => {
+		if (E.cust) E.cust.changed(E.look, fresh); // she decides on her face before it is drawn
 		draw(fresh);
 		// the figure is painted first; the shelf (nine more pictures) follows a moment later
 		const ed = E;
@@ -465,7 +477,7 @@ export function mount(stage, api) {
 			mem.day = today();
 			mem.draft = encode(E.look);
 		}
-		mem.me = { skin: E.look.skin, hair: E.look.hair, hc: E.look.hc };
+		if (!E.cust) mem.me = { skin: E.look.skin, hair: E.look.hair, hc: E.look.hc };
 		memSave();
 	};
 	const wear = (i) => change((l) => {
@@ -724,6 +736,30 @@ export function mount(stage, api) {
 	};
 
 	/* ================================================================== *
+	 * The shop
+	 * ================================================================== */
+	const shop = createShop({
+		api, root, go, scene, place, mem, save: memSave, later, btn, backBtn, catwalk, calm, home,
+		scr: () => scr,
+		look: () => E.look,
+		studio: (key, t, look, cust) => {
+			mode = 'shop';
+			studio(key, t, look, { cust });
+		},
+		/** Another face; `now` draws it at once, otherwise the next drawing has it. */
+		face: (m, now0) => {
+			E.mood = m;
+			if (now0) draw();
+		},
+		put: (s, x) => {
+			E.tab = s;
+			change((l) => (l[s] = x), s);
+			tray(true);
+		},
+		photo: (b, r) => photo(b, r),
+	});
+
+	/* ================================================================== *
 	 * Duel
 	 * ================================================================== */
 	function onStart(m) {
@@ -956,22 +992,68 @@ export function mount(stage, api) {
 		x.fillText('kmpr.ir/games', 290, 1305);
 		return new Promise((ok) => c.toBlob(ok, 'image/png'));
 	};
-	const photo = async (b) => {
+	/** «قبل و بعد» of a customer: r = { b, l, name, title }. */
+	const beforeAfter = async (r) => {
+		await loadFont();
+		const c = document.createElement('canvas');
+		c.width = 1080;
+		c.height = 1350;
+		const x = c.getContext('2d');
+		const bg = await load(placeUrl('shop')), fh = 900, fw = (fh * 204) / 440;
+		x.direction = 'rtl';
+		x.textAlign = 'center';
+		for (const [k, code, mood, label] of [[1, r.b, 2, 'قبل'], [0, r.l, 1, 'بعد']]) {
+			const x0 = k ? 540 : 0;
+			x.save();
+			x.beginPath();
+			x.rect(x0, 0, 540, 1130);
+			x.clip();
+			if (k) x.filter = 'saturate(.35)';
+			x.drawImage(bg, x0 + 270 - 450, -10, 900, 1140);
+			x.filter = 'none';
+			const doll = figure(parse(code), { mood }).replace('<svg ', `<svg width="${fw * 2}" height="${fh * 2}" `);
+			x.drawImage(await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(doll)}`), x0 + 270 - fw / 2, 1128 - 96 - fh, fw, fh);
+			x.restore();
+			x.fillStyle = k ? '#fff8f3' : '#c9396b';
+			x.beginPath();
+			x.roundRect ? x.roundRect(x0 + 190, 34, 160, 76, 38) : x.rect(x0 + 190, 34, 160, 76);
+			x.fill();
+			x.fillStyle = k ? '#755f80' : '#fff';
+			x.font = `900 42px ${FONT}`;
+			x.fillText(label, x0 + 270, 87);
+		}
+		x.fillStyle = '#fff8f3';
+		x.fillRect(0, 1130, 1080, 220);
+		x.fillRect(536, 0, 8, 1130);
+		x.fillStyle = '#4b3358';
+		let size = 56;
+		const words = `${r.name}، ${r.title}`;
+		do x.font = `900 ${size}px ${FONT}`;
+		while (x.measureText(words).width > 960 && (size -= 3) > 28);
+		x.fillText(words, 540, 1228);
+		x.font = `700 34px ${FONT}`;
+		x.fillStyle = '#755f80';
+		x.fillText('استایل روز در کارکید', 700, 1296);
+		x.direction = 'ltr';
+		x.fillText('kmpr.ir/games', 330, 1296);
+		return new Promise((ok) => c.toBlob(ok, 'image/png'));
+	};
+	const photo = async (b, cust) => {
 		const last = V && V.hist[V.hist.length - 1];
 		const [code, t] = last ? [last.l[0], last.t] : mode === 'help' ? [encode(H3.look), H3.row] : [mem.draft, theme()];
-		if (!parse(code)) return;
+		if (!cust && !parse(code)) return;
 		b.disabled = true;
 		try {
-			const blob = await picture(code, t);
+			const blob = await (cust ? beforeAfter(cust) : picture(code, t));
 			const file = new File([blob], 'karcade-style.png', { type: 'image/png' });
-			if (api.touch && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: `استایل من برای «${row(t)[0]}»\nkmpr.ir/games` });
+			if (api.touch && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: cust ? `قبل و بعدِ ${cust.name}\nkmpr.ir/games` : `استایل من برای «${row(t)[0]}»\nkmpr.ir/games` });
 			else {
 				const a = document.createElement('a');
 				a.href = URL.createObjectURL(blob);
 				a.download = 'karcade-style.png';
 				a.click();
 				setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-				api.toast('عکس استایلت ذخیره شد');
+				api.toast(cust ? 'عکس ذخیره شد' : 'عکس استایلت ذخیره شد');
 			}
 		} catch (e) {
 			if (!e || e.name !== 'AbortError') api.toast('عکس ساخته نشد. دوباره بزن.', 'warn');
@@ -1004,7 +1086,8 @@ export function mount(stage, api) {
 			E.tab = b.dataset.s;
 			if (E.tab === 'A' && !E.look.A.some((a) => a.i === E.acc) && E.look.A.length) E.acc = E.look.A[0].i;
 			tray(true);
-		} else if (act === 'done') mode === 'solo' ? finishLook() : mode === 'help' ? helpLook(E.look) : ready();
+		} else if (act === 'done') mode === 'shop' ? shop.ready() : mode === 'solo' ? finishLook() : mode === 'help' ? helpLook(E.look) : ready();
+		else if (shop.act(act, k, b)) return;
 		else if (act === 'skip') show && show.skip();
 		else if (act === 'home') home();
 		else if (act === 'solo') solo();
@@ -1083,6 +1166,7 @@ export function mount(stage, api) {
 			if (opts.join) return ui.start(opts);
 			if (ui.mode) ui.menu(); // «تغییر حالت» after a duel: that duel is over
 			ui.hideLayer();
+			if (type === 'shop') return shop.act('shop');
 			if (type === 'solo') return solo();
 			if (type === 'runway') return runway();
 			if (type === 'help') return help();
@@ -1116,7 +1200,7 @@ export function mount(stage, api) {
 			stage.classList.remove('st-stage');
 		},
 		// read-only hook for the QC tests
-		_dbg: { get scr() { return scr; }, get mode() { return mode; }, get V() { return V; }, get E() { return E; }, get pair() { return pair; }, get P() { return P; } },
+		_dbg: { get scr() { return scr; }, get mode() { return mode; }, get V() { return V; }, get E() { return E; }, get pair() { return pair; }, get P() { return P; }, shop },
 	};
 	stage.kmprDebug = inst;
 	return inst;

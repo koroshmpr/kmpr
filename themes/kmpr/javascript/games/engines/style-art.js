@@ -4,7 +4,7 @@
  * (ARM1, ARM2, LEGS); pieces only differ in widths and lengths, so any top fits any skirt. Nothing is under the clothes: skin
  * exists only for the face, neck, hands and ankles. Loose cuts on purpose; no waist, no curves.
  *
- *   figure(look, { zoom?: slot, cls?, mood? }) → svg string.   scene(theme) → backdrop string (style-places.js).
+ *   figure(look, { zoom?: slot, cls?, mood? }) → svg string.   mood: 0 calm · 1 laughing · 2 not convinced · 3 surprised · 4 smiling   scene(theme) → backdrop string (style-places.js).
  */
 import { DATA as D } from './style-data.js';
 
@@ -224,14 +224,20 @@ const FACE = 'M85 72C84 88 89 99 100 108Q111 117 120 117T140 108C151 99 156 88 1
 const face = (sk, hc, mood = 0) => {
 	const s2 = mix(sk, '#b8475f', 0.42), ink = '#4b3340', brow = mix(hc, '#5b3a4a', 0.25), iris = mix(hc, '#8a5238', 0.6), id = `stb${++uid}`;
 	const eye = (x, m) => {
+		// brow: outer end, middle, inner end; doubt lifts only one of them
+		const b = [[68.500, 63.800, 66.300], [67.500, 62.500, 65.500], m ? [67, 60.500, 63.500] : [68, 66.800, 70], [64.500, 58.500, 62], [67.500, 62.300, 65.300]][mood];
 		const g = (v) => (m ? 240 - v : v), c = m ? 240 - x : x; // drawn for the left eye, mirrored for the right
-		return (mood
+		return (mood === 1
 			? `<path d="M${g(c - 7.500)} 83.500Q${g(c)} 75 ${g(c + 7)} 83.500" fill="none" stroke="${ink}" stroke-width="2.400" stroke-linecap="round"/><path d="M${g(c - 7.500)} 83.500l${m ? 2.600 : -2.600}-1.400" stroke="${ink}" stroke-width="1.700" stroke-linecap="round"/>`
 			: `<path d="M${g(c - 8)} 83.500Q${g(c - 5)} 75.500 ${g(c + 1)} 75.500T${g(c + 7)} 83Q${g(c + 4)} 89.500 ${g(c - 1)} 89.500T${g(c - 8)} 83.500Z" fill="#fffaf6"/><circle cx="${g(c)}" cy="82.300" r="5.900" fill="${iris}"/><path d="M${g(c - 4)} 84.500a4.600 4.600 0 0 0 8 0" fill="none" stroke="${mix(iris, '#ffcf9a', 0.55)}" stroke-width="1.900" stroke-linecap="round" opacity=".75"/><circle cx="${g(c)}" cy="82" r="3" fill="${ink}"/><circle cx="${x + 2}" cy="79.600" r="1.900" fill="#fff"/><circle cx="${x - 2.200}" cy="84.800" r=".9" fill="#fff" opacity=".9"/><path d="M${g(c - 9.500)} 81.500Q${g(c - 5.500)} 74.400 ${g(c + 1)} 74.600T${g(c + 7.400)} 81.500" fill="none" stroke="${ink}" stroke-width="2.100" stroke-linecap="round"/><path d="M${g(c - 8.500)} 80.600l${m ? 3 : -3}-2.400M${g(c - 6)} 77.700l${m ? 2 : -2}-2.700" stroke="${ink}" stroke-width="1.300" stroke-linecap="round"/><path d="M${g(c - 5.500)} 72.200Q${g(c)} 69.900 ${g(c + 5)} 72" fill="none" stroke="${s2}" stroke-width="1.100" stroke-linecap="round" opacity=".5"/>`)
-			+ `<path d="M${g(c - 8)} ${mood ? 67.500 : 68.500}Q${g(c - 3)} ${mood ? 62.500 : 63.800} ${g(c + 6)} ${mood ? 65.500 : 66.300}" fill="none" stroke="${brow}" stroke-width="2.700" stroke-linecap="round" opacity=".85"/>`;
+			+ `<path d="M${g(c - 8)} ${b[0]}Q${g(c - 3)} ${b[1]} ${g(c + 6)} ${b[2]}" fill="none" stroke="${brow}" stroke-width="2.700" stroke-linecap="round" opacity=".85"/>`;
 	};
 	const lip = mix(sk, '#d2405f', 0.62);
-	const mouth = mood
+	const mouth = mood === 2
+		? `<path d="M113.500 104.800Q118 100.600 126.500 102.200" fill="none" stroke="${mix(lip, '#6b2440', 0.35)}" stroke-width="2.300" stroke-linecap="round"/><path d="M117 107.200q3.500 1 6.500-.4" fill="none" stroke="${s2}" stroke-width="1.200" stroke-linecap="round" opacity=".6"/>`
+		: mood === 3 ? `<ellipse cx="120" cy="104" rx="4" ry="5" fill="#9c3f56" stroke="${lip}" stroke-width="1.700"/><path d="M117.500 106.800q2.500-1.800 5 0-1 1.700-2.500 1.700t-2.500-1.700z" fill="#f2909f"/>`
+		: mood === 4 ? `<path d="M112.500 100.800Q120 109.500 127.500 100.800" fill="none" stroke="${mix(lip, '#6b2440', 0.25)}" stroke-width="2.300" stroke-linecap="round"/><path d="M111.300 100.200q1-.6 1.900.6M128.700 100.200q-1-.6-1.900.6" fill="none" stroke="${s2}" stroke-width="1.200" stroke-linecap="round"/>`
+		: mood
 		? `<path d="M111.500 99.500Q120 102 128.500 99.500Q126 109.500 120 109.500T111.500 99.500Z" fill="#9c3f56"/><path d="M113.500 100.300Q120 102.300 126.500 100.300L125.800 102.600Q120 104 114.200 102.600Z" fill="#fff"/><path d="M116 107q4-2.600 8 0-1.600 2.300-4 2.300T116 107Z" fill="#f2909f"/><path d="M111.500 99.500Q120 102 128.500 99.500" fill="none" stroke="${lip}" stroke-width="1.700" stroke-linecap="round"/>`
 		: `<path d="M113.500 101.700Q117.500 99.300 120 100.500 122.500 99.300 126.500 101.700 123.500 106.200 120 106.200T113.500 101.700Z" fill="${lip}"/><path d="M112.700 101.300Q117 103 120 102.500T127.300 101.300" fill="none" stroke="${mix(lip, '#6b2440', 0.45)}" stroke-width="1.100" stroke-linecap="round"/><path d="M118 104.400q2 .7 4 0" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55" fill="none"/>`;
 	return [
