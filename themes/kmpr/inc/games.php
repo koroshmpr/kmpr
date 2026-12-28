@@ -636,11 +636,15 @@ add_action('wp_enqueue_scripts', function () {
         'in_footer' => true,
         'strategy'  => 'defer',
     ));
+    // «بیبو» may ask for a loan in «استایل روز» (style-bibo.js)
+    $loan = is_singular('game') && get_queried_object()->post_name === 'style' && function_exists('kmpr_coffee_on') && kmpr_coffee_on() ? kmpr_coffee_url('style') : '';
     $user = wp_get_current_user();
     wp_localize_script('kmpr-games', 'kmprGames', array(
         'rest'     => esc_url_raw(rest_url('kmpr/v1/games')),
         'nonce'    => is_user_logged_in() ? wp_create_nonce('wp_rest') : '',
         'storage'  => kmpr_games_storage_mode(),
+        'styleCoffee' => $loan,
+        'img'      => get_template_directory_uri() . '/public/images/',
         'appIcon'  => get_template_directory_uri() . '/public/images/arcade/icon-192.png',
         'installOffer' => kmpr_arcade_install_offer() ? '1' : '0',
         'snapTtl'  => (function () {

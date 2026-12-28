@@ -2,7 +2,7 @@
 /**
  * Game Center support: /games/support/ (goal + supporters, typed by the owner) and the «لذت بردی؟» dialog that
  * arcade-monetize.js opens on an end screen after a few finished rounds.
- * Supporter names are entered by hand on purpose: only people who agreed to be named belong on a public page.
+ * Supporter names: typed by the owner, plus those who gave their name on the public page of «کافی بده» (inc/arcade-supporters.php).
  *
  * @package KMPR
  */
@@ -18,6 +18,8 @@ function kmpr_sup_opts()
     return array_merge(array(
         'page'   => 1,
         'modal'  => 1,
+        'hop'    => 1, // «بیبو» on the way + the list of clicks (inc/arcade-coffee.php)
+        'auto'   => 1, // names from «کافی بده» (inc/arcade-supporters.php)
         'every'  => 4,
         'title'  => '',
         'text'   => '',
@@ -53,8 +55,14 @@ function kmpr_sup_names()
     $out = array();
     foreach (preg_split('/\R/u', (string) kmpr_sup_opts()['names']) as $line) {
         $p = array_map('trim', explode('|', $line, 2));
-        if ($p[0] !== '') {
+        if ($p[0] !== '' && !preg_match('#^(https?://|www\.)#i', $p[0])) { // an address is no name
             $out[] = array('name' => $p[0], 'note' => $p[1] ?? '');
+        }
+    }
+    $typed = array_column($out, 'name');
+    foreach (kmpr_paid_names() as $n) {
+        if (!in_array($n['name'], $typed, true)) {
+            $out[] = $n;
         }
     }
     return $out;
@@ -64,7 +72,7 @@ function kmpr_sup_names()
 function kmpr_sup_save($p)
 {
     $o = kmpr_sup_opts();
-    foreach (array('page', 'modal') as $k) {
+    foreach (array('page', 'modal', 'hop', 'auto') as $k) {
         if (array_key_exists($k, $p)) {
             $o[$k] = $p[$k] ? 1 : 0;
         }
@@ -143,9 +151,9 @@ add_action('wp_footer', function () {
             <h2 id="sup-dlg-t" class="am-modal__title" tabindex="-1">لذت بردی؟ از ما حمایت کن</h2>
             <p id="sup-dlg-d" class="am-modal__text">همه بازی‌ها رایگان و بدون تبلیغ مزاحم‌اند. با یک قهوه، بازی بعدی زودتر ساخته می‌شود.</p>
             <div class="am-sup__donate sup-dlg__go<?= $banner ? ' has-banner' : ''; ?>">
-                <a class="kc-btn kc-btn--p am-sup__go" href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?>><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?><span>حمایت با یک قهوه</span></a>
+                <a class="kc-btn kc-btn--p am-sup__go" href="<?= esc_url(kmpr_coffee_url('modal')); ?>"<?= $ext; // phpcs:ignore ?>><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?><span>حمایت با یک قهوه</span></a>
                 <?php if ($banner) : ?>
-                    <a class="am-sup__banner" href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?>><img data-src="<?= esc_url(kmpr_am_opt('am_support_banner')); ?>" width="468" height="100" alt="<?= esc_attr(kmpr_am_opt('am_support_banner_alt')); ?>" decoding="async" referrerpolicy="no-referrer"></a>
+                    <a class="am-sup__banner" href="<?= esc_url(kmpr_coffee_url('modal')); ?>"<?= $ext; // phpcs:ignore ?>><img data-src="<?= esc_url(kmpr_am_opt('am_support_banner')); ?>" width="468" height="100" alt="<?= esc_attr(kmpr_am_opt('am_support_banner_alt')); ?>" decoding="async" referrerpolicy="no-referrer"></a>
                 <?php endif; ?>
             </div>
             <div class="sup-dlg__more">

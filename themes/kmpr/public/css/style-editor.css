@@ -10654,6 +10654,9 @@ input::placeholder, textarea::placeholder {
   --tw-tracking: var(--tracking-wider);
   letter-spacing: var(--tracking-wider);
 }
+.text-wrap {
+  text-wrap: wrap;
+}
 .\[overflow-wrap\:anywhere\] {
   overflow-wrap: anywhere;
 }

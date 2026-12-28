@@ -7,7 +7,7 @@ import { BEAT } from './gapo-dance.js';
 
 const HAT = ['...kkkkkk...', '..kkkkkkkk..', '..krrrrrrk..', 'kkkkkkkkkkkk'];
 const CLOTH = ['ww.....', 'wrwr...', '.wwwww.', '..wrwrw', '...wwww', '....ww.'];
-const GUITAR = ['..............kk', '............kbbk', '..........kdddk.', '.kkkk...kdddk...', 'koooookdddk.....', 'koookkoddk......', 'kookwwkook......', 'koookkoook......', '.kooooook.......', '..kkkkkk........'];
+export const GUITAR = ['..............kk', '............kbbk', '..........kdddk.', '.kkkk...kdddk...', 'koooookdddk.....', 'koookkoddk......', 'kookwwkook......', 'koookkoook......', '.kooooook.......', '..kkkkkk........'];
 const DECK = ['.kkkkk....kkkkk.', 'kksssskkkksssskk', 'ksskksskksskkssk', 'kksssskkkksssskk', 'kkkkkkkkkkkkkkkk', 'knnnntnnnntnnnnk', 'knnnnnnnnnnnnnnk', 'kkkkkkkkkkkkkkkk'];
 /** Always the same list of functions, or the browser blends the matrices and he shrinks on the way. */
 const turn = (a, y = 0, sx = 1, sy = 1) => `translateY(${-20 - y}px) rotate(${a}deg) translateY(20px) scale(${sx},${sy})`;
@@ -100,14 +100,14 @@ export const moves = (k) => {
 		/** at the decks: one hand scratches, the other asks for noise */
 		async dj() {
 			front(true);
-			const deck = prop(DECK, -32, 4);
+			const deck = prop(DECK, -32, 4), up = 'translateY(-16px)'; // the machine stands on the board, he stands behind it on something: nothing of it hangs below the floor
 			part(armL, [[-0.6, 1.4], [0.8, 1.4], [-0.6, 1.4]], 0.25, 8);
 			part(armR, [[0, -4], [0, -2.4], [0, -4]], 1, 2);
 			run(deck, [{ transform: 'none' }, { transform: 'translateY(1.5px)' }, { transform: 'none' }], { duration: BEAT, iterations: 4 });
-			if (!(await body(['none', 'translateY(3px) scaleY(.92)', 'none'], 1, 2))) return;
+			if (!(await body([up, `${up} scaleY(.94)`, up], 1, 2))) return;
 			part(armR, [[0.6, 1.4], [-0.8, 1.4], [0.6, 1.4]], 0.25, 8);
 			part(armL, [[0, -4], [0, -2.4], [0, -4]], 1, 2);
-			await body(['none', 'translateY(3px) scaleY(.92)', 'none'], 1, 2);
+			await body([up, `${up} scaleY(.94)`, up], 1, 2);
 		},
 		/** a backflip, and he shows that he meant it */
 		async flip() {

@@ -160,6 +160,9 @@ function kmpr_st_score($l, $theme)
     $n     = count($groups);
     $color = $n === 0 ? 22 : ($n === 1 ? 30 : ($n === 2 ? ($gap($groups[0], $groups[1]) >= 4 ? 29 : 20) : ($n === 3 ? 12 : 5)));
     $color += (max($count) > 1 ? 5 : 0) - (count($count) > 4 ? 5 : 0);
+    if (count($count) === 1) {
+        $color = 18; // one colour from head to toe is not a choice
+    }
 
     // balance
     $pats   = array();
@@ -180,6 +183,10 @@ function kmpr_st_score($l, $theme)
     $pl    = $range >= 2 ? 5 : ($range === 1 ? 3 : 1);
     $a     = $pf + $pw + $pt + $pp;
     $b     = $ppat + $pe + $pl;
+    if ($a < 22) { // nice, but for another occasion
+        $color = intdiv($color * $a, 22);
+        $b     = intdiv($b * $a, 22);
+    }
     return array($a + $color + $b, $a, $color, $b);
 }
 
@@ -287,10 +294,10 @@ add_action('init', function () {
     update_option('kmpr_st_db', KMPR_ST_DB, true);
 }, 7);
 
-/* Today, yesterday (results) and the day before it. */
+/* Today, yesterday (results) and the day before it. The row of day 0 is no look: its `wins` = all votes this player ever won. */
 add_action('kmpr_games_cleanup', function () {
     global $wpdb;
-    $wpdb->query($wpdb->prepare('DELETE FROM ' . kmpr_st_table() . ' WHERE day < %d', kmpr_st_day() - 2)); // phpcs:ignore
+    $wpdb->query($wpdb->prepare('DELETE FROM ' . kmpr_st_table() . ' WHERE day > 0 AND day < %d', kmpr_st_day() - 2)); // phpcs:ignore
 }, 21);
 
 function kmpr_st_row($day, $pid)
@@ -363,12 +370,40 @@ function kmpr_st_next_pair($day, $pid, $me)
     return null;
 }
 
+/** Order of a day: a look seen twice cannot beat one that won 30 of 35. */
+const KMPR_ST_RATE = '((wins + 1) * 1000 DIV (seen + 2))';
+
+/** Place of one look among the looks of its day that somebody has seen: array(rank, of); rank 0 = nobody saw it yet. */
+function kmpr_st_place($day, $me)
+{
+    global $wpdb;
+    $t  = kmpr_st_table();
+    $sc = KMPR_ST_RATE;
+    $of = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE day = %d AND look <> '' AND seen > 0", $day)); // phpcs:ignore
+    if ((int) $me['seen'] < 1) {
+        return array(0, $of);
+    }
+    $mine = intdiv(((int) $me['wins'] + 1) * 1000, (int) $me['seen'] + 2);
+    return array(1 + (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE day = %d AND look <> '' AND seen > 0 AND ({$sc} > %d OR ({$sc} = %d AND (seen > %d OR (seen = %d AND id < %d))))", $day, $mine, $mine, $me['seen'], $me['seen'], $me['id'])), $of); // phpcs:ignore
+}
+
+/** All votes a player ever won (row of day 0). */
+function kmpr_st_career($pid)
+{
+    global $wpdb;
+    return (int) $wpdb->get_var($wpdb->prepare('SELECT wins FROM ' . kmpr_st_table() . ' WHERE day = 0 AND player_id = %s', $pid)); // phpcs:ignore
+}
+
 /** What the runway screen needs: the next pair (signed), the player's own look and the votes given today. */
 function kmpr_st_reply($day, $pid, $extra = array())
 {
     $me  = kmpr_st_row($day, $pid);
     $p   = kmpr_st_next_pair($day, $pid, $me);
-    $out = array('ok' => true, 'day' => $day, 'theme' => kmpr_st_theme($day), 'votes' => (int) ($me['votes'] ?? 0), 'mine' => $me && $me['look'] !== '' ? array('look' => $me['look'], 'seen' => (int) $me['seen']) : null, 'pair' => null);
+    $out = array('ok' => true, 'day' => $day, 'theme' => kmpr_st_theme($day), 'votes' => (int) ($me['votes'] ?? 0), 'mine' => null, 'career' => kmpr_st_career($pid), 'pair' => null);
+    if ($me && $me['look'] !== '') {
+        list($rank, $of) = kmpr_st_place($day, $me);
+        $out['mine'] = array('look' => $me['look'], 'seen' => (int) $me['seen'], 'wins' => (int) $me['wins'], 'rank' => $rank, 'of' => $of);
+    }
     if ($p) {
         $out['pair'] = array('a' => $p[0], 'b' => $p[1], 'sig' => kmpr_st_sign($day, $pid, $p[0]['id'], $p[1]['id'], $p[0]['look'], $p[1]['look']));
     }
@@ -386,8 +421,8 @@ function kmpr_st_by_id($day, $id)
     if (!preg_match('/^\d{1,18}$/D', $id)) {
         return null;
     }
-    $r = $wpdb->get_row($wpdb->prepare('SELECT look, nick FROM ' . kmpr_st_table() . " WHERE id = %d AND day = %d AND look <> ''", $id, $day), ARRAY_A); // phpcs:ignore
-    return $r ? array('look' => $r['look'], 'nick' => $r['nick'], 'shop' => 0) : null;
+    $r = $wpdb->get_row($wpdb->prepare('SELECT look, nick, player_id FROM ' . kmpr_st_table() . " WHERE id = %d AND day = %d AND look <> ''", $id, $day), ARRAY_A); // phpcs:ignore
+    return $r ? array('look' => $r['look'], 'nick' => $r['nick'], 'shop' => 0, 'pid' => $r['player_id']) : null;
 }
 
 /** Best looks of a finished day + the player's own place. */
@@ -395,19 +430,16 @@ function kmpr_st_top($day, $pid)
 {
     global $wpdb;
     $t    = kmpr_st_table();
-    $sc   = '((wins + 1) * 1000 DIV (seen + 2))'; // a look seen twice cannot beat one that won 30 of 35
+    $sc   = KMPR_ST_RATE;
     $rows = (array) $wpdb->get_results($wpdb->prepare("SELECT player_id, nick, look, seen, wins, {$sc} sc FROM {$t} WHERE day = %d AND look <> '' AND seen > 0 ORDER BY sc DESC, seen DESC, id ASC LIMIT 10", $day), ARRAY_A); // phpcs:ignore
-    $out  = array('ok' => true, 'day' => $day, 'theme' => kmpr_st_theme($day), 'rows' => array(), 'me' => null);
+    $out  = array('ok' => true, 'day' => $day, 'theme' => kmpr_st_theme($day), 'rows' => array(), 'me' => null, 'career' => kmpr_st_career($pid));
     foreach ($rows as $r) {
-        $out['rows'][] = array('nick' => $r['nick'], 'look' => $r['look'], 'seen' => (int) $r['seen'], 'wins' => (int) $r['wins'], 'me' => $r['player_id'] === $pid);
+        $out['rows'][] = array('nick' => $r['nick'], 'look' => $r['look'], 'seen' => (int) $r['seen'], 'wins' => (int) $r['wins'], 'me' => $r['player_id'] === $pid, 'career' => kmpr_st_career($r['player_id']));
     }
     $me = kmpr_st_row($day, $pid);
     if ($me && $me['look'] !== '') {
-        $out['me'] = array('look' => $me['look'], 'seen' => (int) $me['seen'], 'wins' => (int) $me['wins'], 'rank' => 0, 'of' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE day = %d AND look <> '' AND seen > 0", $day))); // phpcs:ignore
-        if ((int) $me['seen'] > 0) {
-            $mine = intdiv(((int) $me['wins'] + 1) * 1000, (int) $me['seen'] + 2);
-            $out['me']['rank'] = 1 + (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE day = %d AND look <> '' AND seen > 0 AND ({$sc} > %d OR ({$sc} = %d AND (seen > %d OR (seen = %d AND id < %d))))", $day, $mine, $mine, $me['seen'], $me['seen'], $me['id'])); // phpcs:ignore
-        }
+        list($rank, $of) = kmpr_st_place($day, $me);
+        $out['me'] = array('look' => $me['look'], 'seen' => (int) $me['seen'], 'wins' => (int) $me['wins'], 'rank' => $rank, 'of' => $of);
     }
     return $out;
 }
@@ -486,6 +518,9 @@ add_action('rest_api_init', function () {
             foreach (array(array($a, $x, 0), array($b, $y, 1)) as list($id, $z, $k)) {
                 if (!$z['shop']) {
                     $wpdb->query($wpdb->prepare("UPDATE {$t} SET seen = seen + 1, wins = wins + %d WHERE id = %d AND day = %d AND look = %s AND player_id <> %s", $pick === $k ? 1 : 0, $id, $day, $z['look'], $pid)); // phpcs:ignore
+                    if ($pick === $k && $z['pid'] !== $pid) {
+                        $wpdb->query($wpdb->prepare("INSERT INTO {$t} (day, player_id, wins) VALUES (0, %s, 1) ON DUPLICATE KEY UPDATE wins = LEAST(wins + 1, 65000)", $z['pid'])); // phpcs:ignore
+                    }
                 }
             }
         }

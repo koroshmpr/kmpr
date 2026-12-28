@@ -3,7 +3,7 @@
  * the player and points at it from where he stands: you know what I mean. Nothing happens? Then one of MOOD, never the same twice in a row.
  * h = the hands of gapo.js (see lib/gapo-story.js) + dance, leak(on): the hub's song as it comes out of somebody else's headphones.
  */
-import { worn } from './gapo-acts.js';
+import { ARMS, worn } from './gapo-acts.js';
 import { BEAT, deck } from './gapo-dance.js';
 
 const HEADSET = ['..oooooooo..', '.oo......oo.', 'oo........oo', 'kk........kk', 'kk........kk'];
@@ -63,7 +63,7 @@ export function nudge(h) {
 			yield () => play(s('.is-drop'), [{ ...at('scaleY(.2)'), opacity: 1 }, { ...at('none'), opacity: 1, offset: 0.35 }, { ...at('none'), opacity: 1, offset: 0.55 }, { ...at('translateY(3px)'), opacity: 0 }], 1500, 'ease-in');
 			yield () => { play(s('.is-hands'), Array.from({ length: 7 }, (_, i) => at(`translateY(${i % 2 ? -0.5 : 0}px)`)), 1300, 'linear'); return both([at('none'), at('rotate(6deg) scaleY(1.05)'), at('rotate(6deg) scaleY(1.05)'), at('none')], 1700, 'ease-in-out'); };
 			yield () => wait(1100);
-			yield () => { arm.hidden = true; px.removeAttribute('data-wow'); px.setAttribute('data-blue', ''); return wait(1500); }; // no…
+			yield () => { arm.hidden = true; px.removeAttribute('data-wow'); return play(px, [at('none'), at('translateY(-3px) scaleY(1.05)'), at('translateY(2px) scale(1.04,.88)'), at('translateY(2px) scale(1.04,.88)'), at('none')], 1700, 'ease-in-out'); }; // no… a sigh. The hanging head and data-blue belong to «نینو» alone
 		},
 		/** Waits, foot tapping. */
 		*tap() {
@@ -85,13 +85,21 @@ export function nudge(h) {
 
 	return {
 		names: Object.keys(MOOD),
-		/** The whole scene, as steps. side: -1 = the button is on his left. */
-		*scene(side, name) {
-			yield () => { h.dir = side; look(); face(''); return wait(650); }; // no music. He looks over there…
+		/** The finger towards the button. side: -1 = it is on his left, 1 = on his right, 0 = under him; hand = the side of his body a finger pointing down is on. */
+		finger(side, hand = 1) {
+			if (side) hold(worn(FINGER, 'is-1', -56, -8));
+			else { hold(ARMS.point()); arm.dataset.kind = 'point'; }
+			arm.dataset.way = side; // for tests
+			arm.style.transform = `scaleX(${side ? -side : hand})`;
+		},
+		/** The whole scene, as steps; side and hand: see finger(). */
+		*scene(side, name, hand) {
+			const in0 = side ? 'translateX(16px)' : 'translateY(-14px)', jab = side ? 'translateX(-9px)' : 'translateY(5px)', back = side ? 'none' : 'translateY(-6px)';
+			yield () => { h.dir = side || hand; look(); face(''); return wait(650); }; // no music. He looks over there…
 			yield () => { front(); return wait(750); }; // …and at you
-			yield () => { hold(worn(FINGER, 'is-1', -56, -8)); arm.style.transform = `scaleX(${-side})`; sign('note', 4600); return play(arm.firstChild, [{ ...at('translateX(16px)'), opacity: 0 }, { ...at('none'), opacity: 1 }], 200); };
+			yield () => { this.finger(side, hand); sign('note', 4600); return play(arm.firstChild, [{ ...at(in0), opacity: 0 }, { ...at('none'), opacity: 1 }], 200); };
 			for (let i = 0; i < 3; i++) {
-				yield () => { play(arm.firstChild, [at('none'), at('translateX(-9px)'), at('none')], 380); return play(px, [at('none'), at(`translateX(${side * 4}px) rotate(${side * 7}deg)`), at('none')], 380); };
+				yield () => { play(arm.firstChild, [at(back), at(jab), at(back)], 380); return play(px, [at('none'), at(`translateX(${side * 4}px) rotate(${side * 7}deg)`), at('none')], 380); };
 				yield () => wait(i ? 300 : 700);
 			}
 			yield () => play(px, [at('none'), at('translateY(-5px)'), at('none'), at('translateY(-5px)'), at('none')], 520); // come on

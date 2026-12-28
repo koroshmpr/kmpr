@@ -1,8 +1,9 @@
 /**
  * «استایل روز» — a daily styling theme, a runway with votes, and a duel.
  *   style-data.js wardrobe + themes · style-rules.js codes, scoring, stylist · style-art.js drawing · inc/games-style.php server
+ *   style-show.js catwalk + audience · style-bibo.js «بیبو» and «نینو» at the window
  *
- * Screens: home → studio → note (daily look) · runway (vote / yesterday) · duel (match.js: robot or online).
+ * Screens: home → studio → walk → note (daily look) · help → sets → look («استایل‌یار», real life, no points) · runway (vote / yesterday) · duel (match.js: robot or online).
  * Duel: online = server view, robot = createBot() with the same view, so one renderer serves both (0 = me, 1 = opponent).
  * The robot's clock stands still while the menu is open or the tab is hidden; online follows the server clock.
  */
@@ -12,8 +13,10 @@ import { api as rest } from '../lib/api.js';
 import { store } from '../lib/store.js';
 import { fa, esc, h, listeners, loadFont, FONT } from '../lib/util.js';
 import { DATA as D } from './style-data.js';
-import { CLOTH, needs, encode, parse, score, note, suggest, dayOf, themeOf } from './style-rules.js';
-import { figure, scene, swatch } from './style-art.js';
+import { CLOTH, SLOTS, needs, encode, parse, score, note, suggest, randomLook, dayOf, themeOf, row, dayRow, outfits, lesson, PLACES, SKY } from './style-rules.js';
+import { figure, swatch } from './style-art.js';
+import { walk, people } from './style-show.js';
+import { visit, biboSeat } from './style-bibo.js';
 
 export const achievements = CATALOG.style.achievements;
 
@@ -24,7 +27,7 @@ const BOTS = {
 	medium: { tries: 5, x: 1.5, t: [26000, 55000], name: 'ربات خوش‌پوش', hue: 172 },
 	hard: { tries: 40, x: 2, t: [22000, 48000], name: 'ربات طراح', hue: 8 },
 };
-const TABS = [['T', 'بلوز'], ['D', 'مانتو و پیراهن'], ['B', 'شلوار و دامن'], ['O', 'کت و پالتو'], ['H', 'شال و کلاه'], ['S', 'کفش'], ['G', 'کیف'], ['A', 'زیورآلات'], ['F', 'چهره و مو']];
+const TABS = [['T', 'بلوز'], ['D', 'مانتو'], ['B', 'پایین'], ['O', 'کت'], ['S', 'کفش'], ['G', 'کیف'], ['H', 'سر'], ['A', 'زیور'], ['F', 'چهره']];
 const NONE = { D: 'بدون مانتو', O: 'بدون کت', G: 'بدون کیف' };
 const TAG = { c: 'کلاسیک', r: 'رمانتیک', s: 'خیابانی', p: 'مجلسی', t: 'سنتی', a: 'هنری', g: 'اسپرت', w: 'راحت برای راه رفتن', k: 'گرم و نرم', n: 'مناسب باران', u: 'خنک' };
 const WEATHER = ['هوا گرم', 'هوا ملایم', 'هوا خنک', 'هوا سرد'];
@@ -36,11 +39,27 @@ const IC = {
 	back: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
 	none: svg('<circle cx="12" cy="12" r="8.500"/><path d="m6 18 12-12"/>'),
 	photo: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'),
+	T: svg('<path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/>'),
+	D: svg('<path d="M9 3 5 6l1.500 5L8 10 6.500 21h11L16 10l1.500 1L19 6l-4-3-3 4zM12 7v14"/>'),
+	B: svg('<path d="M7 3h10l2 18h-5.500L12 10l-1.500 11H5zM7 6.500h10"/>'),
+	O: svg('<path d="M9 3 4 6 3 17h3.500V20H11l1-11 1 11h4.500v-3H21L20 6l-5-3-3 6z"/>'),
+	S: svg('<path d="M3 8v8.500c0 1 .8 1.500 1.500 1.500h15c1 0 1.500-.7 1.500-1.700 0-2-2-2.800-4-3.300-3-.8-4.500-2.500-5.500-5-1 1.300-5 2-8.500 0zM3 14.500h18"/>'),
+	G: svg('<path d="M5 9h14l1.500 11h-17zM8.500 9V7a3.500 3.500 0 0 1 7 0v2"/>'),
+	H: svg('<path d="M4 16c0-6 2.500-11 8-11s8 5 8 11M3 16h18v3.500H3zM12 5V3"/>'),
+	A: svg('<path d="M5 4c0 7 3 10 7 10s7-3 7-10M12 14l3 3-3 4-3-4z"/>'),
+	F: svg('<circle cx="12" cy="13" r="7.500"/><path d="M4.500 12C8 12 11 9.500 12 5.500c1 4 4 6.500 7.500 6.500M9.500 16q2.500 1.800 5 0"/>'),
+	help: svg('<path d="M12 7c0-3-4-3-4-.5M12 7v3L3 16.500c-1 .8-.5 2 .7 2h16.600c1.200 0 1.700-1.200.7-2L12 10"/>'),
+	walk: svg('<path d="M9 3h6l5 18H4zM12 7v2M12 13v2"/>'),
+	duel: svg('<path d="M4 20 14 10M20 20 10 10M4 4h4l4 4M20 4h-4l-1.500 1.500"/>'),
 	ok: svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
 };
+/** Rank of a stylist: all votes ever won on the runway. */
+const TITLES = [[0, 'تازه‌وارد'], [5, 'خوش‌ذوق'], [20, 'استایلیست'], [60, 'طراح'], [150, 'ستاره رانوی']];
+const titleOf = (n) => TITLES.filter(([x]) => n >= x).pop()[1];
+const nextTitle = (n) => TITLES.find(([x]) => n < x);
 const bdi = (s) => `<bdi>${esc(s)}</bdi>`;
 const sum = (l) => l.reduce((a, b) => a + b, 0);
-const BASIC = { skin: 1, hair: 0, hc: 1, T: { i: 0, c: 0, p: 0 }, B: { i: 0, c: 5, p: 0 }, O: null, D: null, H: { i: 0, c: 2, p: 0 }, S: { i: 2, c: 3 }, G: null, A: [] };
+const BASIC = { skin: 1, hair: 0, hc: 1, T: { i: 2, c: 1, p: 0 }, B: { i: 1, c: 20, p: 0 }, O: null, D: null, H: { i: 8, c: 23, p: 0 }, S: { i: 0, c: 0 }, G: null, A: [] };
 const copy = (l) => JSON.parse(JSON.stringify(l));
 
 /* ---------- device memory: face, today's look, days played ---------- */
@@ -61,6 +80,10 @@ const memSave = () => {
 };
 const myFace = () => ({ skin: 1, hair: 0, hc: 1, ...(mem.me || {}) });
 const basic = () => ({ ...copy(BASIC), ...myFace() });
+
+/** Backdrop picture of a theme (drawn by style-places.js, saved by tools/game-qc/new-games/style.places.js). */
+const sceneUrl = (t) => `${((window.kmprGames || {}).img || '/wp-content/themes/kmpr/public/images/').replace(/\/?$/, '/')}games/style/${row(t)[5]}.webp`;
+const scene = (t, cls = '') => `<img class="${cls}" src="${sceneUrl(t)}" alt="" width="600" height="760" decoding="async" draggable="false">`;
 
 async function call(path, body = {}) {
 	const g = window.kmprGames || {};
@@ -227,8 +250,8 @@ export function mount(stage, api) {
 	};
 	const btn = (act, label, cls = '', extra = '') => `<button type="button" class="st-btn ${cls}" data-do="${act}" ${extra}>${label}</button>`;
 	const backBtn = '<button type="button" class="st-ic" data-do="home" aria-label="برگشت به صفحه اول بازی">' + IC.back + '</button>';
-	const dots = (t) => `<span class="st-dots" aria-label="رنگ‌های پیشنهادی: ${D.themes[t][4].map((c) => D.colors[c][0]).join('، ')}">${D.themes[t][4].map((c) => `<i style="background:${D.colors[c][1]}"></i>`).join('')}</span>`;
-	const chips = (t) => `<span class="st-tags">${[WEATHER[D.themes[t][2]], ...[...D.themes[t][3]].map((x) => TAG[x])].map((x) => `<i>${x}</i>`).join('')}</span>`;
+	const dots = (t) => `<span class="st-dots" aria-label="رنگ‌های پیشنهادی: ${row(t)[4].map((c) => D.colors[c][0]).join('، ')}">${row(t)[4].map((c) => `<i style="background:${D.colors[c][1]}"></i>`).join('')}</span>`;
+	const chips = (t) => `<span class="st-tags">${[WEATHER[row(t)[2]], ...[...row(t)[3]].map((x) => TAG[x])].map((x) => `<i>${x}</i>`).join('')}</span>`;
 	const rustle = () => api.sfx([['noise', 0, 0, 0.16, 0.035]]);
 	const stopDuel = () => {
 		clearInterval(loop);
@@ -248,19 +271,52 @@ export function mount(stage, api) {
 		scr = '';
 		const t = theme();
 		const mine = todays();
-		const [title, , , , , , hint] = D.themes[t];
+		const [title, , , , , , hint] = row(t);
 		go('home', `<div class="st-pic">${scene(t, 'st-scene')}${figure(mine || suggest(t, 30, myFace(), seeded(today())), { cls: 'st-fig' })}</div>
 			<div class="st-side">
 				<p class="st-kick">موضوع امروز${dots(t)}</p>
 				<h2 class="st-title">${title}</h2>
 				<p class="st-hint">${hint}</p>
+				<button type="button" class="st-rank" data-do="runway" data-rank hidden></button>
 				${btn('solo', mine ? 'ادامه استایل امروز' : 'یک استایل بساز', 'is-main')}
+				<button type="button" class="st-card st-card--help" data-do="help">${IC.help}<b>استایل‌یار</b><span>امروز واقعاً کجا می‌روی؟ سه ست آماده با دلیلش بگیر</span></button>
 				<div class="st-two">
-					<button type="button" class="st-card" data-do="runway"><b>رانوی</b><span>به استایل‌های امروز رأی بده</span></button>
-					<button type="button" class="st-card" data-do="duel"><b>دوئل استایل</b><span>با یک دوست یا ربات، ۹۰ ثانیه وقت</span></button>
+					<button type="button" class="st-card" data-do="runway">${IC.walk}<b>رانوی</b><span>به استایل‌های امروز رأی بده</span></button>
+					<button type="button" class="st-card" data-do="duel">${IC.duel}<b>دوئل</b><span>با دوست یا ربات، ۹۰ ثانیه</span></button>
 				</div>
 			</div>`, 'st-split st-home');
+		bibo();
+		standing();
 	}
+	/** Today's place while people vote, or yesterday's result, on the first page. */
+	const standing = async () => {
+		const [d] = (mem.sent || '').split(':').map(Number);
+		const live = d === today();
+		if (!live && d !== today() - 1) return;
+		const res = await call(live ? 'pair' : 'top');
+		const el = !dead && scr === 'home' && $('[data-rank]');
+		const me = res.ok && (live ? res.mine : res.me);
+		if (!el || !me) return;
+		el.innerHTML = rankLine(me, res.career, live);
+		if (!live) el.dataset.do = 'rw-top';
+		el.hidden = false;
+	};
+	const rankLine = (me, career, live) => {
+		const nx = nextTitle(career);
+		return `<strong>${me.rank ? fa(me.rank) : '؟'}</strong><span><b>${me.rank ? `${live ? 'الان' : 'دیروز'} رتبه ${fa(me.rank)} از ${fa(me.of)}، ${fa(me.wins)} رأی` : live ? 'روی رانوی است؛ هنوز کسی ندیده' : 'دیروز کسی به آن نرسید'}</b><small>${titleOf(career)}${nx ? `، ${fa(nx[0] - career)} رأی تا «${nx[1]}»` : ''}</small></span>`;
+	};
+	const bibo = () => visit($('.st-pic'), { mem, save: memSave, today: today(), later, coffee: (window.kmprGames || {}).styleCoffee || '' });
+	let show = null; // the open catwalk
+	/** One or two looks walk, then `next()`; at once when motion is not wanted. */
+	const catwalk = (key, looks, t, s, next, names) => {
+		if (calm()) return next();
+		go(`walk:${key}`, '', 'st-walk');
+		show = walk(root, looks, { scene: scene(t, 'st-scene'), names, score: s, sfx: (n) => api.sfx(n), later, extra: biboSeat, done: () => {
+			show = null;
+			if (scr === `walk:${key}`) next();
+		} });
+		return null;
+	};
 	/** The same picture for a whole day. */
 	const seeded = (n) => {
 		let s = (n * 7919 + 1) % 2147483647;
@@ -270,29 +326,74 @@ export function mount(stage, api) {
 	/* ================================================================== *
 	 * Studio (daily look and duel)
 	 * ================================================================== */
-	function studio(key, t, look, { duel = false } = {}) {
-		const [title, , , , , , hint] = D.themes[t];
+	function studio(key, t, look, { duel = false, back = 'home' } = {}) {
+		const [title, , , , , , hint] = row(t);
 		if (!go(`studio:${key}`, `<div class="st-pic">
 				${scene(t, 'st-scene')}
-				<div class="st-top">${duel ? `<b class="st-clock" data-clock aria-hidden="true"></b>` : backBtn}<div class="st-theme"><b>${title}</b><span>${hint}</span></div>${dots(t)}${chips(t)}</div>
+				<div class="st-top">${duel ? `<b class="st-clock" data-clock aria-hidden="true"></b>` : back === 'home' ? backBtn : backBtn.replace('data-do="home" aria-label="برگشت به صفحه اول بازی"', `data-do="${back}" aria-label="برگشت"`)}<div class="st-theme"><b>${title}</b><span>${hint || `${WEATHER[row(t)[2]]}؛ هر تکه را که خواستی عوض کن.`}</span></div>${dots(t)}</div>
 				<div class="st-figbox" data-fig></div>
-				<div class="st-tools"><button type="button" class="st-ic" data-do="undo" aria-label="یک قدم برگشت">${IC.undo}</button><button type="button" class="st-ic st-ic--wide" data-do="magic">${IC.magic}<span>یه پیشنهاد بده</span></button></div>
+				<p class="st-live" data-live aria-live="polite"></p>
+				<div class="st-tools"><button type="button" class="st-ic" data-do="undo" aria-label="یک قدم برگشت">${IC.undo}</button><button type="button" class="st-ic st-ic--wide" data-do="magic">${IC.magic}<span>کمک کن</span><em data-left-magic></em></button></div>
 				${btn('done', duel ? 'آماده‌ام' : 'تمام شد', 'is-main st-done')}
 			</div>
 			<div class="st-tray">
-				<div class="st-tabs" role="tablist" aria-label="کمد لباس" data-row="tabs">${TABS.map(([s, n]) => `<button type="button" role="tab" data-do="tab" data-s="${s}">${n}</button>`).join('')}</div>
+				<div class="st-tabs" role="tablist" aria-label="کمد لباس" data-row="tabs">${TABS.map(([s, n]) => `<button type="button" role="tab" data-do="tab" data-s="${s}">${IC[s]}<span>${n}</span></button>`).join('')}</div>
 				<div class="st-items" data-row="items"></div>
 				<p class="st-cap" data-cap aria-live="polite"></p>
 				<div class="st-cols" data-row="cols"></div>
 				<div class="st-pats" data-row="pats"></div>
 			</div>`, 'st-split st-studio')) return;
-		E = { t, look, hist: [], tab: look.D && !look.T ? 'D' : 'T', acc: 0, memo: { T: look.T || BASIC.T, B: look.B || BASIC.B, D: look.D || { i: 0, c: 15, p: 0 }, O: look.O || { i: 0, c: 6, p: 0 }, G: look.G || { i: 2, c: 3 } } };
+		E = { t, look, hist: [], magic: 3, tab: look.D && !look.T ? 'D' : 'T', acc: 0, memo: { T: look.T || BASIC.T, B: look.B || BASIC.B, D: look.D || { i: 0, c: 15, p: 0 }, O: look.O || { i: 0, c: 6, p: 0 }, G: look.G || { i: 2, c: 3 } } };
 		draw();
 		tray(true);
 	}
-	const draw = () => {
-		$('[data-fig]').innerHTML = figure(E.look, { cls: 'st-fig' });
+	/** One short line under the figure: the next thing the stylist would do. */
+	const live = () => {
+		const r = score(E.look, E.t);
+		const el = $('[data-live]');
+		el.innerHTML = `<i style="--p:${r.total / 100}"></i><span>${E.say || (r.total >= 92 ? 'همین خوب است؛ دست نزن!' : note(E.look, E.t, r).tip)}</span>`;
+		E.say = '';
+	};
+	const draw = (fresh) => {
+		const box = $('[data-fig]');
+		box.innerHTML = figure(E.look, { cls: 'st-fig' });
+		if (fresh) {
+			box.querySelectorAll(fresh === 'all' ? '.hd, .g-T, .g-O, .g-B, .g-D, .g-S, .g-G' : ['hair', 'hc', 'skin'].includes(fresh) ? '.hd' : `.g-${fresh}`).forEach((g) => g.classList.add('is-new'));
+			sparks(box, fresh);
+		}
+		live();
+		$('[data-left-magic]').textContent = fa(E.magic);
+		$('[data-do="magic"]').disabled = !E.magic;
 		$('[data-do="undo"]').disabled = !E.hist.length;
+	};
+	const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const SPOT = { T: [50, 40], O: [50, 42], D: [50, 52], B: [50, 68], S: [50, 92], G: [32, 58], H: [50, 14], A: [50, 28], hair: [50, 16], hc: [50, 16], skin: [50, 20], all: [50, 46] };
+	/** A small burst where the new piece landed, in its own colour. */
+	const sparks = (box, s) => {
+		if (calm()) return;
+		const [x, y] = SPOT[s] || SPOT.all;
+		const x0 = E.look[s];
+		const c = x0 && x0.c >= 0 ? D.colors[x0.c][1] : '#f9a9b8'; // face, hair and jewels have no single colour
+		const n = s === 'all' ? 16 : 9;
+		const e = h(`<div class="st-burst" style="left:${x}%;top:${y}%" aria-hidden="true">${Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.283 + (i % 2) * 0.3, d = (s === 'all' ? 7 : 4.2) + (i % 3) * 1.3; return `<i style="--x:${(Math.cos(a) * d).toFixed(2)}rem;--y:${(Math.sin(a) * d).toFixed(2)}rem;--c:${i % 3 ? c : '#fff'};--z:${0.5 + (i % 3) * 0.25}"></i>`; }).join('')}</div>`);
+		box.appendChild(e);
+		later(() => e.remove(), 750);
+	};
+	/** The picture jumps from the shelf to the figure; the piece itself is already on. */
+	const fly = (b, s) => {
+		const pic = b.querySelector('svg');
+		if (!pic || calm() || !pic.animate) return;
+		const a = pic.getBoundingClientRect(), f = $('[data-fig]').getBoundingClientRect(), o = root.getBoundingClientRect();
+		const [x, y] = SPOT[s] || SPOT.all;
+		const c = pic.cloneNode(true);
+		// ids of the copy must not vanish with the shelf that is drawn again
+		const k = `f${Date.now().toString(36)}`;
+		c.innerHTML = c.innerHTML.replace(/(id="|url\(#)/g, `$1${k}`);
+		c.setAttribute('class', 'st-fly');
+		c.style.cssText = `left:${a.left - o.left}px;top:${a.top - o.top}px;width:${a.width}px;height:${a.height}px`;
+		root.appendChild(c);
+		const dx = f.left + (f.width * x) / 100 - a.left - a.width / 2, dy = f.top + (f.height * y) / 100 - a.top - a.height / 2;
+		c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.55}px, ${dy * 0.8 - 26}px) scale(1.5) rotate(${dx > 0 ? 9 : -9}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px, ${dy}px) scale(1.15)`, opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => c.remove();
 	};
 	/** The choice the colour and pattern rows belong to. */
 	const target = () => (E.tab === 'A' ? E.look.A.find((a) => a.i === E.acc) || null : E.tab === 'F' ? null : E.look[E.tab]);
@@ -321,7 +422,8 @@ export function mount(stage, api) {
 				const x = { i, c: isA ? (worn ? worn.c : 12) : base.c, p: base.p || 0 };
 				return item('wear', i, isA ? worn : look[tab] && look[tab].i === i, figure(isA ? { A: [x] } : { [tab]: x, A: [] }, { zoom: tab }), n);
 			}).join('');
-			cols = D.colors.map(([n, c], i) => `<button type="button" class="st-col${cur && cur.c === i ? ' is-on' : ''}${D.themes[E.t][4].includes(i) ? ' is-hint' : ''}" data-do="col" data-k="${i}" aria-pressed="${!!cur && cur.c === i}" aria-label="${n}" title="${n}" ${cur ? '' : 'disabled'}><i style="background:${c}"></i></button>`).join('');
+			const mineFirst = row(E.t)[4];
+			cols = [...mineFirst, ...D.colors.keys()].filter((c, k, a) => a.indexOf(c) === k).map((i) => [...D.colors[i], i]).map(([n, c, , , i]) => `<button type="button" class="st-col${cur && cur.c === i ? ' is-on' : ''}${row(E.t)[4].includes(i) ? ' is-hint' : ''}" data-do="col" data-k="${i}" aria-pressed="${!!cur && cur.c === i}" aria-label="${n}" title="${n}" ${cur ? '' : 'disabled'}><i style="background:${c}"></i></button>`).join('');
 			if (CLOTH.includes(tab)) pats = D.patterns.map((n, i) => `<button type="button" class="st-pat${cur && cur.p === i ? ' is-on' : ''}" data-do="pat" data-k="${i}" aria-pressed="${!!cur && cur.p === i}" ${cur ? '' : 'disabled'}>${swatch(base.c, i)}<span>${n}</span></button>`).join('');
 			else pats = `<p class="st-lab">${isA ? 'تا سه تکه، هر کدام یک رنگ' : 'این تکه فقط رنگ دارد'}</p>`;
 		}
@@ -340,7 +442,7 @@ export function mount(stage, api) {
 		row.scrollBy({ left: a.left + a.width / 2 - r.left - r.width / 2, behavior: 'instant' });
 	};
 	/** Every change of clothes goes through here. */
-	const change = (fn) => {
+	const change = (fn, fresh) => {
 		const l = E.look;
 		E.hist.push(encode(l));
 		if (E.hist.length > 60) E.hist.shift();
@@ -352,11 +454,13 @@ export function mount(stage, api) {
 			else if (s !== 'O' && !l[s]) l[s] = { ...E.memo[s] };
 		});
 		['T', 'B', 'O', 'D', 'G'].forEach((s) => l[s] && (E.memo[s] = { ...l[s] }));
-		changed();
+		changed(fresh);
 	};
-	const changed = () => {
-		draw();
-		tray();
+	const changed = (fresh) => {
+		draw(fresh);
+		// the figure is painted first; the shelf (nine more pictures) follows a moment later
+		const ed = E;
+		requestAnimationFrame(() => later(() => E === ed && tray(), 0));
 		if (mode === 'solo') {
 			mem.day = today();
 			mem.draft = encode(E.look);
@@ -384,7 +488,37 @@ export function mount(stage, api) {
 		if (k !== undefined && !needs(l)[k]) l.D = null; // asked for something the long garment hides: take that off
 		const from = l[s] || E.memo[s] || { c: 2 };
 		l[s] = CLOTH.includes(s) ? { i, c: from.c, p: from.p || 0 } : { i, c: from.c };
-	});
+	}, E.tab);
+	/** «کمک کن»: changes the one piece that helps most and says why. Three times for a look, so the player stays the stylist. */
+	const magic = () => {
+		if (!E.magic) return;
+		const l = E.look;
+		const now0 = score(l, E.t).total;
+		let best = null;
+		for (let k = 0; k < 260; k++) {
+			const x = randomLook(Math.random, { skin: l.skin, hair: l.hair, hc: l.hc }, E.t);
+			const s = SLOTS[k % SLOTS.length];
+			const y = copy(l);
+			if (!x[s] || (s === 'D' && !l.D) || (['T', 'B', 'O'].includes(s) && !needs(l)[{ T: 0, B: 1, O: 2 }[s]])) continue;
+			y[s] = x[s];
+			const n = needs(y);
+			if (s === 'D' && (!!y.T !== !!n[0] || !!y.B !== !!n[1] || (y.O && !n[2]))) continue;
+			const v = score(y, E.t).total;
+			if (!best || v > best[0]) best = [v, s, y[s]];
+		}
+		if (!best || best[0] <= now0) {
+			E.say = 'چیز بهتری پیدا نکردم؛ همین خوب است.';
+			return live();
+		}
+		const [, s, x] = best;
+		const was = l[s];
+		const nm = D[s][x.i][1], cl = D.colors[x.c][0];
+		E.say = was && was.i === x.i ? `${nm} را ${cl} کردم؛ بقیه‌اش با خودت.` : `${nm} ${cl} گذاشتم؛ بقیه‌اش با خودت.`;
+		E.magic--;
+		E.tab = s;
+		change((q) => (q[s] = x), s);
+		return tray(true);
+	};
 	const undo = () => {
 		if (!E || !E.hist.length) return;
 		E.look = parse(E.hist.pop());
@@ -401,6 +535,49 @@ export function mount(stage, api) {
 		scr = '';
 		studio('solo', theme(), todays() || basic());
 	};
+	/* ================================================================== *
+	 * «استایل‌یار»: no clock, no points; three outfits for a real day, each with its reasons
+	 * ================================================================== */
+	let H3 = null; // { row, sets, look }
+	const help = () => {
+		mode = 'help';
+		api.setMode({ type: 'help' });
+		scr = '';
+		const q = (mem.help = { place: 0, sky: 1, fav: -1, own: '', ...(mem.help || {}) });
+		const pick = (act, list, on) => list.map((n, i) => `<button type="button" class="st-pick" data-do="${act}" data-k="${i}" aria-pressed="${on === i}">${n}</button>`).join('');
+		go('help', `<div class="st-rwtop">${backBtn}<h2 class="st-title">استایل‌یار</h2></div>
+			<div class="st-list st-ask">
+				<h3>کجا می‌روی؟</h3><div class="st-picks">${pick('h-place', PLACES.map((x) => x[0]), q.place)}</div>
+				<h3>هوا چطور است؟</h3><div class="st-picks">${pick('h-sky', SKY.map((x) => x[0]), q.sky)}</div>
+				<h3>رنگی هست که دوست داری توی آن باشد؟ <small>اختیاری</small></h3><div class="st-picks st-favs">${D.colors.map(([n, c], i) => `<button type="button" class="st-col" data-do="h-fav" data-k="${i}" aria-pressed="${q.fav === i}" aria-label="${n}" title="${n}"><i style="background:${c}"></i></button>`).join('')}</div>
+				<h3><label for="st-own">تکه‌ای داری که می‌خواهی حتماً بپوشی؟</label> <small>اختیاری</small></h3>
+				<select id="st-own" data-own><option value="">فرقی ندارد</option>${[['T', 'بلوز'], ['O', 'کت و پالتو'], ['B', 'شلوار و دامن'], ['D', 'مانتو و پیراهن'], ['S', 'کفش'], ['G', 'کیف'], ['H', 'شال، کلاه و گیره']].map(([s, n]) => `<optgroup label="${n}">${D[s].map((x, i) => `<option value="${s}${i}"${q.own === s + i ? ' selected' : ''}>${x[1]}</option>`).join('')}</optgroup>`).join('')}</select>
+			</div>${btn('h-go', 'سه ست پیشنهاد بده', 'is-main')}`, 'st-rw st-help');
+	};
+	const helpSets = (fresh) => {
+		const q = mem.help;
+		if (fresh || !H3) {
+			const r = dayRow(q.place, q.sky, q.fav);
+			H3 = { row: r, sets: outfits(r, { must: q.own ? { s: q.own[0], i: Number(q.own.slice(1)) } : null, fav: q.fav, keep: myFace() }), look: null };
+		}
+		scr = '';
+		go('sets', `<div class="st-rwtop">${backBtn.replace('data-do="home" aria-label="برگشت به صفحه اول بازی"', 'data-do="help" aria-label="برگشت به سؤال‌ها"')}<h2 class="st-title">${H3.row[0]}</h2></div>
+			<p class="st-rwq"><span>روی هر کدام بزن تا بگوید چرا جواب می‌دهد</span></p>
+			<div class="st-cat st-sets" data-row="sets">${H3.sets.map((l, i) => `<button type="button" class="st-cand" data-do="h-pick" data-k="${i}">${scene(H3.row, 'st-scene')}${figure(l, { cls: 'st-fig' })}<span class="st-by">${l.D ? D.D[l.D.i][1] : D.B[l.B.i][1]}${l.O ? ` و ${D.O[l.O.i][1]}` : l.T && !l.D ? ` و ${D.T[l.T.i][1]}` : ''}</span></button>`).join('')}</div>
+			${btn('h-go', 'سه تای دیگر')}`, 'st-rw st-help');
+		api.sfx('flip');
+	};
+	const helpLook = (l) => {
+		H3.look = copy(l);
+		scr = '';
+		go('look', `<div class="st-pic">${scene(H3.row, 'st-scene')}${figure(l, { cls: 'st-fig', mood: 1 })}</div>
+			<div class="st-side">
+				<p class="st-kick">${H3.row[0]}</p>
+				<ul class="st-parts">${['D', 'O', 'T', 'B', 'S', 'G', 'H'].filter((s) => l[s]).map((s) => `<li><i style="background:${D.colors[l[s].c][1]}"></i>${D[s][l[s].i][1]} <span>${D.colors[l[s].c][0]}${l[s].p ? `، ${D.patterns[l[s].p]}` : ''}</span></li>`).join('')}</ul>
+				<dl class="st-why">${lesson(l, H3.row).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+				<div class="st-acts">${btn('h-edit', 'خودم تغییرش می‌دهم', 'is-main')}${btn('photo', `${IC.photo}<span>عکس استایل</span>`)}${btn('h-sets', 'ست‌های دیگر')}</div>
+			</div>`, 'st-split st-verdict st-look');
+	};
 	const bars = (r) => [['موضوع', r.theme, 45], ['رنگ', r.color, 35], ['تعادل', r.balance, 20]].map(([n, v, m]) => `<div class="st-bar"><span>${n}</span><i><b style="--p:${(v / m).toFixed(3)}"></b></i><em>${fa(v)} از ${fa(m)}</em></div>`).join('');
 	const verdict = (l, t, sent) => {
 		const r = score(l, t);
@@ -408,7 +585,7 @@ export function mount(stage, api) {
 		const g = r.total >= 90 ? 'عالی شد' : r.total >= 78 ? 'خیلی خوب' : r.total >= 62 ? 'خوب است' : 'جای کار دارد';
 		go('note', `<div class="st-pic">${scene(t, 'st-scene')}${figure(l, { cls: 'st-fig' })}</div>
 			<div class="st-side">
-				<p class="st-kick">نظر استایلیست برای «${D.themes[t][0]}»</p>
+				<p class="st-kick">نظر استایلیست برای «${row(t)[0]}»</p>
 				<p class="st-score"><b>${fa(r.total)}</b><span>${g}</span></p>
 				<div class="st-bars">${bars(r)}</div>
 				<p class="st-say">${n.good}</p>
@@ -425,12 +602,19 @@ export function mount(stage, api) {
 		mem.draft = encode(l);
 		mem.days = [...new Set([...(mem.days || []), today()])].slice(-3);
 		memSave();
-		const r = verdict(l, t, mem.sent === `${today()}:${mem.draft}`);
-		api.sfx(r.total >= 78 ? 'level' : 'coin');
-		api.unlock('first_look');
-		if (r.total >= 90) api.unlock('sharp');
-		if (mem.days.length >= 3) api.unlock('three_days');
+		const after = () => {
+			const r = verdict(l, t, mem.sent === `${today()}:${mem.draft}`);
+			api.sfx(r.total >= 78 ? 'level' : 'coin');
+			api.unlock('first_look');
+			if (r.total >= 90) api.unlock('sharp');
+			if (mem.days.length >= 3) api.unlock('three_days');
+		};
+		// the same look does not walk twice
+		if (walked === mem.draft) return after();
+		walked = mem.draft;
+		return catwalk('solo', [copy(l)], t, score(l, t).total, after);
 	};
+	let walked = '';
 	/** «بفرست روی رانوی»: asks for a name first when there is none. */
 	const send = async (b) => {
 		if (mem.sent === `${today()}:${mem.draft}`) return runway();
@@ -456,9 +640,9 @@ export function mount(stage, api) {
 	/* ================================================================== *
 	 * Runway
 	 * ================================================================== */
-	const crowd = `<svg class="st-crowd" viewBox="0 0 1600 44" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${Array.from({ length: 66 }, (_, i) => `<path d="M${i * 25 - 12} 44q0-16 13-17a9 9 0 1 1 8 0q13 1 13 17z" opacity="${i % 2 ? 1 : 0.8}"/>`).join('')}</svg>`;
+	const crowd = `<div class="st-crowd" aria-hidden="true">${people(16)}</div>`;
 	const tabs = (on) => `<div class="st-seg" role="tablist">${[['now', 'امروز'], ['top', 'برترین‌های دیروز']].map(([k, n]) => `<button type="button" role="tab" data-do="rw-${k}" aria-selected="${k === on}">${n}</button>`).join('')}</div>`;
-	const rwHead = (on, t) => `<div class="st-rwtop">${backBtn}${tabs(on)}</div><p class="st-rwq">${t === null ? '' : `<b>${D.themes[t][0]}</b>`}<span data-q></span></p>`;
+	const rwHead = (on, t) => `<div class="st-rwtop">${backBtn}${tabs(on)}</div><p class="st-rwq">${t === null ? '' : `<b>${row(t)[0]}</b>`}<span data-q></span></p>`;
 	function runway(res) {
 		stopDuel();
 		mode = 'runway';
@@ -484,24 +668,26 @@ export function mount(stage, api) {
 			box.innerHTML = `<div class="st-empty"><p>${esc(res.message || 'رانوی الان باز نشد.')}</p>${btn('rw-now', 'دوباره امتحان کن', 'is-main')}</div>`;
 			return;
 		}
-		$('.st-rwq b').textContent = D.themes[res.theme][0];
+		$('.st-rwq b').textContent = row(res.theme)[0];
 		const mine = res.mine;
-		foot.innerHTML = mine ? (mine.seen ? `استایل تو را تا حالا ${fa(mine.seen)} نفر دیده‌اند؛ رتبه‌ات فردا معلوم می‌شود.` : 'استایل تو روی رانوی است؛ رتبه‌ات فردا معلوم می‌شود.') : '';
+		foot.innerHTML = mine ? `<span class="st-rank">${rankLine(mine, res.career, true)}</span>` : 'استایل خودت را هم بفرست تا بقیه به آن رأی بدهند.';
 		if (!res.pair) {
 			q.textContent = '';
 			box.innerHTML = `<div class="st-empty">${mine ? figure(parse(mine.look), { cls: 'st-fig' }) : ''}<p>${res.votes ? 'همه استایل‌های این ساعت را دیدی. بعداً سر بزن، شاید تازه‌ها رسیده باشند.' : 'هنوز استایلی روی رانوی نیست.'}</p>${mine ? btn('rw-top', 'برترین‌های دیروز') : btn('solo', 'استایل خودت را بساز', 'is-main')}</div>`;
 			return;
 		}
 		pair = res.pair;
+		root.classList.remove('is-pose');
 		q.textContent = 'کدام به موضوع بیشتر می‌آید؟';
-		const card = (x, k) => `<button type="button" class="st-cand" data-do="vote" data-k="${k}" aria-label="استایل ${k ? 'سمت چپ' : 'سمت راست'}${x.shop ? '، ویترین کارکید' : ''}">${figure(parse(x.look), { cls: 'st-fig' })}<span class="st-by${x.shop ? ' is-shop' : ''}" data-by>${x.shop ? 'ویترین کارکید' : 'یک بازیکن'}</span></button>`;
+		const card = (x, k) => `<button type="button" class="st-cand" data-do="vote" data-k="${k}" aria-label="استایل ${k ? 'سمت چپ' : 'سمت راست'}${x.shop ? '، ویترین کارکید' : ''}">${scene(theme(), 'st-scene')}${figure(parse(x.look), { cls: 'st-fig' })}<span class="st-by${x.shop ? ' is-shop' : ''}" data-by>${x.shop ? 'ویترین کارکید' : 'یک بازیکن'}</span></button>`;
 		box.innerHTML = `${card(pair.a, 0)}${card(pair.b, 1)}${crowd}`;
 	};
 	const vote = async (k) => {
 		if (!pair) return;
 		const p = pair;
 		pair = null;
-		api.sfx('flip');
+		api.sfx('applause');
+		root.classList.add('is-pose');
 		root.querySelectorAll('.st-cand').forEach((b, i) => {
 			b.classList.add(i === k ? 'is-yes' : 'is-no');
 			b.disabled = true;
@@ -529,11 +715,11 @@ export function mount(stage, api) {
 			box.innerHTML = `<div class="st-empty"><p>${esc(res.message || 'فهرست دیروز نیامد.')}</p>${btn('rw-top', 'دوباره امتحان کن', 'is-main')}</div>`;
 			return;
 		}
-		$('.st-rwq').innerHTML = `<b>${D.themes[res.theme][0]}</b><span>موضوع دیروز</span>`;
+		$('.st-rwq').innerHTML = `<b>${row(res.theme)[0]}</b><span>موضوع دیروز</span>`;
 		const me = res.me;
-		const line = me ? `<p class="st-mine">${me.rank ? `استایل تو رتبه ${fa(me.rank)} از ${fa(me.of)} شد؛ ${fa(me.wins)} رأی از ${fa(me.seen)} نفر.` : 'استایل دیروزت رأی نگرفت؛ دیروز کسی به آن نرسید.'}</p>` : '';
+		const line = me ? `<p class="st-mine st-rank">${rankLine(me, res.career, false)}</p>` : '';
 		box.innerHTML = res.rows.length
-			? `${line}<ol class="st-top10">${res.rows.map((r, i) => `<li class="${r.me ? 'is-me' : ''}"><em>${fa(i + 1)}</em>${figure(parse(r.look), { cls: 'st-fig', shadow: false })}<b>${bdi(r.nick)}</b><span>${fa(r.wins)} رأی از ${fa(r.seen)}</span></li>`).join('')}</ol>`
+			? `${line}<ol class="st-top10">${res.rows.map((r, i) => `<li class="${r.me ? 'is-me' : ''}"><em>${fa(i + 1)}</em>${figure(parse(r.look), { cls: 'st-fig', shadow: false })}<b>${bdi(r.nick)}</b><span>${titleOf(r.career)}، ${fa(r.wins)} رأی از ${fa(r.seen)}</span></li>`).join('')}</ol>`
 			: `<div class="st-empty">${line}${figure(suggest(res.theme, 60, {}, seeded(res.day)), { cls: 'st-fig' })}<p>دیروز استایلی رأی نگرفت؛ این پیشنهاد استایلیست کارکید برای آن موضوع است.</p>${btn('solo', 'یک استایل بساز', 'is-main')}</div>`;
 	};
 
@@ -625,13 +811,13 @@ export function mount(stage, api) {
 		const k = `${V.m}:${V.round}`;
 		if (V.over || V.phase === 'show') return paintShow();
 		if (V.ready[0]) {
-			go(`wait:${k}`, () => `<div class="st-pic">${scene(V.theme, 'st-scene')}${figure(parse(V.mine) || basic(), { cls: 'st-fig' })}</div><div class="st-side"><p class="st-kick">استایل تو آماده است</p><p class="st-title" data-wait></p><p class="st-hint" data-left></p></div>`, 'st-split');
+			go(`wait:${k}`, () => `<div class="st-pic">${scene(V.theme, 'st-scene')}${figure(parse(V.mine) || basic(), { cls: 'st-fig' })}</div><div class="st-side"><p class="st-kick">استایل تو آماده است</p><p class="st-title" data-wait></p><p class="st-hint" data-left></p></div>`, 'st-split') && bibo();
 			$('[data-wait]').textContent = P[1].off ? 'ارتباط حریف قطع شده' : `${P[1].name} هنوز جلوی کمد است…`;
 			$('[data-left]').textContent = `تا ${fa(Math.max(0, Math.ceil((V.until - t) / 1000)))} ثانیه دیگر هر دو استایل را می‌بینید.`;
 			return null;
 		}
 		if (t < V.at) {
-			const [title, , , , , , hint] = D.themes[V.theme];
+			const [title, , , , , , hint] = row(V.theme);
 			go(`intro:${k}`, () => `<div class="st-intro">${scene(V.theme, 'st-scene')}<div><p class="st-vs">${P[0].av}<b>${bdi(P[0].name)}</b><i>${fa(V.wins[0])}</i><i>${fa(V.wins[1])}</i><b>${bdi(P[1].name)}</b>${P[1].av}</p><p class="st-kick">موضوع ${fa(V.round + 1)} از ${fa(3)}</p><h2 class="st-title">${title}</h2><p class="st-hint">${hint}</p>${chips(V.theme)}<p class="st-hint">۹۰ ثانیه وقت داری</p></div></div>`, 'st-full');
 			return null;
 		}
@@ -641,19 +827,28 @@ export function mount(stage, api) {
 		}
 		return null;
 	};
+	let shown = '';
 	const paintShow = () => {
 		const h0 = V.hist[V.hist.length - 1];
 		const key = `show:${V.m}:${V.hist.length}:${V.over ? 1 : 0}`;
+		// both walk once per theme, then the numbers
+		const wk = `${V.m}:${V.hist.length}`;
+		if (h0 && show && scr === `walk:${wk}`) return null;
+		if (h0 && V.phase === 'show' && V.forfeit == null && shown !== wk && !scr.startsWith('show:') && scr) {
+			shown = wk;
+			const both = h0.l.map(parse);
+			if (both.every(Boolean)) return catwalk(wk, both, h0.t, Math.max(...h0.s), paint, P.map((x) => bdi(x.name)));
+		}
 		const fresh = go(key, () => {
 			const quit = V.forfeit === 0 ? 'از بازی بیرون رفتی.' : V.forfeit === 1 ? `${bdi(P[1].name)} از بازی بیرون رفت.` : '';
 			const head = V.over ? (V.winner === 'draw' ? 'دوئل مساوی شد' : V.winner === 0 ? 'دوئل را بردی!' : 'این دوئل را باختی') : h0.w === null ? 'این موضوع مساوی شد' : h0.w === 0 ? 'این موضوع مال تو شد' : `این موضوع مال ${bdi(P[1].name)} شد`;
 			const side = (x) => {
 				const l = parse(h0.l[x]);
 				const r = l && score(l, h0.t);
-				return `<div class="st-cand st-cand--duel${h0.w === x ? ' is-win' : ''}">${l ? figure(l, { cls: 'st-fig' }) : '<p class="st-hint">به موقع نرسید</p>'}<div class="st-res"><b>${bdi(P[x].name)}</b><strong>${fa(h0.s[x])}</strong>${r ? `<div class="st-bars">${bars(r)}</div>` : ''}</div></div>`;
+				return `<div class="st-cand st-cand--duel${h0.w === x ? ' is-win' : ''}">${scene(h0.t, 'st-scene')}${l ? figure(l, { cls: 'st-fig', mood: h0.w === x ? 1 : 0 }) : '<p class="st-hint">به موقع نرسید</p>'}<div class="st-res"><b>${bdi(P[x].name)}</b><strong>${fa(h0.s[x])}</strong>${r ? `<div class="st-bars">${bars(r)}</div>` : ''}</div></div>`;
 			};
 			const l0 = h0 && parse(h0.l[0]);
-			return `<div class="st-shead"><p class="st-kick">${h0 ? D.themes[h0.t][0] : ''}<span class="st-wins">${fa(V.wins[0])} : ${fa(V.wins[1])}</span></p><h2 class="st-title">${head}</h2>${quit ? `<p class="st-hint">${quit}</p>` : l0 ? `<p class="st-hint">${note(l0, h0.t).tip}</p>` : ''}</div>
+			return `<div class="st-shead"><p class="st-kick">${h0 ? row(h0.t)[0] : ''}<span class="st-wins">${fa(V.wins[0])} : ${fa(V.wins[1])}</span></p><h2 class="st-title">${head}</h2>${quit ? `<p class="st-hint">${quit}</p>` : l0 ? `<p class="st-hint">${note(l0, h0.t).tip}</p>` : ''}</div>
 				<div class="st-cat">${h0 ? side(0) + side(1) + crowd : ''}</div>
 				<div class="st-acts" data-acts></div>`;
 		}, 'st-rw st-show');
@@ -721,11 +916,11 @@ export function mount(stage, api) {
 	/* ================================================================== *
 	 * «عکس استایل»
 	 * ================================================================== */
-	const toImage = (s, w, hh) => new Promise((ok, no) => {
+	const load = (src) => new Promise((ok, no) => {
 		const i = new Image();
 		i.onload = () => ok(i);
 		i.onerror = no;
-		i.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(s.replace('<svg ', `<svg width="${w}" height="${hh}" `))}`;
+		i.src = src;
 	});
 	const picture = async (code, t) => {
 		await loadFont();
@@ -733,38 +928,43 @@ export function mount(stage, api) {
 		c.width = 1080;
 		c.height = 1350;
 		const x = c.getContext('2d');
-		x.drawImage(await toImage(scene(t), 1080, 1130), 0, 0);
-		x.drawImage(await toImage(figure(parse(code)), 414, 1096), 333, 26);
-		x.fillStyle = '#221e1c';
-		x.fillRect(0, 1130, 1080, 220);
-		D.themes[t][4].forEach((k, i) => {
+		const W = 1080, S = 1180, bg = await load(sceneUrl(t));
+		x.drawImage(bg, 0, S - (W * 760) / 600, W, (W * 760) / 600);
+		const fh = 1010, fw = (fh * 204) / 440;
+		const doll = figure(parse(code), { mood: 1 }).replace('<svg ', `<svg width="${fw * 2}" height="${fh * 2}" `);
+		x.drawImage(await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(doll)}`), (W - fw) / 2, S - 108 - fh, fw, fh);
+		x.fillStyle = '#fff8f3';
+		x.fillRect(0, S, W, 1350 - S);
+		row(t)[4].forEach((k, i) => {
 			x.fillStyle = D.colors[k][1];
-			x.fillRect(70 + i * 58, 1258, 46, 46);
+			x.beginPath();
+			x.arc(96 + i * 62, 1294, 25, 0, 7);
+			x.fill();
 		});
 		x.direction = 'rtl';
 		x.textAlign = 'right';
-		x.fillStyle = '#f6f0e4';
+		x.fillStyle = '#4b3358';
 		let size = 62;
 		do x.font = `900 ${size}px ${FONT}`;
-		while (x.measureText(D.themes[t][0]).width > 940 && (size -= 4) > 30);
-		x.fillText(D.themes[t][0], 1010, 1222);
+		while (x.measureText(row(t)[0]).width > 940 && (size -= 4) > 30);
+		x.fillText(row(t)[0], 1010, 1252);
 		x.font = `700 34px ${FONT}`;
-		x.fillStyle = '#d9cdb8';
-		x.fillText('استایل روز در کارکید', 1010, 1294);
+		x.fillStyle = '#7d6688';
+		x.fillText('استایل روز در کارکید', 1010, 1312);
 		x.direction = 'ltr';
 		x.textAlign = 'left';
-		x.fillText('kmpr.ir/games', 270, 1294);
+		x.fillText('kmpr.ir/games', 290, 1305);
 		return new Promise((ok) => c.toBlob(ok, 'image/png'));
 	};
 	const photo = async (b) => {
 		const last = V && V.hist[V.hist.length - 1];
-		const [code, t] = last ? [last.l[0], last.t] : [mem.draft, theme()];
+		const [code, t] = last ? [last.l[0], last.t] : mode === 'help' ? [encode(H3.look), H3.row] : [mem.draft, theme()];
 		if (!parse(code)) return;
 		b.disabled = true;
 		try {
 			const blob = await picture(code, t);
 			const file = new File([blob], 'karcade-style.png', { type: 'image/png' });
-			if (api.touch && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: `استایل من برای «${D.themes[t][0]}»\nkmpr.ir/games` });
+			if (api.touch && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: `استایل من برای «${row(t)[0]}»\nkmpr.ir/games` });
 			else {
 				const a = document.createElement('a');
 				a.href = URL.createObjectURL(blob);
@@ -782,6 +982,7 @@ export function mount(stage, api) {
 	/* ---------- events ---------- */
 	L.on(root, 'click', (e) => {
 		const b = e.target.closest('[data-do]');
+		if (!b && show && !scr.includes(':0:')) return show.cheer(e.clientX, e.clientY);
 		if (!b || b.disabled) return;
 		const k = Number(b.dataset.k);
 		const act = b.dataset.do;
@@ -789,27 +990,44 @@ export function mount(stage, api) {
 			if (!E || E.sent) return;
 			rustle();
 		} else if (act !== 'vote') api.sfx('click');
-		if (act === 'wear') wear(k);
+		if (act === 'wear') {
+			fly(b, E.tab);
+			wear(k);
+		}
 		else if (act === 'none') change((l) => (l[E.tab] = null));
-		else if (act === 'col') change(() => target() && (target().c = k));
-		else if (act === 'pat') change(() => target() && (target().p = k));
-		else if (act === 'hair' || act === 'hc' || act === 'skin') change((l) => (l[act] = k));
+		else if (act === 'col') change(() => target() && (target().c = k), E.tab);
+		else if (act === 'pat') change(() => target() && (target().p = k), E.tab);
+		else if (act === 'hair' || act === 'hc' || act === 'skin') change((l) => (l[act] = k), act);
 		else if (act === 'undo') undo();
-		else if (act === 'magic') change((l) => Object.assign(l, suggest(E.t, 8, { skin: l.skin, hair: l.hair, hc: l.hc })));
+		else if (act === 'magic') magic();
 		else if (act === 'tab') {
 			E.tab = b.dataset.s;
 			if (E.tab === 'A' && !E.look.A.some((a) => a.i === E.acc) && E.look.A.length) E.acc = E.look.A[0].i;
 			tray(true);
-		} else if (act === 'done') mode === 'solo' ? finishLook() : ready();
+		} else if (act === 'done') mode === 'solo' ? finishLook() : mode === 'help' ? helpLook(E.look) : ready();
+		else if (act === 'skip') show && show.skip();
 		else if (act === 'home') home();
 		else if (act === 'solo') solo();
+		else if (act === 'help') help();
+		else if (act === 'h-place' || act === 'h-sky' || act === 'h-fav') {
+			const q = mem.help;
+			q[act.slice(2)] = act === 'h-fav' && q.fav === k ? -1 : k;
+			memSave();
+			root.querySelectorAll(`[data-do="${act}"]`).forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.k) === q[act.slice(2)])));
+		} else if (act === 'h-go') helpSets(true);
+		else if (act === 'h-sets') helpSets();
+		else if (act === 'h-pick') helpLook(H3.sets[k]);
+		else if (act === 'h-edit') {
+			scr = '';
+			studio('help', H3.row, copy(H3.look), { back: 'h-look' });
+		} else if (act === 'h-look') helpLook(H3.look);
 		else if (act === 'edit') {
 			scr = '';
 			studio('solo', theme(), todays() || basic());
 		} else if (act === 'send') send(b);
 		else if (act === 'finish') {
 			const r = score(parse(mem.draft), theme());
-			api.over({ score: r.total * 5, meta: { result: 'win', summary: `استایل «${D.themes[theme()][0]}»، ${fa(r.total)} از ${fa(100)}` } });
+			api.over({ score: r.total * 5, meta: { result: 'win', summary: `استایل «${row(theme())[0]}»، ${fa(r.total)} از ${fa(100)}` } });
 		} else if (act === 'photo') photo(b);
 		else if (act === 'runway' || act === 'rw-now') runway();
 		else if (act === 'rw-top') topList();
@@ -825,6 +1043,11 @@ export function mount(stage, api) {
 			ui.menu();
 			matchMenu.quick();
 		}
+	});
+	L.on(root, 'change', (e) => {
+		if (!e.target.matches('[data-own]')) return;
+		mem.help.own = e.target.value;
+		memSave();
 	});
 	L.on(root, 'submit', (e) => {
 		if (!e.target.matches('[data-nick]')) return;
@@ -862,6 +1085,7 @@ export function mount(stage, api) {
 			ui.hideLayer();
 			if (type === 'solo') return solo();
 			if (type === 'runway') return runway();
+			if (type === 'help') return help();
 			if (type === 'ai') return ui.start(opts);
 			return home();
 		},

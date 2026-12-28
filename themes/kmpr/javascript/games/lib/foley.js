@@ -58,6 +58,12 @@ function burst(d, sr, at, tau, hi, lo, vol, attack = 0.001) {
 		d[s + i] += (x - C(x, lo * 0.4)) * e * vol;
 	}
 }
+const hands = (d, sr, n, len) => {
+	for (let i = 0; i < n; i++) {
+		const beat = rnd(0.17, 0.27), hi = rnd(2400, 4300), v = rnd(0.35, 1);
+		for (let t = rnd(0, 0.35); t < len; t += beat * rnd(0.92, 1.08)) burst(d, sr, t, 0.011, hi, 750, v * Math.min(1, (len - t) / (len * 0.55)) * rnd(0.7, 1));
+	}
+};
 /** Low skin: pitch drops as the hit lands. */
 function thump(d, sr, at, from, to, drop, tau, vol) {
 	let ph = 0;
@@ -284,6 +290,15 @@ const SOUNDS = {
 	alarm: [0.7, (d, sr) => { [0, 0.095, 0.2].forEach((at, i) => { modes(d, sr, at, [[1046, 1, 0.12], [1052, 0.6, 0.1], [2510, 0.6, 0.06], [4390, 0.35, 0.03]], 0.7 + i * 0.12); burst(d, sr, at, 0.003, 7000, 1500, 0.5); }); }],
 	/** Two hands. */
 	clap: [0.2, (d, sr) => { for (const at of [0, 0.009, 0.017]) burst(d, sr, at, at ? 0.02 : 0.004, 3400, 800, at ? 1.2 : 0.9); modes(d, sr, 0.009, [[1080, 0.3, 0.006]], 1); }],
+	/** A hall applauds: many pairs of hands, each with its own tempo; `ovation` is fuller and lasts longer. */
+	applause: [1.9, (d, sr) => hands(d, sr, 26, 1.7)],
+	ovation: [2.7, (d, sr) => { hands(d, sr, 60, 2.5); for (const [at, p] of [[0.35, 620], [0.9, 760]]) throat(d, sr, { at, len: 0.42, f0: line([[0, p * 0.8], [0.5, p * 1.25], [1, p]]), f1: () => 760, f2: () => 1500, f3: () => 2700, amp: line([[0, 0], [0.2, 1], [0.7, 0.8], [1, 0]]), breath: 0.3, vol: 0.5 }); }],
+	/** Camera: two small blades. */
+	shutter: [0.12, (d, sr) => { burst(d, sr, 0, 0.003, 7000, 2200, 1); burst(d, sr, 0.045, 0.004, 5200, 1500, 0.8); modes(d, sr, 0.045, [[2300, 0.25, 0.006]], 1); }],
+	/** Curtain: cloth passes. */
+	whoosh: [0.8, (d, sr) => { burst(d, sr, 0, 0.16, 2600, 500, 1, 0.22); burst(d, sr, 0.12, 0.12, 4200, 900, 0.4, 0.2); }],
+	/** Sole on a wooden stage. */
+	step: [0.16, (d, sr) => { modes(d, sr, 0, [[190, 1, 0.022], [410, 0.4, 0.012]], 1); burst(d, sr, 0, 0.004, 2600, 500, 0.5); }],
 	/** Ice block breaks and slides. */
 	ice: [0.5, (d, sr) => { burst(d, sr, 0, 0.006, 8500, 2500, 1.2); for (let i = 0; i < 9; i++) modes(d, sr, rnd(0, 1) ** 1.6 * 0.28, [[rnd(1700, 4600), 1, rnd(0.006, 0.02)]], rnd(0.2, 0.6)); burst(d, sr, 0.05, 0.09, 6000, 1800, 0.35, 0.04); }],
 	/** Diesel pushes: rumble that climbs, air behind it. */

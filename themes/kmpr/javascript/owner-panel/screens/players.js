@@ -327,6 +327,7 @@ export default {
 					st2('حساب', p.user ? (p.light ? 'چند دستگاه وصل، بدون ایمیل' : p.user) : 'مهمان'),
 					p.src ? st2('از کجا آمده', p.src) : null,
 					p.device && p.device !== '—' ? st2('دستگاه', p.device, p.place) : null,
+					p.coffee ? st2('زدن روی قهوه', num(p.coffee.n) + ' بار', 'آخرین: ' + p.coffee.last.fa) : null,
 					st2('آخرین فعالیت', ago(p.lastSeen.ts), p.lastSeen.fa),
 					st2('اولین بازدید', ago(p.firstSeen.ts), p.firstSeen.fa),
 				),

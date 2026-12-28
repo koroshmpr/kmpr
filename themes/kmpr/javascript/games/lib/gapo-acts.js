@@ -373,14 +373,17 @@ export function acts(c) {
 		async faint() {
 			sound('hit', { vol: 0.16 });
 			face('dizzy');
-			px.style.transform = 'rotate(90deg)';
-			await play(px, [{ transform: 'none' }, { transform: 'rotate(100deg)' }, { transform: 'rotate(84deg)' }, { transform: 'rotate(90deg)' }], 420);
+			const lie = (a, y = -20) => `translateY(${y}px) rotate(${a}deg)`; // turned about his feet he would sink into the floor to his middle
+			px.style.transform = lie(90);
+			await play(px, [{ transform: lie(0, 0) }, { transform: lie(100) }, { transform: lie(84) }, { transform: lie(90) }], 420);
 			await wait(1300);
 			px.style.transform = 'none';
-			await play(px, [{ transform: 'rotate(90deg)' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 320);
+			await play(px, [{ transform: lie(90) }, { transform: lie(0, -10) }, { transform: lie(0, 0) }], 320);
 		},
 		/** Throws a token at you. */
 		async bribe() {
+			c.room(90);
+			look();
 			face('open');
 			sound('coin', { vol: 0.12 });
 			tok.hidden = false;

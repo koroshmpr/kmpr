@@ -291,6 +291,18 @@ function kmpr_am_sum($days, $offset = 0)
     return $out;
 }
 
+/** Views (i) and clicks (c) of the support offer in a kmpr_am_sum() result, wherever it stood. */
+function kmpr_am_support_sum($sums)
+{
+    $out = array('i' => 0, 'c' => 0);
+    foreach ($sums as $k => $n) {
+        if (preg_match('/^sup\.[a-z]+\.(i|c)$/', (string) $k, $m)) {
+            $out[$m[1]] += (int) $n;
+        }
+    }
+    return $out;
+}
+
 /* =========================================================================
  * 3. Pre-signups CPT (non-public)
  * ====================================================================== */
@@ -763,7 +775,7 @@ function kmpr_am_render_support_card($surface, $compact = false)
             <?php if ($tiers) : ?>
                 <ul class="am-sup__tiers" aria-label="مبلغ‌های پیشنهادی">
                     <?php foreach ($tiers as $t) : ?>
-                        <li><a class="am-tier" href="<?= esc_url(kmpr_am_support_url($t['amount'])); ?>"<?= $ext; // phpcs:ignore ?>><b><?= esc_html(kmpr_am_num($t['amount'])); ?></b><small>تومان<?= $t['label'] !== '' ? ' · ' . esc_html($t['label']) : ''; ?></small></a></li>
+                        <li><a class="am-tier" href="<?= esc_url(kmpr_coffee_url('tools', $t['amount'])); ?>"<?= $ext; // phpcs:ignore ?>><b><?= esc_html(kmpr_am_num($t['amount'])); ?></b><small>تومان<?= $t['label'] !== '' ? ' · ' . esc_html($t['label']) : ''; ?></small></a></li>
                     <?php endforeach; ?>
                 </ul>
                 <?php if (!$has_a) : ?><p class="am-sup__hint">مبلغ را در صفحه حمایت انتخاب می‌کنی؛ هر مبلغی ارزشمند است.</p><?php endif; ?>
@@ -771,9 +783,9 @@ function kmpr_am_render_support_card($surface, $compact = false)
             <div class="am-sup__btns">
                 <?php $qr = kmpr_am_support_qr_id(); $banner = kmpr_am_support_banner_on(); ?>
                 <div class="am-sup__donate<?= $banner ? ' has-banner' : ''; ?><?= $qr ? ' has-qr' : ''; ?>">
-                    <a class="am-btn am-btn--gold am-sup__go" href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?>><?= kmpr_am_icon('coffee', 20); ?><span><?= esc_html(kmpr_am_opt('am_support_btn')); ?></span></a>
+                    <a class="am-btn am-btn--gold am-sup__go" href="<?= esc_url(kmpr_coffee_url('tools')); ?>"<?= $ext; // phpcs:ignore ?>><?= kmpr_am_icon('coffee', 20); ?><span><?= esc_html(kmpr_am_opt('am_support_btn')); ?></span></a>
                     <?php if ($banner) : ?>
-                        <a class="am-sup__banner" href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?>><img src="<?= esc_url(kmpr_am_opt('am_support_banner')); ?>" width="468" height="100" alt="<?= esc_attr(kmpr_am_opt('am_support_banner_alt')); ?>" decoding="async" referrerpolicy="no-referrer" data-am-banner></a>
+                        <a class="am-sup__banner" href="<?= esc_url(kmpr_coffee_url('tools')); ?>"<?= $ext; // phpcs:ignore ?>><img src="<?= esc_url(kmpr_am_opt('am_support_banner')); ?>" width="468" height="100" alt="<?= esc_attr(kmpr_am_opt('am_support_banner_alt')); ?>" decoding="async" referrerpolicy="no-referrer" data-am-banner></a>
                     <?php endif; ?>
                     <?php if ($qr) : ?>
                         <figure class="am-sup__qr">
@@ -824,7 +836,7 @@ function kmpr_am_render_support_band()
                 <p class="gcof__thanks" data-am-thanks role="status" hidden><?= esc_html(kmpr_am_opt('am_support_thanks')); ?></p>
             </div>
             <div class="gcof__go">
-                <a class="kc-btn kc-btn--p" href="<?= esc_url(kmpr_am_support_url()); ?>" target="_blank" rel="noopener nofollow" data-am-go="sup"><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?><span><?= esc_html(kmpr_am_support_label()); ?></span></a>
+                <a class="kc-btn kc-btn--p" href="<?= esc_url(kmpr_coffee_url('foot')); ?>" target="_blank" rel="noopener nofollow" data-am-go="sup"><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?><span><?= esc_html(kmpr_am_support_label()); ?></span></a>
                 <?php if (function_exists('kmpr_sup_page_on') && kmpr_sup_page_on()) : ?><a class="gcof__more" href="<?= esc_url(kmpr_sup_page_url()); ?>">هدف و حامی‌ها</a><?php endif; ?>
             </div>
             <?= kmpr_am_cup_svg(); // phpcs:ignore ?>
@@ -864,7 +876,7 @@ add_action('wp_footer', function () {
             echo '<template data-am-tpl="pass"><div class="am-mini am-mini--pass" data-am="pass" data-am-s="over"><span class="am-mini__ic">' . kmpr_am_icon('crown', 22) . '</span><div class="am-mini__body"><p class="am-mini__title">' . esc_html(kmpr_am_opt('am_pass_mini')) . '</p><p class="am-mini__text">' . esc_html(kmpr_am_opt('am_pass_title')) . ' · ' . kmpr_am_price_html() . ' <small>' . esc_html(kmpr_am_opt('am_price_period')) . '</small></p></div>' . kmpr_am_buy_html('over', 'am-btn am-btn--gold am-btn--sm') . '</div></template>'; // phpcs:ignore
         }
         if (kmpr_am_support_on()) {
-            echo '<template data-am-tpl="support"><div class="am-cup" data-am="sup" data-am-s="over"><div class="am-cup__b"><p class="am-cup__t">خوش گذشت؟ یک قهوه مهمان کن</p><a class="kc-btn kc-btn--p" href="' . esc_url(kmpr_am_support_url()) . '" target="_blank" rel="noopener nofollow" data-am-go="sup">' . kmpr_am_icon('coffee', 20) . '<span>' . esc_html(kmpr_am_support_label()) . '</span></a></div>' . kmpr_am_cup_svg() . '</div></template>'; // phpcs:ignore
+            echo '<template data-am-tpl="support"><div class="am-cup" data-am="sup" data-am-s="over"><div class="am-cup__b"><p class="am-cup__t">خوش گذشت؟ یک قهوه مهمان کن</p><a class="kc-btn kc-btn--p" href="' . esc_url(kmpr_coffee_url('over')) . '" target="_blank" rel="noopener nofollow" data-am-go="sup">' . kmpr_am_icon('coffee', 20) . '<span>' . esc_html(kmpr_am_support_label()) . '</span></a></div>' . kmpr_am_cup_svg() . '</div></template>'; // phpcs:ignore
         }
         if (kmpr_am_on('adv')) {
             echo '<template data-am-tpl="adv"><div class="am-mini am-mini--adv" data-am="adv"><span class="am-mini__ic am-mini__ic--adv">' . kmpr_am_icon('pad', 22) . '</span><div class="am-mini__body"><p class="am-mini__title">' . esc_html(kmpr_am_opt('am_adv_title')) . '</p><p class="am-mini__text">' . esc_html(kmpr_am_opt('am_adv_text')) . '</p></div><a class="am-btn am-btn--fuchsia am-btn--sm" href="' . esc_url(kmpr_am_adv_url()) . '" data-am-go="adv">' . esc_html(kmpr_am_opt('am_adv_btn')) . '</a></div></template>'; // phpcs:ignore
@@ -1245,7 +1257,7 @@ function kmpr_am_admin_page()
             <div class="am-kpi"><span>نمایش پاس</span><b><?= esc_html(kmpr_am_num($n('pass.hub.A.i') + $n('pass.hub.B.i') + $n('pass.over.A.i') + $n('pass.over.B.i'))); ?></b></div>
             <div class="am-kpi"><span>کلیک «خرید پاس»</span><b><?= esc_html(kmpr_am_num($n('pass.hub.A.c') + $n('pass.hub.B.c') + $n('pass.over.A.c') + $n('pass.over.B.c'))); ?></b></div>
             <div class="am-kpi"><span>پیش‌ثبت‌نام (در بازه / کل)</span><b><?= esc_html(kmpr_am_num($n('pass.hub.A.s') + $n('pass.hub.B.s') + $n('pass.over.A.s') + $n('pass.over.B.s'))); ?> / <?= esc_html(kmpr_am_num($total_signups)); ?></b></div>
-            <div class="am-kpi"><span>کلیک حمایت</span><b><?= esc_html(kmpr_am_num($n('sup.hub.c') + $n('sup.over.c') + $n('sup.side.c'))); ?></b></div>
+            <div class="am-kpi"><span>کلیک حمایت</span><b><?= esc_html(kmpr_am_num(kmpr_am_support_sum($s)['c'])); ?></b></div>
             <div class="am-kpi"><span>کلیک بازی تبلیغاتی</span><b><?= esc_html(kmpr_am_num($n('adv.c'))); ?></b></div>
         </div>
 
@@ -1278,11 +1290,12 @@ function kmpr_am_admin_page()
                 <table class="am-t">
                     <thead><tr><th>بخش</th><th>نمایش</th><th>کلیک</th><th>نرخ کلیک</th></tr></thead>
                     <tbody>
-                    <?php foreach (array('sup.hub' => 'حمایت · هاب', 'sup.side' => 'حمایت · ستون کناری', 'sup.over' => 'حمایت · پایان بازی', 'adv' => 'بازی تبلیغاتی · پایان بازی', 'spc' => '«جای برند شما» · بازی‌های بدون اسپانسر') as $k => $label) : ?>
+                    <?php foreach (array('sup.foot' => 'حمایت · نوار پایین صفحه', 'sup.over' => 'حمایت · پایان بازی', 'sup.modal' => 'حمایت · پنجره «لذت بردی؟»', 'sup.rate' => 'حمایت · بعد از ستاره', 'sup.page' => 'حمایت · صفحه حمایت', 'sup.hub' => 'حمایت · هاب (قدیمی)', 'sup.side' => 'حمایت · ستون کناری (قدیمی)', 'adv' => 'بازی تبلیغاتی · پایان بازی', 'spc' => '«جای برند شما» · بازی‌های بدون اسپانسر') as $k => $label) : ?>
                         <tr><td><?= esc_html($label); ?></td><td><?= esc_html(kmpr_am_num($n("$k.i"))); ?></td><td><?= esc_html(kmpr_am_num($n("$k.c"))); ?></td><td><?= esc_html(kmpr_am_pct($n("$k.c"), $n("$k.i"))); ?></td></tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>
+                <p><a href="<?= esc_url(kmpr_coffee_admin_url()); ?>">چه کسی و کی روی حمایت زده؟</a></p>
                 <?php if (!kmpr_am_support_on()) : ?><p class="am-muted">دکمه حمایت خاموش است یا لینک آن خالی است.</p><?php endif; ?>
             </div>
 

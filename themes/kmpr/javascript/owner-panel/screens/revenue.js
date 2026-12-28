@@ -152,7 +152,7 @@ export default {
 				field('عنوان هدف', title, 'خالی = بخش هدف در صفحه نمایش داده نمی‌شود.'),
 				field('توضیح هدف', text),
 				h('div', { class: 'op-row2' }, field('مبلغ هدف (تومان)', target), field('جمع‌شده تا الان (تومان)', raised)),
-				field('حامی‌ها', names, 'هر خط یک نفر. فقط کسی را بنویس که با نمایش اسمش موافق است.'),
+				field('حامی‌ها', names, 'هر خط یک نفر، فقط اسم (نه لینک). حامی‌های کافی بده خودشان اضافه می‌شوند.'),
 				field('پنجره حمایت بعد از چند دست بیاید؟', every, 'هر نفر حداکثر هفته‌ای یک بار آن را می‌بیند.'),
 				h('div', { class: 'op-actions' }, save, linkBtn(s.url, 'دیدن صفحه', 'external', 'op-btn is-ghost')),
 			);
@@ -168,7 +168,7 @@ export default {
 					save.disabled = false;
 				}
 			});
-			const toggles = [['page', 'صفحه هدف و حامی‌ها'], ['modal', 'پنجره «لذت بردی؟» پایان بازی']].map(([k, label]) =>
+			const toggles = [['page', 'صفحه هدف و حامی‌ها'], ['modal', 'پنجره «لذت بردی؟» پایان بازی'], ['hop', 'صفحه بیبو و ثبت کلیک‌ها'], ['auto', 'حامی‌ها خودکار از کافی بده']].map(([k, label]) =>
 				h('label', { class: 'op-toggle' }, h('span', null, label), sw(!!+s[k], label, async (v, set) => {
 					try {
 						await post({ [k]: v });
@@ -179,7 +179,7 @@ export default {
 					}
 				})),
 			);
-			return h('section', { class: 'op-card' }, h('h2', { class: 'op-card__title' }, 'صفحه و پنجره حمایت'), h('div', { class: 'op-toggles' }, toggles), form);
+			return h('section', { class: 'op-card' }, h('h2', { class: 'op-card__title' }, 'صفحه و پنجره حمایت'), h('div', { class: 'op-toggles' }, toggles), h('a', { class: 'op-btn is-ghost is-sm', href: ctx.boot.base + 'coffee/', 'data-nav': 'coffee' }, icon('coffee', 16), 'چه کسی روی قهوه زده؟'), form);
 		}
 
 		function sponsorsCard(d) {

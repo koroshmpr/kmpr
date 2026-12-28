@@ -29,7 +29,7 @@ const CASES = {
 			if (r.x < -30 || r.x > w - 10) out = true;
 			if ((q === 'nino' ? out && !r.her && began && !r.armed && r.walking && r.x > 0 && r.x < w - 40 && Date.now() - t0 > 14000 : began && r.walking && !r.armed && Date.now() - t0 > 3500) || Date.now() - t0 > (q === 'nino' ? 32000 : 15000)) break;
 			const cw = q === 'nino' ? Math.min(w, 390) : 240, cx = q === 'nino' ? Math.max(0, Math.min(w - cw, w <= 400 ? 0 : (r.x < w / 2 ? 0 : w - cw))) : Math.max(0, Math.min(w - cw, r.x - 100));
-			shots.push(await p.screenshot({ encoding: 'base64', clip: { x: cx, y: r.y, width: cw, height: 120 } })); await sleep(q === 'nino' ? 330 : 150);
+			shots.push(await p.screenshot({ encoding: 'base64', captureBeyondViewport: false, clip: { x: cx, y: r.y, width: cw, height: 120 } })); await sleep(q === 'nino' ? 330 : 150);
 		}
 		ok(began && !wide && !errs.length && (q !== 'nino' || out), `${k}: ${q === 'stage' ? st + ' ' : ''}${((Date.now() - t0) / 1000).toFixed(1)} s ${wide ? 'PAGE WIDER ' : ''}${errs.join('|')}`);
 		const cw = q === 'nino' ? Math.min(w, 390) : 240, cols = q === 'nino' ? 4 : 5, max = q === 'nino' ? 36 : 25, step = Math.max(1, Math.ceil(shots.length / max));

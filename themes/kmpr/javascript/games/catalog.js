@@ -35,6 +35,7 @@ export const CATALOG = {
 			{ id: 'boss', title: 'شکارچی بشقاب‌پرنده', desc: 'یک غول مرحله را شکست بده', icon: '🛸' },
 			{ id: 'combo', title: 'ضریب پنج', desc: 'ضریب امتیاز را به ×۵ برسان', icon: '🔥' },
 			{ id: 'flawless', title: 'بی‌خطا', desc: 'یک مرحله را بدون آسیب تمام کن', icon: '🛡️' },
+			{ id: 'gear', title: 'سرتاپا مجهز', desc: 'در یک پرواز سه ارتقا بگیر', icon: '🚀' },
 			{ id: 's25k', title: 'ستاره‌دار', desc: '۲۵٬۰۰۰ امتیاز بگیر', icon: '⭐' },
 		],
 	},

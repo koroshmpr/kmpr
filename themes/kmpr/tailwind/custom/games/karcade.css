@@ -383,12 +383,13 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-gapo { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
 .kc-gapo .kc-px { position: absolute; left: 0; top: 0; --g: calc(var(--gut) - 4px); width: var(--g); height: var(--g); margin: calc(var(--g) / -2) 0 0 calc(var(--g) / -2); }
 /* and he walks along the running board */
-.kc-parade { position: relative; z-index: 2; height: 3.25rem; margin: 1.5rem calc(50% - 50vw) 0; rotate: -0.6deg; pointer-events: none; }
+.kc-parade { position: relative; z-index: 4; height: 3.25rem; margin: 1.5rem calc(50% - 50vw) 0; rotate: -0.6deg; pointer-events: none; }
 .kc-board { position: relative; z-index: 3; margin-inline: calc(50% - 50vw); rotate: -0.6deg; }
 .kc-board .kc-tick { margin: 0; rotate: none; }
 .kc-parade__b { position: absolute; left: 0; bottom: 0; width: 40px; height: 40px; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; will-change: transform; }
 /* a mouse toy, not in the tab order: no focus frame */
 .kc .kc-parade__b:focus-visible, .kc .kc-ask__bibo:focus-visible { outline: none; }
+.kc-parade.is-low { z-index: 2; } /* otherwise he and everything he holds stand in front of the yellow strip (3), so nothing of him is ever cut off */
 .kc-parade.is-low + .kc-board .kc-mus { pointer-events: none; } /* he is behind the board: a tap at him is not for the music */
 .kc-parade__b::before { content: ''; position: absolute; inset: -8px -8px 0; } /* 56 × 48 to touch */
 :is(.kc-parade__b, .kc-ask__bibo) .kc-px { width: 100%; height: 100%; transform-origin: 50% 100%; }
@@ -397,7 +398,7 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 :is(.kc-parade, .kc-ask) :is([data-face='slide'] .is-f, [data-face='bop'] .is-g) { visibility: visible; }
 .kc-px :is(.is-f, .is-g) { overflow: visible; visibility: hidden; fill: #38e0c8; }
 /* happy: his eyes close into two half circles */
-.kc-prop { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.kc-prop { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .kc-px .kc-prop svg { right: auto; bottom: auto; visibility: visible; transform-origin: 50% 60%; }
 .kc-px .is-joy { display: none; }
 .kc-px[data-joy] .is-joy { display: inline; }
@@ -445,6 +446,20 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-parade__say[data-mood='glad'] { background: #38e0c8; }
 .kc-parade__say[hidden], .kc-parade__tok[hidden] { display: none; }
 .kc-parade__tok { position: absolute; left: 0; bottom: 0; }
+/* «گوبی» looks in (lib/gapo-gobi.js), and what Bibo lets fall */
+.kc-gobi, .kc-drop { position: absolute; left: 0; bottom: 0; z-index: 1; pointer-events: none; will-change: transform; }
+.kc-gobi { width: 40px; height: 52px; }
+.kc-gobi[hidden] { display: none; }
+.kc-gobi__b { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.kc-gobi__b svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; visibility: hidden; }
+.kc-gobi[data-f='calm'] .is-calm, .kc-gobi[data-f='laugh'] .is-laugh { visibility: visible; }
+.kc-gobi__b :is(.is-a, .is-b) { transform: scaleX(var(--d, 1)); }
+.kc-gobi[data-f='walk'] .is-a { animation: kc-nino 0.36s steps(1) infinite; }
+.kc-gobi[data-f='walk'] .is-b { animation: kc-nino 0.36s -0.18s steps(1) infinite; }
+.kc-gobi__h { position: absolute; left: 50%; top: 24px; width: 0; height: 0; transform: scaleX(var(--d, 1)); }
+.kc-gobi__h svg { position: absolute; left: 17px; top: -16px; overflow: visible; transform-origin: 0 75%; }
+.kc-drop svg { display: block; }
+.kc-gobi .kc-parade__say svg.is-on { animation: none; }
 /* what he threatens you with, and his other things */
 .kc-arm[data-kind='box'] > .is-1, .kc-arm[data-kind='ball'] > .is-1 { left: -26px; top: -32px; transform-origin: 50% 100%; }
 .kc-arm[data-kind='ball'] > .is-1 { left: -14px; top: -78px; }
@@ -459,7 +474,7 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-arm[data-kind='snack'] > .is-1 { left: 18px; top: -8px; }
 .kc-arm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .kc-arm[hidden] { display: none; }
-.kc-arm[data-kind='story'] > svg { transform-box: fill-box; transform-origin: 50% 50%; }
+:is(.kc-arm[data-kind='story'], .kc-arm[data-kind='hour'], .kc-arm[data-kind='held']) > svg { transform-box: fill-box; transform-origin: 50% 50%; }
 /* «نینو» (lib/gapo-story.js) */
 .kc-nino { position: absolute; left: 0; bottom: 0; z-index: 1; width: 40px; height: 40px; will-change: transform; }
 .kc-nino svg { overflow: visible; position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; transform: scaleX(var(--d, 1)); }

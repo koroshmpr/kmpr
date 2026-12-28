@@ -50,7 +50,7 @@ const cookies = JSON.parse(execFileSync('sh', [path.resolve(__dirname, '../accou
 	console.log('     opened in', Date.now() - t, 'ms');
 	ok(!asked.some((x) => x.includes('dashboard')), 'home comes with the page, no second request');
 	await sleep(4500);
-	const keys = ['games', 'players', 'online', 'records', 'feedback', 'subs', 'revenue', 'arcade', 'requests', 'channels', 'roadmap', 'settings', 'home'];
+	const keys = ['games', 'players', 'online', 'records', 'feedback', 'subs', 'revenue', 'coffee', 'arcade', 'requests', 'channels', 'roadmap', 'settings', 'home'];
 	for (const round of [1, 2]) {
 		const ms = {};
 		for (const k of keys) {

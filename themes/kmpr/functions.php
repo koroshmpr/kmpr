@@ -128,6 +128,8 @@ require_once KMPR_INC . 'games-promo.php'; // «یک دست بازی» strip: 40
 require_once KMPR_INC . 'arcade-subscription.php'; // «پاس آرکید» real subscription: plans, manual/Zarinpal payment, approvals, perks (one master switch)
 require_once KMPR_INC . 'arcade-monetize.php'; // Game Center demand test: «پاس آرکید», support, sponsors, advergame funnel
 require_once KMPR_INC . 'arcade-support.php'; // /games/support/ (goal + supporters) and the «لذت بردی؟» dialog
+require_once KMPR_INC . 'arcade-coffee.php'; // /games/coffee/: «بیبو» on the way to the donation page; who clicked, when, who came back
+require_once KMPR_INC . 'arcade-supporters.php'; // who really paid: read from the owner's public page at «کافی بده»
 require_once KMPR_INC . 'accounts.php'; // visitor accounts: password login, one identity + synced data on every device (master switch)
 require_once KMPR_INC . 'player-names.php'; // one name = one player in the game center
 require_once KMPR_INC . 'player-link.php'; // one player on several devices without e-mail: code, QR, hand-over to the browser (needs accounts.php)

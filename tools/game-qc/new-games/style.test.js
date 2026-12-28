@@ -56,6 +56,16 @@ async function rules() {
 	ok(diff < 0, 'score: JS = PHP on 6000 looks', diff < 0 ? '' : `${list[diff]} ${js[0][diff]} / ${out[0][diff]}`);
 	const d2 = js[1].findIndex((x, i) => x !== out[1][i]);
 	ok(d2 < 0, `parse: JS = PHP on ${junk.length} broken codes`, d2 < 0 ? `${js[1].filter(Boolean).length} still valid` : `${junk[d2]} ${js[1][d2]} / ${out[1][d2]}`);
+	// the helper of real life: own piece and colour are in every outfit, all three differ, all are allowed codes
+	let bad = '';
+	const pts = [];
+	for (let k = 0; k < 60 && !bad; k++) {
+		const s = ['T', 'O', 'B', 'D', 'S', 'G', 'H'][k % 7], must = { s, i: k % D[s].length }, fav = (k * 5) % 24, r = R.dayRow(k % R.PLACES.length, k % 5, fav);
+		const o = R.outfits(r, { must, fav, tries: 300 });
+		o.forEach((l) => pts.push(R.score(l, r).total));
+		if (o.length !== 3 || o.some((l) => !R.parse(R.encode(l)) || !l[s] || l[s].i !== must.i || !R.SLOTS.some((x) => l[x] && l[x].c === fav) || R.lesson(l, r).length !== 4) || new Set(o.map((l) => R.encode({ ...l, skin: 0 }))).size !== 3) bad = `${k} ${JSON.stringify(must)} ${o.map(R.encode)}`;
+	}
+	ok(!bad, 'helper: 60 real days, three outfits each with the own piece and colour', bad || `average ${Math.round(pts.reduce((a, b) => a + b) / pts.length)}`);
 	ok(js[1].every((x, i) => !x || x === junk[i]), 'a valid code has only one spelling');
 	ok(out[2] === R.dayOf(Date.now()) && out[3] === R.themeOf(out[2]), 'day and theme: JS = PHP', D.themes[out[3]][0]);
 	let low = [];
@@ -186,6 +196,15 @@ async function api() {
 	const nick = v.find((x) => x.names)?.names.join(' ') || '';
 	ok(!/[<>]|www/.test(nick), 'runway: nickname cleaned', nick);
 
+	// place of today and the votes of a lifetime
+	const m2 = (await post('/style/pair', { player_id: PID(2) }));
+	const row2 = wp(`global $wpdb; $r = kmpr_st_row(${day}, '${PID(2)}'); echo $r['wins'] . '/' . $r['seen'];`).trim();
+	ok(m2.mine && `${m2.mine.wins}/${m2.mine.seen}` === row2 && m2.mine.rank >= 1 && m2.mine.rank <= m2.mine.of && m2.career === m2.mine.wins, 'runway: live place and career votes', `${m2.mine.rank} of ${m2.mine.of}, ${row2}, career ${m2.career}`);
+	await send(2, looks[0]);
+	const m3 = await post('/style/pair', { player_id: PID(2) });
+	ok(m3.mine.wins === 0 && m3.career === m2.career, 'runway: a new look starts at zero, the career stays');
+	await send(2, looks[1]);
+
 	// results of yesterday
 	wp(`global $wpdb; $t = kmpr_st_table(); $wpdb->query("UPDATE {$t} SET day = day - 1, seen = 10, wins = CASE player_id WHEN '${PID(1)}' THEN 9 WHEN '${PID(2)}' THEN 5 ELSE 2 END WHERE look <> '' AND player_id LIKE 'aaaaaaaa-9999-4999-8999-5719e%'");`);
 	const top = await post('/style/top', { player_id: PID(2) });
@@ -193,7 +212,8 @@ async function api() {
 	const wins = top.rows.map((x) => (x.wins + 1) / (x.seen + 2));
 	ok(wins.every((x, i) => !i || wins[i - 1] >= x - 0.001), 'runway: sorted');
 	wp(`global $wpdb; $t = kmpr_st_table(); $wpdb->query("UPDATE {$t} SET day = day - 2 WHERE look <> '' AND player_id LIKE 'aaaaaaaa-9999-4999-8999-5719e%'"); do_action('kmpr_games_cleanup');`);
-	ok(wp(`global $wpdb; echo (int) $wpdb->get_var("SELECT COUNT(*) FROM " . kmpr_st_table() . " WHERE day < ${day - 2}");`).trim() === '0', 'runway: old days are cleaned up');
+	ok(wp(`global $wpdb; echo (int) $wpdb->get_var("SELECT COUNT(*) FROM " . kmpr_st_table() . " WHERE day > 0 AND day < ${day - 2}");`).trim() === '0', 'runway: old days are cleaned up');
+	ok((await post('/style/pair', { player_id: PID(2) })).career === m2.career, 'runway: the career survives the clean-up');
 
 	// room over REST
 	const id = await game();

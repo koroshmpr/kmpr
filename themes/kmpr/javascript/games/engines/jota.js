@@ -3,11 +3,13 @@
  * Re-imagined from my old React prototype (github.com/koroshmpr/React-Games/JotA):
  * a side-scrolling space shooter with auto-fire. Fly up/down, split asteroids, dodge comets
  * (always announced by a red lane first), collect power-ups and beat a saucer boss every third stage.
+ * Between two stages the station (jota-station.js) sells one piece of gear for a life; it stays visible on the suit.
  * All art is painted once into small offscreen sprites; the frame only blits them.
  */
 import { CATALOG } from '../catalog.js';
 import { createCanvas, createLoop } from '../lib/canvas.js';
 import { Particles, Shake, Starfield, FloatTexts } from '../lib/fx.js';
+import { GEAR, gearName, offers, openStation } from './jota-station.js';
 import { clamp, rand, pick, listeners, GAME_KEYS, fa, FONT, loadFont } from '../lib/util.js';
 
 export const achievements = CATALOG.jota.achievements;
@@ -48,6 +50,7 @@ const SFX = {
 	comet: [['noise', 0, 0, 0.35, 0.05]],
 	enemy: [['square', 420, 180, 0.09, 0.025]],
 	shield: [['sine', 700, 220, 0.25, 0.08]],
+	gear: [['square', 196, 196, 0.05, 0.03], ['square', 262, 262, 0.05, 0.03, 0.09], ['triangle', 523, 1047, 0.3, 0.08, 0.18], ['sine', 1568, 1568, 0.25, 0.04, 0.34]],
 };
 const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
 
@@ -83,7 +86,26 @@ const box = (g, x, y, w, h, r, fill) => {
 };
 const glow = (color, r) => sprite(r * 2, r * 2, (g) => disc(g, 0, 0, r, radial(g, 0, 0, r, [[0, color], [0.35, color + '66'], [1, color + '00']])), 1);
 
-const paintAstronaut = (g) => {
+const NONE = new Set();
+/** `gear`: ids of jota-station.js that he wears; `spent`: the armour has taken its hit of this stage. */
+const paintAstronaut = (g, gear = NONE, spent = false) => {
+	const shape = (pts, fill, w = 2.5) => {
+		g.beginPath();
+		pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+		g.closePath();
+		g.lineWidth = w;
+		g.strokeStyle = ink;
+		g.stroke();
+		g.fillStyle = fill;
+		g.fill();
+	};
+	const plate = spent ? ['#94a3b8', '#475569'] : ['#ffe08a', '#e08a1e'];
+	const metal = (y0, y1) => {
+		const q = g.createLinearGradient(0, y0, 0, y1);
+		q.addColorStop(0, plate[0]);
+		q.addColorStop(1, plate[1]);
+		return q;
+	};
 	const limb = (pts, w, c) => {
 		g.strokeStyle = c;
 		g.lineWidth = w;
@@ -102,6 +124,26 @@ const paintAstronaut = (g) => {
 	limb([[-4, 18], [-17, 27], [-32, 33]], 15, ink);
 	limb([[-4, 18], [-17, 27], [-32, 33]], 11, '#cbd7e6');
 	limb([[-31, 33], [-36, 34]], 12, '#e14b5a');
+	if (gear.has('armor')) {
+		// knee and shin
+		disc(g, -17, 26, 8, ink);
+		disc(g, -17, 26, 6.3, metal(19, 33));
+		limb([[-24, 30], [-30, 32]], 8, plate[1]);
+	}
+	if (gear.has('wings')) {
+		const fin = g.createLinearGradient(-50, 0, -14, 0);
+		fin.addColorStop(0, '#22d3ee');
+		fin.addColorStop(1, '#1d4ed8');
+		shape([[-20, 4], [-34, 13], [-55, 16], [-45, 5], [-26, -4]], fin, 4);
+		shape([[-16, -6], [-30, -28], [-56, -40], [-49, -18], [-27, 6]], fin, 4);
+		g.strokeStyle = '#a5f3fc';
+		g.lineWidth = 2;
+		g.beginPath();
+		g.moveTo(-50, -34);
+		g.lineTo(-31, -22);
+		g.lineTo(-21, -5);
+		g.stroke();
+	}
 	// jetpack
 	g.save();
 	g.translate(-19, 1);
@@ -122,31 +164,112 @@ const paintAstronaut = (g) => {
 	box(g, -1, 3, 11, 8, 2.5, '#1e3a5f');
 	disc(g, 2, 7, 1.6, '#38bdf8');
 	disc(g, 6.5, 7, 1.6, '#fb7185');
+	if (gear.has('armor')) {
+		box(g, -12.5, -5, 26, 19, 7, ink);
+		box(g, -11, -3.5, 23, 16, 6, metal(-4, 13));
+		box(g, -8, -1.5, 9, 3, 1.5, '#ffffff88');
+		disc(g, 5, 5, 4.4, ink);
+		disc(g, 5, 5, 3, spent ? '#334155' : '#67e8f9');
+	}
+	if (gear.has('magnet')) {
+		// horseshoe on the belt, tips down
+		const arc = (w, c) => {
+			g.strokeStyle = c;
+			g.lineWidth = w;
+			g.beginPath();
+			g.moveTo(1, 29);
+			g.lineTo(1, 23);
+			g.arc(8, 23, 7, Math.PI, 0);
+			g.lineTo(15, 29);
+			g.stroke();
+		};
+		g.lineCap = 'butt';
+		arc(9, ink);
+		arc(5.5, '#ef4444');
+		box(g, -1.8, 27, 5.6, 4.5, 0.5, '#f8fafc');
+		box(g, 12.2, 27, 5.6, 4.5, 0.5, '#f8fafc');
+		g.lineCap = 'round';
+	}
 	g.restore();
+	if (gear.has('radar')) {
+		// dish and beacon behind the helmet
+		limb([[-4, -32], [-9, -43]], 5, ink);
+		limb([[-4, -32], [-9, -43]], 2.4, '#cbd5e1');
+		disc(g, -9, -44, 5.4, ink);
+		disc(g, -9, -44, 3.8, '#4ade80');
+	}
 	// helmet + visor
 	disc(g, 3, -17, 19.5, ink);
 	disc(g, 3, -17, 18, radial(g, -3, -26, 34, [[0, '#ffffff'], [0.6, '#dbe4f0'], [1, '#8fa3bf']]));
+	if (gear.has('armor')) {
+		// a ridge over the helmet and a guard on the ear
+		[[9, ink], [5.6, metal(-40, -14)]].forEach(([w, c]) => {
+			g.strokeStyle = c;
+			g.lineWidth = w;
+			g.beginPath();
+			g.arc(3, -17, 19, Math.PI * 1.06, Math.PI * 1.76);
+			g.stroke();
+		});
+		disc(g, -7, -15, 7, ink);
+		disc(g, -7, -15, 5.4, metal(-21, -9));
+	}
 	g.save();
 	g.translate(9, -17);
 	box(g, -9, -10, 21, 18, 8.5, ink);
 	const vis = g.createLinearGradient(-6, -9, 8, 8);
-	vis.addColorStop(0, '#7dd3fc');
-	vis.addColorStop(0.45, '#1d6fb8');
-	vis.addColorStop(1, '#0c2348');
+	(gear.has('radar') ? ['#d9f99d', '#16a34a', '#064e3b'] : ['#7dd3fc', '#1d6fb8', '#0c2348']).forEach((c, i) => vis.addColorStop([0, 0.45, 1][i], c));
 	box(g, -7.5, -8.5, 18, 15, 7, vis);
 	box(g, -4, -6, 7, 3, 1.5, '#ffffffcc');
 	g.restore();
+	if (gear.has('radar')) {
+		disc(g, -7, -15, 7, ink);
+		disc(g, -7, -15, 5.4, '#4ade80');
+		disc(g, -7, -15, 2.4, '#064e3b');
+	}
 	// ray gun with the three rings of the original
-	box(g, 11, -2, 20, 13, 6.5, ink);
-	box(g, 12.5, -0.5, 17, 10, 5, jet);
-	limb([[29, 5], [40, 5]], 3, '#94a3b8');
-	[32, 35.5, 39].forEach((x, i) => limb([[x, 5 - 6 + i], [x, 5 + 6 - i]], 2, '#cbd5e1'));
-	disc(g, 42.5, 5, 3.6, '#fda4af');
+	if (gear.has('twin')) {
+		box(g, 9, -6, 23, 21, 6, ink);
+		box(g, 10.5, -4.5, 20, 18, 5, '#7c3aed');
+		box(g, 13, -2, 11, 3, 1.5, '#ffffff66');
+		[-1, 11].forEach((y) => {
+			limb([[31, y], [42, y]], 7.5, ink);
+			limb([[31, y], [42, y]], 4.5, '#c4b5fd');
+			disc(g, 44, y, 3.2, '#fda4af');
+		});
+	} else {
+		box(g, 11, -2, 20, 13, 6.5, ink);
+		box(g, 12.5, -0.5, 17, 10, 5, jet);
+		limb([[29, 5], [40, 5]], 3, '#94a3b8');
+		[32, 35.5, 39].forEach((x, i) => limb([[x, 5 - 6 + i], [x, 5 + 6 - i]], 2, '#cbd5e1'));
+		disc(g, 42.5, 5, 3.6, '#fda4af');
+	}
 	// arm
 	limb([[0, 3], [8, 12], [19, 9]], 12, ink);
 	limb([[0, 3], [8, 12], [19, 9]], 8.5, '#eef3f9');
 	disc(g, 20, 8.5, 5, '#e14b5a');
+	if (gear.has('armor')) {
+		limb([[9, 12], [15, 10]], 11.5, ink);
+		limb([[9, 12], [15, 10]], 8, plate[0]);
+		disc(g, 0, 2, 9, ink);
+		disc(g, 0, 2, 7.4, metal(-6, 9));
+		disc(g, -2, -1, 2, '#ffffff99');
+	}
 };
+
+// The companion: a round little robot with one eye and a barrel.
+const paintBuddy = (g) => {
+	const ink = '#0b1430';
+	box(g, 6, -3.5, 15, 8, 4, ink);
+	box(g, 7, -2, 12.5, 5, 2.5, '#fda4af');
+	disc(g, 0, 0, 13.5, ink);
+	disc(g, 0, 0, 12, radial(g, -4, -5, 20, [[0, '#ffffff'], [0.55, '#fcd34d'], [1, '#d97706']]));
+	box(g, -6.5, -6, 16, 10, 5, ink);
+	disc(g, 3, -1, 3.4, '#67e8f9');
+	disc(g, 4, -2, 1.2, '#ffffff');
+	box(g, -2, -19, 3, 7, 1.5, ink);
+	disc(g, -0.5, -19, 3, '#fb7185');
+};
+const heroSprite = (gear, spent, res = 3) => sprite(136, 116, (g) => paintAstronaut(g, gear, spent), res);
 
 const paintRock = (r, [light, dark]) => (g) => {
 	const n = 11;
@@ -301,7 +424,11 @@ export function mount(stage, api) {
 	let alive = true;
 
 	/* ---------- cached art ---------- */
-	const hero = sprite(100, 90, paintAstronaut, 3);
+	let hero = heroSprite(NONE, false);
+	const buddyArt = sprite(48, 48, paintBuddy, 3);
+	let station = null;
+	const has = (id) => s.gear.has(id);
+	const dress = () => (hero = heroSprite(s.gear, s.gear.has('armor') && !s.armor));
 	const drone = sprite(60, 48, paintSaucer(20, ['#c4b5fd', '#4c2f9e']), 3);
 	const bosses = BOSS_HULL.map((h) => sprite(170, 120, paintSaucer(58, h)));
 	const shotGlow = glow('#fb7185', 16);
@@ -418,6 +545,7 @@ export function mount(stage, api) {
 			stars.resize(v.vw, VH);
 			setScene(themeIndex(), v.vw);
 			if (!ready) return;
+			if (station) station.fit();
 			if (s) s.p.x = clamp(s.p.x, 40, v.vw - 40);
 			if (!loop.running) draw();
 		},
@@ -471,6 +599,12 @@ export function mount(stage, api) {
 		kills: 0,
 		bosses: 0,
 		cause: 'rock',
+		gear: new Set(),
+		armor: false, // the armour can take a hit in this stage
+		dock: 0, // seconds until the station opens
+		visits: 0,
+		pop: 0,
+		buddy: { x: 90, y: VH / 2 - 50, fire: 0.5 },
 	});
 
 	/* ---------- spawning ---------- */
@@ -483,7 +617,7 @@ export function mount(stage, api) {
 	const addPickup = (x, y, kind) => s.pickups.push({ x, y: clamp(y, 30, VH - 40), kind, t: 0, r: 16 });
 	const addComet = () => {
 		const p = s.p;
-		s.comets.push({ x: view.vw + 60, y: clamp(p.y, 40, VH - 40), r: 15, warn: 1, vx: -640 - 30 * Math.min(8, s.stage) });
+		s.comets.push({ x: view.vw + 60, y: clamp(p.y, 40, VH - 40), r: 15, warn: has('radar') ? 1.8 : 1, vx: -640 - 30 * Math.min(8, s.stage) });
 		api.sfx(SFX.warn);
 	};
 	const spawnBoss = () => {
@@ -526,6 +660,16 @@ export function mount(stage, api) {
 			api.sfx(SFX.shield);
 			return;
 		}
+		if (s.armor) {
+			s.armor = false;
+			dress();
+			p.inv = 1.4;
+			ring(p.x, p.y, 80, '#fbbf24');
+			fx.burst(p.x, p.y, { n: calm ? 5 : 18, color: '#fcd34d', speed: 240, life: 0.5 });
+			texts.add(clamp(p.x + 50, 100, view.vw - 100), p.y - 40, 'زره ضربه را گرفت', '#fcd34d', fs(18));
+			api.sfx(SFX.shield);
+			return;
+		}
 		s.lives--;
 		s.hitThisStage = true;
 		s.combo = 0;
@@ -557,7 +701,8 @@ export function mount(stage, api) {
 	};
 
 	const nextStage = () => {
-		if (!s.hitThisStage) api.unlock('flawless');
+		const clean = !s.hitThisStage;
+		if (clean) api.unlock('flawless');
 		s.stage++;
 		s.stageT = 0;
 		s.banner = BANNER;
@@ -569,6 +714,66 @@ export function mount(stage, api) {
 		setScene(themeIndex(), view.vw);
 		api.hud({ level: s.stage });
 		api.sfx('level');
+		if (has('armor') && !s.armor) {
+			s.armor = true;
+			dress();
+		}
+		// the station calls when there is something left to offer and he can pay for it
+		s.free = !s.visits ? 'first' : clean ? 'flawless' : '';
+		s.dock = s.gear.size < GEAR.length && (s.free || s.lives > 1) ? 1.1 : 0;
+	};
+
+	/* ---------- the station between two stages ---------- */
+	const preview = (canvas, id) => {
+		const art = heroSprite(new Set([...s.gear, id]), false, 2.4);
+		canvas.width = art.c.width;
+		canvas.height = art.c.height;
+		const g = canvas.getContext('2d');
+		g.scale(2.4, 2.4);
+		disc(g, 68, 58, 58, radial(g, 68, 58, 58, [[0, '#38bdf855'], [1, '#38bdf800']]));
+		g.drawImage(art.c, 0, 0, art.w, art.h);
+		if (id === 'buddy' || has('buddy')) g.drawImage(buddyArt.c, 2, 2, 46, 46);
+	};
+	const wear = (id) => {
+		const p = s.p;
+		s.gear.add(id);
+		if (id === 'armor') s.armor = true;
+		if (id === 'buddy') Object.assign(s.buddy, { x: p.x - 60, y: p.y - 60 });
+		dress();
+		s.pop = 0.5;
+		ring(p.x, p.y, 110, '#7dd3fc', 0.6);
+		fx.burst(p.x, p.y, { n: calm ? 8 : 34, color: '#fde68a', speed: 260, life: 0.8 });
+		texts.add(clamp(p.x + 60, 110, view.vw - 110), p.y - 50, gearName(id), '#fde68a', fs(22));
+		api.sfx(SFX.gear);
+		if (s.gear.size >= 3) api.unlock('gear');
+	};
+	const dock = () => {
+		s.dock = 0;
+		// a life may have gone while the last rocks flew by
+		if (!s.free && s.lives < 2) return;
+		pointer = null;
+		keys.clear();
+		const free = s.free;
+		const list = offers(s.gear, !s.visits);
+		s.visits++;
+		station = openStation(stage, {
+			list,
+			lives: s.lives,
+			free,
+			touch: api.touch,
+			paint: preview,
+			done: (id) => {
+				station = null;
+				s.banner = BANNER;
+				s.p.inv = Math.max(s.p.inv, 1.6);
+				if (!id) return;
+				if (!free) {
+					s.lives--;
+					api.hud({ lives: s.lives });
+				}
+				wear(id);
+			},
+		});
 	};
 
 	const killed = (o, pts, size, color, chance) => {
@@ -600,6 +805,7 @@ export function mount(stage, api) {
 		}
 		return false;
 	};
+	const powerTime = (kind) => (kind === 'triple' ? 7 : 8) * (has('radar') ? 1.5 : 1);
 	const touches = (o, reach) => {
 		const dx = o.x - s.p.x;
 		const dy = o.y - s.p.y;
@@ -693,6 +899,15 @@ export function mount(stage, api) {
 
 	const update = (raw) => {
 		if (!s || s.over) return;
+		if (station) {
+			// everything waits; only the sky goes on
+			stars.update(raw, 0.6);
+			return;
+		}
+		if (s.dock > 0 && !s.dying && (s.dock -= raw) <= 0) {
+			dock();
+			if (station) return;
+		}
 		let dt = raw;
 		if (s.dying) {
 			s.dying -= raw;
@@ -717,6 +932,7 @@ export function mount(stage, api) {
 		scene.fade = Math.max(0, scene.fade - dt * 1.2);
 		scene.x -= dt * (7 + s.warp * 60) * (scene.x > view.vw * 0.2 ? 1 : 0.15);
 		s.flash = Math.max(0, s.flash - raw);
+		s.pop = Math.max(0, s.pop - raw);
 		s.alert = Math.max(0, s.alert - dt);
 		if (s.banner > 0) s.banner -= dt;
 		p.inv = Math.max(0, p.inv - dt);
@@ -732,16 +948,30 @@ export function mount(stage, api) {
 			// auto-fire
 			p.fire -= dt;
 			if (p.fire <= 0 && s.banner < BANNER - 0.6) {
-				p.fire = Math.max(0, p.fire + (p.triple > 0 ? 0.17 : 0.19));
+				p.fire = Math.max(0, p.fire + (p.triple > 0 ? 0.17 : 0.19) * (has('twin') ? 1.2 : 1));
 				const x = p.x + MUZZLE.x;
 				const y = p.y + MUZZLE.y;
-				s.bullets.push({ x, y, vx: 780, vy: 0 });
+				if (has('twin')) s.bullets.push({ x, y: y - 6, vx: 780, vy: 0 }, { x, y: y + 6, vx: 780, vy: 0 });
+				else s.bullets.push({ x, y, vx: 780, vy: 0 });
 				if (p.triple > 0) s.bullets.push({ x, y, vx: 760, vy: -130 }, { x, y, vx: 760, vy: 130 });
 				s.muzzle = 0.05;
 				api.sfx(SFX.shot);
 			}
 			s.muzzle -= dt;
+			if (has('buddy')) {
+				const q = s.buddy;
+				const k = 1 - Math.exp(-5 * dt);
+				q.x += (p.x - 46 - q.x) * k;
+				q.y += (clamp(p.y - 58, 26, VH) + (calm ? 0 : Math.sin(s.t * 3) * 6) - q.y) * k;
+				q.fire -= dt;
+				if (q.fire <= 0 && s.banner < BANNER - 0.6) {
+					q.fire = 0.5;
+					s.bullets.push({ x: q.x + 20, y: q.y, vx: 780, vy: 0 });
+				}
+			}
 		}
+		// the wings make him nimble: a smaller body for everything that hurts
+		const slim = has('wings') ? 5 : 0;
 
 		// stage clock → next stage or boss
 		if (!s.boss && s.banner <= 0 && !s.dying) {
@@ -822,7 +1052,7 @@ export function mount(stage, api) {
 					}
 					killed(r, ROCK_PTS[r.size], r.size, theme().rock[0], 0.4);
 				}
-			} else if (touches(r, 15)) {
+			} else if (touches(r, 15 - slim)) {
 				s.rocks.splice(i, 1);
 				blast(r.x, r.y, r.size, theme().rock[0]);
 				hurt('rock');
@@ -852,7 +1082,7 @@ export function mount(stage, api) {
 					s.drones.splice(i, 1);
 					killed(d, 120, 3, '#c4b5fd', 0.8);
 				}
-			} else if (touches(d, 15)) {
+			} else if (touches(d, 15 - slim)) {
 				s.drones.splice(i, 1);
 				blast(d.x, d.y, 3, '#c4b5fd');
 				hurt('drone');
@@ -869,7 +1099,7 @@ export function mount(stage, api) {
 			c.x += c.vx * dt;
 			if (!calm && Math.random() < dt * 60) fx.burst(c.x + 14, c.y, { n: 1, color: pick(['#fecaca', '#fb923c']), speed: 70, life: 0.45, size: 4, angle: 0, spread: 1.4 });
 			if (c.x < -120) s.comets.splice(i, 1);
-			else if (touches(c, 15)) {
+			else if (touches(c, 15 - slim)) {
 				s.comets.splice(i, 1);
 				hurt('comet');
 			}
@@ -882,7 +1112,7 @@ export function mount(stage, api) {
 			e.x += e.vx * dt;
 			e.y += e.vy * dt;
 			if (e.x < -20 || e.x > view.vw + 20 || e.y < -20 || e.y > VH + 20) s.enemyShots.splice(i, 1);
-			else if (touches(e, 12)) {
+			else if (touches(e, 12 - slim)) {
 				s.enemyShots.splice(i, 1);
 				hurt('shot');
 			}
@@ -898,9 +1128,10 @@ export function mount(stage, api) {
 			const dx = p.x - k.x;
 			const dy = p.y - k.y;
 			const d = Math.hypot(dx, dy);
-			if (d < 110 && d > 1) {
-				k.x += (dx / d) * 260 * dt;
-				k.y += (dy / d) * 260 * dt;
+			const pull = has('magnet') ? 420 : 260;
+			if (d < (has('magnet') ? 280 : 110) && d > 1) {
+				k.x += (dx / d) * pull * dt;
+				k.y += (dy / d) * pull * dt;
 			}
 			if (k.x < -30) s.pickups.splice(i, 1);
 			else if (touches(k, 28)) {
@@ -916,7 +1147,7 @@ export function mount(stage, api) {
 				if (k.kind === 'oxygen') {
 					s.lives = Math.min(5, s.lives + 1);
 					api.hud({ lives: s.lives });
-				} else p[k.kind] = k.kind === 'triple' ? 7 : 8;
+				} else p[k.kind] = powerTime(k.kind);
 				texts.add(clamp(k.x + 50, 90, view.vw - 90), k.y - 30, { oxygen: 'یک جان اضافه', triple: 'شلیک سه‌گانه', shield: 'سپر' }[k.kind], color, fs(20));
 			}
 		}
@@ -973,7 +1204,7 @@ export function mount(stage, api) {
 		ctx.rotate(-0.35);
 		ctx.drawImage(flame.c, -40 * k, -8, 42 * k, 16);
 		ctx.restore();
-		blit(hero, 0, 0);
+		blit(hero, 0, 0, 1 + (s && !calm ? Math.sin((s.pop / 0.5) * Math.PI) * 0.35 : 0));
 		if (s && s.muzzle > 0) blit(softGlow, MUZZLE.x + 4, MUZZLE.y, 0.45);
 		ctx.restore();
 		if (p.shield > 0 && (p.shield > 2 || Math.floor(p.shield * 6) % 2 === 0)) {
@@ -1042,7 +1273,8 @@ export function mount(stage, api) {
 		}
 		// active power-ups with a countdown ring
 		let px = view.vw - 40;
-		[['triple', 7], ['shield', 8]].forEach(([id, max]) => {
+		['triple', 'shield'].forEach((id) => {
+			const max = powerTime(id);
 			const left = s.p[id];
 			if (left <= 0) return;
 			blit(capsule[id], px, 36);
@@ -1054,7 +1286,7 @@ export function mount(stage, api) {
 			px -= 52;
 		});
 		const cx = view.vw / 2;
-		if (s.banner > 0) {
+		if (s.banner > 0 && !s.dock && !station) {
 			ctx.globalAlpha = clamp(Math.min(s.banner * 2, (BANNER - s.banner) * 5), 0, 1);
 			text('مرحله ' + fa(s.stage), cx, VH * 0.58, fs(40), '#ffffff');
 			text(theme().name + (isBossStage() ? '؛ غول در راه است' : ''), cx, VH * 0.58 + fs(38), fs(20), theme().hue, 700);
@@ -1143,7 +1375,10 @@ export function mount(stage, api) {
 			blit(shotGlow, e.x, e.y, 1.15);
 			disc(ctx, e.x, e.y, e.r * 0.72, '#ffe4e6');
 		}
-		if (!s.dying && !s.over) drawHero(s.p, s.t);
+		if (!s.dying && !s.over) {
+			if (has('buddy')) blit(buddyArt, s.buddy.x, s.buddy.y);
+			drawHero(s.p, s.t);
+		}
 		for (const r of rings) {
 			const k = r.life / r.max;
 			ctx.globalAlpha = k * 0.8;
@@ -1176,6 +1411,7 @@ export function mount(stage, api) {
 	const dirOf = (e) => KEYMAP[e.code] || KEYMAP[e.key];
 	L.on(window, 'keydown', (e) => {
 		if (!api.running || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (station) return station.key(e);
 		const k = dirOf(e);
 		if (k) keys.add(k);
 		if (k || GAME_KEYS.has(e.key)) e.preventDefault();
@@ -1183,7 +1419,7 @@ export function mount(stage, api) {
 	L.on(window, 'keyup', (e) => keys.delete(dirOf(e)));
 	// Relative drag: the astronaut follows the finger's movement, never hides under it.
 	L.on(cv.canvas, 'pointerdown', (e) => {
-		if (!api.running || !s || s.dying || pointer || e.button > 0) return;
+		if (!api.running || !s || s.dying || station || pointer || e.button > 0) return;
 		const w = cv.toWorld(e.clientX, e.clientY);
 		pointer = { x: w.x, y: w.y, tx: s.p.x, ty: s.p.y, id: e.pointerId, k: e.pointerType === 'mouse' ? 1 : 1.25 };
 		try {
@@ -1212,7 +1448,10 @@ export function mount(stage, api) {
 
 	const inst = {
 		start() {
+			if (station) station.close();
+			station = null;
 			s = newRun();
+			dress();
 			fx.clear();
 			texts.list.length = 0;
 			rings.length = 0;
@@ -1236,6 +1475,7 @@ export function mount(stage, api) {
 		destroy() {
 			alive = false;
 			loop.stop();
+			if (station) station.close();
 			L.off();
 			cv.destroy();
 			if (stage.kmprDebug === inst) delete stage.kmprDebug;
@@ -1253,6 +1493,12 @@ export function mount(stage, api) {
 		addPickup,
 		addComet,
 		hurt,
+		nextStage,
+		look: (ids) => heroSprite(new Set(ids), false),
+		wear,
+		get station() {
+			return station;
+		},
 	};
 	stage.kmprDebug = inst;
 	current = inst;

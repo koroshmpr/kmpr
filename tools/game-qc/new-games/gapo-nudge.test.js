@@ -35,7 +35,7 @@ let bad = 0; const ok = (v, t) => { if (!v) bad++; console.log(v ? '  ok ' : 'FA
 	if (!process.argv[3] || MOODS.includes('again')) { // on, off again by hand: half a minute later he asks once more, and again after that
 		const [p, errs] = await open(true); await sleep(1300); await press(p); await sleep(2500); const on = (await S(p)).on; await press(p);
 		const t0 = Date.now(), at = []; let was = false;
-		while (Date.now() - t0 < 140000 && at.length < 2) { const r = await S(p), now = r.arm === 'nudge'; if (now && !was && (!at.length || (Date.now() - t0) / 1000 - at[at.length - 1] > 25)) at.push((Date.now() - t0) / 1000); was = now; await sleep(250); }
+		while (Date.now() - t0 < 140000 && at.length < 2) { const r = await S(p), now = /nudge|point/.test(r.arm); if (now && !was && (!at.length || (Date.now() - t0) / 1000 - at[at.length - 1] > 25)) at.push((Date.now() - t0) / 1000); was = now; await sleep(250); }
 		ok(on && at.length === 2 && at[0] > 27 && at[0] < 48 && at[1] - at[0] > 45 && at[1] - at[0] < 95 && !errs.length, `on and off again: asks after ${at.map((x) => x.toFixed(0)).join(' and ')} s`); await p.close();
 	}
 	for (const m of MOODS.filter((x) => x !== 'again')) {
@@ -47,7 +47,7 @@ let bad = 0; const ok = (v, t) => { if (!v) bad++; console.log(v ? '  ok ' : 'FA
 		const t0 = Date.now(), shots = []; let x0 = null, far = 0, pointed = false, loud = 0, wide = false, after = 0;
 		while (Date.now() - t0 < 34000) {
 			const r = await S(p); wide = wide || r.wide;
-			if (r.arm === 'nudge' && !r.n) { pointed = true; if (x0 === null) x0 = r.x; far = Math.max(far, Math.abs(r.x - x0)); }
+			if (/nudge|point/.test(r.arm) && !r.n) { pointed = true; if (x0 === null) x0 = r.x; far = Math.max(far, Math.abs(r.x - x0)); }
 			if (r.n) loud = Math.max(loud, r.loud);
 			if (r.n && r.face === 'walk' && !r.arm && Date.now() - t0 > 11000) { after = r.loud; break; }
 			const cw = 240; shots.push(await p.screenshot({ encoding: 'base64', captureBeyondViewport: false, clip: { x: Math.max(0, Math.min(w - cw, r.x - 100)), y: r.y, width: cw, height: 120 } })); await sleep(200);

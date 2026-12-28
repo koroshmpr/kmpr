@@ -31,7 +31,7 @@ async function player(browser, size, n, { q = '', nick = `QC ${n}`, mem = {} } =
 	const [name, w, h, touch] = size;
 	const errors = [];
 	const net = [];
-	page.on('pageerror', (e) => errors.push(e.message));
+	page.on('pageerror', (e) => errors.push((e.stack || e.message).split('\n').slice(0, 3).join(' ')));
 	page.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text()) && errors.push(m.text()));
 	page.on('response', async (r) => /\/rooms\//.test(r.url()) && net.push(await r.text().catch(() => '')));
 	await page.setViewport({ width: w, height: h, isMobile: touch, hasTouch: touch, deviceScaleFactor: touch ? 2 : 1 });
@@ -63,6 +63,14 @@ const fits = async (c, label) => {
 	const out = await c.page.evaluate(() => { const s = document.querySelector('[data-stage]').getBoundingClientRect(); return [...document.querySelectorAll('.st button')].filter((b) => !b.closest('[data-row], .st-list, .st-side')).filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.right > s.right + 1 || r.left < s.left - 1 || r.bottom > s.bottom + 1 || r.top < s.top - 1); }).map((b) => b.textContent.trim().slice(0, 20)); });
 	const side = await c.page.evaluate(() => { const e = document.querySelector('.st-side'); return e ? e.scrollHeight - e.clientHeight : 0; });
 	ok(!real.length && !out.length && side < 2, `${c.name}: ${label} fits`, [...real, ...out, side > 1 ? `panel scrolls ${side}px` : ''].filter(Boolean).join(' | '));
+};
+/** «تمام شد» → the catwalk, left with its own button. */
+const finishWalk = async (c) => {
+	await tap(c, '[data-do="done"]');
+	if (await until(c.page, "x.scr.startsWith('walk:')", 1500)) {
+		await sleep(250);
+		await tap(c, '[data-do="skip"]');
+	}
 };
 /** The figure must stay visible while clothes are chosen. */
 const figureSeen = async (c) => {
@@ -112,7 +120,17 @@ async function daily(browser, size, R) {
 	const best = R.suggest(R.themeOf(R.dayOf(Date.now())), 3000, { skin: 4, hair: 3, hc: 1 });
 	await c.page.evaluate((b) => Object.assign(document.querySelector('[data-stage]').kmprDebug._dbg.E.look, b), best);
 	await tap(c, '[data-do="done"]');
-	await sleep(700);
+	ok(await until(c.page, "x.scr === 'walk:solo'", 2000), `${c.name}: catwalk`);
+	await sleep(1200);
+	const walked = await c.page.evaluate(() => ({ people: document.querySelectorAll('.st-guest').length, frames: [...document.querySelectorAll('.st-doll img')].filter((i) => i.naturalWidth).length }));
+	ok(walked.people >= 10 && walked.frames === 4, `${c.name}: audience and walking doll are there`, JSON.stringify(walked));
+	if (c.touch) await c.page.touchscreen.tap(c.w / 2, c.h / 3);
+	else await c.page.mouse.click(c.w / 2, c.h / 3);
+	await sleep(120);
+	ok(await c.page.$('.st-fx em'), `${c.name}: a tap cheers`);
+	await T.shot(c, 'style', '2walk');
+	await fits(c, 'catwalk');
+	ok(await until(c.page, "x.scr === 'note'", 7000), `${c.name}: the walk ends in the stylist's note`);
 	const shown = await c.page.$eval('.st-score b', (e) => e.textContent);
 	ok(shown === String(R.score(best, R.themeOf(R.dayOf(Date.now()))).total).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]), `${c.name}: note with score`, shown);
 	await fits(c, 'note');
@@ -140,12 +158,40 @@ async function daily(browser, size, R) {
 	await sleep(900);
 	await fits(c, 'yesterday');
 	await T.shot(c, 'style', '5top');
+	// real-life helper: a place, the weather, an own piece and a colour → three different outfits with reasons
+	await tap(c, '[data-do="home"]');
+	ok(await c.page.waitForSelector('[data-rank]:not([hidden])', { timeout: 5000 }).then(() => true, () => false), `${c.name}: own place on the first page`, await c.page.$eval('[data-rank]', (e) => e.textContent));
+	await fits(c, 'home with place');
+	await T.shot(c, 'style', '6home');
+	await tap(c, '[data-do="help"]');
+	await fits(c, 'helper');
+	await c.page.evaluate(() => document.querySelector('[data-do="h-place"][data-k="5"]').click());
+	await c.page.evaluate(() => document.querySelector('[data-do="h-fav"][data-k="15"]').click());
+	await c.page.select('[data-own]', 'S3');
+	await T.shot(c, 'style', '6help');
+	await tap(c, '[data-do="h-go"]');
+	await sleep(500);
+	await fits(c, 'helper outfits');
+	await T.shot(c, 'style', '6sets');
+	ok((await c.page.$$('.st-sets .st-cand')).length === 3, `${c.name}: three outfits`);
+	await c.page.evaluate(() => document.querySelector('[data-do="h-pick"]').click());
+	const why = await c.page.evaluate(() => [document.querySelector('.st-parts').textContent, document.querySelectorAll('.st-why dt').length]);
+	ok(/پاشنه‌بلند/.test(why[0]) && /یشمی/.test(why[0]) && why[1] === 4, `${c.name}: the own piece and colour are in it, with reasons`, why[0]);
+	await fits(c, 'helper outfit');
+	await T.shot(c, 'style', '6look');
+	await tap(c, '[data-do="h-edit"]');
+	await tap(c, '[data-do="done"]');
+	ok(await c.page.$('.st-why'), `${c.name}: changing it comes back to the reasons`);
+	await tap(c, '[data-do="h-sets"]');
+	await tap(c, '[data-do="help"]');
+	await tap(c, '[data-do="home"]');
+	await tap(c, '.st-card[data-do="runway"]');
 	const a = await unlocked(c.page);
 	ok(['first_look', 'sharp', 'three_days', 'runway', 'jury'].every((x) => a.includes(x)), `${c.name}: achievements of the daily look`, a.slice(0, 160));
 	// finish: score accepted by the server
 	await tap(c, '[data-do="home"]');
 	await tap(c, '[data-do="solo"]');
-	await tap(c, '[data-do="done"]');
+	await finishWalk(c);
 	await sleep(300);
 	const sent = c.page.waitForResponse((r) => /\/score/.test(r.url()) && r.request().method() === 'POST', { timeout: 9000 }).then((r) => r.json(), () => null);
 	await sleep(1500);
@@ -271,7 +317,7 @@ async function extra(browser, size, R) {
 	const c = await player(browser, size, 16, { nick: '' });
 	await T.play(c);
 	await tap(c, '[data-do="solo"]');
-	await tap(c, '[data-do="done"]');
+	await finishWalk(c);
 	await sleep(400);
 	await tap(c, '[data-do="send"]');
 	const form = await c.page.$('[data-nick] input');

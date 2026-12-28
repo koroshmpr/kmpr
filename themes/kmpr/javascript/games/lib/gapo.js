@@ -10,6 +10,9 @@ import { acts, ARMS, FIGHTS } from './gapo-acts.js';
 import { has, LIST, tired, unlock } from './secrets.js';
 import { story } from './gapo-story.js';
 import { known, nudge, showed } from './gapo-nudge.js';
+import { gobi } from './gapo-gobi.js';
+import { hours } from './gapo-hours.js';
+import { clock, lasts } from './gapo-clock.js';
 import { band, cue } from './hub-music.js';
 import { letter, PHRASE } from './gapo-tongue.js';
 import { hear, knows, MEAN } from './gapo-words.js';
@@ -60,13 +63,20 @@ export function bubble(say, k, loud = true) {
 	if (line) say.insertAdjacentHTML('beforeend', `<small dir="rtl">${line}</small>`);
 	hear(k);
 	at.forEach((t, i) => setTimeout(() => mine[i].classList.add('is-on'), t * 1000));
-	return at[at.length - 1] * 1000 + (line ? 900 : 0);
+	return at[at.length - 1] * 1000 + (line ? Math.max(900, line.length * 45) : 0); // time to read it
 }
 
 /** Which of his reactions this visitor has seen; the museum on his own page hangs only those. */
 const SEEN = 'kmpr_gapo_seen';
 export const seenActs = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } };
 const learn = (k) => { const a = seenActs(); if (a.includes(k)) return; try { localStorage.setItem(SEEN, JSON.stringify([...a, k])); } catch (e) { return; } dispatchEvent(new CustomEvent('kmpr:gapo-seen', { detail: k })); };
+
+/** What a scene needs beside him, left and right (px beyond his own 40 + 8 to the edge): he first steps in so far that nothing he holds is cut off by the edge of the page. */
+const REACH = {
+	boxer: [22, 22], karate: [28, 24], crane: [24, 24], sumo: [20, 20], ninja: [24, 34], mime: [16, 28], punch: [12, 12], faint: [0, 26], box: [12, 12], cry: [14, 14], bow: [10, 10], sulk: [4, 4], bite: [4, 4], spin: [4, 4],
+	trip: [26, 26], hum: [6, 6], stretch: [10, 10], balloon: [4, 4], snack: [18, 18], jog: [4, 4], nap: [12, 12],
+	hour: [40, 40], nudge: [20, 20], dance: [30, 34], held: [30, 40],
+};
 
 export function gapo(root) {
 	const btn = root && root.querySelector('[data-gapo]');
@@ -78,6 +88,11 @@ export function gapo(root) {
 	let touches = Math.random() < 0.5 ? 1 : 0; // every other touch he puts up a fight
 	let beats = 0, tapped = 0; // taps in time with the music
 	let qT = 0, x = 40, dir = 1, walk = null, busy = false, hits = [], sayT = 0, sayF = 0, taps = 0, seen = true;
+	let out = false; // gone from the page on purpose (he sulks, he runs after somebody)
+	/** What he can use of the board: only what is on the page (on a desktop the board is a scroll bar wider), minus the reach of the scene. */
+	let L = 0, R = 0, reach = [0, 0];
+	const measure = () => { const z = root.getBoundingClientRect(); L = Math.max(0, -z.left); R = Math.min(root.clientWidth, document.documentElement.clientWidth - z.left); };
+	const low = () => L + 8 + reach[0], high = () => Math.max(low(), R - SIZE - 8 - reach[1]);
 
 	const sound = (n, o) => voice((f) => f.play(n, o));
 	const face = (f, joy = false) => { px.dataset.face = f || ''; px.toggleAttribute('data-joy', joy); px.removeAttribute('data-huff'); px.removeAttribute('data-wow'); px.removeAttribute('data-blue'); };
@@ -88,53 +103,82 @@ export function gapo(root) {
 	arm.className = 'kc-arm';
 	arm.hidden = true;
 	btn.append(arm);
-	/** Walks on until the edge, turns there, and so on. speed: times the normal pace. */
-	const go = (speed = 1, edge = 0) => {
+	/** Walks on until the edge, turns there, and so on; the whole of him stays on the page. speed: times the normal pace. */
+	const go = (speed = 1) => {
 		acting = false;
+		reach = [0, 0];
 		if (calm) { put(); return doze(); }
 		if (music.on && speed === 1) return groove();
+		const a = low(), z = high();
+		if (x <= a + 1) dir = 1; else if (x >= z - 1) dir = -1;
 		look();
 		px.toggleAttribute('data-lips', Math.random() < 0.55);
 		face('walk');
-		if (!qT) qT = setTimeout(quirk, tired() ? 2500 : 5000 + Math.random() * 7000);
-		const W = root.clientWidth, to = dir > 0 ? W + edge : -SIZE - edge;
+		if (!qT) qT = setTimeout(() => quirk(), due() ? 2500 : 5000 + Math.random() * 7000);
+		const to = dir > 0 ? z : a;
 		// no fill: a finished walk that still holds would throw him to that edge at the next click
 		btn.style.transform = `translateX(${to}px)`;
-		walk = btn.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${to}px)` }], { duration: (Math.abs(to - x) / (SPEED * speed)) * 1000 });
+		walk = btn.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${to}px)` }], { duration: Math.max(300, (Math.abs(to - x) / (SPEED * speed)) * 1000) });
 		if (!seen) walk.pause();
 		walk.onfinish = () => { x = to; dir = -dir; go(); };
 	};
-	let acting = false, plea = false; // in the middle of a mood of his own · he has just asked for silence
-	const halt = () => { turn++; leak(false); napping = false; root.classList.remove('is-doze', 'is-held', 'is-low'); clearTimeout(qT); qT = 0; dance.stop(); x = calm ? x : here(); if (walk) { walk.onfinish = null; walk = null; } [...btn.getAnimations(), ...px.getAnimations({ subtree: true }), ...arm.getAnimations({ subtree: true })].forEach((a) => a.animationName || a.cancel()); px.style.opacity = px.style.transformOrigin = arm.style.transformOrigin = ''; arm.hidden = true; acting = plea = false; put(); };
-	/** Half outside the edge: steps in first, so what he does and holds is always seen whole. */
-	const enter = async () => { const from = x, to = inside(x); if (calm || Math.abs(to - from) < 1) return; x = to; put(); await play(btn, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], 60 + Math.abs(to - from) * 5); };
+	let acting = false, asking = false, plea = false; // in the middle of a mood of his own · he points at the music button · he has just asked for silence
+	const halt = () => { turn++; asking = false; reach = [0, 0]; measure(); leak(false); napping = false; root.classList.remove('is-doze', 'is-held', 'is-low'); clearTimeout(qT); qT = 0; dance.stop(); x = calm ? x : here(); if (walk) { walk.onfinish = null; walk = null; } [...btn.getAnimations(), ...px.getAnimations({ subtree: true }), ...arm.getAnimations({ subtree: true })].forEach((a) => a.animationName || a.cancel()); px.style.opacity = px.style.transformOrigin = arm.style.transformOrigin = ''; arm.hidden = true; acting = plea = false; put(); };
+	/** Too near the edge for what he is going to do (REACH): steps in first, so what he does and holds is always seen whole. */
+	const enter = async (k) => { reach = REACH[k] || (Array.isArray(k) ? k : [0, 0]); const from = x, to = inside(x); if (calm || Math.abs(to - from) < 1) return; x = to; put(); await play(btn, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], 60 + Math.abs(to - from) * 5); };
 	/** The hub's music: he dances to it, asks for it, and minds when it is switched off. */
 	let turn = 0;
-	const dance = dancer({ el: btn, px, face, get: () => x, set: (v) => { x = v; put(); }, room: () => root.clientWidth - SIZE });
+	const dance = dancer({ el: btn, px, face, get: () => x, set: (v) => { x = v; put(); }, low, room: high });
 	const groove = async () => {
 		const me = ++turn;
-		x = Math.max(0, Math.min(root.clientWidth - SIZE, x));
-		put();
+		measure();
+		await enter('dance');
+		if (me !== turn) return;
 		while (me === turn && music.on) {
 			if (!seen) { await wait(300); continue; }
-			if (tale.due()) return meet();
+			if (tale.due() && clear()) return meet();
+			if (friendly()) return outing();
+			if (day.due()) return daytime();
 			if (tale.pang()) return remember();
 			if (due()) return doze();
 			await dance.move();
 		}
 		if (me === turn) go();
 	};
+	/** The music button as it really lies now, on his own scale: { c: its middle, h: half its width }; null = there is none. */
+	const button = () => { const b = root.parentElement.querySelector('.kc-board [data-kc-music]'); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return { c: r.left + r.width / 2 - root.getBoundingClientRect().left, h: r.width / 2 }; };
+	/** Which way he has to point from where he stands: -1 left, 1 right, 0 = down. His finger reaches 78 px from his middle; if that is already over the button, only down is right. */
+	const towards = (s) => { const d = s.c - x - SIZE / 2; return Math.abs(d) < s.h + 82 ? 0 : Math.sign(d); };
+	/** The side of his body a finger that points down is on: the outer one, so there is room for both of them over a button in the corner. */
+	const handSide = (s) => (s.c < (L + R) / 2 ? -1 : 1);
+	/** Walks until that finger is right over the button. dress(): what he wears on the way. */
+	const over = async (s, speed, dress) => {
+		const from = x, to = inside(s.c - handSide(s) * 30 - SIZE / 2);
+		if (Math.abs(to - from) > 1) {
+			dir = to > x ? 1 : -1;
+			look();
+			face('walk');
+			if (dress) dress();
+			x = to;
+			put();
+			walk = btn.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: (Math.abs(to - from) / (SPEED * speed)) * 1000 });
+			await walk.finished.catch(() => {});
+		}
+		return handSide(s);
+	};
 	/** Somebody who knows the button: he only turns to the player and points, and has his ways when nothing happens. */
 	const hint = async (name) => {
-		const b = root.parentElement.querySelector('.kc-board [data-kc-music]');
-		if (!b || b.hidden || busy || napping || music.on || calm || !seen) return;
+		const s = button();
+		if (!s || busy || napping || music.on || calm || !seen) return;
 		halt();
 		const me = turn;
-		acting = true;
+		acting = asking = true;
 		root.dataset.quirk = 'nudge'; // for tests
-		await enter();
-		const r = b.getBoundingClientRect(), side = r.left + r.width / 2 < root.getBoundingClientRect().left + x + SIZE / 2 ? -1 : 1;
-		for (const step of wink.scene(side, name)) { if (me !== turn) return; await step(); }
+		await enter('nudge');
+		if (me !== turn) return;
+		const side = towards(s);
+		if (!side) { reach = [0, 0]; await over(s, 1.6); }
+		for (const step of wink.scene(side, name, handSide(s))) { if (me !== turn) return; await step(); }
 		if (me !== turn) return;
 		halt();
 		face('front');
@@ -142,13 +186,15 @@ export function gapo(root) {
 	};
 	/** Goes and stands over the play button, and points at it. */
 	const invite = async (notice) => {
-		const b = root.parentElement.querySelector('.kc-board [data-kc-music]');
-		if (!b || b.hidden || busy || napping || music.on || calm || !seen) return;
+		const s = button();
+		if (!s || busy || napping || music.on || calm || !seen) return;
 		halt();
 		const me = turn;
+		asking = true;
 		if (notice) {
 			// strolling along, and then it strikes him: no music?!
 			await enter();
+			if (me !== turn) return;
 			px.style.transform = 'none';
 			face('front');
 			px.setAttribute('data-wow', '');
@@ -163,25 +209,14 @@ export function gapo(root) {
 			if (me !== turn) return;
 			say.hidden = true;
 		}
-		const r = b.getBoundingClientRect(), to = inside(r.left + r.width / 2 - root.getBoundingClientRect().left - SIZE / 2);
-		dir = to > x ? 1 : -1;
-		look();
-		face('walk');
-		const from = x;
-		x = to;
-		put();
-		walk = btn.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: (Math.abs(to - from) / (SPEED * 2.6)) * 1000 });
-		await walk.finished.catch(() => {});
+		const hand = await over(s, 2.6);
 		for (let i = 0; i < 3 && me === turn; i++) {
 			px.style.transform = 'none';
 			face('front');
 			sign('play', 2300);
-			arm.innerHTML = ARMS.point();
-			arm.dataset.kind = 'point';
-			arm.style.transform = 'none';
-			arm.hidden = false;
+			wink.finger(0, hand);
 			// one hand points down at the button, jab by jab
-			play(px, [{ transform: 'none' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(5deg)' }, { transform: 'none' }], 2300);
+			play(px, [{ transform: 'none' }, { transform: `rotate(${hand * 5}deg)` }, { transform: `rotate(${hand * 5}deg)` }, { transform: 'none' }], 2300);
 			for (let j = 0; j < 5 && me === turn; j++) await play(arm.firstChild, [{ transform: 'translateY(-7px)' }, { transform: 'translateY(2px)' }, { transform: 'translateY(-7px)' }], 460, 'ease-in-out');
 			if (me !== turn) return;
 			arm.hidden = true;
@@ -202,14 +237,16 @@ export function gapo(root) {
 		}
 		if (me === turn) { walk = null; go(); }
 	};
+	let quiet = false; // the visitor has switched the music off by hand
 	addEventListener('kmpr:hub-music', async ({ detail: d }) => {
+		quiet = !d.on && d.user;
 		if (!d.on && d.user) later(0); // switched off by hand: he starts asking again
 		if (busy || calm || (plea && d.user && !d.on)) return; // silence, as he asked: blue() goes on
 		const phones = d.on && !arm.hidden && arm.querySelector('.is-set') && arm.innerHTML; // he was listening to it by himself
 		halt();
 		if (!d.on && !d.user) { say.hidden = true; return go(); }
 		busy = true;
-		await enter();
+		await enter(d.on ? 'nudge' : '');
 		px.style.transform = 'none';
 		if (phones) { // off with them: the whole room has it now
 			face('front');
@@ -244,7 +281,7 @@ export function gapo(root) {
 		note: '<svg class="is-on" viewBox="0 0 11 7" width="44" height="28" shape-rendering="crispEdges"><path d="M2 0h3v2H3v4H2v1H0V5h2zM7 0h3v1h1v2h-1v1H9v1H8V3h1V2h1V1H8v1H7zM8 6h1v1H8z"/></svg>',
 		z: '<svg class="is-on" viewBox="0 0 9 7" width="36" height="28" shape-rendering="crispEdges"><path d="M0 2h5v1H4v1H3v1H2v1h3v1H0V6h1V5h1V4h1V3H0zM6 0h3v1H8v1H7v1h2v1H6V3h1V2h1V1H6z"/></svg>', play: '<svg class="is-on" viewBox="0 0 7 7" width="28" height="28" shape-rendering="crispEdges"><path d="M1 0h2v1h1v1h1v1h1v1H5v1H4v1H3v1H1z"/></svg>' };
 	const sign = (icon, ms) => { say.innerHTML = ICON[icon]; say.dataset.mood = 'sly'; say.hidden = false; hang(ms); };
-	const talk = (k, loud) => hang(bubble(say, k, loud) + 1500);
+	const talk = (k, loud) => { const ms = bubble(say, k, loud) + 1500; hang(ms); return ms; };
 	/** The bubble hangs on him, so it goes where he goes. */
 	const hang = (ms) => {
 		clearTimeout(sayT);
@@ -254,8 +291,8 @@ export function gapo(root) {
 		const hold = () => {
 			if (say.hidden) return;
 			const mid = here() + SIZE / 2;
-			say.style.visibility = mid < 0 || mid > root.clientWidth ? 'hidden' : '';
-			const left = Math.max(6, Math.min(root.clientWidth - w - 10, mid - w / 2));
+			say.style.visibility = mid < L || mid > R ? 'hidden' : '';
+			const left = Math.max(L + 6, Math.min(R - w - 10, mid - w / 2));
 			say.style.transform = `translateX(${left - mid + SIZE / 2}px)`;
 			say.style.setProperty('--tail', `${Math.max(12, Math.min(w - 16, mid - left))}px`);
 			sayF = requestAnimationFrame(hold);
@@ -265,10 +302,10 @@ export function gapo(root) {
 	};
 	const play = (el, frames, ms, easing = 'ease-out') => el.animate(frames, { duration: ms, easing }).finished.catch(() => {});
 	const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-	const inside = (v) => Math.max(8, Math.min(root.clientWidth - SIZE - 8, v));
+	const inside = (v) => Math.max(low(), Math.min(high(), v));
 
 	// what he does to somebody who touches him; most of it he also does in his own game
-	const c = { btn, px, arm, tok, dance, face, look, put, play, wait, inside, sound, get x() { return x; }, set x(v) { x = v; }, get dir() { return dir; }, set dir(v) { dir = v; }, room: (d) => { if (x + dir * d < 8 || x + dir * d > root.clientWidth - SIZE - 8) dir = -dir; }, side: () => (x > root.clientWidth / 2 ? -1 : 1) };
+	const c = { btn, px, arm, tok, dance, face, look, put, play, wait, inside, sound, get x() { return x; }, set x(v) { x = v; }, get dir() { return dir; }, set dir(v) { dir = v; }, room: (d) => { if (x + dir * d < low() || x + dir * d > high()) dir = high() - x > x - low() ? 1 : -1; }, side: () => (x > root.clientWidth / 2 ? -1 : 1) };
 	const { ACT: SHARED, draw, mime } = acts(c);
 	const ACT = {
 		...SHARED,
@@ -303,6 +340,7 @@ export function gapo(root) {
 			look();
 			face('walk');
 			const to = dir > 0 ? root.clientWidth + SIZE : -SIZE * 2;
+			out = true;
 			btn.style.transform = `translateX(${to}px)`;
 			await play(btn, [{ transform: `translateX(${x}px)` }, { transform: `translateX(${to}px)` }], (Math.abs(to - x) / (SPEED * 4)) * 1000, 'linear');
 			// He sulks until you look away: once the board is out of sight he sneaks back in. If you stay, he peeps from the
@@ -313,14 +351,16 @@ export function gapo(root) {
 				await wait(250);
 				if (gone() || Date.now() - left < peep) continue;
 				peep += 9000;
-				const W = root.clientWidth, a = dir > 0 ? W + 8 : -SIZE - 8, b = dir > 0 ? W - 17 : 17 - SIZE;
+				const a = dir > 0 ? R + 8 : L - SIZE - 8, b = dir > 0 ? R - 17 : L + 17 - SIZE;
 				px.style.transform = 'none';
 				face('angry');
 				await play(btn, [{ transform: `translateX(${a}px)` }, { transform: `translateX(${b}px)`, offset: 0.25 }, { transform: `translateX(${b}px)`, offset: 0.75 }, { transform: `translateX(${a}px)` }], 1700);
 			}
 			const sly = gone();
 			dir = -dir;
-			x = dir > 0 ? 24 : root.clientWidth - SIZE - 24;
+			measure();
+			x = dir > 0 ? L + 24 : R - SIZE - 24;
+			out = false;
 			look();
 			if (sly) {
 				put();
@@ -381,7 +421,7 @@ export function gapo(root) {
 			talk('mute');
 			if (!calm) await play(px, [{ transform: 'none' }, { transform: 'translateY(-20px)' }, { transform: 'scale(1.12,.84)' }, { transform: 'none' }], 360);
 			await wait(1300);
-			napAt = Date.now() - 37000; // tired: he drops off again soon
+			napAt = Date.now() - lasts('napAgain') + lasts('napWoken'); // tired: he drops off again soon
 			busy = false;
 			return go();
 		}
@@ -404,7 +444,7 @@ export function gapo(root) {
 		learn(kind);
 		talk(kind);
 		let speed = 1;
-		if (!calm) speed = (await ACT[kind]()) || 1;
+		if (!calm) { await enter(kind); speed = (await ACT[kind]()) || 1; }
 		busy = false;
 		go(speed);
 	});
@@ -413,7 +453,7 @@ export function gapo(root) {
 		if (busy || calm || !ACT[kind]) return;
 		busy = true;
 		halt();
-		await enter();
+		await enter(kind);
 		talk(kind);
 		const speed = (await ACT[kind]()) || 1;
 		busy = false;
@@ -422,13 +462,13 @@ export function gapo(root) {
 	/* ---------- his second game: he has been guarded for five levels, now he is tired. While he naps, a soft long touch
 	   leads into his dream; the first tap wakes him, a second one on his next nap leads in as well. Holding Enter or Space does the same. ---------- */
 	const HOLD = 650;
-	let napping = false, napAt = Date.now() - 41000, held = 0, slept = 0, woken = 0;
-	const due = () => tired() && Date.now() - napAt > 45000;
+	let napping = false, napAt = Date.now() - lasts('napAgain') + lasts('napFirst'), held = 0, slept = 0, woken = 0;
+	const due = () => tired() && Date.now() - napAt > lasts('napAgain');
 	const doze = async () => {
 		if (calm && !tired()) return;
 		halt();
 		const me = turn;
-		await enter();
+		await enter('nap');
 		if (me !== turn) return;
 		px.style.transform = 'none';
 		draw('lids', 'front');
@@ -473,13 +513,13 @@ export function gapo(root) {
 	btn.addEventListener('keyup', (e) => { if ((e.key === 'Enter' || e.key === ' ') && held && !busy) { e.preventDefault(); letGo(); btn.click(); } });
 	/* ---------- on his own: small things between two walks; a click cuts any of them short ---------- */
 	const to = (frames, ms, e) => () => play(px, frames.map((t) => ({ transform: t })), ms, e), hold = (ms) => () => wait(ms), as = (f) => () => { px.style.transform = 'none'; face(f); };
-	const shift = (d, ms, e) => () => { if (x + dir * d < 8 || x + dir * d > root.clientWidth - SIZE - 8) dir = -dir; look(); const a = x; x = inside(x + dir * d); put(); return play(btn, [{ transform: `translateX(${a}px)` }, { transform: `translateX(${x}px)` }], ms, e || 'linear'); };
+	const shift = (d, ms, e) => () => { c.room(d); look(); const a = x; x = inside(x + dir * d); put(); return play(btn, [{ transform: `translateX(${a}px)` }, { transform: `translateX(${x}px)` }], ms, e || 'linear'); };
 	const QUIRK = {
 		mime,
 		nap: () => [as('front'), hold(500), () => draw('lids', 'front'), () => sign('z', 3600), ...[1, 2, 3].map(() => to(['none', 'scale(1.03,.97)', 'none'], 1200, 'ease-in-out')), () => { arm.hidden = true; }, as('front'), to(['none', 'translateY(-16px)', 'none'], 260), hold(500)],
 		stare: () => [as('front'), hold(700), () => talk('huh', false), hold(900), to(['none', 'rotate(-10deg)', 'rotate(-10deg)', 'none', 'rotate(10deg)', 'rotate(10deg)', 'none'], 2000), hold(200)],
 		tiptoe: () => [() => { px.setAttribute('data-lips', ''); face('walk'); }, ...[1, 2, 3].flatMap(() => [shift(24, 420), hold(260)]), as('front'), hold(900)],
-		trip: () => [() => { px.removeAttribute('data-lips'); look(); face('open'); play(px, [{ transform: `scaleX(${dir}) rotate(0)` }, { transform: `translateY(6px) scaleX(${dir}) rotate(88deg)` }], 320); }, shift(34, 320, 'ease-out'), as('dizzy'), hold(800), as('angry'), () => talk('oops', false), hold(1500)],
+		trip: () => [() => { px.removeAttribute('data-lips'); look(); face('open'); play(px, [{ transform: `translateY(0) scaleX(${dir}) rotate(0)` }, { transform: `translateY(-20px) scaleX(${dir}) rotate(88deg)` }], 320); }, shift(34, 320, 'ease-out'), as('dizzy'), hold(800), as('angry'), () => talk('oops', false), hold(1500)],
 		snack: () => [() => draw('snack', 'front'), hold(500), () => { face('bop'); return play(arm.firstChild, [{ transform: 'none' }, { transform: 'translate(-26px,2px) scale(.4)' }], 300); }, () => { arm.hidden = true; }, ...[1, 2, 3].map(() => to(['none', 'scale(1.1,.86)', 'none'], 260)), () => { face('front', true); talk('yum', false); }, hold(1200)],
 		balloon: () => [() => draw('ball', 'front'), hold(400), () => play(btn, [0, -14, -26, -22, -28, -28].map((y) => ({ transform: `translate(${x}px,${y}px)` })), 2600, 'ease-in-out'), () => { arm.hidden = true; face('dizzy'); return play(btn, [{ transform: `translate(${x}px,-28px)` }, { transform: `translate(${x}px,0)` }], 220, 'ease-in'); }, to(['scale(1.15,.7)', 'scale(.95,1.06)', 'none'], 360), as('angry'), hold(1000)],
 		jog: () => [() => { px.setAttribute('data-lips', ''); face('walk'); }, shift(150, 900), shift(150, 900), as('open'), ...[1, 2, 3, 4].map(() => to(['none', 'scale(1.08,.9)', 'none'], 330))],
@@ -492,14 +532,91 @@ export function gapo(root) {
 	const wink = nudge({ root, px, arm, face, look, play, wait, sign, talk, sound, dance, leak, away: () => (x > root.clientWidth / 2 ? 1 : -1), get dir() { return dir; }, set dir(v) { dir = v; } });
 	if (!calm) root.addEventListener('kmpr:gapo-nudge', (e) => hint(e.detail)); // for tests
 	let moods = 1;
-	const meet = async () => {
-		if (busy || calm || !seen || x < 0) return;
+	const came = Date.now();
+	const day = hours({ root, px, arm, face, play, wait, sign, talk, sound, dance });
+	const friend = root.parentElement.querySelector('.kc-board') && gobi({ root, btn, px, arm, face, look, put, sign, talk, sound, size: SIZE, edges: () => [L, R], fit: inside, get x() { return x; }, set x(v) { x = v; }, get dir() { return dir; }, set dir(v) { dir = v; },
+		/** Shows his finger towards the music button, whichever way that is. */
+		point() { const s = button(); if (s) wink.finger(towards(s), handSide(s)); },
+		/** Where he stops on his way out (d): half-way, but not so near the button that he could not point at it. */
+		half(d) { const s = button(), a = x + (d > 0 ? R - SIZE - x : L - x) / 2; if (!s) return inside(a); const m = s.h + 84 + SIZE / 2; return inside(s.c < (L + R) / 2 ? Math.max(a, s.c + m - SIZE) : Math.min(a, s.c - m)); } });
+	/** Is the board really before the eyes of the visitor: on the screen as a whole, with nothing lying over it (header, dock, dialog)? */
+	const clear = () => {
+		if (!seen || document.hidden || document.querySelector('dialog[open]')) return false;
+		const z = root.getBoundingClientRect(), b = root.parentElement.querySelector('.kc-board'), at = (v, y) => document.elementFromPoint(z.left + v, y);
+		if (z.top < 0 || z.bottom > innerHeight - 24) return false;
+		if (!b) return true;
+		const top = at((L + R) / 2, z.top + 2);
+		return !!top && (root.parentElement.contains(top) || top.contains(root)) && [L + 24, (L + R) / 2, R - 24].every((v) => b.contains(at(v, z.bottom + 14)));
+	};
+	/**
+	 * A scene with somebody else on the board. run(g) plays with g.play / g.wait / g.live(): when the board leaves the screen, the tab
+	 * goes to the back, a game or a dialog opens or the page gets another width, everything stops at once, the guest is
+	 * gone and he walks on. Touches wait meanwhile (busy). Resolves with what run() says, false = broken off.
+	 */
+	let cut = null;
+	const guest = async (run) => {
 		busy = true;
 		halt();
-		await enter();
-		await tale.nino();
+		let on = true, end;
+		const over = new Promise((ok) => { end = ok; }), stop = () => { if (on) { on = false; end(); } };
+		const eye = setInterval(() => clear() || stop(), 200), back = () => document.hidden && stop();
+		document.addEventListener('visibilitychange', back);
+		cut = stop;
+		const r = await run({ live: () => on, play: (...a) => (on ? Promise.race([play(...a), over]) : over), wait: (ms) => Promise.race([wait(ms), over]) });
+		clearInterval(eye);
+		document.removeEventListener('visibilitychange', back);
+		cut = null;
+		root.querySelectorAll('.kc-nino, .kc-gobi, .kc-drop').forEach((e) => e.remove());
+		root.classList.remove('is-chase', 'is-low');
+		if (!on) { say.hidden = true; halt(); }
 		busy = false;
-		blue();
+		return on && r;
+	};
+	const meet = async () => {
+		if (busy || calm) return;
+		if (!clear()) return go();
+		if (await guest(async (g) => { await enter(); return tale.nino(g); })) return blue();
+		go();
+	};
+	/** His friend is due: not in the first half minute of a visit, and not while «نینو» is still on his mind. */
+	const friendly = () => { const [t, here] = tale.time(); return !!friend && here >= 25 && friend.due(t) && !tale.fresh() && clear(); };
+	const outing = async () => {
+		if (busy || calm || !friend) return;
+		if (!clear()) return go();
+		root.dataset.quirk = 'gobi'; // for tests
+		quiet = false;
+		const r = await guest(async (g) => { await enter('held'); return friend.visit(g, tale.time()[0]); });
+		root.dataset.gobi = ''; // for tests
+		if (r === 'off' && !music.on && quiet) return miss();
+		go();
+	};
+	/** He said the music was yours, and has forgotten it: why is it off? */
+	const miss = async () => {
+		halt();
+		const me = turn;
+		acting = true;
+		root.dataset.quirk = 'miss'; // for tests
+		px.style.transform = 'none';
+		face('front');
+		px.setAttribute('data-wow', '');
+		await play(px, [{ transform: 'none' }, { transform: 'translateY(-14px)' }, { transform: 'none' }], 280);
+		for (const d of [1, -1]) { if (me !== turn) return; px.style.transform = `translateX(${d * 3}px) rotate(${d * 7}deg)`; await wait(360); }
+		if (me !== turn) return;
+		px.style.transform = 'none';
+		px.removeAttribute('data-wow');
+		await wait(talk('whyoff'));
+		if (me === turn) (seen && button() ? invite(false) : go());
+	};
+	/** A small scene of this hour of the day. */
+	const daytime = async () => {
+		if (busy || calm || !seen) return;
+		halt();
+		const me = turn;
+		acting = true;
+		root.dataset.quirk = 'hour'; // for tests
+		await enter('hour');
+		for (const step of day.scene()) { if (me !== turn) return; await step(); }
+		if (me === turn) go();
 	};
 	/** Head down, and over him a heart that breaks. */
 	const ache = async (ms) => {
@@ -514,21 +631,13 @@ export function gapo(root) {
 	};
 	/** After she is gone he cannot bear the music and asks for silence. But he forgets quickly: seconds later he wants it back. */
 	const blue = async () => {
-		const b = root.parentElement.querySelector('.kc-board [data-kc-music]');
+		const b = button();
 		halt();
 		const me = turn, off = () => me !== turn;
 		acting = true;
 		root.dataset.quirk = 'blue'; // for tests
-		if (b && !b.hidden) {
-			const r = b.getBoundingClientRect(), from = x, to = inside(r.left + r.width / 2 - root.getBoundingClientRect().left - SIZE / 2);
-			dir = to > x ? 1 : -1;
-			look();
-			face('walk');
-			px.setAttribute('data-lips', '');
-			tale.sad();
-			x = to;
-			put();
-			await play(btn, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], (Math.abs(to - from) / (SPEED * 0.8)) * 1000, 'linear');
+		if (b) {
+			const hand = await over(b, 0.8, () => { px.setAttribute('data-lips', ''); tale.sad(); });
 			if (off()) return;
 			if (music.on) {
 				plea = true;
@@ -536,10 +645,7 @@ export function gapo(root) {
 				face('front');
 				px.setAttribute('data-blue', '');
 				sign('hush', 6200);
-				arm.innerHTML = ARMS.point();
-				arm.dataset.kind = 'point';
-				arm.style.transform = 'none';
-				arm.hidden = false;
+				wink.finger(0, hand);
 				for (let j = 0; j < 7 && !off() && music.on; j++) await play(arm.firstChild, [{ transform: 'translateY(-5px)' }, { transform: 'translateY(2px)' }, { transform: 'translateY(-5px)' }], 860, 'ease-in-out');
 				if (off()) return;
 				arm.hidden = true;
@@ -555,7 +661,7 @@ export function gapo(root) {
 		for (const d of [1, -1]) { if (off()) return; px.style.transform = `rotate(${d * 7}deg)`; await wait(340); }
 		if (off()) return;
 		px.style.transform = 'none';
-		if (!music.on && b && !b.hidden && seen) return invite(false);
+		if (!music.on && b && seen) return invite(false);
 		go();
 	};
 	/** Now and then, in the middle of a walk or a dance, it comes back to him; then it is gone again. */
@@ -574,21 +680,31 @@ export function gapo(root) {
 	};
 	if (!calm) root.addEventListener('kmpr:gapo-pang', remember); // for tests
 	if (!calm) root.addEventListener('kmpr:gapo-nino', meet); // for tests
-	if (!calm) root.addEventListener('kmpr:gapo-stage', () => { moods = 2; clearTimeout(qT); quirk(); }); // for tests
-	const quirk = async () => {
+	if (!calm) root.addEventListener('kmpr:gapo-gobi', outing); // for tests
+	if (!calm) root.addEventListener('kmpr:gapo-hour', (e) => { clock.fake = e.detail ?? null; if (e.detail != null) daytime(); }); // for tests: it is so many o'clock (0 to 23); nothing = the real hour again
+	if (!calm) root.addEventListener('kmpr:gapo-at', (e) => { if (busy) return; halt(); x = inside(e.detail); go(); }); // for tests: stands there
+	if (!calm) root.addEventListener('kmpr:gapo-stage', () => { moods = 2; clearTimeout(qT); quirk('stage'); }); // for tests
+	if (!calm) root.addEventListener('kmpr:gapo-quirk', (e) => { moods = 0; clearTimeout(qT); quirk(e.detail); }); // for tests: one mood by name
+	if (!calm) root.addEventListener('kmpr:gapo-move', async (e) => { if (busy) return; halt(); const me = turn; acting = true; await enter('dance'); await dance.move(e.detail); if (me === turn) go(); }); // for tests: one dance by name
+	const quirk = async (want) => {
 		qT = 0;
-		if (busy || music.on || calm || !seen || document.hidden || x < 0) { if (!music.on && !busy) qT = setTimeout(quirk, 3000); return; }
-		if (tale.due()) return meet();
-		if (tale.pang()) return remember();
-		if (due()) return doze();
+		if (busy || music.on || calm || !seen || document.hidden) { if (!music.on && !busy) qT = setTimeout(() => quirk(), 3000); return; }
+		if (!want) {
+			if (tale.due() && clear()) return meet();
+			if (friendly()) return outing();
+			if (tale.pang()) return remember();
+			if (due()) return doze();
+			if (day.due() && moods % 3 !== 2) return daytime();
+		}
 		halt();
-		const own = ++moods % 3 === 0 && tale.quirk(), me = turn, name = own ? 'stage' : quirks.next(Object.keys(QUIRK));
+		const own = ++moods % 3 === 0 && tale.quirk(), me = turn, name = own ? 'stage' : (want in QUIRK && want) || quirks.next(Object.keys(QUIRK).filter((k) => k !== 'nap' || Date.now() - came > lasts('napMood')));
 		root.dataset.quirk = name; // for tests
 		acting = true;
-		await enter();
+		await enter(own ? own.reach : name);
 		for (const step of own ? own() : QUIRK[name]()) { if (me !== turn) return; await step(); }
 		if (me === turn) go();
 	};
+	measure();
 	put();
 	go();
 	// No music: he asks for it, soon after you arrive and half a minute after you switched it off, then more and more seldom,
@@ -611,8 +727,20 @@ export function gapo(root) {
 	let shown = true, hushed = false;
 	const rest = () => { seen = shown && !hushed; if (walk) seen ? walk.play() : walk.pause(); root.classList.toggle('is-still', !seen); };
 	addEventListener('kmpr:hub-hush', (e) => { hushed = e.detail; if (hushed) { say.hidden = true; leak(false); } rest(); });
-	new IntersectionObserver((e) => { shown = e[0].isIntersecting; rest(); }, { rootMargin: '60px' }).observe(btn.closest('[data-parade]'));
-	// a new width: carry on from where he is
+	// the last entry: when the phone is turned, «gone» and «back» arrive together
+	new IntersectionObserver((e) => { shown = e[e.length - 1].isIntersecting; rest(); }, { rootMargin: '60px' }).observe(btn.closest('[data-parade]'));
+	// a new width (the phone is turned): carry on from where he is, or from the nearest place that is still on the page; a finger that pointed at the button points anew from there
 	let W = root.clientWidth;
-	addEventListener('resize', () => { if (root.clientWidth === W || busy) return; W = root.clientWidth; halt(); x = inside(x); go(); }, { passive: true });
+	addEventListener('resize', () => {
+		if (root.clientWidth === W) return;
+		W = root.clientWidth;
+		measure();
+		if (cut) return cut();
+		if (busy) { if (!out) { x = inside(x); put(); } return; }
+		const again = asking;
+		halt();
+		x = inside(x);
+		go();
+		if (again) later(nth, 1200);
+	}, { passive: true });
 }

@@ -4,6 +4,7 @@
  */
 import { worn } from './gapo-acts.js';
 import { moves } from './gapo-moves.js';
+import { lasts, TIRED } from './gapo-clock.js';
 
 export const BEAT = 60000 / 102; // BPM of lib/hub-music.js
 export const music = { on: false, at: 0 };
@@ -24,8 +25,8 @@ export function deck(key) {
 	};
 }
 
-/** el: who moves (left = 0, transform only) · px: his body · face(name) · get/set: his x · room(): largest x */
-export function dancer({ el, px, face, get, set, room }) {
+/** el: who moves (left = 0, transform only) · px: his body · face(name) · get/set: his x · low(), room(): smallest and largest x */
+export function dancer({ el, px, face, get, set, room, low = () => 0 }) {
 	let live = [], go = 0, last = '';
 	const bag = deck();
 	let joy = false;
@@ -94,7 +95,7 @@ export function dancer({ el, px, face, get, set, room }) {
 		return run(el, Array.from({ length: n + 1 }, (_, i) => ({ transform: tx(from + ((to - from) * i) / n), easing: step ? 'cubic-bezier(.3,0,.2,1)' : 'linear' })), { duration: BEAT * beats });
 	};
 	/** A free stretch of d px, to the side that has the room; prefers the way he looks. */
-	const aim = (d, side) => { const x = get(), R = room(); if (x + d * side > R || x + d * side < 0) side = -side; return [Math.max(0, Math.min(R, x + d * side)), side]; };
+	const aim = (d, side) => { const x = get(), R = room(), L = low(); if (x + d * side > R || x + d * side < L) side = (R - x > x - L) ? 1 : -1; return [Math.max(L, Math.min(R, x + d * side)), side]; };
 	let way = 1;
 	const MOVE = {
 		/** struts along, bouncing (the bounce is CSS) */
@@ -186,7 +187,7 @@ export function dancer({ el, px, face, get, set, room }) {
 	const BREAK = {
 		async amble() {
 			const R = room(), from = get(), n = 3 + Math.floor(Math.random() * 4);
-			const [to, s] = aim(Math.min(n * 24, Math.max(from, R - from)), Math.random() < 0.7 ? way : -way);
+			const [to, s] = aim(Math.min(n * 24, Math.max(from - low(), R - from)), Math.random() < 0.7 ? way : -way);
 			way = s;
 			pose(`scaleX(${s})`);
 			show('walk');
@@ -241,15 +242,15 @@ export function dancer({ el, px, face, get, set, room }) {
 		},
 	};
 	const HEAVY = ['headspin', 'worm', 'flip', 'cossack', 'guitar'];
-	let power = 5, plan = [];
-	/** What comes next when nobody asks for a certain dance: one dance, then a breather; after a handful he is out of breath. */
+	let power = null, plan = [];
+	/** What comes next when nobody asks for a certain dance: one dance, then a breather; after a long while (TIRED in gapo-clock.js) he is out of breath. */
 	const next = () => {
 		if (!plan.length) {
 			const m = bag.next(Object.keys(MOVE));
-			power -= HEAVY.includes(m) ? 2 : 1;
+			power = (power ?? lasts('dances')) - (HEAVY.includes(m) ? 2 : 1);
 			plan = [m];
 			if (power > 0) plan.push(Math.random() < 0.6 ? 'amble' : pick(['look', 'nod']));
-			else { plan.push(pick(['pant', 'sit']), pick(['look', 'amble'])); power = 4 + Math.floor(Math.random() * 3); }
+			else { plan.push(pick(['pant', 'sit']), pick(['look', 'amble'])); power = lasts('more') + Math.random() * TIRED.spread; }
 		}
 		return plan.shift();
 	};

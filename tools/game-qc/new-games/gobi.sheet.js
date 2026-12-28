@@ -1,5 +1,5 @@
 /**
- * «گوبی», the pear, Bibo's best friend: design sheet, NOT on the site yet (javascript/games/BIBO-STORY.md).
+ * «گوبی», the pear, Bibo's best friend: design sheet. On the site since 2026-12-28 (lib/gapo-gobi.js has the faces of his scene: change both).
  * Same pixel as Bibo (10 wide = 40px on the board), 3 rows taller. out/gobi.png
  */
 const { launch, OUT } = require('./_lib'), fs = require('fs'), T = __dirname + '/../../../themes/kmpr/';

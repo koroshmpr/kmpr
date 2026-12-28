@@ -305,7 +305,7 @@ add_action('wp_head', function () {
     }
     $base  = wp_parse_url(get_post_type_archive_link('game'), PHP_URL_PATH) ?: '/games/';
     $rules = array(
-        'prerender' => array(array('where' => array('and' => array(array('href_matches' => $base . '*'), array('not' => array('href_matches' => '*\\?*')), array('not' => array('href_matches' => '*.webmanifest')))), 'eagerness' => 'moderate')),
+        'prerender' => array(array('where' => array('and' => array(array('href_matches' => $base . '*'), array('not' => array('href_matches' => '*\\?*')), array('not' => array('href_matches' => '*.webmanifest')), array('not' => array('href_matches' => $base . 'coffee/*')))), 'eagerness' => 'moderate')), // the coffee page leaves by itself
         'prefetch'  => array(array('where' => array('href_matches' => $base . '*'), 'eagerness' => 'moderate')),
     );
     echo '<script type="speculationrules">' . wp_json_encode($rules, JSON_UNESCAPED_SLASHES) . '</script>' . "\n";

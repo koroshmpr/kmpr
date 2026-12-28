@@ -695,6 +695,7 @@ function kmpr_panel_rest_player(WP_REST_Request $req)
     $item['device'] = kmpr_env_device_label($env);
     $item['place'] = kmpr_env_place_label($env);
     $item['secrets'] = kmpr_secrets_of(array($row['player_id']))[$row['player_id']] ?? null; // games of «بیبو»
+    $item['coffee']  = kmpr_coffee_of($row['player_id']); // clicks on «یک قهوه مهمان کن»
     return $item;
 }
 
@@ -873,7 +874,7 @@ function kmpr_panel_rest_revenue(WP_REST_Request $req)
         'variants' => $variants,
         'totals'   => array(
             'plays'   => kmpr_panel_am_plays($s),
-            'support' => array('i' => $n('sup.hub.i') + $n('sup.over.i') + $n('sup.side.i') + $n('sup.modal.i') + $n('sup.page.i'), 'c' => $n('sup.hub.c') + $n('sup.over.c') + $n('sup.side.c') + $n('sup.modal.c') + $n('sup.page.c')),
+            'support' => kmpr_am_support_sum($s),
             'adv'     => array('i' => $n('adv.i'), 'c' => $n('adv.c')),
             'spc'     => array('i' => $n('spc.i'), 'c' => $n('spc.c')),
             'signups' => kmpr_panel_count_posts_since(KMPR_AM_CPT, 'private'),

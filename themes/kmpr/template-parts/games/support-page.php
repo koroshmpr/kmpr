@@ -22,7 +22,7 @@ $games  = get_post_type_archive_link('game');
                 <p class="ks__lead"><?= esc_html(kmpr_am_opt('am_support_text')); ?></p>
                 <p class="kc-sup__thanks" data-am-thanks role="status" hidden><?= esc_html(kmpr_am_opt('am_support_thanks')); ?></p>
                 <div class="ks__cta">
-                    <a class="kc-btn kc-btn--p" href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?>><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?><span>حمایت با یک قهوه</span></a>
+                    <a class="kc-btn kc-btn--p" href="<?= esc_url(kmpr_coffee_url('page')); ?>"<?= $ext; // phpcs:ignore ?>><?= kmpr_am_icon('coffee', 20); // phpcs:ignore ?><span>حمایت با یک قهوه</span></a>
                     <a class="kc-btn kc-btn--g" href="<?= esc_url($games); ?>">برگشت به بازی‌ها</a>
                 </div>
             </div>
@@ -57,12 +57,12 @@ $games  = get_post_type_archive_link('game');
                 <?php else : ?>
                     <p>این صندلی‌ها منتظر اسم حامی‌ها هستند. اولی می‌تواند تو باشی.</p>
                     <div class="ks__seats">
-                        <a href="<?= esc_url(kmpr_am_support_url()); ?>"<?= $ext; // phpcs:ignore ?> aria-label="اولین حامی باش"><?= kmpr_am_icon('coffee', 24); // phpcs:ignore ?></a>
+                        <a href="<?= esc_url(kmpr_coffee_url('page')); ?>"<?= $ext; // phpcs:ignore ?> aria-label="اولین حامی باش"><?= kmpr_am_icon('coffee', 24); // phpcs:ignore ?></a>
                         <?php for ($i = 0; $i < 7; $i++) : ?><i style="--i:<?= (int) $i; ?>" aria-hidden="true"></i><?php endfor; ?>
                     </div>
                     <ol class="ks__how">
-                        <li>یک قهوه مهمان کن و اسمت را در پیام حمایت بنویس.</li>
-                        <li>اسمت را همین‌جا اضافه می‌کنم؛ اگر نخواهی، ناشناس می‌ماند.</li>
+                        <li>یک قهوه مهمان کن و اسمت را همان‌جا بنویس.</li>
+                        <li>اسمت این‌جا اضافه می‌شود؛ اگر نخواهی، ناشناس می‌ماند.</li>
                     </ol>
                 <?php endif; ?>
             </section>

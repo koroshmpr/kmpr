@@ -3,7 +3,8 @@
  * - stage(): where this player stands in the secret games. In between his ordinary moods he shows what that place feels like:
  *   a hint for who is stuck, never a sentence that gives it away.
  * - «نینو»: somebody of his own kind who runs past, very rarely and only for people who stay long. He runs after her and
- *   comes back alone, asks for silence, forgets why, and now and then it comes back to him (gapo.js: blue, remember). Nothing on the site explains her: keep it so until her game exists.
+ *   comes back alone, asks for silence, forgets why, and now and then it comes back to him (gapo.js: blue, remember). None of that
+ *   may play unless this visitor has really seen her on this visit: nino() watches that the board is in view the whole time (gapo.js guest), saw() remembers it. Nothing on the site explains her: keep it so until her game exists.
  */
 import { pix, worn } from './gapo-acts.js';
 import { freed, has } from './secrets.js';
@@ -28,7 +29,7 @@ export function stage() {
 const HEADSET = ['..oooooooo..', '.oo......oo.', 'oo........oo', 'kk........kk', 'kk........kk'];
 const ART = {
 	poke: () => worn(['..kkk...', '.krrrkkk', 'krrrrrrk', 'krrrrkkk', '.kkkk...'], 'is-hand', -60, -6),
-	hole: () => worn(HEADSET, 'is-set', -24, -18) + worn(['kkkkkkkkkkkkk', '.kkkkkkkkkkk.'], 'is-it', 34, 16),
+	hole: () => worn(HEADSET, 'is-set', -24, -18) + worn(['kkkkkkkkkkkkk', '.kkkkkkkkkkk.'], 'is-it', 34, 12),
 	melon: () => worn(HEADSET, 'is-set', -24, -18) + worn(['..glgg..', '.glgglg.', 'gglgglgg', 'gglgglgg', 'gglgglgg', 'gglgglgg', '.glgglg.', '..glgg..'], 'is-it', 40, -12),
 	rain: () => worn(HEADSET, 'is-set', -24, -18) + worn(['...ssss....', '.ssssssss..', 'sssssssssss', '...........', 't...t...t..', '..t...t...t', 't...t...t..'], 'is-it', -22, -56),
 	bat: () => worn(HEADSET, 'is-set', -24, -18) + worn(['s..s.s..s', 'sssssssss', 'sssksksss', '..sssss..', '...s.s...'], 'is-it', 50, -40),
@@ -37,10 +38,12 @@ const ART = {
 	snake: () => worn(['ggggggggg...', 'glglglgkgg..', 'gggggggggrr.', '.ggggggg....'], 'is-it', -110, 4),
 	screen: () => worn(['kkkkkkkkkkkkk', 'k...........k', 'k.gggg......k', 'k....g..r...k', 'k....g......k', 'k...........k', 'kkkkkkkkkkkkk'].map((l, y) => (y && y < 6 ? l.replace(/\./g, 'n') : l)), 'is-it', -26, -56),
 	door: () => worn(['kkkkkkkkk', 'kbbbbbbbk', 'kbdddddbk', 'kbdkwkdbk', 'kbdkkkdbk', 'kbdddddbk', 'kbbbbbobk', 'kbbbbbbbk', 'kbdddddbk', 'kbbbbbbbk', 'kkkkkkkkk'], 'is-it', 30, -24) + worn(['.kkk.', 'krrrk', 'krrrk', '.kkk.'], 'is-hand', 12, -4),
-	pad: () => worn(['....rr.....', '....kk.....', '....kk.....', 'kkkkkkkkkkk', 'koyokkktktk', 'kkkkkkkkkkk'], 'is-it', -22, -2),
+	pad: () => worn(['....rr.....', '....kk.....', '....kk.....', 'kkkkkkkkkkk', 'koyokkktktk', 'kkkkkkkkkkk'], 'is-it', -22, -4),
 	/** Drawn over his side: the lid hangs, the brow hurts, no smile, a tear. */
 	sad: () => `<svg class="is-sad" style="position:absolute;left:-20px;top:-20px" width="40" height="40" viewBox="0 0 10 10" shape-rendering="crispEdges"><path fill="#ff4d5a" d="M5 3h3v1.1h-3zM5.4 6.3h4.3v1.7h-4.3z"/><path fill="#05070f" d="M7 2.4h1.4v0.45h-1.4zM5.9 2.8h1.4v0.45h-1.4zM4.8 3.2h1.4v0.45h-1.4z"/><path fill="#7c1220" d="M6.1 7.3h0.5v0.45h-0.5zM6.6 6.85h1.9v0.45h-1.9zM8.5 7.3h0.5v0.45h-0.5z"/><path fill="#9fd8ff" d="M5.1 6.1h0.6v1h-0.6z"/></svg>`,
 };
+/** What each mood needs beside him, left and right (gapo.js REACH). */
+const REACH = { poke: [78, 10], guard: [16, 78], dream: [118, 36], origin: [18, 18], knock: [18, 54], versus: [18, 18] };
 const HAZARD = ['hole', 'melon', 'rain', 'bat', 'crab'];
 
 /** Exactly his own shape in pink, with a small smile, long lashes and a small bow by the leaf: from the side (two steps) and from the front. */
@@ -56,7 +59,7 @@ const NINO = {
 
 /**
  * h = the hands of gapo.js: root, btn, px, arm, face, look, put, play, wait, inside, sign, talk, sound, here(), x, dir, size.
- * Returns { quirk, due, nino }.
+ * Returns { quirk, due, nino, pang, hurt, sad, time }.
  */
 export function story(h) {
 	const { root, btn, px, arm, face, look, put, play, wait, inside, sign, talk, sound } = h;
@@ -119,7 +122,7 @@ export function story(h) {
 				yield () => { arm.hidden = true; px.removeAttribute('data-wow'); h.dir = -1; look(); face(''); return wait(1100); };
 				return;
 			}
-			for (const r of [90, 180, 270, 360]) yield async () => { const t = (a) => `translateY(${[0, -4, 0, -4][(a / 90) % 4]}px) rotate(${a}deg)`; play(arm, [at(`rotate(${r - 90}deg)`), at(`rotate(${r}deg)`)], 420, 'ease-in-out'); await play(px, [at(t(r - 90)), at(t(r))], 420, 'ease-in-out'); arm.style.transform = `rotate(${r}deg)`; px.style.transform = t(r); arm.style.transformOrigin = '0 0'; px.style.transformOrigin = '50% 50%'; await wait(420); };
+			for (const r of [90, 180, 270, 360]) yield async () => { arm.style.transformOrigin = '0 0'; px.style.transformOrigin = '50% 50%'; const t = (a) => `translateY(${[0, -4, 0, -4][(a / 90) % 4]}px) rotate(${a}deg)`; play(arm, [at(`rotate(${r - 90}deg)`), at(`rotate(${r}deg)`)], 420, 'ease-in-out'); await play(px, [at(t(r - 90)), at(t(r))], 420, 'ease-in-out'); arm.style.transform = `rotate(${r}deg)`; px.style.transform = t(r); await wait(420); };
 			yield () => { arm.style.transform = px.style.transform = 'none'; px.style.transformOrigin = arm.style.transformOrigin = ''; arm.hidden = true; front(); return hop(-16); };
 			yield () => wait(500);
 		},
@@ -158,13 +161,20 @@ export function story(h) {
 	const KEY = 'kmpr_gapo_nino', n = { t: 0, next: 300, met: 0, ...json(KEY) };
 	const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) { /* private mode */ } };
 	let i = 0;
+	const t0 = n.t;
 	setInterval(() => { if (document.hidden || !h.seen()) return; n.t += 5; if (++i % 6 === 0) keep(); }, 5000);
+	// two tabs share one story: whoever comes to the front goes on from what the other one has written
+	document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); else { const o = json(KEY); if (o.t > n.t) Object.assign(n, o); } });
+	/** Has she run past before the eyes of this visitor, and he after her, in this tab within the last three quarters of an hour? */
+	const SAW = 'kmpr_gapo_saw';
+	let sawAt = 0; try { sawAt = Number(sessionStorage.getItem(SAW)) || 0; } catch (e) { /* private mode */ }
+	const saw = () => Date.now() - sawAt < 27e5;
 
-	const nino = async () => {
-		const W = root.clientWidth, S = h.size, x0 = h.x, d = x0 > W / 2 ? 1 : -1, from = d > 0 ? -S : W, out = d > 0 ? W + S : -S * 2;
-		n.met++;
-		n.next = n.t + 1500 + Math.random() * 1200;
-		keep();
+	/** Her visit, with g = { play, wait, live } of gapo.js guest(): true = she was seen, he ran after her and came back alone; false = it broke off. */
+	const nino = async (g) => {
+		const { play, wait, live } = g, W = root.clientWidth, S = h.size, x0 = h.x, d = x0 > W / 2 ? 1 : -1, from = d > 0 ? -S : W, out = d > 0 ? W + S : -S * 2;
+		const hop = (y, ms) => play(px, [at('none'), at(`translateY(${y}px)`), at('none')], ms);
+		n.next = n.t + 120; // broken off before anybody saw her: another time, soon
 		root.dataset.quirk = 'nino'; // for tests
 		const el = document.createElement('span');
 		el.className = 'kc-nino';
@@ -183,6 +193,7 @@ export function story(h) {
 		look();
 		face('');
 		await past;
+		if (!live()) return false;
 		h.dir = d;
 		px.style.transform = 'none';
 		face('front');
@@ -192,12 +203,15 @@ export function story(h) {
 		sign('heart', 1500);
 		await play(el, [at(`translateX(${stop}px)`), at(`translate(${stop}px,-9px)`), at(`translateX(${stop}px)`)], 240);
 		await wait(420);
+		if (!live()) return false;
 		const gone = run(stop, out, 300);
 		await wait(330);
+		if (!live()) return false;
 		px.removeAttribute('data-wow');
 		look();
 		face('open');
 		await hop(-12, 220);
+		if (!live()) return false;
 		look();
 		face('walk');
 		root.classList.add('is-chase');
@@ -206,7 +220,17 @@ export function story(h) {
 		await gone;
 		root.classList.remove('is-chase');
 		el.remove();
+		if (!live()) return false;
+		// she was here, she was seen, and he ran after her: from now on it may hurt
+		sawAt = Date.now();
+		try { sessionStorage.setItem(SAW, String(sawAt)); } catch (e) { /* private mode */ }
+		n.met++;
+		n.next = n.t + 1500 + Math.random() * 1200;
+		n.ache = n.t + 40;
+		n.gap = 80;
+		keep();
 		await wait(2600); // nobody on the board
+		if (!live()) return false;
 		// alone again, slowly, and he keeps looking back
 		h.dir = -d;
 		h.x = d > 0 ? W - Math.min(190, W * 0.45) : Math.min(150, W * 0.36);
@@ -217,16 +241,16 @@ export function story(h) {
 		sad();
 		put();
 		await play(btn, [at(`translateX(${out}px)`), at(`translateX(${h.x}px)`)], (Math.abs(out - h.x) / 34) * 1000, 'linear');
+		if (!live()) return false;
 		face('');
 		await wait(700);
+		if (!live()) return false;
 		h.dir = d;
 		look();
 		sad();
 		talk('nino', false);
 		await wait(2300);
-		n.ache = n.t + 40;
-		n.gap = 80;
-		keep();
+		return live();
 	};
 
 	return {
@@ -234,12 +258,17 @@ export function story(h) {
 		quirk() {
 			const [k, at2] = stage();
 			root.dataset.stage = k; // for tests
-			return MOOD[k] ? () => MOOD[k](at2) : null;
+			return MOOD[k] ? Object.assign(() => MOOD[k](at2), { reach: REACH[k] }) : null;
 		},
-		due: () => n.t >= n.next,
+		/** Her usual rhythm; who still has to find him with a broken heart (it opens the next secret) sees her after five minutes of this visit as well. */
+		due: () => n.t >= n.next || (stage()[0] === 'alone' && !saw() && n.t - t0 >= 300),
+		/** Seconds with the board in view: over all visits, and in this one. */
+		time: () => [n.t, n.t - t0],
+		/** Was she here just now? */
+		fresh: () => Date.now() - sawAt < 9e4,
 		sad: () => { show('sad'); arm.style.transform = `scaleX(${h.dir})`; },
-		/** He thinks of her: 40 seconds after she left, then each time twice as long as before, up to a quarter of an hour (sooner for who still has to find him like that: it opens the next secret). */
-		pang: () => n.ache > 0 && n.t >= n.ache,
+		/** He thinks of her: 40 seconds after she left, then each time twice as long as before, up to a quarter of an hour (sooner for who still has to find him like that: it opens the next secret). Never for somebody who has not seen her on this visit. */
+		pang: () => saw() && n.ache > 0 && n.t >= n.ache,
 		hurt() { n.ache = n.t + (n.gap || 80); n.gap = Math.min(stage()[0] === 'alone' ? 200 : 900, (n.gap || 80) * 2); keep(); },
 		nino,
 	};

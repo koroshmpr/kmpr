@@ -16,8 +16,9 @@ import settings from './screens/settings.js';
 import records from './screens/records.js';
 import subs from './screens/subs.js';
 import arcade from './screens/arcade.js';
+import coffee from './screens/coffee.js';
 
-const SCREENS = { home, games, players, online, revenue, requests, feedback, roadmap, channels, settings, records, subs, arcade };
+const SCREENS = { home, games, players, online, revenue, requests, feedback, roadmap, channels, settings, records, subs, arcade, coffee };
 const NAV = [
 	{ key: 'home', path: '', label: 'خانه', icon: 'home' },
 	{ key: 'games', path: 'games/', label: 'بازی‌ها', icon: 'games' },
@@ -27,6 +28,7 @@ const NAV = [
 	{ key: 'feedback', path: 'feedback/', label: 'بازخوردها', icon: 'chat', badge: 'feedback', group: 'گیم‌سنتر' },
 	{ key: 'subs', path: 'subs/', label: 'اشتراک‌ها', icon: 'pass', badge: 'subs', group: 'گیم‌سنتر' },
 	{ key: 'revenue', path: 'revenue/', label: 'درآمد', icon: 'revenue', group: 'گیم‌سنتر' },
+	{ key: 'coffee', path: 'coffee/', label: 'قهوه‌ها', icon: 'coffee', group: 'گیم‌سنتر' },
 	{ key: 'arcade', path: 'arcade/', label: 'تنظیمات گیم‌سنتر', icon: 'sliders', group: 'گیم‌سنتر' },
 	{ key: 'requests', path: 'requests/', label: 'درخواست‌ها', icon: 'requests', badge: 'requests', group: 'سایت' },
 	{ key: 'channels', path: 'channels/', label: 'کانال‌ها', icon: 'megaphone', badge: 'channels', group: 'سایت' },

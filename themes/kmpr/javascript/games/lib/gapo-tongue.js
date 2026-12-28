@@ -78,4 +78,31 @@ export const PHRASE = {
 	sorry: [['sad', 'pu mi ro'], ['ask', 'mi ro pu']], // sorry, sorry!
 	phew: [['calm', 'mo pu ra'], ['sad', 'mo pu']], // that was close
 	like: [['glad', 'bi bo ti ki'], ['sly', 'ti ki bi bo']], // see? just like you
+	// with «گوبی» (lib/gapo-gobi.js); «ko bi» is how he says his name
+	gobi: [['glad', 'ko bi ko bi'], ['glad', 'ko bi ti ra']], // Gobi! coming, coming
+	keep: [['glad', 'bi bo mi ta ru'], ['calm', 'bi bo ta ro ru']], // the music is yours now, I'm off
+	start: [['glad', 'ti ra mi ta ru'], ['calm', 'ti ra ta ro ru']], // play some music if you like, I'm off
+	fun: [['glad', 'ko bi ra ra bo'], ['glad', 'ra ra ko bi']], // that was fun
+	whyoff: [['ask', 'ma ko bi bo'], ['sad', 'bi bo ma ko']], // why did you switch it off? on again, please
+	// the hour of the day (lib/gapo-hours.js)
+	am1: [['glad', 'to ra bi'], ['ask', 'to ra bi ma']], // good morning! or is it still last night
+	am2: [['ask', 'ka pe ma ko']], // where is my coffee? ah, in my hand
+	am3: [['calm', 'mu ra pe mu']], // up early, no idea why
+	am4: [['glad', 'mo ma mo ma bo']], // had breakfast? I had it twice
+	noon1: [['sad', 'pu ka ra mo']], // I am cooking, soon I am stewed apple
+	noon2: [['calm', 'mi ta ku ra']], // come into my shade
+	noon3: [['ask', 'mo ma ti ma']], // what is for lunch? I take all of it
+	noon4: [['ask', 'mo ma pe mu']], // did I have lunch? I forgot, once more then
+	pm1: [['glad', 'ta ki bi bo']], // tea and a game
+	pm2: [['sly', 'ti ka ti ka bo']], // one game, and then one more
+	pm3: [['ask', 'pe mu ti ka']], // there was something to do… never mind, play
+	pm4: [['ask', 'ta ki ma ko']], // I made tea; where did I put it
+	eve1: [['glad', 'to ra mu']], // good night! no, too early
+	eve2: [['calm', 'bi bo pe mu']], // today was lovely; what was it
+	eve3: [['glad', 'ti ti ri ra']], // the lights are on, how pretty
+	eve4: [['ask', 'mo ma mi ta']], // had dinner? keep some for me
+	late1: [['calm', 'mu mu ti ka']], // one more game, then bed
+	late2: [['calm', 'mu be mu be ma']], // I counted sheep: three, or four
+	late3: [['calm', 'pe pe mu']], // hush, everybody sleeps
+	late4: [['ask', 'ma ko mu mu']], // why are you awake
 };
