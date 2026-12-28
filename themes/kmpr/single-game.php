@@ -10,6 +10,7 @@ while (have_posts()) :
     $g        = kmpr_game_data(get_the_ID(), 'large');
     $stats    = kmpr_games_stats();
     $plays    = $stats['games'][$g['id']]['plays'] ?? 0;
+    $no_bibo  = kmpr_game_no_bibo($g['engine']);
     $is_online = !empty(kmpr_game_engines()[$g['engine']]['online']);
     // Related = same genre first (also feeds «بازی بعدی» on the game-over screen), then fill from the rest.
     $terms    = get_the_terms($g['id'], 'game_category');
@@ -57,10 +58,10 @@ while (have_posts()) :
                 <?php endif; ?>
                 <?php if (!$off && ($g['how'] || $g['controls'])) : ?>
                     <div id="gs-how" popover class="gs-pop">
-                        <p class="gs-pop__t">بیبو یادت می‌دهد چطور بازی کنی</p>
-                        <?php get_template_part('template-parts/games/how-bibo', null, array('steps' => $g['how'])); ?>
+                        <p class="gs-pop__t"><?= $no_bibo ? 'چطور بازی کنی' : 'بیبو یادت می‌دهد چطور بازی کنی'; ?></p>
+                        <?php get_template_part('template-parts/games/how-bibo', null, array('steps' => $g['how'], 'plain' => $no_bibo)); ?>
                         <?php if ($g['controls']) : ?><ul class="gs-pop__keys gs-only-mouse"><?php foreach ($g['controls'] as $c) : ?><li><kbd dir="ltr"><?= esc_html($c['key']); ?></kbd><span><?= esc_html($c['action']); ?></span></li><?php endforeach; ?></ul><?php endif; ?>
-                        <button type="button" class="gs-pop__x" popovertarget="gs-how" popovertargetaction="hide">فهمیدم، بیبو</button>
+                        <button type="button" class="gs-pop__x" popovertarget="gs-how" popovertargetaction="hide"><?= $no_bibo ? 'فهمیدم' : 'فهمیدم، بیبو'; ?></button>
                     </div>
                 <?php endif; ?>
             </div>
@@ -82,7 +83,7 @@ while (have_posts()) :
                     <?php if (!$off && ($g['how'] || $g['controls'] || $g['mobile'])) : ?>
                         <section class="gs-card gs-o-how" aria-labelledby="how-title">
                             <h2 id="how-title" class="gs-card__t"><?= esc_html(kmpr_game_opt('gs_how_title')); ?></h2>
-                            <?php get_template_part('template-parts/games/how-bibo', null, array('steps' => $g['how'])); ?>
+                            <?php get_template_part('template-parts/games/how-bibo', null, array('steps' => $g['how'], 'plain' => $no_bibo)); ?>
                             <?php if ($g['controls']) : ?>
                                 <div class="gs-keys gs-only-mouse">
                                     <h3>با کیبورد و ماوس</h3>

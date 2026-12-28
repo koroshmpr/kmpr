@@ -4,14 +4,15 @@
  * change of controls or rules in code is carried to them here, once per version. Only the listed fields are written.
  * Next time: change the entry, raise KMPR_GAMES_TEXTS_VERSION and give the entry that number as 'v': only entries newer than the site are written.
  *
- * Fields: title, excerpt, tag, how (one step per line), desk («key | action» per line), mob (one per line), content.
+ * Fields: title, excerpt, tag, how (one step per line), desk («key | action» per line), mob (one per line), content,
+ * cats (slugs of the genres; the first one is written on the cards).
  */
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
-const KMPR_GAMES_TEXTS_VERSION = 15;
+const KMPR_GAMES_TEXTS_VERSION = 16;
 
 function kmpr_games_texts()
 {
@@ -184,7 +185,8 @@ function kmpr_games_texts()
             'mob'  => 'بکش تا میله‌ها بلغزند، ضربه بزن تا شوت شود',
         ),
         'cut-scene' => array(
-            'v'       => 15, // 12: was «کات!»; 15: scene of the day and duel
+            'v'       => 16, // 12: was «کات!»; 15: scene of the day and duel; 16: genres
+            'cats'    => array('adventure', 'film'),
             'title'   => 'بدلکار',
             'excerpt' => 'بازی بدلکاری با کارگردان‌های شوخ و سخت‌گیر: از بام بپر، از هر چیزی آویزان شو و سالم فرود بیا. تنها، با صحنهٔ تازهٔ هر روز یا در دوئل آنلاین.',
             'tag'     => '۲۲ کارگردان سخت‌گیر، صحنهٔ تازهٔ هر روز و دوئل آنلاین',
@@ -259,6 +261,13 @@ add_action('admin_init', function () {
                     update_post_meta($id, $meta, $t[$k]);
                 }
             }
+            if (!empty($t['cats'])) {
+                $terms = array_filter(array_map(fn($c) => get_term_by('slug', $c, 'game_category'), $t['cats']));
+                if ($terms) {
+                    wp_set_object_terms($id, array_values(wp_list_pluck($terms, 'term_id')), 'game_category');
+                    update_post_meta($id, '_kmpr_main_cat', reset($terms)->slug);
+                }
+            }
             $post = array_filter(array('post_title' => $t['title'] ?? null, 'post_excerpt' => $t['excerpt'] ?? null, 'post_content' => $t['content'] ?? null)); // the address (slug) never changes
             if ($post) {
                 wp_update_post(array('ID' => $id) + $post);
@@ -273,6 +282,7 @@ add_action('admin_init', function () {
             wp_update_post(array('ID' => $p->ID, 'post_status' => 'draft'));
         }
     }
+    delete_transient('kmpr_games_stats');
     do_action('kmpr_purge_cache');
 }, 20);
 
