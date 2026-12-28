@@ -482,6 +482,7 @@ export const CATALOG = {
 		title: 'بدلکار',
 		kind: 'arcade',
 		category: 'film',
+		online: true,
 		achievements: [
 			{ id: 'land', title: 'هنوز زنده‌ام', desc: 'اولین فرود سالم', icon: '🎬' },
 			{ id: 'wish', title: 'هرچه شما بگویید', desc: 'خواستهٔ کارگردان را انجام بده', icon: '📣' },
@@ -491,6 +492,9 @@ export const CATALOG = {
 			{ id: 'nine', title: 'فرش قرمز', desc: 'هر ۹ ستارهٔ یک فیلم', icon: '🏆' },
 			{ id: 'cast', title: 'گروه بازیگران', desc: 'ده بازیگر را باز کن', icon: '🎭' },
 			{ id: 'hard', title: 'کارگردان راضی شد', desc: 'فیلم یکی از سخت‌گیرترین کارگردان‌ها را تمام کن', icon: '👑' },
+			{ id: 'daily', title: 'صحنهٔ روز', desc: 'در صحنهٔ روز سالم فرود بیا', icon: '📅' },
+			{ id: 'duel', title: 'نقش اول', desc: 'یک دوئل بدلکارها را ببر', icon: '🥇' },
+			{ id: 'online_win', title: 'برد آنلاین', desc: 'یک حریف آنلاین را ببر', icon: '🌐' },
 		],
 	},
 	'ramz-name': {

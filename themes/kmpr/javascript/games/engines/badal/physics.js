@@ -3,6 +3,9 @@
  * World: x to the right, y down. The stuntman is one body (centre, speed, angle) while he is in control; after a crash he is a
  * rag doll of points and sticks. One button: hold in the air = grab what is near, otherwise curl up and turn; on a roof = jump.
  *
+ * inc/games-badal.php is the same thing in PHP (the server counts the daily scene and the duel): change both or none, then run
+ * tools/game-qc/new-games/badal.php.mjs, which compares them take by take.
+ *
  * const sim = take(scene); sim.launch(vx, vy); sim.hold(true); sim.step(); sim.s, sim.log (what happened, for score and sound)
  */
 export const DT = 1 / 120;
@@ -13,11 +16,14 @@ const R = 20, REACH = 86, ARM = 62, RUN = 330;
 const TAU = Math.PI * 2;
 const wet = (p) => p.kind === 'hoz' || p.kind === 'shark';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** Everything here is exact arithmetic except these three, whose last digit differs from browser to browser (and in PHP): cut it off. */
+const cut = (v) => Math.floor(v * 1e9 + 0.5) / 1e9;
+const sin = (a) => cut(Math.sin(a)), cos = (a) => cut(Math.cos(a)), atan2 = (y, x) => cut(Math.atan2(y, x));
 /** Angle in −π…π, 0 = on his feet. */
 export const norm = (a) => a - TAU * Math.floor((a + Math.PI) / TAU);
 
 /** Where a moving thing is at time t (cranes, the lorry): there and back, soft at the ends. */
-export const shift = (o, t) => (o.move ? o.move[0] * Math.sin((t / o.move[1] + (o.move[2] || 0)) * TAU) : 0);
+export const shift = (o, t) => (o.move ? o.move[0] * sin((t / o.move[1] + (o.move[2] || 0)) * TAU) : 0);
 
 /* joints: 0 head 1 neck 2 hip 3 elbow 4 hand 5 elbow 6 hand 7 knee 8 foot 9 knee 10 foot */
 const STICKS = [[0, 1, 17], [1, 2, 32], [1, 3, 18], [3, 4, 18], [1, 5, 18], [5, 6, 18], [2, 7, 21], [7, 8, 22], [2, 9, 21], [9, 10, 22], [0, 2, 47]];
@@ -33,13 +39,13 @@ export function take(scene) {
 
 	const crash = (why, nx = 0, ny = -1) => {
 		if (s.mode === 'rag' || s.mode === 'done') return;
-		const sin = Math.sin(s.a), cos = Math.cos(s.a);
+		const sa = sin(s.a), ca = cos(s.a);
 		const pose = [[0, -37], [0, -20], [0, 12], [12, -10], [22, 2], [-12, -10], [-20, 4], [8, 28], [4, 46], [-6, 30], [-12, 48]];
 		// what he hits takes the speed towards it and gives a little back
 		const into = s.vx * nx + s.vy * ny;
 		if (into < 0) { s.vx -= 1.45 * into * nx; s.vy -= 1.45 * into * ny; }
 		s.rag = pose.map(([px, py]) => {
-			const x = s.x + px * cos - py * sin, y = s.y + px * sin + py * cos;
+			const x = s.x + px * ca - py * sa, y = s.y + px * sa + py * ca;
 			const vx = s.vx - s.w * (y - s.y) * 0.6, vy = s.vy + s.w * (x - s.x) * 0.6;
 			return { x, y, ox: x - vx * DT, oy: y - vy * DT };
 		});
@@ -56,6 +62,7 @@ export function take(scene) {
 		s.mode = 'done';
 		s.doneT = s.t;
 		s.goal = goal;
+		s.near = Math.floor(100 * Math.max(0, 1 - Math.abs(s.x - mid) / (goal.w / 2)) + 0.5); // 100 = the very middle
 		s.centre = Math.abs(s.x - mid) < goal.w * 0.2;
 		s.dive = wet(goal) && !lucky && Math.abs(Math.abs(tilt) - Math.PI) < 0.75;
 		note('land', { lucky: s.lucky });
@@ -74,7 +81,7 @@ export function take(scene) {
 		if (s.turned > TAU * 0.93) { s.turned -= TAU; s.flips++; note('flip'); }
 		for (const p of props) if (p.type === 'wind' && s.x > p.x && s.x < p.x + p.w && s.y > p.y && s.y < p.y + p.h) { s.vy -= p.up * DT; s.vx += (p.push || 0) * DT; if (p.hit < s.t - 1) { p.hit = s.t; note('wind', { i: p.i }); } }
 		s.vy = Math.min(s.vy + GY * DT, 1250);
-		if (scene.sway) s.vx += scene.sway[0] * Math.sin((s.t / scene.sway[1]) * TAU) * DT;
+		if (scene.sway) s.vx += scene.sway[0] * sin((s.t / scene.sway[1]) * TAU) * DT;
 		s.x += s.vx * DT;
 		s.y += s.vy * DT;
 		if (s.hold) for (const p of props) {
@@ -109,7 +116,7 @@ export function take(scene) {
 		const out = s.vx * dx + s.vy * dy;
 		s.vx -= out * dx;
 		s.vy -= out * dy;
-		const before = s.a, aim = Math.atan2(-dx, dy);
+		const before = s.a, aim = atan2(-dx, dy);
 		s.a = aim;
 		const da = norm(aim - before);
 		s.swung += da;
@@ -309,16 +316,34 @@ export function take(scene) {
 export const wished = (log, w) => log.filter((e) => (e.what === w.what || (w.what === 'foot' && e.what === 'roll')) && !e.limp && (!w.id || e.id === w.id)).length >= (w.n || 1);
 
 const PTS = { grab: 150, giant: 260, flip: 220, bounce: 120, break: 110, birds: 90, roll: 160, foot: 60, jump: 40, wind: 70, reel: 150, dive: 350, centre: 200 };
-/** Points of a take: every feat counts, and each new kind of feat raises the chain. */
+const MOST = { giant: 2, flip: 5 }; // hanging on one bar for ever is no stunt
+/** Points of a take: every feat counts (the same one only a few times), and each new kind of feat raises the chain. */
 export function points(log, ok) {
 	let sum = 0;
-	const kinds = new Set(), list = [];
+	const kinds = new Set(), list = [], seen = {};
 	for (const e of log) {
-		if (e.limp || !PTS[e.what]) continue;
+		if (e.limp || !PTS[e.what] || (seen[e.what] = (seen[e.what] || 0) + 1) > (MOST[e.what] || 6)) continue;
 		if (e.what !== 'reel') kinds.add(e.what + (e.id || ''));
 		const k = 1 + Math.min(kinds.size ? kinds.size - 1 : 0, 8) * 0.25, p = Math.round(PTS[e.what] * k);
 		sum += p;
 		list.push({ ...e, p, k });
 	}
 	return { sum: Math.round(ok ? sum + 300 : sum * 0.25), chain: kinds.size, list };
+}
+
+/** A whole take from its input { v:[vx, vy], keys:[[tick, hold]…] }: the finished sim. */
+export function replay(scene, { v, keys }) {
+	const sim = take(scene);
+	sim.launch(v[0], v[1]);
+	for (let q = 0; sim.s.mode !== 'done' && sim.s.n < 4000;) {
+		while (q < keys.length && keys[q][0] <= sim.s.n) sim.hold(keys[q++][1]);
+		sim.step();
+	}
+	return sim;
+}
+/** What a finished take is worth in the daily scene and the duel: { ok, stars, pts }; up to 100 for the middle, so that two
+ * good takes are seldom equal. Whole numbers only, as in PHP. */
+export function rate(sim, wish, level) {
+	const { s, log } = sim, w = wished(log, wish) ? 1 : 0, reels = log.filter((e) => e.what === 'reel').length >= 3 ? 1 : 0, stars = s.ok ? 1 + w + reels : 0;
+	return { ok: s.ok, stars, pts: Math.floor((points(log, s.ok).sum * (4 + level) * (s.ok ? 3 + stars : 4)) / 20 + 0.5) + (s.ok ? s.near : 0) };
 }

@@ -228,6 +228,7 @@ export async function createShell(root) {
 		setMode(m) {
 			currentMode = m || null;
 			setModeBtn();
+			setPauseBtn();
 			saveSnap(true);
 		},
 		/** Engines may call this after a meaningful state change (move, level) to autosave sooner. */
@@ -1101,6 +1102,7 @@ export async function createShell(root) {
 	sync();
 	// Engines may draw an attract-mode frame behind the start screen.
 	ensureInst();
+	const kitOf = () => api._matchUI || api._duel; // `_duel`: a game whose duel is only one of its parts («بدلکار»)
 	// Invite links: ?room=CODE → jump straight into the online room.
 	const roomCode = new URLSearchParams(window.location.search).get('room');
 	const snap = snapRead(engine);
@@ -1110,12 +1112,12 @@ export async function createShell(root) {
 		// From the hub lobby «ساخت اتاق»: open the game and create a private room right away.
 		history.replaceState(history.state, '', window.location.pathname); // before play(): it adds the entry «back» returns from
 		play();
-		setTimeout(() => api._matchUI && api._matchUI.create && api._matchUI.create(), 60);
+		setTimeout(() => kitOf() && kitOf().create && kitOf().create(), 60);
 	} else if (new URLSearchParams(window.location.search).get('find') && CATALOG[engine] && CATALOG[engine].online) {
 		// Lobby «حریف پیدا کن»: open the game and look for an opponent right away.
 		history.replaceState(history.state, '', window.location.pathname); // before play(): it adds the entry «back» returns from
 		play();
-		setTimeout(() => api._matchUI && (api._matchUI.quick || api._matchUI.open)(), 60);
+		setTimeout(() => kitOf() && (kitOf().quick || kitOf().open)(), 60);
 	} else if (snap && (snap.data || snap.mode)) {
 		restoreSnap(snap);
 	}

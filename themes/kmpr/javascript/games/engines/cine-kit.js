@@ -1,7 +1,7 @@
 /**
  * Shared kit of the «فیلم» games: canvas + loop + sound + panels + life cycle, so an engine only holds its own rules and
  * drawings. `cine(slug, make, opts)` returns { achievements, mount, destroy }; make(k) returns
- * { reset, update, draw, down?, move?, up?, key?, save?, load?, resize? }. All stories, characters, drawings and tunes in
+ * { reset(idle, opts), update, draw, down?, move?, up?, key?, save?, load?, resize?, live?, blocked?, destroy? }. All stories, characters, drawings and tunes in
  * these games are our own.
  */
 import { foley } from '../lib/foley.js';
@@ -283,7 +283,7 @@ export function cine(slug, make, { ratio = ['16/10', '3/4'], label = '', music }
 
 		const CODES = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'go', Enter: 'go', NumpadEnter: 'go', ShiftLeft: 'fast', ShiftRight: 'fast' };
 		L.on(window, 'keydown', (e) => {
-			if (!loop.running || ended || e.ctrlKey || e.metaKey || e.altKey) return;
+			if (!loop.running || ended || (game.blocked && game.blocked()) || e.ctrlKey || e.metaKey || e.altKey) return;
 			if (/^(input|textarea)$/i.test(e.target.tagName)) return;
 			if (k.open) {
 				const all = [...panel.querySelectorAll('button:not(:disabled)')], i = all.indexOf(document.activeElement);
@@ -339,7 +339,9 @@ export function cine(slug, make, { ratio = ['16/10', '3/4'], label = '', music }
 		});
 
 		const inst = {
-			start() {
+			/** A game with a duel (lib/match.js) runs on while the page is left alone. */
+			get noAutoPause() { return !!(game.live && game.live()); },
+			start(opts = {}) {
 				loop.stop();
 				clearTimeout(later);
 				ended = false;
@@ -352,7 +354,7 @@ export function cine(slug, make, { ratio = ['16/10', '3/4'], label = '', music }
 				sound.speed(1);
 				sound.rewind();
 				k.pad('');
-				game.reset();
+				game.reset(false, opts);
 				sound.play();
 				loop.start();
 			},
@@ -362,6 +364,7 @@ export function cine(slug, make, { ratio = ['16/10', '3/4'], label = '', music }
 				dead = true;
 				loop.stop();
 				clearTimeout(later);
+				game.destroy && game.destroy();
 				sound.destroy();
 				L.off();
 				cv.destroy();

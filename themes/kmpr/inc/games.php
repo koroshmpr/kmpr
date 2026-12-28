@@ -34,6 +34,7 @@ require_once __DIR__ . '/games-dice.php';
 require_once __DIR__ . '/games-takhte.php';
 require_once __DIR__ . '/games-film-duel.php';
 require_once __DIR__ . '/games-style.php';
+require_once __DIR__ . '/games-badal.php';
 require_once __DIR__ . '/games-golchin.php';
 require_once __DIR__ . '/games-rafigh.php';
 require_once __DIR__ . '/games-pasur.php';
@@ -96,7 +97,7 @@ function kmpr_game_engines()
         'desert-train' => array('label' => 'آخرین قطار کویر', 'max' => 300000, 'pps' => 500, 'min_ms' => 3000),
         'simorgh-station' => array('label' => 'ایستگاه سیمرغ', 'max' => 20000, 'pps' => 300, 'min_ms' => 3000),
         'cheragh' => array('label' => 'چراغ‌قوه', 'max' => 40000, 'pps' => 900, 'min_ms' => 3000),
-        'cut-scene' => array('label' => 'بدلکار', 'max' => 200000, 'pps' => 900, 'min_ms' => 3000),
+        'cut-scene' => array('label' => 'بدلکار (آنلاین)', 'max' => 200000, 'pps' => 900, 'min_ms' => 3000, 'online' => true),
         'ramz-name' => array('label' => 'رمزنامه', 'max' => 150000, 'pps' => 300, 'min_ms' => 3000),
         'server-ping'  => array('label' => 'پینگ سرور', 'max' => 200000, 'pps' => 600, 'min_ms' => 1500),
         'bits'         => array('label' => 'صفر و یک', 'max' => 30000, 'pps' => 150, 'min_ms' => 8000),

@@ -140,7 +140,8 @@ export const shaky = (scene, inp, N = 240, wish) => {
 	}
 	return [ok / N, wi / N];
 };
-function design(film, sc, level, tries) {
+export const seedAt = (n) => (seed = n);
+export function design(film, sc, level, tries) {
 	const caps = [...sc[2]].filter((c) => c < 'a'), wish = { what: WHAT[caps[0].toLowerCase()], n: caps.length };
 	if (new Set(caps).size > 1) throw new Error(`${film.id}: one kind of wish in a scene`);
 	let best = null, bestQ = 9, found = 0;
