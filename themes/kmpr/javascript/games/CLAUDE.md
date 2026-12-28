@@ -523,3 +523,10 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Price: one life. Free: the first visit and after a stage without a hit. The last life is never sold (no visit then). Taps in the first 450 ms count for nothing (a steering finger).
 - Every piece is painted on the astronaut (`paintAstronaut(g, gear, spent)`), so a new one needs: an entry in `GEAR`, its drawing, one real effect. Armour turns grey when used and is whole again in the next stage.
 - Achievement `gear` (three pieces in one run). Test: `QC_DEV=jota node jota.test.js [size]` in `tools/game-qc/new-games`.
+
+## 2026-12-28 — hub: phone hero, cards, «امروز», Bibo's games
+- Number of games: print `kmpr_games_live_count()` inside `data-games-n`; `hub.js gamesCount()` adds the secret games this visitor has found. Never write a number by hand.
+- Phones: the hero runs edge to edge and fills the first screen (swipe turns it); `.kc-pick` are playing cards: the first tap shows the game in the hero, a tap on the one on show opens it.
+- «امروز»: `.kc-td--go` (screenshot + week), `--day` (`.kc-goal` ring), `--luck` (`.kc-slot` machine). Colours `--a/--b` = poster look; the catalog carries them as `look`.
+- `lib/secrets.js`: found games are small cards in one row (`.kc-bibo`) with the link to /games/bibo/ under them.
+- `lib/wall-light.js`: the line and the walking Bibo only from 1024px; below that he looks out from behind a poster when the page rests (`peek`).

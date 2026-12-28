@@ -12,7 +12,7 @@ import { fa, esc } from './lib/util.js';
 import { drawHero } from './lib/hero.js';
 import { wallLight } from './lib/wall-light.js';
 import { gapo } from './lib/gapo.js';
-import { secrets } from './lib/secrets.js';
+import { foundCount, secrets } from './lib/secrets.js';
 import { lobbyChat } from './lib/lobby-chat.js';
 import { friendSlot } from './lib/friend-button.js';
 import { askButton, initAsks } from './lib/ask.js';
@@ -99,6 +99,12 @@ function spotlight() {
 			if (on) s.querySelectorAll('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
 		});
 		dots.forEach((d, k) => d.setAttribute('aria-selected', String(k === i)));
+		// phones: the card of the game on show comes into view, the page itself never moves
+		const row = $('.kc-picks', root), card = dots[i];
+		if (row && card && row.scrollWidth > row.clientWidth + 4) {
+			const a = row.getBoundingClientRect(), c = card.getBoundingClientRect();
+			row.scrollBy({ left: c.left + c.width / 2 - (a.left + a.width / 2), behavior: reduce ? 'instant' : 'smooth' });
+		}
 	};
 	const play = () => {
 		clearTimeout(timer);
@@ -116,7 +122,18 @@ function spotlight() {
 		};
 		if (d.tagName === 'A') {
 			d.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && pick());
-			d.addEventListener('focus', pick);
+			// a finger first brings the game up into the hero; a tap on the one already there opens it
+			let was = -1;
+			d.addEventListener('pointerdown', (e) => (was = e.pointerType === 'mouse' ? -1 : i));
+			d.addEventListener('focus', () => was < 0 && pick());
+			d.addEventListener('click', (e) => {
+				const n = Number(d.dataset.gcDot), other = was >= 0 && was !== n;
+				was = -1;
+				if (!other || e.metaKey || e.ctrlKey) return;
+				e.preventDefault();
+				show(n);
+				play();
+			});
 		} else {
 			d.addEventListener('click', () => {
 				show(Number(d.dataset.gcDot));
@@ -136,6 +153,19 @@ function spotlight() {
 		feat.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2));
 		feat.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(2));
 	});
+	// a swipe over the hero turns to the next game (right to left page: the next one waits on the left)
+	let from = null, swiped = false;
+	feat.addEventListener('touchstart', (e) => { from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; swiped = false; }, { passive: true });
+	feat.addEventListener('touchend', (e) => {
+		if (!from) return;
+		const dx = e.changedTouches[0].clientX - from[0], dy = e.changedTouches[0].clientY - from[1];
+		from = null;
+		if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+		swiped = true;
+		show(i + (dx > 0 ? 1 : -1));
+		play();
+	}, { passive: true });
+	feat.addEventListener('click', (e) => { if (swiped) { e.preventDefault(); swiped = false; } }, true);
 	root.addEventListener('pointerleave', () => {
 		root.classList.remove('is-paused');
 		play();
@@ -264,15 +294,21 @@ function daily() {
 	const d = store.player.daily && store.player.daily.date === today ? store.player.daily : {};
 	$$('[data-daily]').forEach((el) => {
 		const best = d[el.dataset.engine] || 0;
-		$('[data-daily-best]', el).textContent = best ? fa(best) : '—';
+		const most = $('[data-daily-best]', el), line = most.dataset.dailyBest; // the hub says it in words, the profile page as a number
+		if (!line) most.textContent = best ? fa(best) : '—';
+		else if (best) most.textContent = line.replace('{n}', fa(best));
 		$('[data-daily-done]', el).hidden = best < Number(el.dataset.target);
 		el.classList.toggle('is-done', best >= Number(el.dataset.target));
 		const bar = $('[data-daily-bar]', el), need = $('.kc-td__need', el), left = $('[data-daily-left]', el);
+		const ring = $('[data-daily-ring]', el);
+		if (ring) ring.style.strokeDashoffset = 100 - Math.min(100, (best / Number(el.dataset.target)) * 100);
 		if (bar) bar.style.width = `${Math.min(100, Math.round((best / Number(el.dataset.target)) * 100))}%`;
+		const cta = $('[data-daily-cta]', el);
+		if (cta && best >= Number(el.dataset.target)) cta.textContent = 'باز هم بازی کن';
 		if (need) need.hidden = best >= Number(el.dataset.target);
 		if (left) {
 			const now = new Date(), h = 23 - now.getHours();
-			left.textContent = h > 0 ? `، ${fa(h)} ساعت مانده` : `، ${fa(60 - now.getMinutes())} دقیقه مانده`;
+			left.textContent = (left.dataset.dailyLeft ? '' : '، ') + (h > 0 ? `${fa(h)} ساعت مانده` : `${fa(60 - now.getMinutes())} دقیقه مانده`);
 		}
 	});
 }
@@ -349,14 +385,14 @@ function streak() {
 		const img = $('[data-resume-img]', el);
 		if (img && (gm.shot || gm.cover)) img.src = gm.shot || gm.cover;
 		title.textContent = gm.title;
-		el.style.setProperty('--accent', gm.accent || '');
+		(gm.look || []).forEach((c, i) => el.style.setProperty(i ? '--b' : '--a', c));
 		sub.textContent = last[1].best > 0 ? `رکوردت ${fa(last[1].best)} است؛ یک دست دیگر بزن و بشکنش` : `${fa(last[1].plays || 1)} بار بازی کرده‌ای؛ هنوز تمام نشده`;
 		const cta = $('[data-resume-cta]', el);
 		if (cta) cta.textContent = last[1].best > 0 ? 'رکوردت را بزن' : 'یک دست دیگر';
 		// the last seven days, today at the end
 		const week = $('[data-streak-days]', el);
 		if (week) {
-			week.innerHTML = [6, 5, 4, 3, 2, 1, 0].map((i) => { const x = new Date(); x.setDate(x.getDate() - i); return `<i class="${has.has(day(x)) ? 'is-on' : ''}${i ? '' : ' is-now'}"></i>`; }).join('') + `<span>${n > 1 ? `${fa(n)} روز پشت‌سرهم` : has.has(today) ? 'امروز بازی کردی' : 'امروز را هم روشن کن'}</span>`;
+			week.innerHTML = [6, 5, 4, 3, 2, 1, 0].map((i) => { const x = new Date(); x.setDate(x.getDate() - i); return `<i class="${has.has(day(x)) ? 'is-on' : ''}${i ? '' : ' is-now'}">${'یدسچپجش'[x.getDay()]}</i>`; }).join('') + `<span>${n > 1 ? `${fa(n)} روز پشت‌سرهم` : has.has(today) ? 'امروز بازی کردی' : 'امروز را هم روشن کن'}</span>`;
 			week.hidden = false;
 		}
 	} else {
@@ -669,6 +705,15 @@ function tabs() {
 }
 
 /* ---------------- phones: one game grid filtered by the sticky genre chips (no reload, #cat-<slug>) ---------------- */
+/** How many games there are for this visitor: the published ones and the secret ones already found. The same number everywhere. */
+function gamesCount() {
+	$$('[data-games-n]').forEach((el) => {
+		const n = fa(Number(el.dataset.gamesN) + foundCount());
+		if ('placeholder' in el) el.placeholder = `اسم بازی، بین ${n} بازی`;
+		else el.textContent = n;
+	});
+}
+
 function gridFilter() {
 	const all = $('[data-gc-all]');
 	const bar = $('[data-gc-chips]');
@@ -808,6 +853,8 @@ export function initHub() {
 	quickPlay();
 	gridFilter();
 	secrets();
+	gamesCount();
+	addEventListener('kmpr:secret-found', gamesCount);
 	$$('.kc-wall').forEach(wallLight);
 	machine();
 	gapo($('[data-parade]'));

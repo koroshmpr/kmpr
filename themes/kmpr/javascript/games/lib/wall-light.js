@@ -1,5 +1,5 @@
 /**
- * The line in the gutters of the poster wall: it grows down between the cards as the page scrolls. At its head runs «بیبو»,
+ * Wide screens: the line in the gutters of the poster wall. It grows down between the cards as the page scrolls. At its head runs «بیبو»,
  * the arcade's own 10×10 pixel character (a box with teeth and a joystick antenna), sized to the gutter so he never covers
  * a poster; he goes into the machine in the last cell. The
  * poster beside him gets a frame.
@@ -11,6 +11,36 @@
 // two pixel frames, symbols in template-parts/games/hub.php
 const GAPO = '<svg class="is-a" viewBox="0 0 10 10"><use href="#kc-gapo-a"/></svg><svg class="is-b" viewBox="0 0 10 10"><use href="#kc-gapo-b"/></svg><svg class="is-f" viewBox="0 0 10 10"><use href="#kc-gapo-h"/><path d="M1 9h2v1H1z"/><path d="M6 9h2v1H6z"/></svg>';
 
+/**
+ * Phones: no line and no walk (the gutters are too narrow, and wide posters cut them). When the page comes to rest he looks
+ * out from behind the top edge of a poster, looks about and ducks again; the first move of the page sends him down.
+ */
+function peek(wall, host, cards) {
+	const li = host('', `<div class="kc-peek"><i class="kc-px"><svg viewBox="0 0 10 10"><use href="#kc-gapo-c"/></svg></i></div>`), him = li.firstChild, SIZE = 38;
+	let timer = 0, last = null, turns = 0, seen = false;
+	const down = () => { clearTimeout(timer); him.classList.remove('is-up'); };
+	const up = () => {
+		if (!seen || !phone.matches || document.hidden || turns >= 3) return;
+		const y0 = wall.getBoundingClientRect().top;
+		const near = cards().filter((q) => q.el !== last && y0 + q.y > innerHeight * 0.24 && y0 + q.y < innerHeight * 0.78);
+		if (!near.length) return;
+		const q = near[Math.floor(Math.random() * near.length)];
+		last = q.el;
+		turns++;
+		li.hidden = false;
+		him.style.left = `${q.x + 14 + Math.random() * Math.max(0, q.w - SIZE - 28)}px`;
+		him.style.top = `${q.y}px`;
+		void him.offsetWidth;
+		him.classList.add('is-up');
+		timer = setTimeout(() => { down(); timer = setTimeout(up, 1500); }, 2400);
+	};
+	const rest = () => { down(); turns = 0; timer = setTimeout(up, 650); };
+	addEventListener('scroll', rest, { passive: true });
+	new IntersectionObserver((e) => { seen = e[0].isIntersecting; seen ? rest() : down(); }).observe(wall);
+	phone.addEventListener('change', down);
+}
+
+const phone = matchMedia('(max-width: 1023.98px)');
 export function wallLight(wall) {
 	if (!wall || wall.dataset.light) return;
 	wall.dataset.light = '1';
@@ -46,6 +76,14 @@ export function wallLight(wall) {
 		const last = tiles.reduce((a, b) => (b.y > a.y || (b.y === a.y && b.x < a.x) ? b : a)), left = Math.round(last.x / sx), machine = end && !end.hidden;
 		if (machine) { end.style.gridColumn = `span ${left || cols}`; end.classList.toggle('is-row', !left); }
 		wallTop = wall.getBoundingClientRect().top + scrollY;
+		if (phone.matches) { // no walk on phones
+			under.hidden = over.hidden = true;
+			near && near.el.classList.remove('is-lit');
+			near = null;
+			len = 0;
+			shape = '';
+			return;
+		}
 		// he stops where the machine begins
 		const H = machine ? end.offsetTop : wall.clientHeight, rows = Math.max(1, Math.round((H + (machine ? 0 : gap)) / sy));
 		const key = [W, H, cols, tiles.length].join();
@@ -88,7 +126,7 @@ export function wallLight(wall) {
 		at = Math.min(at, len);
 		show(true);
 	};
-	/** Under a poster that fills the row (phones): he walks behind it. */
+	/** Under a poster that fills the row: he walks behind it. */
 	const behind = ({ x, y }) => tiles.some((q) => x > q.x + 2 && x < q.x + q.w - 2 && y > q.y + 2 && y < q.y + q.h - 2);
 	const point = (q) => {
 		const s = segs.find((e) => q <= e.from + e.l) || segs[segs.length - 1], d = Math.min(s.l, Math.max(0, q - s.from)) * s.dir;
@@ -135,6 +173,7 @@ export function wallLight(wall) {
 	new ResizeObserver(fit).observe(wall);
 	new MutationObserver((m) => { if (m.some((e) => e.target.classList.contains('kc-wall__item'))) { shape = ''; fit(); } }).observe(wall, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 	if (calm) return;
+	peek(wall, host, () => tiles);
 	new IntersectionObserver((e) => { seen = e[0].isIntersecting; if (seen && len) wallTop = wall.getBoundingClientRect().top + scrollY; wake(); }, { rootMargin: '80px' }).observe(wall);
 	addEventListener('scroll', wake, { passive: true });
 

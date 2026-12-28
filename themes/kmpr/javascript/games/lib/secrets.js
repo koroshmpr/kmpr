@@ -110,6 +110,8 @@ const read = () => {
 	} catch (e) { return []; }
 };
 export const has = (id) => read().includes(id);
+/** The found ones count as games of this visitor. */
+export const foundCount = () => LIST.filter((g) => has(g.id)).length;
 
 /** Tells the owner's panel (inc/games-secrets.php). Never waited for; a find that could not be sent is sent on the next visit. */
 const SENT = 'kmpr_secrets_sent';
@@ -148,35 +150,30 @@ export async function play(id) {
 	if (WORLD && id === 'dream' && get(DREAMT) && !has('origin')) await unlock('origin'); // the last dream brought it back
 }
 
-/** He is free: one door to his house stands where the boxes of his games were. */
-function house() {
-	const board = document.querySelector('.kc-board');
-	if (!board || !freed() || document.querySelector('[data-house]')) return;
-	document.querySelector('.kc-sboxes')?.remove();
-	board.after(h(`<div class="kc-sboxes"><a class="kc-sbox" data-house href="${houseUrl()}"><span class="kc-sbox__sky" aria-hidden="true"><i></i><i></i></span><span class="kc-sbox__home" aria-hidden="true"><svg viewBox="0 0 24 22" shape-rendering="crispEdges"><path fill="#05070f" d="M10 0h4v2h4v2h3v3h3v3h-2v12H2V10H0V7h3V4h3V2h4z"/><path fill="#b3404f" d="M10 2h4v2h4v2h2v3H4V6h2V4h4z"/><path fill="#5b3a8c" d="M4 10h16v11H4z"/><path fill="#ffd98a" d="M6 12h4v4H6zM14 12h4v4h-4z"/><path fill="#05070f" d="M11 15h2v6h-2z"/></svg></span><span class="kc-sbox__t"><small>خانه‌اش را پیدا کرد</small><b>دنیای بیبو</b><span>بازی‌هایش، گذشته‌اش، زبانش و درهایی که هنوز قفل است</span></span><span class="kc-sbox__go"><span class="kc-btn kc-btn--p">در بزن</span></span></a></div>`));
+/** «بازی‌های بیبو» under the running board: the found games as small cards in one row, and under them the way to his house. */
+function row() {
+	const board = document.querySelector('.kc-board'), old = document.querySelector('.kc-bibo');
+	if (old || !board) return old;
+	const el = h(`<section class="kc-bibo" aria-labelledby="kc-bibo-t"><h2 id="kc-bibo-t">بازی‌های بیبو</h2><ul class="kc-bibo__row"></ul><p class="kc-bibo__n" data-bibo-note hidden></p>${WORLD ? `<a class="kc-bibo__home" data-house href="${houseUrl()}"><svg viewBox="0 0 24 22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#05070f" d="M10 0h4v2h4v2h3v3h3v3h-2v12H2V10H0V7h3V4h3V2h4z"/><path fill="#b3404f" d="M10 2h4v2h4v2h2v3H4V6h2V4h4z"/><path fill="#5b3a8c" d="M4 10h16v11H4z"/><path fill="#ffd98a" d="M6 12h4v4H6zM14 12h4v4h-4z"/><path fill="#05070f" d="M11 15h2v6h-2z"/></svg><span>برو به دنیای بیبو</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><use href="#kc-i-chev"/></svg></a>` : ''}</section>`);
+	board.after(el);
+	return el;
 }
-addEventListener('kmpr:bibo-free', house);
-const HEADSET = `${face('h')}<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path fill="#38e0c8" d="M1 9h2v1H1zM6 9h2v1H6z"/><path fill="#05070f" d="M1 2h2v2H1zM0 4h4v3H0z"/><path fill="#f5a524" d="M1 4h2v3H1z"/></svg>`;
-/** Its own place under the running board, where he walks: a street at night with him in it. */
 function box(g) {
-	if (g.story || freed()) return house();
-	const board = document.querySelector('.kc-board');
-	if (!board || document.querySelector(`[data-secret-box="${g.id}"]`)) return;
-	const el = h(`<button type="button" class="kc-sbox" data-secret-box="${g.id}"><span class="kc-sbox__sky" aria-hidden="true"><i></i><i></i></span><span class="kc-sbox__me" aria-hidden="true">${g.id === 'guard' ? HEADSET : face(g.face)}</span><span class="kc-sbox__t"><small>بازی مخفی تو</small><b>${g.title}</b><span data-line></span></span><span class="kc-sbox__go"><em data-best hidden></em><span class="kc-btn kc-btn--p">بازی کن</span></span></button>`);
-	el.addEventListener('click', () => play(g.id).then(score));
+	if (g.story) return; // its place is his own house
+	const el = row();
+	if (!el || el.querySelector(`[data-secret-box="${g.id}"]`)) return;
+	const li = h(`<li><button type="button" class="kc-bibo__c" data-secret-box="${g.id}"><span class="kc-bibo__p">${g.art}</span><b>${g.title}</b><small data-best></small></button></li>`), b = li.firstElementChild, note = el.querySelector('[data-bibo-note]');
 	const score = () => {
 		let n = 0;
 		try { n = Number(localStorage.getItem(g.best)) || 0; } catch (e) { /* private mode */ }
-		el.querySelector('[data-line]').textContent = g.id === 'guard' && tired() ? 'حسابی خسته شده و همان بالا چرتش می‌برد. هیس! فقط آرام دستت را رویش نگه دار.' : g.line;
-		const b = el.querySelector('[data-best]');
-		b.hidden = !n;
-		b.textContent = `${g.unit || 'رکورد تو'}: ${fa(n)}`;
+		b.querySelector('[data-best]').textContent = n ? `${g.unit || 'رکورد تو'}: ${fa(n)}` : 'هنوز بازی نکرده‌ای';
+		note.hidden = !tired();
+		note.textContent = 'بیبو حسابی خسته شده و همان بالا چرتش می‌برد. هیس! فقط آرام دستت را رویش نگه دار.';
 	};
+	b.addEventListener('click', () => play(g.id).then(score));
 	score();
 	addEventListener('kmpr:secret-found', score);
-	let boxes = document.querySelector('.kc-sboxes');
-	if (!boxes) board.after(boxes = h('<div class="kc-sboxes"></div>'));
-	boxes.prepend(el); // the newest first
+	el.querySelector('.kc-bibo__row').prepend(li); // the newest first
 }
 
 /** Puts the card of a found game into the wall, and its box under the board. */

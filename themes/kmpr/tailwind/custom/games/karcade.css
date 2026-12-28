@@ -197,9 +197,10 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 }
 .kc-pick:hover { background: rgb(255 255 255 / 0.03); }
 .kc-pick[aria-selected='true'] { background: var(--kc-s1); border-color: var(--kc-line); }
-.kc-pick img, .kc-pick__art { width: 6.5rem; height: 4.1rem; flex-shrink: 0; border-radius: 0.125rem; object-fit: cover; background: var(--kc-s2); }
-.kc-pick__art { display: grid; place-items: center; }
-.kc-pick__art svg { width: 2.5rem; height: 2.5rem; }
+.kc-pick__pic { position: relative; flex-shrink: 0; width: 6.5rem; height: 4.1rem; padding: 3px; border-radius: 0.35rem; background: linear-gradient(140deg, var(--a), var(--b)); }
+.kc-pick__pic img { width: 100%; height: 100%; border-radius: 0.2rem; object-fit: cover; object-position: var(--fx) var(--fy); }
+.kc-pick__ic { position: absolute; right: -0.4rem; bottom: -0.4rem; width: 1.9rem; height: 1.9rem; padding: 0.16rem; border: 2px solid #14110f; border-radius: 0.5rem; background: #fff; }
+.kc-pick__ic svg { display: block; width: 100%; height: 100%; }
 .kc-pick__b { flex: 1; min-width: 0; }
 .kc-pick b { display: block; font-size: 0.95rem; font-weight: 800; color: var(--kc-tx); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kc-pick small { font-size: 0.75rem; color: var(--kc-mu); }
@@ -253,36 +254,60 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-sh__arrows button:hover:not(:disabled) { color: var(--kc-tx); border-color: var(--kc-line2); }
 .kc-sh__arrows button:disabled { opacity: 0.35; cursor: default; }
 
-/* today: «ادامه بده» is the big one, with the challenge and the lucky draw beside it */
-.kc-today { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 0.75rem; }
-.kc-td { position: relative; display: flex; min-width: 0; min-height: 15.5rem; overflow: hidden; border-radius: 0.125rem; background: var(--kc-s1); isolation: isolate; box-shadow: inset 0 0 0 1px var(--kc-line); }
-.kc-td__bg { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.kc-td::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to top, rgb(8 13 26 / 0.95) 18%, rgb(8 13 26 / 0.7) 46%, transparent 82%); }
-.kc-td--go::before { background: linear-gradient(to left, rgb(8 13 26 / 0.94) 22%, rgb(8 13 26 / 0.6) 50%, transparent 78%); }
-.kc-td__in { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; width: 100%; padding: 1.15rem; }
-.kc-td--go .kc-td__in { max-width: 25rem; justify-content: center; padding: 1.4rem; }
-.kc-td small { font-size: 0.82rem; font-weight: 800; color: color-mix(in srgb, var(--accent, var(--kc-ac)) 72%, #fff); }
+/* today: every card looks like what it does. «ادامه بده» is the big one, with the challenge and the lucky draw beside it */
+.kc-today { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 0.9rem; }
+.kc-td { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 0.125rem; color: #fff; background: linear-gradient(to top, rgb(8 11 26 / 0.86) 12%, rgb(8 11 26 / 0.5) 62%, rgb(8 11 26 / 0.16)), linear-gradient(140deg, var(--a), var(--b)); isolation: isolate; }
+.kc-td::before { content: ''; position: absolute; z-index: -1; inset: -40%; opacity: 0.07; }
+.kc-td--go::before { background: repeating-linear-gradient(-45deg, #fff 0 18px, transparent 18px 46px); }
+.kc-td--day::before { inset: auto; left: 50%; top: 6.1rem; width: 60rem; aspect-ratio: 1; translate: -50% -50%; background: repeating-radial-gradient(circle, transparent 0 26px, #fff 26px 29px); }
+.kc-td--luck { --a: #7c4dff; --b: #3a1c9e; }
+.kc-td--luck::before { inset: auto; left: 50%; top: 6.1rem; width: 60rem; aspect-ratio: 1; translate: -50% -50%; background: repeating-conic-gradient(#fff 0 7deg, transparent 7deg 15deg); }
+.kc-td__in { display: flex; flex-direction: column; align-items: flex-start; flex: 1; width: 100%; padding: 0.35rem 1.15rem 1.35rem; }
+.kc-td small { font-size: 0.82rem; font-weight: 800; color: #ffd98a; }
+.kc-td b { max-width: 100%; font-size: 1.35rem; font-weight: 900; line-height: 1.55; color: #fff; overflow-wrap: anywhere; }
 .kc-td .kc-td__in > b { white-space: normal; text-overflow: clip; }
-.kc-td b { max-width: 100%; font-size: 1.3rem; font-weight: 900; line-height: 1.6; color: #fff; overflow-wrap: anywhere; }
-.kc-td--go b { font-size: clamp(1.6rem, 2.5vw, 2.25rem); line-height: 1.45; }
-.kc-td__p { font-size: 0.86rem; line-height: 1.8; color: #c6d0e2; }
-.kc-td--go .kc-td__p { font-size: 0.95rem; }
+.kc-td__p { font-size: 0.86rem; line-height: 1.8; color: #e3e8f4; }
 .kc-td [hidden] { display: none; }
-.kc-td__cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.9rem; margin-top: 0.9rem; padding-inline: 1.3rem; border-radius: 0.55rem; font-size: 1rem; font-weight: 900; color: #10131f; background: var(--accent, var(--kc-ac)); transition: transform 0.18s; }
-.kc-td__cta--soft { min-height: 2.75rem; padding-inline: 1.05rem; font-size: 0.92rem; color: #fff; background: rgb(255 255 255 / 0.15); }
-.kc-td--go .kc-td__cta::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%); transform: translateX(-120%); animation: kc-sweep 4.2s 1s infinite; }
-@keyframes kc-sweep { 22%, 100% { transform: translateX(120%); } }
-.kc-days { display: flex; align-items: center; gap: 0.32rem; margin-top: 0.75rem; }
-.kc-days i { width: 1.45rem; height: 0.42rem; border-radius: 0.2rem; background: rgb(255 255 255 / 0.18); }
-.kc-days i.is-on { background: var(--kc-live); }
-.kc-days i.is-now:not(.is-on) { box-shadow: 0 0 0 2px rgb(52 211 153 / 0.55); animation: kc-now 1.6s ease-in-out infinite; }
-@keyframes kc-now { 50% { background: rgb(52 211 153 / 0.5); } }
-.kc-days span { margin-inline-start: 0.4rem; font-size: 0.82rem; font-weight: 700; color: #c6d0e2; }
-.kc-td__bar { width: 100%; height: 0.4rem; margin-top: 0.55rem; border-radius: 1rem; overflow: hidden; background: rgb(255 255 255 / 0.18); }
-.kc-td__bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent, var(--kc-ac)); transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.kc-td.is-done .kc-td__bar i { background: var(--kc-live); }
-.kc-tc__done { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--kc-live); font-weight: 800; }
-.kc-reel { position: absolute; z-index: -2; inset: 0; overflow: hidden; }
+.kc-td__cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: calc(100% - 4px); min-height: 2.9rem; margin-top: auto; padding-inline: 1rem; border: 3px solid #14110f; border-radius: 0.25rem; font-size: 1rem; font-weight: 900; color: var(--kc-ink); background: var(--kc-ac); box-shadow: 4px 4px 0 #14110f; transition: transform 0.16s, box-shadow 0.16s; }
+.kc-td__p + .kc-td__cta { margin-top: auto; }
+.kc-td:active .kc-td__cta { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #14110f; }
+.kc-td__top { display: grid; place-items: center; height: 12.2rem; padding: 1.1rem 1rem 0.6rem; }
+/* continue: the game itself on a screen, the week under its name */
+.kc-td--go { flex-direction: row-reverse; align-items: center; }
+.kc-td__scr { flex: 0 0 47%; margin-inline-end: -1.5rem; aspect-ratio: 1.32; border: 5px solid #14110f; border-radius: 1rem; overflow: hidden; background: #0b1220; box-shadow: 10px 10px 0 rgb(16 13 12 / 0.85); rotate: -4deg; transition: rotate 0.35s cubic-bezier(0.2, 1.2, 0.3, 1); }
+.kc-td__scr img { width: 100%; height: 100%; object-fit: cover; }
+.kc-td--go .kc-td__in { min-width: 0; align-self: stretch; justify-content: center; padding: 1.5rem; }
+.kc-td--go b { font-size: clamp(1.7rem, 2.6vw, 2.4rem); line-height: 1.4; text-shadow: 3px 3px 0 #14110f; }
+.kc-td--go .kc-td__p { font-size: 0.95rem; }
+.kc-td--go .kc-td__cta { width: auto; min-width: 11.5rem; margin-top: 1.2rem; }
+.kc-days { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.75rem; }
+.kc-days i { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 0.3rem; font-size: 0.78rem; font-style: normal; font-weight: 900; color: rgb(255 255 255 / 0.6); background: rgb(8 11 26 / 0.5); }
+.kc-days i.is-on { color: #06281c; background: var(--kc-live); }
+.kc-days i.is-now { box-shadow: 0 0 0 2px #fff; }
+.kc-days i.is-now:not(.is-on) { animation: kc-now 1.6s ease-in-out infinite; }
+@keyframes kc-now { 50% { background: rgb(52 211 153 / 0.45); } }
+.kc-days span { margin-inline-start: 0.4rem; font-size: 0.85rem; font-weight: 800; color: #fff; }
+/* the challenge: the points to reach, in a ring that fills */
+.kc-goal { position: relative; display: grid; place-items: center; width: 9.6rem; aspect-ratio: 1; border-radius: 50%; background: #14110f; }
+.kc-goal > svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
+.kc-goal circle { fill: none; stroke: rgb(255 255 255 / 0.16); stroke-width: 9; }
+.kc-goal circle + circle { stroke: var(--kc-ac); stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 1s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.kc-goal__n { display: grid; justify-items: center; }
+.kc-goal strong { font-size: 1.75rem; font-weight: 900; line-height: 1.25; color: #fff; }
+.kc-goal em { font-size: 0.78rem; font-style: normal; font-weight: 700; color: #c6d0e2; }
+.kc-goal__ic { position: absolute; right: -0.7rem; top: -0.35rem; width: 3.1rem; height: 3.1rem; padding: 0.3rem; border: 3px solid #14110f; border-radius: 0.8rem; background: #fff; box-shadow: 3px 3px 0 #14110f; rotate: 10deg; }
+.kc-goal__ic svg { display: block; width: 100%; height: 100%; }
+.kc-td.is-done .kc-goal circle + circle { stroke: var(--kc-live); }
+.kc-tc__done { display: inline-flex; align-items: center; gap: 0.25rem; color: #6ff0be; font-weight: 800; }
+.kc-td__clock { margin-bottom: 0.7rem; color: #ffd98a; font-weight: 700; }
+/* the lucky draw: a machine with one window; a pull and the posters run past */
+.kc-slot { position: relative; width: min(100% - 1.6rem, 13.5rem); padding: 0.55rem; border: 4px solid #14110f; border-radius: 1rem; background: var(--kc-ac); box-shadow: 6px 6px 0 rgb(16 13 12 / 0.85); translate: 0.35rem 0; }
+.kc-slot .kc-reel { position: relative; display: block; aspect-ratio: 1.6; border: 3px solid #14110f; border-radius: 0.45rem; overflow: hidden; background: #0b1220; }
+.kc-slot__arm { position: absolute; left: -1.35rem; bottom: 24%; width: 1.1rem; height: 58%; transform-origin: 50% 100%; }
+.kc-slot__arm::before { content: ''; position: absolute; inset: 0.6rem 0.35rem 0; background: #cfd6e6; border: 2px solid #14110f; }
+.kc-slot__arm::after { content: ''; position: absolute; left: -0.05rem; top: -0.1rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 3px solid #14110f; background: #ef4444; }
+.is-rolling .kc-slot__arm { animation: kc-arm 0.8s ease-in-out; }
+@keyframes kc-arm { 35% { transform: scaleY(-0.35); } }
 .kc-reel img { width: 100%; height: 100%; object-fit: cover; }
 .kc-reel > img { position: absolute; inset: 0; animation: kc-reel 7.5s infinite; }
 .kc-reel > img:nth-child(2) { animation-delay: -5s; }
@@ -294,8 +319,8 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-td--luck.is-rolling .kc-td__cta svg { animation: kc-roll 0.5s linear infinite; }
 @keyframes kc-roll { to { transform: rotate(1turn); } }
 @media (hover: hover) {
-	.kc-td:hover .kc-td__bg { transform: scale(1.05); }
-	.kc-td:hover .kc-td__cta { transform: translateY(-2px); }
+	.kc-td:hover .kc-td__scr { rotate: -1.5deg; }
+	.kc-td:hover .kc-td__cta { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #14110f; }
 }
 
 /* rails: a horizontal track that shows five cards at a time on desktop */
@@ -381,6 +406,12 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .is-bite .kc-px .is-b { visibility: hidden; }
 @keyframes kc-chomp { 0% { visibility: visible; } 50%, 100% { visibility: hidden; } }
 .kc-gapo { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+/* phones: he looks out from behind the top edge of a poster (the wall's cards lie over him) */
+.kc-peek .kc-px { width: 100%; height: 100%; }
+.kc-peek { position: absolute; width: 38px; height: 38px; translate: 0 3px; transition: translate 0.18s ease-in; }
+.kc-peek.is-up { translate: 0 -17px; transition: translate 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.kc-peek.is-up .kc-px { animation: kc-look 2.4s steps(1) both; }
+@keyframes kc-look { 0%, 100% { translate: 0; } 30% { translate: -4px; } 62% { translate: 4px; } 85% { translate: 0; } }
 .kc-gapo .kc-px { position: absolute; left: 0; top: 0; --g: calc(var(--gut) - 4px); width: var(--g); height: var(--g); margin: calc(var(--g) / -2) 0 0 calc(var(--g) / -2); }
 /* and he walks along the running board */
 .kc-parade { position: relative; z-index: 4; height: 3.25rem; margin: 1.5rem calc(50% - 50vw) 0; rotate: -0.6deg; pointer-events: none; }
@@ -506,40 +537,31 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 	.kc-secret__t small { display: block; }
 }
 .kc-secret__tag { position: absolute; top: 0.45rem; inset-inline-end: 0.45rem; padding: 0.1rem 0.5rem; font-size: 0.7rem; font-weight: 900; color: #14110f; background: #38e0c8; }
-/* its box under the running board */
-.kc-sbox { position: relative; display: flex; align-items: center; gap: 1.25rem; width: 100%; min-height: 9.5rem; margin-top: 2rem; padding: 1.1rem 1.5rem 2rem; overflow: hidden; isolation: isolate; border-radius: 0.125rem; text-align: start; color: #fff; background: linear-gradient(#141d4d, #2a2f78 calc(100% - 18px), #38e0c8 calc(100% - 18px) calc(100% - 15px), #05070f calc(100% - 15px)); cursor: pointer; }
-.kc-sbox__sky { position: absolute; inset: 0; z-index: -1; }
-.kc-sbox__sky i { position: absolute; inset: 0; background: linear-gradient(#1b2566 0 0) 0 100% / 180px 62% repeat-x; mask: linear-gradient(90deg, #000 0 52px, transparent 0 70px, #000 0 104px, transparent 0 126px, #000 0 180px) 0 0 / 180px 100% repeat-x; bottom: 18px; }
-.kc-sbox__sky i + i { background: radial-gradient(circle at 23px 14px, #ffd98a 0 1.5px, transparent 2px) 0 0 / 271px 90px, radial-gradient(circle at 97px 38px, #8fa4e8 0 1.5px, transparent 2px) 0 0 / 193px 71px, radial-gradient(circle at 61px 9px, #fff 0 1px, transparent 1.5px) 0 0 / 157px 53px; mask: none; opacity: 0.75; inset: 0 0 45%; }
-.kc-sbox__me { position: relative; flex: none; align-self: flex-end; width: 64px; height: 64px; margin: 0 0.5rem calc(18px - 2rem); transition: translate 0.25s; }
-.kc-sbox__me svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.kc-sbox__me { animation: kc-groove 1.1s steps(4) infinite; }
-.kc-sbox:hover .kc-sbox__me { animation-duration: 0.5s; }
-.kc-sbox__t { flex: 1; min-width: 0; display: grid; gap: 0.15rem; text-shadow: 0 0 6px #0b1030; }
-.kc-sbox__t small { font-size: 0.82rem; font-weight: 800; color: #38e0c8; }
-.kc-sbox__t b { font-size: clamp(1.4rem, 2.6vw, 2.1rem); line-height: 1.45; font-weight: 900; }
-.kc-sbox__t > span { font-size: 0.95rem; line-height: 1.8; }
-.kc-sbox__go { display: grid; justify-items: center; gap: 0.5rem; }
-.kc-sbox__go em { font-style: normal; font-size: 0.88rem; font-weight: 800; color: #ffd98a; white-space: nowrap; text-shadow: 0 0 6px #0b1030; }
-.kc-sbox__go .kc-btn { border-radius: 0.125rem; }
-@media (max-width: 639.98px) { .kc-sbox { flex-wrap: wrap; gap: 0.75rem 0.9rem; min-height: 0; padding: 1rem; background: linear-gradient(#141d4d, #2a2f78); } .kc-sbox__me { width: 52px; height: 52px; margin: 0; align-self: center; } .kc-sbox__go { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; } .kc-sbox__go .kc-btn { flex: 1; justify-content: center; } }
-@media (prefers-reduced-motion: reduce) { .kc-sbox .kc-sbox__me, .kc-sbox[data-secret-box='dream'] .kc-sbox__me { animation: none; } }
-/* several secret games: side by side where there is room */
-.kc-sboxes { display: grid; gap: 1rem; margin-top: 2rem; }
-.kc-sboxes .kc-sbox { margin-top: 0; }
-@media (min-width: 1024px) { .kc-sboxes:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.kc-sbox[data-secret-box='dream'] { background: linear-gradient(#24134d, #4a2f8f calc(100% - 18px), #c9bcff calc(100% - 18px) calc(100% - 15px), #05070f calc(100% - 15px)); }
-.kc-sbox[data-secret-box='dream'] .kc-sbox__sky i:first-child { background: none; }
-.kc-sbox[data-secret-box='dream'] .kc-sbox__me { animation: kc-doze 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
-.kc-sbox[data-secret-box='dream'] .kc-sbox__t small { color: #c9bcff; }
-@media (max-width: 639.98px) { .kc-sbox[data-secret-box='dream'] { background: linear-gradient(#24134d, #4a2f8f); } }
+/* «بازی‌های بیبو» under the running board: small cards in one row, the way to his house under them */
+.kc-bibo { margin-top: 1.75rem; }
+.kc-bibo h2 { margin-bottom: 0.7rem; font-size: 1.15rem; font-weight: 900; color: var(--kc-tx); }
+.kc-bibo__row { display: flex; gap: 0.75rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.kc-bibo__row::-webkit-scrollbar { display: none; }
+.kc-bibo__row > li { flex: 0 0 12.5rem; min-width: 0; scroll-snap-align: start; }
+.kc-bibo__c { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; padding: 0 0 0.55rem; border-radius: 0.125rem; overflow: hidden; text-align: start; color: #fff; background: #1b2150; cursor: pointer; }
+.kc-bibo__p { position: relative; display: block; aspect-ratio: 2; margin-bottom: 0.45rem; overflow: hidden; }
+.kc-bibo__p .kc-secret__art { transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.kc-bibo__c b { padding-inline: 0.7rem; font-size: 0.98rem; font-weight: 900; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kc-bibo__c small { padding-inline: 0.7rem; font-size: 0.78rem; font-weight: 700; line-height: 1.6; color: #ffd98a; }
+@media (hover: hover) { .kc-bibo__c:hover .kc-secret__art { transform: scale(1.06); } }
+.kc-bibo__n { margin-top: 0.6rem; font-size: 0.85rem; line-height: 1.8; color: #c9bcff; }
+.kc-bibo__home { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; margin-top: 0.45rem; font-size: 0.95rem; font-weight: 800; color: #ffd98a; }
+.kc-bibo__home svg:first-child { width: 1.75rem; height: auto; }
+.kc-bibo__home:hover span { text-decoration: underline; text-underline-offset: 0.35em; }
+@media (max-width: 1023.98px) {
+	.kc-bibo__row { gap: 0.6rem; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
+	.kc-bibo__row > li { flex: 1 0 calc(50% - 0.3rem); max-width: 14rem; }
+	.kc-bibo__row:has(> :nth-child(3)) > li { flex: 0 0 9.5rem; }
+	.kc-bibo__c b { font-size: 0.92rem; }
+}
 @keyframes kc-doze { 50% { transform: scale(1.04, 0.95); } }
 .kc-found[data-of='dream'] .kc-found__top { background: repeating-conic-gradient(from 0deg at 50% 120%, #4a2f8f 0 6deg, #3d2679 6deg 12deg); border-bottom-color: #c9bcff; }
 .kc-found[data-of='dream'] .kc-found__f { animation: kc-doze 2.6s ease-in-out infinite; }
-.kc-sbox[data-house] { background: linear-gradient(#0b1033, #3a1d5c calc(100% - 18px), #f5a524 calc(100% - 18px) calc(100% - 15px), #05070f calc(100% - 15px)); }
-.kc-sbox__home { flex: none; width: 104px; align-self: flex-end; margin-bottom: calc(18px - 2rem); }
-.kc-sbox__home svg { display: block; width: 100%; height: auto; }
-@media (max-width: 639.98px) { .kc-sbox[data-house] { background: linear-gradient(#0b1033, #3a1d5c); } .kc-sbox__home { width: 72px; margin: 0; } }
 /* he naps on the board; a long touch sinks into his dream */
 .kc-parade__b { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .is-doze .kc-parade__say { background: #c9bcff; }
@@ -660,25 +682,37 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 }
 @media (max-width: 1023.98px) {
 	.kc-wrap { padding: 0.75rem 1rem 0; }
-	.kc-hero { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-top: 0.25rem; }
-	.kc-feat { min-height: 0; display: grid; }
+	/* the hero fills the first screen from edge to edge: bar above it, the hand of cards and the dock under it */
+	.kc-hero { grid-template-columns: minmax(0, 1fr); gap: 0; margin: -0.75rem -1rem 0; }
+	.kc-feat { min-height: clamp(26.5rem, calc(100svh - 20.5rem), 38rem); display: grid; border-radius: 0; touch-action: pan-y; }
 	.kc-feat__slide { position: relative; grid-area: 1 / 1; flex-direction: column; align-items: stretch; justify-content: space-between; }
 	.kc-feat__bg { background: linear-gradient(to top, rgb(6 9 22 / 0.62) 18%, transparent 58%), radial-gradient(70% 40% at 50% 26%, rgb(255 255 255 / 0.3), transparent 70%), linear-gradient(160deg, var(--a), color-mix(in oklab, var(--b) 82%, #0a1020)); }
 	.kc-feat__pat { left: 50%; top: 28%; width: 230%; }
-	.kc-feat__dev { position: relative; left: auto; top: auto; translate: none; width: min(76%, 26rem); margin: 2.4rem auto 0.4rem; rotate: -4deg; }
+	.kc-feat__dev { position: relative; left: auto; top: auto; translate: none; width: min(82%, 27rem, 46svh); margin: auto; rotate: -4deg; }
 	.kc-feat__scr { border-width: 4px; box-shadow: 9px 9px 0 rgb(16 13 12 / 0.85); }
 	.kc-feat__ic { right: -1.3rem; top: -1.4rem; width: 4rem; height: 4rem; padding: 0.4rem; border-width: 3px; border-radius: 1rem; box-shadow: 4px 4px 0 #14110f; }
-	.kc-feat__in { width: auto; padding: 1.1rem 1.1rem 1.35rem; margin: 0; }
+	.kc-feat__in { width: auto; padding: 0.5rem 1.1rem 1.6rem; margin: 0; }
+	.kc-feat__slide { padding-top: 2.3rem; }
 	.kc-feat__t { margin: 0.6rem 0 0.25rem; font-size: 2.3rem; text-shadow: 3px 3px 0 #14110f; }
 	.kc-feat__p { font-size: 0.92rem; -webkit-line-clamp: 2; }
 	.kc-ctas { margin-top: 1.1rem; }
 	.kc-ctas .kc-btn { flex: 1; justify-content: center; }
 	.kc-stats { display: none; }
-	.kc-picks { flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1rem; padding: 0 1rem; scrollbar-width: none; }
+	.kc-picks { flex-direction: row; gap: 0.7rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 1rem; margin: 0; padding: 1.1rem 1rem 0.5rem; scrollbar-width: none; }
 	.kc-picks::-webkit-scrollbar { display: none; }
 	.kc-picks__h { display: none; }
-	.kc-pick { flex: 0 0 72%; scroll-snap-align: start; background: var(--kc-s1); border-color: var(--kc-line); }
-	.kc-pick img, .kc-pick__art { width: 5.25rem; height: 3.5rem; }
+	/* playing cards: the game's own colours, its picture, its sign and its name */
+	.kc-pick, .kc-pick[aria-selected='true'] { position: relative; flex: 0 0 6.9rem; flex-direction: column; align-items: stretch; gap: 0; padding: 0.35rem; scroll-snap-align: center; border: 3px solid #14110f; border-radius: 0.8rem; background: linear-gradient(155deg, var(--a), color-mix(in oklab, var(--b) 72%, #0a1020)); rotate: 1.6deg; transition: translate 0.3s cubic-bezier(0.2, 1.3, 0.4, 1), rotate 0.3s, box-shadow 0.3s; }
+	.kc-pick:nth-of-type(even) { rotate: -1.6deg; }
+	.kc-pick[aria-selected='true'] { rotate: 0deg; translate: 0 -0.35rem; box-shadow: 0 0 0 3px var(--kc-ac); }
+	.kc-pick__pic { width: 100%; height: 5.4rem; padding: 0; background: #0b1220; border-radius: 0.45rem; }
+	.kc-pick__pic img { border-radius: 0.45rem; }
+	.kc-pick__ic { right: auto; left: -0.15rem; bottom: -0.75rem; width: 2.2rem; height: 2.2rem; rotate: -8deg; }
+	.kc-pick__b { display: grid; align-items: center; min-height: 3.1rem; padding: 0.55rem 0.15rem 0.2rem; }
+	.kc-pick b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 0.86rem; line-height: 1.4; color: #fff; text-shadow: 1px 1px 0 rgb(20 17 15 / 0.75); }
+	.kc-pick small { display: none; }
+	.kc-pick__bar { position: absolute; inset-inline: 0.8rem; bottom: 0.2rem; margin: 0; height: 3px; background: rgb(0 0 0 / 0.35); }
+	.kc-pick__bar i { background: #fff; }
 
 	.kc-chips {
 		margin: 1.1rem -1rem 0;
@@ -692,17 +726,20 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 	.kc-sh { margin-bottom: 0.85rem; }
 	.kc-sh h2 { font-size: 1.15rem; }
 	.kc-sh__arrows { display: none; }
-	.kc-today { gap: 0.6rem; }
-	.kc-td { min-height: 13rem; }
-	.kc-td--go { min-height: 14.5rem; }
-	.kc-td__in, .kc-td--go .kc-td__in { padding: 0.9rem; }
-	/* on a phone the words fill most of the card: the picture stays behind them */
-	.kc-td::before { background: linear-gradient(to top, rgb(8 13 26 / 0.97) 42%, rgb(8 13 26 / 0.86) 70%, rgb(8 13 26 / 0.3)); }
-	.kc-td--go::before { background: linear-gradient(to top, rgb(8 13 26 / 0.96) 34%, rgb(8 13 26 / 0.8) 62%, transparent 94%); }
-	.kc-td--go .kc-td__in { justify-content: flex-end; max-width: none; }
-	.kc-td--go .kc-td__cta { width: 100%; justify-content: center; }
-	.kc-td:not(.kc-td--go) b { font-size: 1.1rem; }
-	.kc-td:not(.kc-td--go) .kc-td__p { font-size: 0.78rem; }
+	.kc-today { gap: 0.7rem; }
+	.kc-td--go { flex-direction: column; align-items: stretch; }
+	.kc-td__scr { flex: none; margin: 0; aspect-ratio: 2.05; border-width: 0 0 4px; border-radius: 0; box-shadow: none; rotate: none; }
+	.kc-td--go .kc-td__in { padding: 0.8rem 1rem 1.25rem; }
+	.kc-td--go .kc-td__cta { width: calc(100% - 4px); }
+	.kc-td__in { padding: 0.2rem 0.8rem 1.1rem; }
+	.kc-td__top { height: 9rem; padding: 0.9rem 0.5rem 0.5rem; }
+	.kc-td:not(.kc-td--go)::before { top: 4.5rem; }
+	.kc-td:not(.kc-td--go) b { font-size: 1.08rem; }
+	.kc-td:not(.kc-td--go) .kc-td__p { font-size: 0.8rem; }
+	.kc-goal { width: 7.3rem; }
+	.kc-goal strong { font-size: 1.4rem; }
+	.kc-goal__ic { width: 2.5rem; height: 2.5rem; }
+	.kc-slot { width: min(100% - 1.6rem, 10.5rem); padding: 0.4rem; border-width: 3px; }
 	.kc-row { grid-auto-columns: 44%; gap: 0.75rem; margin: 0 -1rem; padding: 0 1rem; scroll-padding-inline: 1rem; }
 	.kc-card__play { display: none; }
 	.kc-card__t { font-size: 0.88rem; margin-top: 0.55rem; }
@@ -717,14 +754,17 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 @media (min-width: 640px) and (max-width: 1023.98px) {
 	.kc-row { grid-auto-columns: 30%; }
 	.kc-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-	.kc-pick { flex-basis: 45%; }
+	.kc-pick, .kc-pick[aria-selected='true'] { flex-basis: 8.5rem; }
+	.kc-td--go { flex-direction: row-reverse; align-items: stretch; }
+	.kc-td__scr { flex: 0 0 46%; aspect-ratio: 1.32; border-width: 0; border-inline-start: 4px solid #14110f; }
+	.kc-td--go .kc-td__in { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.kc-feat__slide, .kc-card__im img, .kc-card--wall { transition: none; }
 	.kc-pick[aria-selected='true'] .kc-pick__bar i { animation: none; width: 100%; }
-	.kc-feat__pat, .is-active .kc-feat__dev, .is-active .kc-feat__ic, .is-active .kc-feat__in > *, .kc-wall__item.is-in, .kc-reel > img, .kc-td--go .kc-td__cta::after, .kc-days i, .kc-tick ul { animation: none; }
+	.kc-feat__pat, .is-active .kc-feat__dev, .is-active .kc-feat__ic, .is-active .kc-feat__in > *, .kc-wall__item.is-in, .kc-reel > img, .kc-days i, .kc-tick ul { animation: none; }
 	.kc-reel > img:not(:first-child) { display: none; }
-	.kc-feat__slide, .kc-wall__item, .kc-td__bg { transition: none; }
+	.kc-feat__slide, .kc-wall__item, .kc-td__scr, .kc-pick, .kc-goal circle + circle { transition: none; }
 }
 
 /* ---------- support page (/games/support/) + «لذت بردی؟» dialog — inc/arcade-support.php ---------- */

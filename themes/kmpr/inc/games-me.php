@@ -110,7 +110,7 @@ add_filter('body_class', function ($classes) {
 function kmpr_games_catalog_item($id, $online)
 {
     $d = kmpr_game_data($id, 'medium_large');
-    return array('id' => $id, 'engine' => $d['engine'], 'title' => $d['title'], 'url' => $d['url'], 'slug' => (string) get_post_field('post_name', $id), 'cover' => $d['poster'] ?: ($d['cover']['url'] ?? ''), 'shot' => $d['shot'], 'accent' => $d['accent_hex'], 'genre' => $d['genre'], 'online' => $online, 'icon' => kmpr_game_icon_svg($d['engine']));
+    return array('id' => $id, 'engine' => $d['engine'], 'title' => $d['title'], 'url' => $d['url'], 'slug' => (string) get_post_field('post_name', $id), 'cover' => $d['poster'] ?: ($d['cover']['url'] ?? ''), 'shot' => $d['shot'], 'accent' => $d['accent_hex'], 'look' => array_slice(kmpr_game_poster_look($id), 0, 2), 'genre' => $d['genre'], 'online' => $online, 'icon' => kmpr_game_icon_svg($d['engine']));
 }
 
 /** Games a visitor can see: id => engine. Switched-off ones are left out by inc/games-off.php. */

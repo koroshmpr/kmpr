@@ -139,20 +139,20 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                     <div class="kc-picks" role="tablist" aria-label="پیشنهادهای این بار">
                         <p class="kc-picks__h">این بار این‌ها را ببین</p>
                         <?php foreach ($picks as $i => $sid) :
-                            $sg = kmpr_game_data($sid, 'thumbnail'); ?>
-                            <a href="<?= esc_url($sg['url']); ?>" class="kc-pick" role="tab" data-gc-dot="<?= (int) $i; ?>" aria-selected="<?= $i === 0 ? 'true' : 'false'; ?>">
-                                <?php $tp = $pic($sid, 'poster'); if ($tp) : ?><img src="<?= esc_url($tp); ?>" width="160" height="100" alt="" loading="lazy" decoding="async"><?php else : ?><span class="kc-pick__art"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span><?php endif; ?>
+                            $sg = kmpr_game_data($sid, 'thumbnail'); $look = kmpr_game_poster_look($sid); ?>
+                            <a href="<?= esc_url($sg['url']); ?>" class="kc-pick" style="--a:<?= esc_attr($look[0]); ?>;--b:<?= esc_attr($look[1]); ?>;--fx:<?= (float) $look[3]; ?>%;--fy:<?= (float) $look[4]; ?>%" role="tab" data-gc-dot="<?= (int) $i; ?>" aria-selected="<?= $i === 0 ? 'true' : 'false'; ?>">
+                                <span class="kc-pick__pic" aria-hidden="true"><?php $tp = $pic($sid); if ($tp) : ?><img src="<?= esc_url($tp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; ?><span class="kc-pick__ic"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span></span>
                                 <span class="kc-pick__b"><b><?= esc_html($sg['title']); ?></b><small><?= esc_html($sg['genre']); ?></small><span class="kc-pick__bar" aria-hidden="true"><i></i></span></span>
                             </a>
                         <?php endforeach; ?>
                     </div>
                 </div>
-                <?php $says = array(kmpr_fa_num(count($ids)) . ' بازی، همه رایگان', 'رکوردت را بزن', 'بدون نصب، همین حالا', 'با رفیقت آنلاین بازی کن', 'هر روز یک چالش تازه'); ?>
+                <?php $live = kmpr_games_live_count(); $says = array('', 'رکوردت را بزن', 'بدون نصب، همین حالا', 'با رفیقت آنلاین بازی کن', 'هر روز یک چالش تازه'); ?>
                 <div class="kc-parade" data-parade>
                     <button type="button" class="kc-parade__b" data-gapo tabindex="-1" aria-label="بیبو، شخصیت گیم‌سنتر"><span class="kc-px" aria-hidden="true"><svg class="is-a" viewBox="0 0 10 10"><use href="#kc-gapo-a"/></svg><svg class="is-b" viewBox="0 0 10 10"><use href="#kc-gapo-b"/></svg><svg class="is-c" viewBox="0 0 10 10"><use href="#kc-gapo-c"/></svg><svg class="is-d" viewBox="0 0 10 10"><use href="#kc-gapo-d"/></svg><svg class="is-e" viewBox="0 0 10 10"><use href="#kc-gapo-e"/></svg></span><span class="kc-parade__say" data-gapo-say aria-hidden="true" hidden></span></button>
                     <svg class="kc-parade__tok" data-gapo-tok width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true" hidden><circle r="8" fill="#f5a524" stroke="#05070f" stroke-width="2"/><path d="M-2-3.5V3.5M2.5-3.5-1.8 0 2.5 3.5" fill="none" stroke="#14110f" stroke-width="2"/></svg>
                 </div>
-                <div class="kc-board"><div class="kc-tick" aria-hidden="true"><?php for ($r = 0; $r < 4; $r++) : ?><ul><?php foreach ($says as $n => $say) : ?><li><?= esc_html($say); ?><svg width="20" height="20" viewBox="-10 -10 20 20"><?php if ($n % 2) : ?><path d="M-7 0H7M0-7V7" stroke="currentColor" stroke-width="5"/><?php else : ?><circle r="8" fill="currentColor"/><path d="M-2-3.5V3.5M2.5-3.5-1.8 0 2.5 3.5" fill="none" stroke="#f5a524" stroke-width="2"/><?php endif; ?></svg></li><?php endforeach; ?></ul><?php endfor; ?></div><button type="button" class="kc-mus" data-kc-music aria-pressed="false"><span class="kc-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sr-only" data-t>پخش موزیک</span></button></div>
+                <div class="kc-board"><div class="kc-tick" aria-hidden="true"><?php for ($r = 0; $r < 4; $r++) : ?><ul><?php foreach ($says as $n => $say) : ?><li><?php if ($say === '') : ?><span><span data-games-n="<?= (int) $live; ?>"><?= esc_html(kmpr_fa_num($live)); ?></span> بازی، همه رایگان</span><?php else : echo esc_html($say); endif; ?><svg width="20" height="20" viewBox="-10 -10 20 20"><?php if ($n % 2) : ?><path d="M-7 0H7M0-7V7" stroke="currentColor" stroke-width="5"/><?php else : ?><circle r="8" fill="currentColor"/><path d="M-2-3.5V3.5M2.5-3.5-1.8 0 2.5 3.5" fill="none" stroke="#f5a524" stroke-width="2"/><?php endif; ?></svg></li><?php endforeach; ?></ul><?php endfor; ?></div><button type="button" class="kc-mus" data-kc-music aria-pressed="false"><span class="kc-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sr-only" data-t>پخش موزیک</span></button></div>
             <?php endif; ?>
 
             <div class="kc-flow" id="all-games">
@@ -162,9 +162,11 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                     $fd    = kmpr_game_data($first, 'thumbnail'); ?>
                     <section class="kc-sec kc-today-sec" aria-labelledby="kc-today-t">
                         <div class="kc-sh"><h2 id="kc-today-t">امروز</h2></div>
+                        <?php /* Each card looks like what it does: the game you left with your week · a target to reach before midnight · a machine that draws a game. */ ?>
                         <div class="kc-today">
-                            <a href="<?= esc_url($fd['url']); ?>" class="kc-td kc-td--go" data-gc-streak style="--accent: <?= esc_attr($fd['accent_hex']); ?>">
-                                <?php $fp = $pic($first); if ($fp) : ?><img class="kc-td__bg" src="<?= esc_url($fp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async" data-resume-img><?php endif; ?>
+                            <?php $fl = kmpr_game_poster_look($first); ?>
+                            <a href="<?= esc_url($fd['url']); ?>" class="kc-td kc-td--go" data-gc-streak style="--a:<?= esc_attr($fl[0]); ?>;--b:<?= esc_attr($fl[1]); ?>">
+                                <span class="kc-td__scr" aria-hidden="true"><?php $fp = $pic($first); if ($fp) : ?><img src="<?= esc_url($fp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async" data-resume-img><?php endif; ?></span>
                                 <span class="kc-td__in">
                                     <small data-resume-k>از اینجا شروع کن</small>
                                     <b data-streak-title><?= esc_html($fd['title']); ?></b>
@@ -174,25 +176,29 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                                 </span>
                             </a>
                             <?php if ($daily) :
-                                $dn = kmpr_game_data($daily['id'], 'thumbnail'); $dp = $pic($daily['id']); ?>
-                                <a href="<?= esc_url($dn['url']); ?>" class="kc-td kc-td--day" data-daily data-engine="<?= esc_attr($daily['engine']); ?>" data-target="<?= (int) $daily['target']; ?>" style="--accent: <?= esc_attr($dn['accent_hex']); ?>">
-                                    <?php if ($dp) : ?><img class="kc-td__bg" src="<?= esc_url($dp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; ?>
+                                $dn = kmpr_game_data($daily['id'], 'thumbnail'); $dl = kmpr_game_poster_look($daily['id']); ?>
+                                <a href="<?= esc_url($dn['url']); ?>" class="kc-td kc-td--day" data-daily data-engine="<?= esc_attr($daily['engine']); ?>" data-target="<?= (int) $daily['target']; ?>" style="--a:<?= esc_attr($dl[0]); ?>;--b:<?= esc_attr($dl[1]); ?>">
+                                    <span class="kc-td__top">
+                                        <span class="kc-goal"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="43" pathLength="100" data-daily-ring/></svg><span class="kc-goal__n"><strong><?= esc_html(kmpr_game_num($daily['target'])); ?></strong><em>امتیاز</em></span><span class="kc-goal__ic" aria-hidden="true"><?= kmpr_game_icon_svg($daily['engine']); // phpcs:ignore ?></span></span>
+                                    </span>
                                     <span class="kc-td__in">
-                                        <small>چالش امروز <span data-daily-left></span></small>
+                                        <small>چالش امروز</small>
                                         <b><?= esc_html($dn['title']); ?></b>
-                                        <span class="kc-td__p"><span class="kc-td__need">هدف: <?= esc_html(kmpr_game_num($daily['target'])); ?> امتیاز. تا الان: <span data-daily-best>—</span></span><span class="kc-tc__done" data-daily-done hidden><?= $ic('check', 14); // phpcs:ignore ?>انجام شد، فردا یکی تازه می‌آید</span></span>
-                                        <span class="kc-td__bar" aria-hidden="true"><i data-daily-bar></i></span>
-                                        <span class="kc-td__cta kc-td__cta--soft">قبول است</span>
+                                        <span class="kc-td__p"><span class="kc-td__need" data-daily-best="امروز تا {n} رسیدی">هنوز امتحانش نکرده‌ای</span><span class="kc-tc__done" data-daily-done hidden><?= $ic('check', 14); // phpcs:ignore ?>به هدف رسیدی!</span></span>
+                                        <span class="kc-td__p kc-td__clock" data-daily-left="bare"></span>
+                                        <span class="kc-td__cta" data-daily-cta>قبول است</span>
                                     </span>
                                 </a>
                             <?php endif; ?>
                             <a href="<?= esc_url(get_permalink($quick)); ?>" class="kc-td kc-td--luck" data-quick-play>
-                                <span class="kc-reel" data-quick-reel aria-hidden="true"><?php foreach (array_slice($mixed, 1, 3) as $rid) : if ($rp = $pic($rid)) : ?><img src="<?= esc_url($rp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; endforeach; ?></span>
+                                <span class="kc-td__top">
+                                    <span class="kc-slot" aria-hidden="true"><span class="kc-reel" data-quick-reel><?php foreach (array_slice($mixed, 1, 3) as $rid) : if ($rp = $pic($rid)) : ?><img src="<?= esc_url($rp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; endforeach; ?></span><i class="kc-slot__arm"></i></span>
+                                </span>
                                 <span class="kc-td__in">
                                     <small>نمی‌دانی چه بازی کنی؟</small>
                                     <b class="gc-now__t">یک بازی شانسی</b>
                                     <span class="kc-td__p" data-quick-label>اول بازی‌هایی که هنوز امتحان نکرده‌ای</span>
-                                    <span class="kc-td__cta kc-td__cta--soft"><?= $ic('dice', 18); // phpcs:ignore ?>بچرخان</span>
+                                    <span class="kc-td__cta"><?= $ic('dice', 18); // phpcs:ignore ?>بچرخان</span>
                                 </span>
                             </a>
                         </div>

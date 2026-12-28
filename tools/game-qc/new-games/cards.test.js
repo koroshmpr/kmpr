@@ -38,7 +38,8 @@ const R = T.reporter('cards'), want = process.argv.slice(2).filter((x) => SIZES[
 			inside('.kc-mach', 'b, small');
 			inside('.kc-secret .kc-card__im', 'b, small');
 			inside('.kc-td', 'b, small, .kc-td__p');
-			inside('.kc-sbox', 'b, small, [data-line]');
+			inside('.kc-bibo__c', 'small');
+			inside('.kc-pick', 'b');
 			document.querySelectorAll('.kc-secret').forEach((c) => { const t = c.querySelector('b').getBoundingClientRect(), g = c.querySelector('.kc-secret__tag').getBoundingClientRect(); if (t.left < g.right && t.top < g.bottom) bad.push('under the tag: ' + c.dataset.secret); });
 			if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('sideways scroll');
 			return bad;
