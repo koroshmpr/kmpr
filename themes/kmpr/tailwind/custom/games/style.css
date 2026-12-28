@@ -92,10 +92,10 @@
 /* ---------- catwalk ---------- */
 .st-walk { container: walk / size; touch-action: manipulation; cursor: pointer; }
 .st-walk .st-scene { transform: scale(1.12); }
-.st-dim { position: absolute; inset: 0; background: linear-gradient(rgb(120 92 170 / 0.42), rgb(120 92 170 / 0.12) 55%, rgb(255 233 230 / 0.5)); }
-.st-beams i { position: absolute; top: -8%; left: 50%; width: 46cqmin; height: 105%; background: linear-gradient(rgb(255 246 214 / 0.62), rgb(255 246 214 / 0)); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: st-beam 3.4s ease-in-out infinite alternate; }
+.st-dim { position: absolute; inset: 0; background: linear-gradient(rgb(74 38 120 / 0.62), rgb(92 48 140 / 0.3) 55%, rgb(92 48 140 / 0)); }
+.st-beams i { position: absolute; top: -8%; left: 50%; width: 46cqmin; height: 105%; background: linear-gradient(rgb(255 240 190 / 0.5), rgb(255 240 190 / 0) 82%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: st-beam 3.4s ease-in-out infinite alternate; }
 .st-beams i + i { animation-direction: alternate-reverse; animation-delay: -1s; }
-.st-lane { position: absolute; left: 50%; bottom: 0; width: min(92cqw, 78cqh); height: 47%; transform: translateX(-50%); background: linear-gradient(#e6d8f8, #fffaf6 70%); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); }
+.st-lane { position: absolute; left: 50%; bottom: 0; width: min(92cqw, 78cqh); height: 47%; transform: translateX(-50%); background: linear-gradient(#cbb3f2, #f3e6ff 60%, #ffffff); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); }
 .st-seat { position: absolute; bottom: var(--y); display: flex; font-size: min(21cqw, 15cqh); transform: scale(var(--s)); transform-origin: 50% 100%; }
 .st-seat.is-l { left: calc(var(--x) - 5%); transform-origin: 0 100%; }
 .st-seat.is-r { right: calc(var(--x) - 5%); transform-origin: 100% 100%; flex-direction: row-reverse; }
@@ -118,7 +118,7 @@
 .st-sway { position: absolute; inset: 0; transform-origin: 50% 100%; transform: rotate(0.9deg); transition: transform 0.28s ease-in-out; }
 .is-left .st-sway { transform: rotate(-0.9deg) translateY(-0.7%); }
 .is-pose .st-sway { transform: none; animation: st-hello 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.st-curt { position: absolute; top: -2%; bottom: -2%; width: 54%; background: repeating-linear-gradient(90deg, #f7a8bb 0, #fbc5d2 1.1rem, #ea8ca6 2.2rem); z-index: 5; transition: transform 0.75s cubic-bezier(0.6, 0, 0.3, 1); }
+.st-curt { position: absolute; top: -2%; bottom: -2%; width: 54%; background: repeating-linear-gradient(90deg, #ef6f92 0, #f99db4 1.1rem, #d94f7a 2.2rem); z-index: 5; transition: transform 0.75s cubic-bezier(0.6, 0, 0.3, 1); }
 .st-curt.is-l { left: 0; border-radius: 0 0 40% 0 / 0 0 8% 0; }
 .st-curt.is-r { right: 0; border-radius: 0 0 0 40% / 0 0 0 8%; }
 .is-open .st-curt.is-l { transform: translateX(-91%); }

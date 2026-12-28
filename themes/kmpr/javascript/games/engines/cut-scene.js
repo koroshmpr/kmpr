@@ -1,202 +1,483 @@
 /**
- * «کات!» — an original spot-the-mistake game. You are the script supervisor of a small film crew: look at the set, the clapper
- * snaps, and something is no longer as it was. Tap it and call «cut» before the film runs out.
+ * «بدلکار» — a stuntman, 22 directors, 66 scenes. Pull back and let go to leap; press in the air to grab what is near (or to curl up),
+ * let go to fly on, and land where the crew waits. How exact one has to be depends on the director. The parts are in badal/:
+ * physics.js (the stunt, one fixed step), films.js (what is filmed), plan.js (where everything stands, generated), people.js (cast),
+ * sets.js and art.js (drawings), talk.js (words and tunes). The slug is still that of the first version of the game.
  */
-import { cine, box, disc, seg, poly, text, TAU, INK, clamp } from './cine-kit.js';
-import { fa, pick, shuffle, rand } from '../lib/util.js';
+import { cine, text, clamp } from './cine-kit.js';
+import { fa, pick, FONT } from '../lib/util.js';
+import { take as stunt, POWER, DT, G, FEET, points, wished, norm } from './badal/physics.js';
+import { FILMS } from './badal/films.js';
+import { PLAN } from './badal/plan.js';
+import { ACTORS, DIRECTORS, head } from './badal/people.js';
+import { hero, posture, director, camera, grip, reel, water, star, quick, rr, dot, lin, rad, path, line } from './badal/art.js';
+import { MOODS, SKY, DEBRIS, paintScene, bar, breakable, awning, birds, wind, fin, weather, crew, raft } from './badal/sets.js';
+import { BREAKS, wishText, AGAIN, FALL, GOT, LUCKY, FEAT, TUNES, TUNE_OF } from './badal/talk.js';
 
-const ROUNDS = 20;
-const C = { red: '#e24b4b', blue: '#3b82f6', green: '#22a866', gold: '#f5b83d', pink: '#f17eb0', violet: '#8b5cf6' };
-const cols = Object.keys(C);
-/* Every object is drawn around 0,0 in about 100×100. v: variant 0–2, c: colour, tilt, off: missing. */
-const OBJ = {
-	lamp(g, o) { seg(g, [0, 46, 0, -12], INK, 6); disc(g, 0, 46, 20, 6, '#64748b'); poly(g, [-26, -10, -14, -42, 14, -42, 26, -10], o.v === 1 ? '#6b7280' : C[o.c]); if (o.v !== 1) { g.globalAlpha = 0.25; poly(g, [-26, -10, 26, -10, 48, 40, -48, 40], '#fff3a8', 0); g.globalAlpha = 1; } },
-	clock(g, o) { disc(g, 0, 0, 38, 38, C[o.c]); disc(g, 0, 0, 28, 28, '#fffdf3'); const a = [[-0.5, 0.9], [1.6, -1.4], [2.7, 0.2]][o.v]; seg(g, [0, 0, Math.cos(a[0]) * 15, Math.sin(a[0]) * 15], INK, 5); seg(g, [0, 0, Math.cos(a[1]) * 23, Math.sin(a[1]) * 23], INK, 3); },
-	picture(g, o) { box(g, -42, -34, 84, 68, 5, '#b5713a', 4); box(g, -32, -24, 64, 48, 2, '#cfeaff', 2.5); if (o.v === 0) { poly(g, [-32, 24, -10, -8, 6, 14, 18, 0, 32, 24], C[o.c], 2.5); disc(g, 18, -12, 7, 7, '#ffd23f', 2); } else if (o.v === 1) { disc(g, 0, 2, 17, 17, C[o.c], 2.5); disc(g, -6, -1, 2.5, 2.5, INK, 0); disc(g, 6, -1, 2.5, 2.5, INK, 0); } else { poly(g, [-22, 8, 22, 8, 14, 20, -14, 20], C[o.c], 2.5); poly(g, [0, 6, 0, -18, 16, 4], '#fff', 2.5); } },
-	plant(g, o) { if (o.v === 1) { box(g, -11, -34, 22, 50, 11, '#3fa85f'); seg(g, [-5, -22, -5, 6], '#cdf5d8', 2.5); } else for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) { g.save(); g.translate(0, 14); g.rotate(a); disc(g, 0, -30, 8, 27, '#36a35c', 2.5); g.restore(); } if (o.v === 2) for (const [x, y] of [[-20, -26], [2, -40], [22, -24]]) disc(g, x, y, 8, 8, '#ff7aa2', 2.5); poly(g, [-24, 12, 24, 12, 16, 48, -16, 48], C[o.c]); },
-	cup(g, o) { if (o.v === 2) { box(g, -13, -36, 26, 76, 8, C[o.c]); box(g, -7, -50, 14, 18, 3, '#b5713a'); return; } g.beginPath(); g.arc(26, 12, 12, 0, TAU); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); box(g, -26, -12, 50, 50, 12, C[o.c]); if (o.v === 0) for (const x of [-10, 6]) seg(g, [x, -20, x + 5, -28, x - 2, -38], '#fff', 4); },
-	cat(g, o) { const c = o.c; disc(g, 0, 22, 27, 23, C[c]); if (o.v === 1) { disc(g, -2, 34, 38, 14, C[c]); disc(g, -30, 24, 15, 13, C[c]); seg(g, [-38, 24, -32, 25], INK, 3); seg(g, [-28, 25, -22, 24], INK, 3); return; } seg(g, [24, 32, 42, 20, 38, 0], INK, 11); seg(g, [24, 32, 42, 20, 38, 0], C[c], 6); poly(g, [-20, -20, -17, -44, -3, -28], C[c]); poly(g, [20, -20, 17, -44, 3, -28], C[c]); disc(g, 0, -12, 23, 20, C[c]); disc(g, -8, -13, 3.4, 4.6, INK, 0); disc(g, 8, -13, 3.4, 4.6, INK, 0); seg(g, [-4, -3, 0, -1, 4, -3], INK, 2.5); if (o.v === 2) { poly(g, [-14, 6, 0, 12, -14, 19], '#fff', 2.5); poly(g, [14, 6, 0, 12, 14, 19], '#fff', 2.5); } },
-	window(g, o) { box(g, -44, -46, 88, 92, 6, '#efe3cf', 4); box(g, -34, -36, 68, 72, 2, ['#8fd3ff', '#1b2559', '#ffb27a'][o.v], 3); if (o.v === 0) disc(g, 12, -14, 10, 10, '#ffe066', 2); if (o.v === 1) { disc(g, 12, -14, 10, 10, '#f5f1d6', 2); disc(g, -16, 6, 2, 2, '#fff', 0); disc(g, -4, -22, 2, 2, '#fff', 0); } seg(g, [0, -36, 0, 36], INK, 4); poly(g, [-44, -46, -20, -46, -32, 40, -44, 40], C[o.c], 3); poly(g, [44, -46, 20, -46, 32, 40, 44, 40], C[o.c], 3); },
-	radio(g, o) { box(g, -42, -20, 84, 56, 10, C[o.c]); disc(g, -18, 8, 16, 16, '#2b2b33'); box(g, 6, -8, 28, 12, 3, '#ffe9b0', 2.5); disc(g, 12, 20, 5, 5, '#fff', 2); disc(g, 28, 20, 5, 5, '#fff', 2); if (o.v !== 1) seg(g, o.v ? [24, -20, 42, -48] : [-24, -20, -42, -48], INK, 4); },
-	books(g, o) { const n = [3, 2, 4][o.v]; for (let i = 0; i < n; i++) box(g, -34 + (i % 2) * 7, 28 - i * 17, 62, 17, 3, i === n - 1 ? C[o.c] : ['#475569', '#d8c3a5', '#7a4a6a'][i % 3]); },
-	hat(g, o) { seg(g, [0, 48, 0, -30], INK, 8); seg(g, [-18, 48, 18, 48], INK, 7); if (o.v === 1) { seg(g, [0, -26, 22, -10, 20, 24], INK, 13); seg(g, [0, -26, 22, -10, 20, 24], C[o.c], 7); return; } disc(g, 0, -26, 35, 8, C[o.c]); box(g, -20, -52, 40, 27, o.v ? 16 : 6, C[o.c]); },
-};
-const SETS = [
-	{ name: 'کافه', wall: '#f2d3a5', wall2: '#e6bd84', floor: '#9a5f43', line: '#7d4a33' }, { name: 'اتاق مادربزرگ', wall: '#bfe0d3', wall2: '#a5cfbf', floor: '#b5784f', line: '#96603d' },
-	{ name: 'دفتر روزنامه', wall: '#c9cdea', wall2: '#b3b8dd', floor: '#6d6a86', line: '#58556f' }, { name: 'پشت صحنه تئاتر', wall: '#e7b1b1', wall2: '#d99696', floor: '#7b4a5b', line: '#643949' },
-];
+const START = [170, 470], REACH = 86, STOCK = [0, 5, 5, 4, 4, 4]; // takes per scene
+const SEE = [0, 1.15, 0.95, 0.8, 0.62, 0.5]; // seconds of the path that the dots show
+const need = (i) => (i < 2 ? 0 : (i - 1) * 3); // stars that open a film
+const TINY = 0.0001;
 
 export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
-	let s = null;
-	const hud = () => k.api.hud({ level: `${fa(Math.min(s.n + 1, ROUNDS))} از ${fa(ROUNDS)}`, levelLabel: 'برداشت', lives: s.lives, extra: s.combo > 1 ? `×${fa(s.combo)}` : '—', extraLabel: 'پشت‌سرهم' });
-	const count = (n) => Math.min(4 + Math.floor(n / 2.5), 9);
-	const take = (n) => {
-		const kinds = shuffle(Object.keys(OBJ)), onWall = kinds.filter((x) => ['clock', 'picture', 'window'].includes(x)), low = kinds.filter((x) => !onWall.includes(x));
-		const all = count(n), w = Math.min(onWall.length, Math.max(1, Math.round(all / 3))), list = [...onWall.slice(0, w), ...low.slice(0, all - w)];
-		s.items = list.map((kind, i) => ({ kind, i, v: Math.floor(rand(0, 3)), c: pick(cols), tilt: 0, off: false, wall: i < w }));
-		s.slots = [...shuffle([0, 1, 2]).slice(0, w), ...shuffle([0, 1, 2, 3, 4, 5]).slice(0, all - w)];
-		s.set = SETS[n % SETS.length];
-		s.n = n;
-		s.mode = 'look';
-		s.t = Math.max(2.4, 4.6 - n * 0.06) + all * 0.16;
-		s.full = Math.max(4.2, 9.5 - n * 0.26);
-		s.bad = null;
-		s.shut = 0;
-		s.miss = 0;
-		s.pop = null;
+	let s = null, L = null, st = {}, cam = { x: 400, y: 300, z: 0.7 }, dom = {}, acc = 0;
+	const canvas = () => k.ui.parentNode.querySelector('.cn-canvas');
+
+	/* ---------- what is kept on this device ---------- */
+	const best = () => k.store.get('best', {});
+	const starsOf = (b, id) => (b[id] || []).reduce((n, q) => n + ((q && q.s) || 0), 0);
+	const allStars = (b = best()) => FILMS.reduce((n, f) => n + starsOf(b, f.id), 0);
+	const myActor = () => { const w = k.store.get('who', 'stunt'); return ACTORS[w] && ACTORS[w].from <= allStars() ? w : 'stunt'; };
+
+	const film = () => FILMS[s.f], boss = () => DIRECTORS[film().id], level = () => boss().level, words = () => film().scenes[s.i];
+	const hud = () => k.api.hud({ level: `${fa(s.i + 1)} از ۳`, levelLabel: 'صحنه', extra: fa(Math.max(0, s.stock)), extraLabel: 'برداشت مانده' });
+
+	/* ---------- the words over the picture ---------- */
+	function frame() {
+		const el = k.pad('<div class="bd"><div class="bd__say" hidden><canvas width="112" height="112"></canvas><p aria-live="polite"></p></div><ul class="bd__todo" hidden></ul><div class="bd__btns"></div></div>');
+		dom = { say: el.querySelector('.bd__say'), face: el.querySelector('canvas'), p: el.querySelector('p'), todo: el.querySelector('.bd__todo'), btns: el.querySelector('.bd__btns') };
+		dom.btns.onclick = (e) => { const b = e.target.closest('[data-go]'); if (b) { k.fx('click'); act(b.dataset.go); } };
+	}
+	const face = (c, p, mood = 'cool', z = 1.36) => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(c.width / 74, 0, 0, c.width / 74, c.width / 2, c.height * 0.6); g.scale(z / 1.36, z / 1.36); quick.on = true; head(g, p, { mood, t: 1.2 }); quick.on = false; };
+	const say = (what, mood = 'shout') => { if (!dom.say) return; dom.say.hidden = !what; if (!what) return; dom.p.textContent = what; face(dom.face, boss(), mood); s.mood = mood; s.moodT = 1.6; };
+	const buttons = (list) => { dom.btns.innerHTML = list.map(([go, label, main]) => `<button type="button" data-go="${go}"${main ? ' class="is-main"' : ''}>${label}</button>`).join(''); };
+	function todo() {
+		const l = s.sim ? s.sim.log : [], w = s.sc.wish, reels = l.filter((e) => e.what === 'reel').length, done = [s.sim && s.sim.s.ok, wished(l, w), reels >= 3];
+		const html = [['فرود سالم', done[0]], [wishText(film(), w, fa), done[1]], [`حلقهٔ فیلم ${fa(reels)} از ۳`, done[2]]].map(([a, ok]) => `<li${ok ? ' class="is-on"' : ''}>${a}</li>`).join('');
+		if (dom.html !== html) dom.todo.innerHTML = dom.html = html;
+		dom.todo.hidden = false;
+	}
+
+	/* ---------- films and actors ---------- */
+	const starRow = (n, of) => `<span class="bd__stars" aria-label="${fa(n)} ستاره از ${fa(of)}">${fa(n)}<i>★</i></span>`;
+	function menu(tab = 'films') {
+		s.mode = 'menu';
+		k.pad('');
+		const b = best(), all = allStars(b), me = myActor();
+		const tabs = `<div class="bd__tabs"><button type="button" data-do="films"${tab === 'films' ? ' data-main aria-pressed="true"' : ' aria-pressed="false"'}>فیلم‌ها</button><button type="button" data-do="cast"${tab === 'cast' ? ' data-main aria-pressed="true"' : ' aria-pressed="false"'}>بازیگرها</button>${starRow(all, FILMS.length * 9)}</div>`;
+		const list = tab === 'films'
+			? FILMS.map((f, i) => { const d = DIRECTORS[f.id], open = all >= need(i), n = starsOf(b, f.id), m = MOODS[f.mood]; return `<button type="button" class="bd__film" data-do="film:${i}"${open ? '' : ' disabled'} style="--a:${m.sky[1]};--b:${m.sky[3]}"><canvas width="148" height="128" data-d="${f.id}"></canvas><strong>${f.name}</strong><small>${d.name}</small><span>${open ? `<b class="bd__lv" title="سختی">${'●'.repeat(d.level)}<i>${'●'.repeat(5 - d.level)}</i></b>${n ? `<em>${fa(n)} از ۹ ★</em>` : '<em>تازه</em>'}` : `<em>با ${fa(need(i))} ★ باز می‌شود</em>`}</span></button>`; }).join('')
+			: Object.entries(ACTORS).map(([id, p]) => { const open = p.from <= all; return `<button type="button" class="bd__star" data-do="who:${id}"${open ? '' : ' disabled'} aria-pressed="${id === me}"><canvas width="120" height="112" data-a="${id}"></canvas><strong>${p.name}</strong>${open ? '' : `<small>${fa(p.from)} ★</small>`}</button>`; }).join('');
+		const el = k.panel(`<div class="bd__menu">${tabs}<p class="cn__note">${tab === 'films' ? 'یک فیلم انتخاب کن. هر کارگردان اخلاق خودش را دارد!' : ACTORS[me].line}</p><div class="bd__${tab}">${list}</div></div>`, (v) => {
+			const [a, id] = v.split(':');
+			if (a === 'who') { k.store.set('who', id); const y = el.scrollTop; menu('cast'); el.scrollTop = y; k.fx('pick'); } else if (a === 'film') card(+id); else menu(a);
+		});
+		el.querySelectorAll('canvas').forEach((c) => { const p = c.dataset.d ? DIRECTORS[c.dataset.d] : ACTORS[c.dataset.a]; face(c, p, 'cool', c.dataset.d ? 1 : 1.05); });
+	}
+	function card(i) {
+		const f = FILMS[i], d = DIRECTORS[f.id], b = best()[f.id] || [], upto = Math.min(2, b.filter((q) => q && q.s).length), m = MOODS[f.mood];
+		const el = k.panel(`<div class="bd__card" style="--a:${m.sky[1]};--b:${m.sky[3]}"><canvas width="240" height="208"></canvas><small>فیلمی از ${d.name} · ${f.kind}</small><h3>${f.name}</h3><p class="cn__note">«${f.scenes[0][1]}»</p><div class="bd__scenes">${f.scenes.map((q, j) => `<button type="button" data-do="${j}"${j > upto ? ' disabled' : ''}${j === upto ? ' data-main' : ''}><b>${q[0]}</b><i>${'★'.repeat((b[j] && b[j].s) || 0)}<u>${'★'.repeat(3 - ((b[j] && b[j].s) || 0))}</u></i></button>`).join('')}</div><button type="button" class="cn__go" data-do="${upto && upto < 3 && !(b[2] && b[2].s) ? upto : 0}">فیلم‌برداری!</button><button type="button" class="bd__back" data-do="back">فیلم‌های دیگر</button></div>`, (v) => {
+			if (v === 'back') return menu();
+			k.close();
+			shoot(i, +v);
+		});
+		face(el.querySelector('canvas'), d, 'shout', 1.05);
+	}
+
+	/* ---------- a film ---------- */
+	function shoot(f, i) {
+		s = { ...s, f, i, stock: STOCK[DIRECTORS[FILMS[f].id].level] * (3 - i), runs: [], first: i, tries: 0, who: myActor() };
+		k.sound.tune(TUNES[TUNE_OF[FILMS[f].id]]);
+		frame();
+		scene(i);
+	}
+	function scene(i, how = 'slate') {
+		s.i = i;
+		s.sc = { ...PLAN[film().id][i], start: START, g: film().g, sway: film().sway };
+		s.m = MOODS[film().mood];
+		s.crew = crew(s.sc);
+		L = paintScene(film(), s.sc, words()[4]);
+		const c = canvas();
+		if (c) c.style.filter = s.m.filter || '';
+		s.tries = 0;
+		s.path = null;
+		s.mood = 'cool';
+		if (how === 'show') return;
+		ready();
+		s.mode = 'slate';
+		s.t = 2.1;
+		s.clap = false;
+		Object.assign(cam, view('goal'));
+		buttons([]);
+		dom.say.hidden = true;
+		dom.todo.hidden = true;
 		hud();
-		if (!n) k.tip('خوب به صحنه نگاه کن؛ بعد از تخته یک چیز عوض می‌شود', 4.5);
-	};
-	const spoil = () => {
-		const o = pick(s.items), ways = ['gone', 'colour', 'variant', ...(o.kind !== 'cat' ? ['tilt'] : [])], first = s.n < 3 ? ['gone', 'colour'] : ways, w = pick(first);
-		s.bad = o;
-		s.way = w;
-		o.was = { ...o };
-		if (w === 'gone') o.off = true;
-		if (w === 'colour') { const near = { red: ['blue', 'green'], blue: ['red', 'gold'], green: ['violet', 'red'], gold: ['blue', 'violet'], pink: ['green', 'blue'], violet: ['gold', 'green'] }; o.c = pick(near[o.c]); }
-		if (w === 'variant') o.v = (o.v + 1 + Math.floor(rand(0, 2))) % 3;
-		if (w === 'tilt') o.tilt = pick([-1, 1]) * (o.wall ? 0.32 : 0.45);
-		if (o.kind === 'lamp' && w === 'colour' && o.v === 1) o.v = 0;
-		if (o.kind === 'lamp' && w === 'variant' && (o.v === 1) === (o.was.v === 1)) o.v = o.was.v === 1 ? 0 : 1;
-	};
-	const place = (o) => {
-		const W = k.W, span = Math.min(W - 40, 860), x0 = (W - span) / 2, slot = s.slots[o.i], z = W < 560 ? 0.96 : 1.24;
-		if (o.wall) return { x: x0 + span * (0.18 + slot * 0.32), y: 178, z: z * 0.95 };
-		return { x: x0 + span * (0.18 + (slot % 3) * 0.32) + (slot > 2 ? span * 0.02 : -span * 0.02), y: slot > 2 ? 470 : 322, z };
-	};
-	const guess = (x, y) => {
-		if (s.mode !== 'roll') return;
-		let best = null, bd = 66;
-		for (const o of s.items) { const p = place(o), d = Math.hypot(p.x - x, p.y - y); if (d < bd * p.z) { bd = d / p.z; best = o; } }
-		if (!best) return;
-		if (best === s.bad) {
-			s.combo++;
-			s.found++;
-			const pts = Math.round((100 + 120 * (s.t / s.full) + s.n * 8) * (1 + Math.min(s.combo - 1, 8) * 0.1)), p = place(best);
-			k.score += pts;
-			k.fx('good');
-			k.float(p.x, p.y - 60, `+${fa(pts)}`, '#fff', 26);
-			k.burst(p.x, p.y, '#ffd23f', 18);
-			k.unlock('first');
-			if (s.full - s.t < 1.2) k.unlock('eagle');
-			if (s.combo === 5) k.unlock('five');
-			if (s.combo === 10) k.unlock('ten');
-			s.pop = 'کات! گرفتی';
-			after(1.35, true);
-		} else {
-			s.miss++;
-			s.combo = 0;
-			s.t = Math.max(0.2, s.t - 1.6);
-			k.fx('bad');
+	}
+	/** The stuntman stands on the edge again. */
+	function ready() {
+		s.sim = stunt(s.sc);
+		s.inp = { v: null, keys: [] };
+		s.seen = 0;
+		s.mode = 'aim';
+		s.pull = null;
+		s.crashT = 0;
+		st = {};
+		acc = 0;
+		k.parts.clear();
+	}
+	function aim() {
+		ready();
+		s.kb = null;
+		k.ui.querySelector('.bd').classList.remove('is-after');
+		todo();
+		buttons([['menu', 'فیلم‌ها']]);
+		say(s.tries ? s.word : words()[1], s.tries ? 'cross' : 'shout');
+		if (!s.f && !s.i && !k.store.get('knows', 0)) k.tip(k.touch ? 'انگشتت را به عقب بکش و رها کن' : 'با موس به عقب بکش و رها کن (یا کلیدهای جهت و فاصله)', 7);
+		if (s.tries === 4) k.tip('نقطه‌های سفید، راهی است که مربی بدلکارها رفته', 5);
+		if (s.tries >= 4 && !s.path) s.path = coach();
+		hud();
+	}
+	/** The path of a take that works, for one who is stuck. */
+	function coach() {
+		const sim = stunt(s.sc), { v, keys } = s.sc.solve, out = [];
+		sim.launch(...v);
+		for (let n = 0, q = 0; n < 2400 && sim.s.mode !== 'done' && sim.s.mode !== 'rag'; n++) {
+			while (q < keys.length && keys[q][0] <= n) { sim.hold(keys[q][1]); out.push([sim.s.x, sim.s.y, keys[q][1] ? 1 : 2]); q++; }
+			sim.step();
+			if (n % 9 === 0) out.push([sim.s.x, sim.s.y, 0]);
+		}
+		return out;
+	}
+	function leap(vx, vy) {
+		s.inp.v = [vx, vy];
+		s.sim.launch(vx, vy);
+		s.mode = 'take';
+		s.stock--;
+		s.tries++;
+		s.pull = null;
+		s.kb = null;
+		dom.say.hidden = true;
+		buttons([]);
+		k.tip('');
+		k.fx('jump');
+		hud();
+	}
+	const press = (on) => { if (s.mode === 'take' && s.sim.s.mode !== 'done' && s.sim.s.mode !== 'rag') { s.inp.keys.push([s.sim.s.n, on]); s.sim.hold(on); } };
+
+	/* ---------- what happens in a take ---------- */
+	const pan = (x) => clamp(((x - cam.x) * cam.z) / (k.W / 2), -0.8, 0.8);
+	const shout = (e, word, big) => { const px = (big ? 28 : 21) / cam.z, l = k.floats.list, y = e.y - 62, near = l.filter((f) => f.life > 0.35).length; k.float(e.x, y - near * px * 1.15, word, big || e.what === 'reel' ? '#ffe169' : '#fff', px); };
+	function event(e, quiet) {
+		const o = { pan: pan(e.x) }, feat = FEAT[e.what], p = e.i !== undefined ? s.sim.props[e.i] : null;
+		if (feat && !e.limp && !quiet) shout(e, e.what === 'reel' ? '+ حلقه' : feat, ['giant', 'dive', 'centre'].includes(e.what));
+		if (e.what === 'grab') { k.fx(['laundry', 'heart', 'ribbon', 'vine'].includes(film().bar) ? 'flutter' : 'metal', { ...o, vol: 0.45 }); k.burst(p.x, p.y, '#ffe169', 8, 120, 4); } else if (e.what === 'let' || e.what === 'edge') k.fx('whoosh');
+		else if (e.what === 'flip' || e.what === 'giant') k.fx('whoosh');
+		else if (e.what === 'bounce') { k.fx('body', { ...o, rate: 1.4 }); k.burst(e.x, e.y + 30, '#fff8ee', 9, 170, 5); } else if (e.what === 'break') {
+			const [, snd, power] = BREAKS[film().break];
+			k.fx(snd, o);
+			k.shake.add(power, 0.28);
+			for (const c of DEBRIS[film().break]) k.parts.burst(p.x + p.w / 2, p.y + p.h / 2, { n: k.calm ? 5 : 12, color: c, speed: 420, size: 9, life: 1.1, gravity: 900 });
+			if (film().break === 'tnt') { s.flash = 1; k.parts.burst(p.x + 32, p.y + 20, { n: k.calm ? 10 : 34, color: '#ffb03c', speed: 620, size: 22, life: 0.6 }); }
+		} else if (e.what === 'birds') k.fx('flutter', { ...o, rate: 1.2 });
+		else if (e.what === 'wind') k.fx('whoosh');
+		else if (e.what === 'foot' || e.what === 'roll') { k.fx('step'); k.burst(e.x, e.y + 44, '#efe2d0', 6, 90, 5); } else if (e.what === 'jump') k.fx('jump');
+		else if (e.what === 'reel') { k.fx('pick', { ...o, rate: 1 + 0.12 * s.sim.log.filter((q) => q.what === 'reel').length }); k.burst(e.x, e.y, '#ffd23f', 12, 200, 5); } else if (e.what === 'crash') { k.fx('hurt', o); k.shake.add(clamp(e.speed / 75, 3, 11), 0.3); k.burst(e.x, e.y + 20, '#e9dccb', 12, 190, 7); } else if (e.what === 'land') {
+			const kind = s.sim.s.goal.kind, wet = kind === 'hoz' || kind === 'shark';
+			k.fx(wet ? 'splash' : 'body', o);
+			for (const c of wet ? ['#ffffff', '#8be0ee', '#4fb4d8'] : kind === 'truck' ? ['#ffe08a', '#f0bc4a'] : ['#fff2ea']) k.parts.burst(e.x, s.sim.s.goal.y, { n: k.calm ? 6 : 16, color: c, speed: 480, size: 7, life: 0.9, gravity: 1100, angle: -Math.PI / 2, spread: 1.7 });
 			k.shake.add(5, 0.2);
-			const p = place(best);
-			k.float(p.x, p.y - 50, 'این درست است', '#fff', 20);
-			hud();
+		}
+	}
+	function verdict() {
+		k.ui.querySelector('.bd').classList.add('is-after');
+		const { s: q, log } = s.sim;
+		s.mode = 'after';
+		s.t = 0;
+		todo();
+		if (!q.ok) {
+			s.mood = 'cross';
+			const why = FALL[q.why] || FALL.ground;
+			s.word = q.why === 'hard' && !k.store.get('roll', 0) ? (k.store.set('roll', 1), FALL.hard[0]) : pick(Math.random() < 0.45 ? AGAIN[film().id] : why);
+			say(s.word, 'cross');
+			if (s.stock <= 0) { buttons([]); k.end(false, `نگاتیو فیلم تمام شد! ${s.runs.filter(Boolean).length ? `${fa(s.runs.filter(Boolean).length)} صحنه گرفته شد.` : 'هنوز صحنه‌ای نگرفتیم.'} ستاره‌هایت سر جایشان است؛ از همان صحنه ادامه بده.`, { level: s.i + 1 }); } else buttons([['again', 'دوباره', 1]]);
+			return;
+		}
+		const w = wished(log, s.sc.wish), reels = log.filter((e) => e.what === 'reel').length >= 3, stars = 1 + (w ? 1 : 0) + (reels ? 1 : 0), all0 = allStars();
+		const pts = Math.round(points(log, true).sum * (0.8 + level() * 0.2) * (0.75 + stars * 0.25)) + (s.tries === 1 ? 250 : 0);
+		const run = { p: pts, s: stars, v: s.inp.v, keys: s.inp.keys }, old = s.runs[s.i];
+		if (!old || old.p < pts) { k.score += pts - (old ? old.p : 0); s.runs[s.i] = run; }
+		const b = best(), was = (b[film().id] ||= [])[s.i];
+		b[film().id][s.i] = { s: Math.max(stars, (was && was.s) || 0), p: Math.max(pts, (was && was.p) || 0) };
+		k.store.set('best', b);
+		k.store.set('knows', 1);
+		s.stars = stars;
+		s.pts = pts;
+		s.mood = 'glad';
+		k.fx(stars === 3 ? 'ovation' : 'applause', { vol: 0.5 + stars * 0.15 });
+		say(q.lucky ? pick(LUCKY) : pick(GOT[stars - 1]), 'happy');
+		if (s.stock <= 0 && s.i < 2) { s.stock = 2; hud(); k.tip('تهیه‌کننده دلش سوخت: دو برداشت دیگر!', 4); }
+		buttons([...(s.stock > 0 ? [['again', 'دوباره']] : []), ['next', s.i < 2 ? 'صحنهٔ بعد' : 'اکران فیلم', 1]]);
+		k.unlock('land');
+		if (w) k.unlock('wish');
+		if (reels) k.unlock('reels');
+		if (s.tries === 1 && stars === 3) k.unlock('one');
+		if (starsOf(b, film().id) === 9) k.unlock('nine');
+		const all = allStars(b), fresh = Object.values(ACTORS).find((p) => p.from > all0 && p.from <= all);
+		if (fresh) k.tip(`بازیگر تازه: ${fresh.name}!`, 4);
+		if (Object.values(ACTORS).filter((p) => p.from <= all).length >= 10) k.unlock('cast');
+	}
+	function act(go) {
+		if (go === 'menu') { k.score = 0; s.runs = []; return menu(); }
+		if (go === 'again') { if (s.stock <= 0) return act('next'); return aim(); }
+		if (go === 'next') { if (s.i < 2) return scene(s.i + 1); return premiere(); }
+		if (go === 'skip') return finish();
+	}
+
+	/* ---------- the premiere: the takes of the player, one after another ---------- */
+	function premiere() {
+		s.show = s.runs.map((r, i) => r && { ...r, i }).filter(Boolean);
+		s.at = -1;
+		s.mode = 'title';
+		s.t = 2.6;
+		dom.say.hidden = true;
+		dom.todo.hidden = true;
+		buttons([['skip', 'رد کردن']]);
+	}
+	function reelOn() {
+		s.at++;
+		if (s.at >= s.show.length) return finish();
+		const r = s.show[s.at];
+		scene(r.i, 'show');
+		ready();
+		s.mode = 'show';
+		s.t = 0;
+		s.q = 0;
+		s.sim.launch(...r.v);
+		Object.assign(cam, view('hero'));
+	}
+	function finish() {
+		const won = s.show || [], stars = won.reduce((n, r) => n + r.s, 0);
+		if (won.length === 3 || starsOf(best(), film().id) >= 3) { k.unlock('film'); if (level() === 5) k.unlock('hard'); }
+		k.score += Math.max(0, s.stock) * 40 * level();
+		buttons([]);
+		k.fx('ovation');
+		k.end(true, `«${film().name}» اکران شد! ${fa(stars)} ستاره از ${fa(won.length * 3)}، و ${fa(Math.max(0, s.stock))} برداشت هم صرفه‌جویی کردی.`, { level: s.f + 1 });
+	}
+
+	/* ---------- camera ---------- */
+	const wide = () => clamp(k.W / Math.min(s.sc.w + 90, 1240), 0.5, 1);
+	function hold(c) { // never look past the painted world
+		const w = k.W / 2 / c.z, low = 300 / c.z, l = -330 + w, r = s.sc.w + 330 - w;
+		c.x = l > r ? (l + r) / 2 : clamp(c.x, l, r);
+		c.y = Math.min(c.y, s.sc.ground + 118 / Math.max(0.6, c.z) - low);
+		return c;
+	}
+	function view(what) {
+		const z = wide(), q = s.sim.s;
+		if (what === 'goal') return hold({ z: z * 1.1, x: s.crew.p.x + s.crew.p.w / 2 - 60, y: s.sc.ground - 200 });
+		if (what === 'aim') { const zz = z * (k.W < 600 ? 1 : 0.96); return hold({ z: zz, x: START[0] - 120 + k.W / 2 / zz, y: START[1] - 70 }); }
+		if (what === 'land') return hold({ z: z * 1.42, x: q.x, y: q.y - 40 });
+		return hold({ z: z * (s.mode === 'show' ? 1.3 : 1.12), x: q.x + clamp(q.vx * 0.26, -190, 190), y: q.y + clamp(q.vy * 0.14, -70, 120) });
+	}
+	function follow(dt) {
+		const m = s.mode, q = s.sim.s, to = view(m === 'slate' ? (s.t > 0.95 ? 'goal' : 'aim') : m === 'aim' ? 'aim' : q.mode === 'done' && q.ok ? 'land' : 'hero'), a = 1 - Math.exp(-dt * (m === 'slate' ? 4.2 : m === 'aim' ? 6 : 5.5));
+		for (const n of ['x', 'y', 'z']) cam[n] += (to[n] - cam[n]) * a;
+	}
+
+	/* ---------- time ---------- */
+	const near = () => { const q = s.sim.s; if (q.mode !== 'fly') return null; for (const p of s.sim.props) if (p.type === 'bar' && !(p === q.lastBar && q.t - q.barT < 0.45)) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < REACH) return p; } return null; };
+	/** Slow motion: where a beginner has to press, and just before the landing. */
+	function pace() {
+		const q = s.sim.s, easy = level() <= 2;
+		if (q.mode === 'fly' && !q.hold && easy && s.near) return s.f === 0 && s.i === 0 && !s.tut ? 0.16 : 0.42;
+		const p = s.crew.p, d = p.y - q.y;
+		if (q.mode === 'fly' && q.vy > 0 && d > -30 && d < 110 && q.x > p.x - 20 && q.x < p.x + p.w + 20) return 0.5;
+		return 0.92;
+	}
+	function roll(dt) {
+		acc += dt;
+		while (acc >= DT) {
+			acc -= DT;
+			if (s.mode === 'show') { const r = s.show[s.at]; while (s.q < r.keys.length && r.keys[s.q][0] <= s.sim.s.n) s.sim.hold(r.keys[s.q++][1]); }
+			s.sim.step();
+			const l = s.sim.log;
+			while (s.seen < l.length) event(l[s.seen++], s.mode === 'show');
+			if (s.sim.s.mode === 'done') { acc = 0; break; }
+		}
+	}
+	function update(dt) {
+		if (!s || s.mode === 'menu') return;
+		if (s.moodT > 0) s.moodT -= dt;
+		if (s.flash) s.flash = Math.max(0, s.flash - dt * 3);
+		const q = s.sim.s;
+		if (s.mode === 'slate') {
+			s.t -= dt;
+			if (!s.clap && s.t < 1.25) { s.clap = true; k.fx('clap'); }
+			if (s.t <= 0) aim();
+		} else if (s.mode === 'aim') {
+			const h = k.keys, d = (h.has('left') ? 1 : 0) - (h.has('right') ? 1 : 0), u = (h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0);
+			if (d || u) { s.kb ||= { a: 0.75, p: 0.75 }; s.kb.a = clamp(s.kb.a + d * dt * 0.9, -0.3, 1.5); s.kb.p = clamp(s.kb.p + u * dt * 0.6, 0.3, 1); s.pull = null; }
+		} else if (s.mode === 'take') {
+			s.near = near();
+			if (s.near && !s.tut && s.f === 0 && s.i === 0) k.tip(k.touch ? 'حالا انگشتت را نگه دار!' : 'حالا نگه دار! (موس یا فاصله)', 1);
+			if (q.mode === 'swing' && !s.tut) { k.tip('وقتی به جلو تاب خوردی، رها کن!', 1.6); if (q.swung) s.tut = q.a < -0.4; }
+			roll(dt * pace());
+			todo();
+			if (q.mode === 'done') { s.crashT += dt; if (s.crashT > (q.ok ? 0.75 : 0.25)) verdict(); }
+		} else if (s.mode === 'after') s.t += dt;
+		else if (s.mode === 'title') { s.t -= dt; if (s.t <= 0) reelOn(); } else if (s.mode === 'show') { roll(dt * (q.vy > 0 && s.crew.p.y - q.y < 200 ? 0.34 : 0.72)); if (q.mode === 'done' && (s.t += dt) > 1.3) reelOn(); }
+		if (s.mode !== 'title') follow(dt);
+		st.dt = s.mode === 'title' ? 0 : dt;
+	}
+
+	/* ---------- picture ---------- */
+	const dots = (g, x, y, vx, vy, sec, t0) => {
+		const GY = G * (s.sc.g || 1);
+		for (let n = 1, m = sec / DT; n < m; n++) {
+			vy = Math.min(vy + GY * DT, 1250);
+			if (s.sc.sway) vx += s.sc.sway[0] * Math.sin(((t0 + n * DT) / s.sc.sway[1]) * Math.PI * 2) * DT;
+			x += vx * DT;
+			y += vy * DT;
+			if (n % 8 === 0) { const q = 1 - n / m; dot(g, x, y, 3 + q * 4, 3 + q * 4, `rgba(255,255,255,${0.25 + q * 0.7})`); }
 		}
 	};
-	const after = (t, ok) => { s.mode = 'after'; s.t = t; s.ok = ok; hud(); };
-	const fail = () => {
-		s.lives--;
-		s.combo = 0;
-		s.perfect = false;
-		k.fx('bad');
-		s.pop = { gone: 'این اینجا بود!', colour: 'رنگش عوض شده بود', variant: 'خودش عوض شده بود', tilt: 'کج شده بود' }[s.way];
-		after(1.9, false);
+	const speedOf = () => {
+		if (s.pull) { const { x, y } = s.pull, d = Math.hypot(x, y); return d < 26 ? null : [(x / d) * Math.min(d / 150, 1) * POWER, (y / d) * Math.min(d / 150, 1) * POWER]; }
+		if (s.kb) return [Math.cos(s.kb.a) * s.kb.p * POWER, -Math.sin(s.kb.a) * s.kb.p * POWER];
+		return null;
 	};
+	function draw(g) {
+		const W = k.W, t = k.t;
+		if (!L) { g.fillStyle = '#241a30'; g.fillRect(0, 0, W, 600); return; }
+		if (s.mode === 'title') return title(g, W);
+		const sim = s.sim, q = sim.s, m = s.m, sc = s.sc, f = film(), z = cam.z;
+		quick.on = true;
+		g.save();
+		k.shake.apply(g);
+		const sky = Math.max((W * 1.16) / SKY[0], 690 / SKY[1]), sw = SKY[0] * sky, sh = SKY[1] * sky, px = clamp((cam.x + 100) / (sc.w + 200), 0, 1), py = clamp((sc.ground - cam.y) / 900, 0, 1);
+		g.drawImage(L.sky.c, -(sw - W) * px, -(sh - 600) * (1 - py * 0.9), sw, sh);
+		g.translate(W / 2, 300);
+		g.scale(z, z);
+		g.translate(-cam.x, -cam.y);
+		// only the part of the set that is seen
+		const vx = cam.x - W / 2 / z - 12, vy = cam.y - 300 / z - 12, vw = W / z + 24, vh = 600 / z + 24, r = L.set.c.width / L.set.w;
+		const x0 = Math.max(0, vx + L.pad), y0 = Math.max(0, vy + L.up), x1 = Math.min(L.set.w, vx + L.pad + vw), y1 = Math.min(L.set.h, vy + L.up + vh);
+		if (x1 > x0 && y1 > y0) g.drawImage(L.set.c, x0 * r, y0 * r, (x1 - x0) * r, (y1 - y0) * r, x0 - L.pad, y0 - L.up, x1 - x0, y1 - y0);
+		const inside = q.ok && q.mode === 'done', goal = s.crew.p, wetGoal = goal.kind === 'hoz' || goal.kind === 'shark';
+		for (const p of sim.props) {
+			if (p.type === 'wind') wind(g, p, m, t, sc.ground);
+			else if (p.type === 'bar') { const age = q.t - p.hit, dip = q.bar === p ? 1 : age >= 0 && age < 1 ? Math.exp(-age * 5) : 0; bar(g, p, f, m, t, p.x, dip); if (s.mode !== 'show') grip(g, p.x, p.y + dip * 7, t, s.near === p || q.bar === p); } else if (p.type === 'awn') awning(g, p, m, q.t);
+			else if (p.type === 'break') breakable(g, p, f, t);
+			else if (p.type === 'birds') birds(g, p, f, p.off ? q.t : t);
+			else if (p.type === 'reel' && !p.off) reel(g, p.x, p.y, t);
+			else if (p.type === 'goal' && wetGoal) { if (p.kind === 'shark') fin(g, p, t); if (!inside) water(g, p, t); }
+		}
+		if (m.ground === 'sea') { raft(g, s.crew.dir, sc.ground, t); raft(g, s.crew.cam, sc.ground, t); }
+		if (s.mode !== 'show') {
+			camera(g, s.crew.cam, sc.ground, t, clamp(Math.atan2(q.y - sc.ground + 66, s.crew.cam - q.x) * -0.35, -0.4, 0.3));
+			director(g, s.crew.dir, sc.ground, t, s.mode === 'after' ? s.mood : s.moodT > 0 ? 'shout' : 'wait', boss());
+		}
+		if (s.path && s.mode === 'aim') for (const [x, y, w] of s.path) { dot(g, x, y, w ? 8 : 3.4, w ? 8 : 3.4, w === 1 ? '#ffe169' : w === 2 ? '#7fe3c4' : 'rgba(255,255,255,.75)'); }
+		const v = s.mode === 'aim' ? speedOf() : null, power = v ? Math.hypot(...v) / POWER : 0;
+		if (v) dots(g, q.x, q.y, v[0], v[1], SEE[level()] + (s.tries > 2 ? 0.2 : 0), 0);
+		else if (s.mode === 'take' && q.mode === 'swing' && level() <= 3) dots(g, q.x, q.y, q.vx * 1.06, q.vy * 1.06, level() < 3 ? 0.55 : 0.32, q.t);
+		const mood = q.mode === 'rag' ? 'shout' : q.mode === 'done' ? (q.ok ? 'happy' : 'dizzy') : q.mode === 'fly' ? (q.vy > 380 ? 'shout' : 'fly') : 'cool';
+		// after a clean landing he comes up again, on his feet (or out of the water) and waves
+		const up = inside && !q.lucky ? clamp((s.sim.s.mode === 'done' ? (st.up = (st.up || 0) + (st.dt || 0)) : 0) * 2.6, 0, 1) : 0, e = up * up * (3 - 2 * up);
+		const J = posture(up ? { ...q, a: norm(q.a) * (1 - e), y: q.y + (goal.y - (wetGoal ? 2 : goal.kind === 'truck' ? 40 : 44) + (wetGoal ? Math.sin(t * 3) * 3 : 0) - q.y) * e } : q, st, st.dt || TINY, t, power);
+		if (q.mode !== 'fly' && q.mode !== 'swing' && q.y < sc.ground && q.y > START[1] - 60 && s.mode === 'aim') dot(g, q.x, q.y + FEET, 24, 4, 'rgba(40,14,40,.25)');
+		g.save();
+		if (inside && wetGoal) { g.beginPath(); g.rect(goal.x - 400, goal.y - 900, goal.w + 800, 902); g.clip(); }
+		hero(g, J, ACTORS[s.who] || ACTORS.stunt, { dir: q.dir, mood, t, wet: inside && wetGoal ? 1 : 0, hang: q.mode === 'swing' });
+		g.restore();
+		if (inside && wetGoal) water(g, goal, t);
+		if (power) { const a = Math.atan2(v[1], v[0]); g.save(); g.translate(q.x, q.y - 4); g.rotate(a); path(g, [[44, -7], [52 + power * 46, -4], [52 + power * 46, -13], [76 + power * 46, 0], [52 + power * 46, 13], [52 + power * 46, 4], [44, 7]], power > 0.96 ? '#ff7a5a' : '#ffe169'); g.restore(); }
+		if (s.mode === 'aim' && !v && !s.tries && s.f === 0 && s.i === 0) finger(g, q, t);
+		k.parts.draw(g);
+		for (const f of k.floats.list) { g.globalAlpha = Math.min(1, f.life * 2.4); word(g, f.text, f.x, f.y, f.size, f.color); }
+		g.globalAlpha = 1;
+		g.restore();
+		weather(g, m, t, W, 600);
+		if (s.flash) { g.fillStyle = `rgba(255,236,190,${s.flash * 0.6})`; g.fillRect(0, 0, W, 600); }
+		lens(g, W, t);
+		quick.on = false;
+	}
+	/** Light letters with a dark edge: readable on every sky. */
+	const word = (g, what, x, y, px, c = '#fff') => { g.font = `900 ${px}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = px * 0.24; g.strokeStyle = 'rgba(52,22,52,.82)'; g.strokeText(what, x, y); g.fillStyle = c; g.fillText(what, x, y); };
+	/** A finger shows the pull. */
+	function finger(g, q, t) { const a = (t % 2.2) / 2.2, u = clamp(a * 1.7, 0, 1), e = a > 0.72 ? 0 : 1, x = q.x - 26 - u * 84, y = q.y + 24 + u * 62; g.save(); g.globalAlpha = e * 0.95; line(g, [[q.x - 20, q.y + 18], [x, y]], 'rgba(255,255,255,.7)', 5); dot(g, x, y, 17, 17, 'rgba(255,255,255,.35)'); dot(g, x, y, 10, 10, '#fff'); g.restore(); if (u > 0.4 && e) dots(g, q.x, q.y, 420 * u, -430 * u, 0.7, 0); }
+	/** What the film camera adds: dark corners, frame marks, the board, stars of the take. */
+	function lens(g, W, t) {
+		g.fillStyle = rad(g, W / 2, 300, Math.max(W, 600) * 0.72, [0.62, 'rgba(26,10,30,0)'], [1, 'rgba(26,10,30,.34)']);
+		g.fillRect(0, 0, W, 600);
+		const live = s.mode === 'take' || s.mode === 'show';
+		if (live) { g.fillStyle = '#0f0b14'; g.fillRect(0, 0, W, 20); g.fillRect(0, 580, W, 20); }
+		if (s.mode === 'take' && Math.floor(t * 2) % 2) dot(g, 24, 46, 8, 8, '#ff4d5e');
+		if (s.mode === 'show') { word(g, words()[0], W / 2, 52, 22); }
+		if (s.mode === 'slate') board(g, W);
+		if (s.mode === 'after' && s.sim.s.ok) {
+			const y = k.W < 600 ? 250 : 150;
+			for (let i = 0; i < 3; i++) { const q = clamp((s.t - 0.1 - i * 0.22) * 5, 0, 1), b = q < 1 ? q * (1.6 - q * 0.6) : 1, on = i < s.stars, x = W / 2 + (1 - i) * 92; star(g, x, y + (i === 1 ? -14 : 0), 44, 'rgba(30,12,36,.5)'); if (on && q) { star(g, x, y + (i === 1 ? -14 : 0), 42 * b, '#f5a623'); star(g, x, y - 2 + (i === 1 ? -14 : 0), 36 * b, '#ffdf5a'); } }
+			word(g, `${fa(s.pts)} امتیاز`, W / 2, y + 70, 32);
+		}
+	}
+	function board(g, W) {
+		const x = W / 2, y = 292, a = s.t > 1.25 ? clamp((s.t - 1.25) * 2.6, 0, 1) * 0.42 : 0, out = clamp(s.t * 3, 0, 1), w = Math.min(400, W - 60);
+		g.save();
+		g.globalAlpha = out;
+		g.translate(x, y + (1 - out) * -60);
+		rr(g, -w / 2, -72, w, 196, 14, lin(g, 0, -72, 0, 124, '#3a3350', '#211c33'));
+		const bars = (yy, d) => { g.save(); rr(g, -w / 2, yy, w, 34, 8, '#211c33'); g.clip(); for (let i = -1; i < 9; i++) path(g, [[-w / 2 + i * 58, yy + 34], [-w / 2 + i * 58 + 28, yy + 34], [-w / 2 + i * 58 + 28 + d, yy], [-w / 2 + i * 58 + d, yy]], '#fff6e4'); g.restore(); };
+		bars(-74, -20);
+		g.save(); g.translate(w / 2 - 8, -76); g.rotate(a); g.translate(-w / 2 + 8, 76); bars(-110, 20); g.restore();
+		text(g, film().name, 0, -10, 26, '#ffdf5a');
+		text(g, words()[0], 0, 28, 22, '#fff');
+		rr(g, -w / 2 + 22, 54, w - 44, 2, 1, 'rgba(255,255,255,.25)');
+		text(g, `کارگردان: ${boss().name}`, 0, 76, 16, '#cfc6e4');
+		text(g, `صحنهٔ ${fa(s.i + 1)}`, 0, 103, 16, '#cfc6e4');
+		g.restore();
+	}
+	function title(g, W) {
+		g.fillStyle = '#120d18';
+		g.fillRect(0, 0, W, 600);
+		const a = clamp((2.6 - s.t) * 2.4, 0, 1) * clamp(s.t * 3, 0, 1);
+		g.save();
+		g.globalAlpha = a;
+		text(g, 'اکران', W / 2, 196, 18, '#ff9a7a');
+		text(g, film().name, W / 2, 246, Math.min(42, W / 11), '#ffdf5a');
+		text(g, `با بازیِ ${(ACTORS[s.who] || ACTORS.stunt).name}`, W / 2, 306, 22, '#fff');
+		text(g, `کارگردان: ${boss().name}`, W / 2, 344, 18, '#cfc6e4');
+		g.restore();
+	}
+
 	return {
-		get s() { return s; }, take, place, guess, spoil,
-		reset(idle) { s = { lives: 3, combo: 0, found: 0, perfect: true, cx: 0, cy: 0, kb: false }; take(0); if (idle) s.idle = true; },
-		down(x, y) { s.kb = false; guess(x, y); },
+		get s() { return s; }, get cam() { return cam; }, shoot, scene, aim, leap, press, act, menu, card, view,
+		reset(idle) {
+			s = { mode: 'menu', f: 0, i: 0, stock: 0, runs: [], who: myActor(), tries: 0, moodT: 0 };
+			scene(0, 'show');
+			ready();
+			s.mode = 'menu';
+			Object.assign(cam, view('aim'));
+			if (!idle) menu();
+		},
+		down() {
+			if (s.mode === 'slate' && s.t > 0.5) { s.t = 0.5; s.clap = true; } else if (s.mode === 'aim') { s.pull = { x: 0, y: 0 }; s.kb = null; } else if (s.mode === 'take') press(true);
+			else if (s.mode === 'after' && !s.sim.s.ok && s.t > 0.35 && !k.ended) act('again');
+			else if (s.mode === 'title') s.t = 0;
+		},
+		move(x, y) { if (s.mode === 'aim' && s.pull && k.ptr) { s.pull = { x: k.ptr.sx - x, y: k.ptr.sy - y }; } },
+		up(x, y, p) {
+			if (s.mode === 'take') return press(false);
+			if (s.mode !== 'aim' || !s.pull) return;
+			const v = speedOf();
+			s.pull = null;
+			if (v && !p.cancel) leap(...v);
+		},
 		key(c) {
-			// keyboard: jump from object to object
-			if (s.mode !== 'roll') return;
-			const cur = place(s.items[s.cur || 0] || s.items[0]);
-			if (c === 'go') { s.kb = true; return guess(cur.x, cur.y); }
-			const d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[c];
-			if (!d) return;
-			s.kb = true;
-			const n = s.items.map((o) => ({ o, p: place(o) })).map(({ o, p }) => ({ o, a: (p.x - cur.x) * d[0] + (p.y - cur.y) * d[1], b: Math.abs((p.x - cur.x) * d[1]) + Math.abs((p.y - cur.y) * d[0]) })).filter((q) => q.a > 12).sort((a, b) => a.a + a.b * 1.6 - b.a - b.b * 1.6)[0];
-			if (n) { s.cur = n.o.i; k.fx('click'); }
+			if (c !== 'go') return;
+			if (s.mode === 'slate') this.down();
+			else if (s.mode === 'aim') { s.kb ||= { a: 0.75, p: 0.75 }; leap(...speedOf()); } else if (s.mode === 'take') press(true);
+			else if (s.mode === 'after' && s.t > 0.35 && !k.ended) act(s.sim.s.ok ? 'next' : 'again');
+			else if (s.mode === 'title' || s.mode === 'show') act('skip');
 		},
-		update(dt) {
-			const was = s.t;
-			s.t -= dt;
-			if (s.mode === 'look' && s.t <= 0) { s.mode = 'clap'; s.t = 0.85; k.fx('clap'); s.swap = false; } else if (s.mode === 'clap') {
-				if (!s.swap && s.t < 0.42) { s.swap = true; spoil(); s.cur = 0; }
-				if (s.t <= 0) { s.mode = 'roll'; s.t = s.full; if (!s.n) k.tip('چه چیزی فرق کرده؟ روی آن بزن', 3.5); }
-			} else if (s.mode === 'roll') {
-				if (Math.ceil(was) !== Math.ceil(s.t) && s.t < 3) k.fx('tick');
-				if (s.t <= 0) fail();
-			} else if (s.mode === 'after' && s.t <= 0) {
-				if (s.lives <= 0) return k.end(false, `${fa(s.found)} اشتباه صحنه را پیدا کردی. اول رنگ‌ها را حفظ کن، بعد جای چیزها را.`, { level: s.n + 1 });
-				if (s.n + 1 >= ROUNDS) {
-					k.unlock('wrap');
-					if (s.perfect) k.unlock('perfect');
-					k.score += s.lives * 300;
-					return k.end(true, `فیلم تمام شد! ${fa(s.found)} اشتباه را پیدا کردی و هیچ‌کدام به پرده نرسید.`, { level: ROUNDS });
-				}
-				take(s.n + 1);
-			}
+		keyup(c) { if (c === 'go') press(false); },
+		update, draw,
+		save() { return s.mode === 'menu' ? null : { f: s.f, i: s.i, stock: s.stock, runs: s.runs, who: s.who }; },
+		load(d) {
+			if (!FILMS[d.f] || !(d.stock > 0)) throw new Error('old snapshot');
+			shoot(d.f, d.i);
+			Object.assign(s, { stock: d.stock, runs: d.runs || [], who: ACTORS[d.who] ? d.who : 'stunt' });
+			hud();
 		},
-		draw(g) {
-			const W = k.W, S = s.set;
-			g.fillStyle = S.wall;
-			g.fillRect(0, 0, W, 392);
-			for (let x = 0; x < W; x += 74) { g.fillStyle = S.wall2; g.fillRect(x, 0, 37, 380); }
-			g.fillStyle = S.floor;
-			g.fillRect(0, 380, W, 220);
-			for (let i = 1; i < 5; i++) seg(g, [0, 380 + i * 46, W, 380 + i * 46], S.line, 3);
-			g.fillStyle = '#fff8ea';
-			g.fillRect(0, 370, W, 12);
-			seg(g, [0, 383, W, 383], INK, 3);
-			g.save();
-			k.shake.apply(g);
-			// the table behind the front row
-			const span = Math.min(W - 40, 860), tz = W < 560 ? 0.96 : 1.24, ty = 322 + 48 * tz;
-			box(g, (W - span) / 2 - 2, ty, span + 4, 18, 7, '#c98a52', 4);
-			for (const x of [0.06, 0.94]) box(g, (W - span) / 2 + span * x - 9, ty + 18, 18, 520 - ty, 4, '#a86d3c', 4);
-			for (const o of s.items) {
-				const p = place(o), reveal = s.mode === 'after' && o === s.bad;
-				if (o.off && !reveal) continue;
-				g.save();
-				g.translate(p.x, p.y);
-				g.scale(p.z, p.z);
-				g.lineJoin = 'round';
-				if (o.off) g.globalAlpha = 0.55 + 0.3 * Math.sin(k.t * 9);
-				else if (!o.wall) disc(g, 0, 49, 30, 6, 'rgba(0,0,0,.2)', 0);
-				g.rotate(o.tilt);
-				OBJ[o.kind](g, o);
-				g.restore();
-				if (reveal || (s.mode === 'roll' && s.kb && s.cur === o.i)) { g.strokeStyle = reveal ? (s.ok ? '#16a34a' : '#e11d48') : '#fff'; g.lineWidth = 6; g.beginPath(); g.ellipse(p.x, p.y, 62 * p.z, 62 * p.z, 0, 0, TAU); g.stroke(); }
-			}
-			if (s.mode === 'roll' && s.kb && s.items[s.cur] && s.items[s.cur].off) { const p = place(s.items[s.cur]); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.ellipse(p.x, p.y, 62 * p.z, 62 * p.z, 0, 0, TAU); g.stroke(); }
-			g.restore();
-			// viewfinder
-			const m = 14, q = 34;
-			for (const [x, y, a, b] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, 600 - m, 1, -1], [W - m, 600 - m, -1, -1]]) { seg(g, [x + a * q, y, x, y, x, y + b * q], INK, 8); seg(g, [x + a * q, y, x, y, x, y + b * q], '#fff', 4); }
-			const w = Math.min(290, W - 120), x0 = (W - w) / 2, roll = s.mode === 'roll';
-			if (!s.idle) {
-				box(g, x0 - 7, 548, w + 14, 30, 13, 'rgba(18,16,28,.88)', 0);
-				if (roll) {
-					g.fillStyle = s.t < 2.5 ? '#ff4d5e' : '#ffd23f';
-					g.fillRect(x0 + 24, 558, (w - 28) * clamp(s.t / s.full, 0, 1), 10);
-					if (Math.floor(k.t * 2) % 2) disc(g, x0 + 9, 563, 7, 7, '#ff3344', 0);
-				} else text(g, s.mode === 'look' ? `به خاطر بسپار: ${fa(Math.max(1, Math.ceil(s.t)))}` : s.pop || '…', W / 2, 564, 17);
-			}
-			if (s.mode === 'clap') {
-				const a = s.t > 0.42 ? clamp((0.85 - s.t) / 0.18, 0, 1) : clamp(s.t / 0.24, 0, 1);
-				g.fillStyle = '#17131f';
-				g.fillRect(0, 0, W, 300 * a);
-				g.fillRect(0, 600 - 300 * a, W, 300 * a + 1);
-				if (a > 0.9) { const z = 96; box(g, W / 2 - z, 250, z * 2, 110, 10, '#f8fafc', 4); text(g, `برداشت ${fa(s.n + 1)}`, W / 2, 310, 28, INK); g.save(); g.translate(W / 2 - z, 248); g.rotate(-0.5 * clamp((s.t - 0.5) / 0.2, 0, 1)); box(g, 0, -26, z * 2, 26, 5, '#1f2937', 4); for (let i = 0; i < 4; i++) poly(g, [16 + i * 46, -24, 38 + i * 46, -24, 26 + i * 46, -2, 4 + i * 46, -2], '#fff', 0); g.restore(); }
-			}
-			k.parts.draw(g);
-			k.floats.draw(g);
-		},
-		save() { return s.n > 1 ? { n: s.n, lives: s.lives, combo: s.combo, found: s.found, perfect: s.perfect } : null; },
-		load(d) { Object.assign(s, d, { idle: false }); take(d.n); },
 	};
-}, {
-	ratio: ['16/10', '3/4'], label: 'صحنه فیلم‌برداری؛ یک چیز عوض می‌شود',
-	music: { bpm: 112, root: 53, scale: [0, 2, 4, 5, 7, 9, 11], drum: 'D.t.kDt.', bassOn: [0, 3, 5], bass: [0, 5, 3, 4], form: [0, 1, 2, 3, 0, 2, 1, 3], wave: 'triangle', vol: 0.075, hold: 1.1, lead: [[4, null, 2, null, 4, 5, null, null], [7, null, 5, null, 4, null, 2, null], [3, null, 5, null, 3, 2, null, null], [1, null, 4, null, 6, null, null, null]] },
-});
+}, { ratio: ['16/10', '3/4'], label: 'صحنهٔ فیلم‌برداری از پهلو؛ بدلکار روی بام ایستاده است', music: TUNES.comic });

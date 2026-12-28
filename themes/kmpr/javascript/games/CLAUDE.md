@@ -201,8 +201,10 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## «فیلم» games on `engines/cine-kit.js`
 - `cine(slug, make, { ratio, label, music })` gives canvas, loop, synth, tips, panels, pads, keys, pointer, save/load and the QC hook (`stage.kmprDebug`: `game`, `k`, `loop`, `step`, `s`); an engine holds only its rules and drawings. Shared CSS: `tailwind/custom/games/cine.css` (list of engines in `kmpr_games_css_file()`).
-- Games: `bi-seda` (stealth), `jump-scene` (bike stunts), `laleh-zar` (detective logic), `desert-train` (roof runner), `simorgh-station` (space repairs), `cheragh` (dark maze), `cut-scene` (spot the change), `ramz-name` (cipher wheel). All stories, characters, drawings and tunes are our own; people come from `cine-people.js`.
+- Games: `bi-seda` (stealth), `laleh-zar` (detective logic), `desert-train` (roof runner), `simorgh-station` (space repairs), `cheragh` (dark maze), `cut-scene` («بدلکار», see below), `ramz-name` (cipher wheel). All stories, characters, drawings and tunes are our own; people come from `cine-people.js`.
 - Test: `node tools/game-qc/new-games/cine.test.js <slug,…> --sizes=p360,p390,l844,t768,d1280` (bots play good + weak; run groups in parallel).
+- «بدلکار» (slug and engine `cut-scene`, parts in `engines/badal/`): `films.js` says what is filmed (22 directors × 3 scenes, a recipe of letters), `tools/game-qc/new-games/badal.design.mjs` GENERATES `plan.js` from it (every scene is built around a take that works; rerun it after a change in `physics.js` or `films.js`), `people.js` = caricatures with joke names (never the real names, nothing from the films themselves), `sets.js` = worlds, `talk.js` = words and tunes. `physics.js` has one fixed step and no randomness: a take is `{v, keys}` and can be shown again (premiere, later duels). Drawing per frame runs with `quick.on` (no blurred shadows). Test: `QC_DEV=cut-scene node badal.test.js p390 d1280`; pictures: `tools/posters/art-badal.mjs`.
+- «نمای پرش» (`jump-scene`) became a film of «بدلکار»: its address redirects (`kmpr_games_moved()` in `inc/games-texts.php`); the engine file stays only for old scores and medals.
 - `bi-seda`: a guard's round must not end on the only door of a room.
 
 ## Bottom dock (`template-parts/games/dock.php`)

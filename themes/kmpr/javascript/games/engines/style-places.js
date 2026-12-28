@@ -4,6 +4,7 @@
  * What makes a place known stands between x 70–230 or 370–530; the middle stays calm. Too heavy to draw live: the game shows
  * them as pictures (public/images/games/style/, made by tools/game-qc/new-games/style.places.js).
  */
+const r1 = (v) => Math.round(v * 100) / 100;
 const n = (k, f) => Array.from({ length: k }, (_, i) => f(i)).join('');
 const R = (x, y, w, h, c, r = 10) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
 const C = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
@@ -12,9 +13,9 @@ const S = (d, c, w = 6) => `<path d="${d}" fill="none" stroke="${c}" stroke-widt
 const G = (x, y, s, d) => `<g transform="translate(${x} ${y}) scale(${s})">${d}</g>`;
 /** One solid thing: big / middle / small softness. */
 const big = (d) => `<g filter="url(#cl3)">${d}</g>`, mid = (d) => `<g filter="url(#cl2)">${d}</g>`, sm = (d) => `<g filter="url(#cl1)">${d}</g>`;
-/** Far things are out of focus. */
+/** Far things are only a touch softer. */
 const far = (d) => `<g filter="url(#dof)">${d}</g>`;
-const glow = (x, y, r, c, o = 0.7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}" filter="url(#glow)"/>`;
+const glow = (x, y, r, c, o = 0.7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${r1(o * 0.6)}" filter="url(#glow)"/>`;
 const wall = (a, b) => `<linearGradient id="wall" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path d="M0 0h600v760H0z" fill="url(#wall)"/>`;
 const floor = (a, b) => `<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path d="M0 560Q300 536 600 560V760H0z" fill="url(#floor)"/>`;
 const stage = (a, b) => big(`<ellipse cx="300" cy="712" rx="206" ry="50" fill="${b}"/>`) + big(`<ellipse cx="300" cy="692" rx="172" ry="38" fill="${a}"/>`);
@@ -68,4 +69,4 @@ export const PLACES = {
 export const KINDS = Object.keys(PLACES);
 
 /** The heavy drawing of a place, for the picture tool. `clay` comes from style-art.js. */
-export const drawPlace = (kind, clay) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760"><defs>${clay('cl1', 1.2, 3.5, 0.24, 0.6, 0.14)}${clay('cl2', 2, 7, 0.26, 0.6, 0.18)}${clay('cl3', 3, 15, 0.28, 0.6, 0.2)}<filter id="dof" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="26"/></filter><radialGradient id="veil"><stop stop-color="#fffaf4" stop-opacity=".5"/><stop offset="1" stop-color="#fffaf4" stop-opacity="0"/></radialGradient></defs>${PLACES[kind]().replace(/(id="|url\(#)(wall|floor)/g, `$1$2-${kind}`)}<ellipse cx="300" cy="400" rx="190" ry="330" fill="url(#veil)"/></svg>`;
+export const drawPlace = (kind, clay) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760"><defs>${clay('cl1', 1.1, 2.6, 0.7, 0.55, 0.2)}${clay('cl2', 1.8, 5, 0.75, 0.6, 0.24)}${clay('cl3', 2.6, 10, 0.75, 0.6, 0.26)}<filter id="dof" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.8"/></filter><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="26"/></filter></defs>${PLACES[kind]().replace(/(id="|url\(#)(wall|floor)/g, `$1$2-${kind}`)}</svg>`;

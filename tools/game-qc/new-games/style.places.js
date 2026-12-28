@@ -11,9 +11,9 @@ const OUT = path.resolve(__dirname, '../../../themes/kmpr/public/images/games/st
 	const b = await T.launch();
 	try {
 		const p = await b.newPage();
-		await p.setViewport({ width: 600, height: 760, deviceScaleFactor: 1.4 });
+		await p.setViewport({ width: 600, height: 760, deviceScaleFactor: 2 });
 		for (const k of KINDS) {
-			await p.setContent(`<style>body{margin:0}svg{display:block;width:600px;height:760px}</style>${drawPlace(k, clay)}`);
+			await p.setContent(`<style>body{margin:0}svg{display:block;width:600px;height:760px;filter:saturate(1.28) contrast(1.1)}</style>${drawPlace(k, clay)}`);
 			const f = path.join(OUT, `${k}.webp`);
 			await p.screenshot({ path: f, type: 'webp', quality: 80 });
 			console.log(k, Math.round(fs.statSync(f).size / 1024), 'KB');

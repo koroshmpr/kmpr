@@ -36,19 +36,6 @@ const BOTS = {
 		k.keys.clear();
 		return { t: Math.round(t), ended: k.ended, score: Math.round(k.score), lives: G.s.lives, caught: G.s.caught, hall: G.s.hall + 1, checks, log };
 	},
-	'jump-scene': function (max, skill) {
-		const d = document.querySelector('[data-stage]').kmprDebug, G = d.game, k = d.k; d.loop.stop();
-		let t = 0, zones = [];
-		while (t < max && !k.ended) {
-			const s = G.s, aim = (s.vmin + s.vmax) / 2 + (1 - skill) * (Math.sin(s.n * 7.7 + s.lives) * 130);
-			if (s.mode === 'ready') { zones[s.n] = [Math.round(s.vmin), Math.round(s.vmax)]; G.down(); }
-			if (s.mode === 'run') s.hold = s.v < aim;
-			if (s.mode === 'air') s.hold = skill > 0.9 && s.v > 600 && s.flips < 1 && -s.spun < 5.35;
-			d.step(1 / 60); t += 1 / 60;
-			if (skill && s.landed > 22) break;
-		}
-		return { t: Math.round(t), ended: k.ended, score: Math.round(k.score), landed: G.s.landed, flips: G.s.flipsAll, zones: zones.join(' '), maxOk: zones.every((z) => z[0] < z[1] && z[0] < 740) };
-	},
 	'laleh-zar': function (max, skill) {
 		const d = document.querySelector('[data-stage]').kmprDebug, G = d.game, k = d.k; d.loop.stop();
 		let t = 0, bad = 0, n = 0;
@@ -130,16 +117,6 @@ const BOTS = {
 		k.keys.clear();
 		return { t: Math.round(t), ended: k.ended, score: Math.round(k.score), lives: G.s.lives, floor: G.s.n + 1, log };
 	},
-	'cut-scene': function (max, skill) {
-		const d = document.querySelector('[data-stage]').kmprDebug, G = d.game, k = d.k; d.loop.stop();
-		let t = 0, same = 0; const ways = {};
-		while (t < max && !k.ended) {
-			const s = G.s;
-			if (s.mode === 'roll' && s.full - s.t > 1.5 && Math.sin(s.n * 5.3) < skill * 2 - 1) { const p = G.place(s.bad), a = s.bad, b = a.was; if (a.v === b.v && a.c === b.c && a.tilt === b.tilt && a.off === b.off) same++; ways[s.way] = (ways[s.way] || 0) + 1; G.guess(p.x, p.y); }
-			d.step(1 / 30); t += 1 / 30;
-		}
-		return { t: Math.round(t), ended: k.ended, score: Math.round(k.score), lives: G.s.lives, found: G.s.found, same, ways };
-	},
 	'ramz-name': function (max, skill) {
 		const d = document.querySelector('[data-stage]').kmprDebug, G = d.game, k = d.k; d.loop.stop();
 		let n = 0, bad = 0;
@@ -157,8 +134,8 @@ const BOTS = {
 		return { ended: k.ended, badNotes: bad, read: G.s.read, lives: G.s.lives, score: Math.round(k.score) };
 	},
 };
-const MAX = { 'bi-seda': 2400, 'jump-scene': 600, 'laleh-zar': 11, 'desert-train': 400, 'simorgh-station': 500, cheragh: 900, 'cut-scene': 500, 'ramz-name': 11 };
-const endless = ['laleh-zar', 'ramz-name', 'jump-scene'];
+const MAX = { 'bi-seda': 2400, 'laleh-zar': 11, 'desert-train': 400, 'simorgh-station': 500, cheragh: 900, 'ramz-name': 11 };
+const endless = ['laleh-zar', 'ramz-name'];
 
 async function run(browser, slug, size, R) {
 	const ctx = await T.open(browser, slug, size), { page } = ctx, tag = `[${slug} ${ctx.name}]`;
@@ -166,7 +143,7 @@ async function run(browser, slug, size, R) {
 	try {
 		await T.shot(ctx, slug, '0-cover');
 		await T.play(ctx);
-		await T.sleep(slug === 'cut-scene' ? 900 : 1500);
+		await T.sleep(1500);
 		await T.shot(ctx, slug, '1-start');
 		const lay = await T.layout(ctx);
 		R.ok(!lay.length, `${tag} layout`, lay.join('; '));
@@ -177,7 +154,7 @@ async function run(browser, slug, size, R) {
 		await T.shot(ctx, slug, '2-end');
 		if (endless.includes(slug)) {
 			await page.evaluate(`{${dbg} d.loop.start()}`);
-			const lost = await bot(slug === 'jump-scene' ? 200 : 11, 0);
+			const lost = await bot(11, 0);
 			R.note(`${tag} weak player: ${JSON.stringify(lost)}`);
 			R.ok(lost.ended, `${tag} can be lost`);
 			await T.sleep(1500);

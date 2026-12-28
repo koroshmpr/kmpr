@@ -45,14 +45,21 @@ const hex = (c) => D.colors[c][1];
 const line = (c) => mix(c, PLUM, rgb(c).reduce((a, b) => a + b) > 330 ? 0.5 : 0.62);
 const dark = (c, t = 0.16) => mix(c, PLUM, t);
 const pale = (c, t = 0.3) => mix(c, '#ffffff', t);
-const fold = (d, c, w = 1.3) => `<path d="${d}" fill="none" stroke="${line(c)}" stroke-width="${r1(w * 1.15)}" stroke-linecap="round" stroke-linejoin="round" opacity=".2"/>`;
+const fold = (d, c, w = 1.3) => `<path d="${d}" fill="none" stroke="${line(c)}" stroke-width="${r1(w * 1.15)}" stroke-linecap="round" stroke-linejoin="round" opacity=".34"/>`;
 const shine = (d, o = 0.35, w = 3) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" opacity="${w > 3 ? r1(o * 4) / 10 : o}"/>`;
 
 /**
  * The material of this whole world: corners melt round, light falls from the top left, shade gathers at the bottom right.
- * r = how round, d = how deep the light reaches, a = strength of the shade.
+ * Shade and light are the thing's OWN colour, deeper and brighter: a veil of violet or white over everything looked like fog.
+ * r = how round, d = how deep the light reaches, a = strength of the shade, hi = of the light, drop = of the shadow behind.
  */
-export const clay = (id, r, d, a = 0.42, hi = 0.6, drop = 0.16) => `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="${r}"/><feComponentTransfer result="m"><feFuncA type="linear" slope="9" intercept="-3.900"/></feComponentTransfer><feComposite in="SourceGraphic" in2="m" operator="in" result="g"/><feGaussianBlur in="m" stdDeviation="${d}" result="b"/><feOffset in="b" dx="${-d * 0.9}" dy="${-d * 0.9}"/><feComposite in="m" operator="out" in2="SourceAlpha" result="z"/><feOffset in="b" dx="${-d * 0.9}" dy="${-d * 0.9}" result="b1"/><feComposite in="g" in2="b1" operator="out" result="e1"/><feFlood flood-color="#7b4a8f" flood-opacity="${a}"/><feComposite in2="e1" operator="in" result="shade"/><feOffset in="b" dx="${d * 0.7}" dy="${d * 0.8}" result="b2"/><feComposite in="g" in2="b2" operator="out" result="e2"/><feFlood flood-color="#fffdf6" flood-opacity="${hi}"/><feComposite in2="e2" operator="in" result="light"/><feOffset in="b" dx="${d * 0.25}" dy="${d * 0.6}" result="b3"/><feFlood flood-color="#6d4684" flood-opacity="${drop}"/><feComposite in2="b3" operator="in" result="fall"/><feMerge><feMergeNode in="fall"/><feMergeNode in="g"/><feMergeNode in="shade"/><feMergeNode in="light"/></feMerge></filter>`.replace(/<feOffset in="b" dx="[^"]*" dy="[^"]*"\/><feComposite in="m" operator="out" in2="SourceAlpha" result="z"\/>/, '');
+export const clay = (id, r, d, a = 0.8, hi = 0.6, drop = 0.3) => {
+	const tone = (m, k) => `<feColorMatrix in="g" type="matrix" values="${m.map(([q, w]) => q.map((v) => `${v} `).join('') + `0 ${w} `).join('')}0 0 0 ${k} 0"/>`;
+	return `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="${r}"/><feComponentTransfer result="m"><feFuncA type="linear" slope="9" intercept="-3.900"/></feComponentTransfer><feComposite in="SourceGraphic" in2="m" operator="in" result="g"/><feGaussianBlur in="m" stdDeviation="${d}" result="b"/>`
+		+ `<feOffset in="b" dx="${-d * 0.9}" dy="${-d * 0.9}" result="b1"/>${tone([[[0.86, 0, 0], -0.05], [[0, 0.72, 0], -0.04], [[0, 0, 0.82], -0.01]], a)}<feComposite in2="b1" operator="out" result="shade"/>`
+		+ `<feOffset in="b" dx="${d * 0.7}" dy="${d * 0.8}" result="b2"/>${tone([[[0.6, 0, 0], 0.42], [[0, 0.6, 0], 0.41], [[0, 0, 0.6], 0.38]], hi)}<feComposite in2="b2" operator="out" result="light"/>`
+		+ `<feOffset in="b" dx="${d * 0.25}" dy="${d * 0.6}" result="b3"/><feFlood flood-color="#5a2f62" flood-opacity="${drop}"/><feComposite in2="b3" operator="in" result="fall"/><feMerge><feMergeNode in="fall"/><feMergeNode in="g"/><feMergeNode in="shade"/><feMergeNode in="light"/></feMerge></filter>`;
+};
 
 /* ---------- fabrics ---------- */
 let uid = 0;
@@ -101,7 +108,7 @@ const EASY = [[106, 122], [95, 126], [82, 137], [83, 165], [84, 195], [83, 220]]
 const BOXY = [[105, 121], [94, 128], [82, 140], [77, 170], [77, 205], [79, 232]];
 
 /* ---------- garments: (fill, colour) => { back?, body, sleeves?, top? } ---------- */
-const line2 = (c) => ` stroke="${line(c)}" stroke-opacity=".26" stroke-width="1.100" stroke-linejoin="round"`;
+const line2 = (c) => ` stroke="${line(c)}" stroke-opacity=".34" stroke-width="1.100" stroke-linejoin="round"`;
 const P = (d, f, c, extra = '') => `<path d="${d}" fill="${f}"${line2(c)}${extra}/>`;
 /** A big piece: with the soft light over it. */
 const B = (d, f, c) => P(d, f, c) + `<path d="${d}" fill="url(#${SH})"/>`;
@@ -292,7 +299,7 @@ function layers(l, mood = 0) {
 	const defs = [];
 	SH = `sts${++uid}`;
 	const C1 = `stm${++uid}`, C2 = `stn${uid}`;
-	defs.push(clay(C1, 1.400, 6, 0.5, 0.26, 0.34) + clay(C2, 1, 5, 0.26, 0.22, 0.2) + `<linearGradient id="${SH}"><stop stop-color="#fff" stop-opacity=".12"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#7a3f86" stop-opacity="0"/><stop offset="1" stop-color="#7a3f86" stop-opacity=".12"/></linearGradient>`);
+	defs.push(clay(C1, 1.200, 4.500, 0.95, 0.5, 0.34) + clay(C2, 0.9, 4, 0.7, 0.4, 0.2) + `<linearGradient id="${SH}"><stop stop-color="#fff" stop-opacity=".12"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#7a3056" stop-opacity="0"/><stop offset="1" stop-color="#7a3056" stop-opacity=".07"/></linearGradient>`);
 	const make = (lib, key, x) => {
 		const [f, d] = fabric(x.c, x.p || 0);
 		if (d) defs.push(d);

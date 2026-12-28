@@ -29,6 +29,7 @@ function config(g) {
 		icon: true, // sticker with the game icon above the title
 		ghost: false, // huge faint icon in the background
 		shot: 'auto', // auto | card | wide
+		picture: '', // a picture from figures/ in place of the screenshot, e.g. 'figures/style.webp'
 		focus: [50, 50], zoom: 1, // which part of the screenshot shows (object-position %, scale)
 		art: { x: -8, y: 24, w: 56, rot: -7, ar: 1.6 }, // tilt layout: frame left/top/width in % of the poster, rotation, aspect ratio
 		figure: null, // cut-out in front of the frame: { src: 'figures/x.png', x, w (% of the poster), y (bottom, %), rot }
@@ -43,7 +44,7 @@ function config(g) {
 
 function html(g, c) {
 	const wide = path.join(SHOTS, g.slug + '-wide.webp'), card = path.join(SHOTS, g.slug + '.webp');
-	const shot = c.shot === 'card' ? card : c.shot === 'wide' ? wide : fs.existsSync(wide) ? wide : card;
+	const shot = c.picture ? path.join(ROOT, c.picture) : c.shot === 'card' ? card : c.shot === 'wide' ? wide : fs.existsSync(wide) ? wide : card;
 	const icon = (icons[g.engine] || '').replace(/width="\d+" height="\d+"/, 'width="100%" height="100%"');
 	const [fx, fy] = c.focus;
 	return `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><style>

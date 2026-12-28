@@ -269,3 +269,56 @@
 	.cn__tip, .cn__in, .lz__wit i, .lz__say, .lz__book li, .lz__pick, .lz__coach, .lz-news, .lz-news + .cn__go { animation: none; }
 	.lz-reel { display: none; }
 }
+/* «بدلکار» (engine cut-scene): films, cast, the director's words */
+.cn__panel:has(.bd__menu, .bd__card) { background: linear-gradient(#3d2c5c, #241a3a); }
+.cn__panel:has(.bd__menu) .cn__in { max-width: 46rem; margin-top: 0; }
+.bd__tabs { position: sticky; z-index: 2; top: -0.85rem; display: flex; gap: 0.5rem; align-items: center; padding: 0.6rem 0; background: linear-gradient(#3b2b59 75%, transparent); }
+.bd__tabs button { min-height: 2.75rem; padding-inline: 1.1rem; border-radius: 0.9rem; font-weight: 900; color: #e9e3f6; background: rgb(255 255 255 / 0.1); }
+.bd__tabs button[aria-pressed="true"] { color: #2b1a12; background: #ffd23f; }
+.bd__stars { margin-inline-start: auto; font-size: 1.15rem; font-weight: 900; }
+.bd__stars i, .bd__film em { font-style: normal; color: #ffd23f; }
+.bd__menu .cn__note { margin-bottom: 0.6rem; }
+.bd__films { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); gap: 0.6rem; }
+.bd__film { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0 0.5rem 0.6rem; border-radius: 1.1rem; overflow: hidden; color: #fff; background: rgb(255 255 255 / 0.08); border: 2px solid transparent; }
+.bd__film canvas { width: calc(100% + 1rem); height: auto; margin-bottom: 0.35rem; background: linear-gradient(var(--a), var(--b)); object-fit: cover; }
+.bd__film strong { font-size: 0.95rem; font-weight: 900; line-height: 1.6; }
+.bd__film small { font-size: 0.8rem; color: #cfc6e4; line-height: 1.6; }
+.bd__film > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.6rem; margin-top: auto; font-size: 0.8rem; font-weight: 800; }
+.bd__lv { color: #ff8f7a; letter-spacing: 1px; font-size: 0.6rem; line-height: 1.4rem; }
+.bd__lv i { color: rgb(255 255 255 / 0.22); }
+.bd__film:disabled canvas { filter: grayscale(0.75) brightness(0.62); }
+.bd__star:disabled canvas { filter: brightness(0) opacity(0.45); }
+.bd__film:disabled, .bd__star:disabled { color: #cfc6e4; }
+.bd__film:is(:hover, :focus-visible):not(:disabled), .bd__star:is(:hover, :focus-visible):not(:disabled) { border-color: #ffd23f; outline: none; }
+.bd__cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.5rem; }
+.bd__star { display: flex; flex-direction: column; align-items: center; padding: 0.3rem 0.3rem 0.5rem; border-radius: 1rem; color: #fff; background: rgb(255 255 255 / 0.08); border: 2px solid transparent; }
+.bd__star canvas { width: 5rem; height: auto; }
+.bd__star strong { font-size: 0.8rem; font-weight: 800; line-height: 1.6; }
+.bd__star small { font-size: 0.78rem; color: #ffd23f; }
+.bd__star[aria-pressed="true"] { border-color: #ffd23f; background: rgb(255 210 63 / 0.18); }
+.bd__card canvas { display: block; width: 7.5rem; height: auto; margin: 0 auto 0.5rem; border-radius: 1.4rem; background: linear-gradient(var(--a), var(--b)); }
+.bd__card small { color: #cfc6e4; font-size: 0.88rem; }
+.bd__card .cn__note { margin-bottom: 0.7rem; }
+.bd__scenes { display: grid; gap: 0.4rem; margin-bottom: 0.8rem; }
+.bd__scenes button { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; padding-inline: 1rem; border-radius: 0.9rem; color: #fff; background: rgb(255 255 255 / 0.1); border: 2px solid transparent; }
+.bd__scenes button:disabled { opacity: 0.45; }
+.bd__scenes button:is(:hover, :focus-visible):not(:disabled) { border-color: #ffd23f; outline: none; }
+.bd__scenes i { font-style: normal; color: #ffd23f; }
+.bd__scenes u { text-decoration: none; color: rgb(255 255 255 / 0.22); }
+.bd__back { display: block; min-height: 2.75rem; margin: 0.35rem auto 0; padding-inline: 1rem; color: #cfc6e4; font-weight: 700; }
+.bd { position: absolute; inset: 0; }
+.bd__say { position: absolute; top: 0.6rem; inset-inline-end: 0.6rem; display: flex; align-items: center; gap: 0.25rem; max-width: min(23rem, 100% - 1.2rem); padding: 0.25rem 0.9rem 0.25rem 0.35rem; border-radius: 1.4rem; color: #3a2238; background: #fff8ee; box-shadow: 0 6px 18px rgb(40 14 50 / 0.28); animation: cn-in 0.25s ease-out; }
+.bd__say canvas { flex: none; order: 2; width: 3.4rem; height: 3.4rem; }
+.bd__say p { margin: 0; font-size: 0.92rem; font-weight: 800; line-height: 1.75; }
+.bd__todo { position: absolute; top: 4.9rem; inset-inline-end: 0.6rem; display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; font-weight: 800; justify-items: end; }
+.bd__todo li { padding: 0.15rem 0.7rem; border-radius: 1rem; background: rgb(30 14 40 / 0.62); }
+.bd__todo li::before { content: "☆"; margin-inline-end: 0.35rem; color: #ffe08a; }
+.bd__todo li.is-on { color: #3a2238; background: #ffd23f; }
+.bd__todo li.is-on::before { content: "★"; color: #b3541e; }
+.bd__btns { position: absolute; bottom: 0.8rem; inset-inline: 0; display: flex; justify-content: center; gap: 0.6rem; }
+.bd__btns button { min-width: 6.5rem; min-height: 2.9rem; padding-inline: 1.2rem; border-radius: 1rem; font-weight: 900; pointer-events: auto; color: #fff; background: rgb(30 14 40 / 0.72); }
+.bd__btns button.is-main { color: #2b1a12; background: #ffd23f; }
+.bd__btns button[data-go="menu"], .bd__btns button[data-go="skip"] { position: absolute; bottom: 0; inset-inline-start: 0.8rem; min-width: 0; min-height: 2.75rem; font-size: 0.85rem; }
+@container (max-aspect-ratio: 1/1) { .bd.is-after .bd__say { top: 4rem; } .bd.is-after .bd__todo { top: 8.3rem; } }
+@container (max-height: 22rem) { .bd__todo { font-size: 0.72rem; } .bd__say p { font-size: 0.82rem; } .bd__say canvas { width: 2.8rem; height: 2.8rem; } .bd__todo { top: 4rem; } }
+.cn:has(.bd) .cn__tip { top: auto; bottom: 4.4rem; }

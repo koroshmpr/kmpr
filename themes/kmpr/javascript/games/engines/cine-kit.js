@@ -178,7 +178,7 @@ function synth(tune) {
 		whoosh: (t) => hiss(t, 0.35, 0.12, 700),
 	};
 	/** Computed recordings (lib/foley.js): hits, mistakes, the kittens. */
-	const REAL = { alarm: ['alarm', 0.34], clap: ['clap', 0.7], pick: ['coin', 0.36], good: ['level', 0.62], win: ['level', 0.75], lose: ['over', 0.75], jump: ['jump', 0.45], click: ['click', 0.3], hurt: ['body', 0.85], bad: ['wood', 0.55], thud: ['hit', 0.7], metal: ['metal', 0.7], meow: ['meow', 0.5], mew: ['mew', 0.42], hiss: ['hiss', 0.4], yowl: ['yowl', 0.6], purr: ['purr', 0.7] };
+	const REAL = { alarm: ['alarm', 0.34], clap: ['clap', 0.7], pick: ['coin', 0.36], good: ['level', 0.62], win: ['level', 0.75], lose: ['over', 0.75], jump: ['jump', 0.45], click: ['click', 0.3], hurt: ['body', 0.85], bad: ['wood', 0.55], thud: ['hit', 0.7], metal: ['metal', 0.7], meow: ['meow', 0.5], mew: ['mew', 0.42], hiss: ['hiss', 0.4], yowl: ['yowl', 0.6], purr: ['purr', 0.7], splash: ['splash', 0.7], shatter: ['shatter', 0.6], spark: ['spark', 0.5], boom: ['boom', 0.8], applause: ['applause', 0.6], ovation: ['ovation', 0.7], shutter: ['shutter', 0.5], wood: ['wood', 0.6], body: ['body', 0.6], squish: ['squish', 0.6], flutter: ['flip', 0.6], horn: ['horn', 0.4] };
 	const stop = () => { clearInterval(timer); timer = 0; };
 	return {
 		play() {
@@ -190,6 +190,8 @@ function synth(tune) {
 		},
 		stop,
 		speed(v) { speed = v; },
+		/** Another tune (a new object of the same form), from its first bar. */
+		tune(v) { tune = v; step = 0; },
 		rewind() { step = 0; },
 		/** o: { vol 0…1, pan −1…1, rate } for the computed sounds. */
 		fx(n, o = {}) {

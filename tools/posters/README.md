@@ -27,6 +27,7 @@ A new game: add it to both, write `cfg/<slug>.json`, render with `--final`.
 | `align` | `right` | `right` (bottom right) or `center` (bottom centre) |
 | `icon`, `ghost` | true, false | icon sticker above the title; huge faint icon in the background |
 | `shot` | `auto` | `auto` (wide when it exists) `card` `wide` |
+| `picture` | none | a picture from `figures/` in place of the screenshot (`figures/style.webp` is drawn by `art-style.mjs`) |
 | `focus`, `zoom` | `[50,50]`, 1 | part of the screenshot that shows: object-position in %, scale |
 | `art` | `{x:-8,y:24,w:56,rot:-7,ar:1.6}` | tilt frame: left, top, width in % of the poster, rotation in deg, aspect ratio |
 | `figure` | none | a cut-out (transparent PNG in `figures/`) in front of the frame: `{src,x,w,y,rot}`, left and width in %, `y` = distance from the bottom in % |

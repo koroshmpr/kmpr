@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 return array(
-    'style' => array('#a6dccb', '#2a9d97', 'stripes', 100, 50, 1),
+    'style' => array('#f9d4e4', '#b89be3', 'dots', 100, 50, 1),
     'film-duel' => array('#c8153f', '#5a1a22', 'rays', 100, 74, 1.35),
     'dor' => array('#f6a821', '#fb8c3c', 'stripes', 50, 24, 1.3),
     'kashi' => array('#2dd4bf', '#19b9c9', 'dots', 15.8, 100, 1.22),
@@ -63,6 +63,6 @@ return array(
     'desert-train' => array('#e0603a', '#3b1220', 'rays', 10, 60, 1.2),
     'simorgh-station' => array('#8b7bff', '#141b4d', 'dots', 62, 36, 1.35),
     'cheragh' => array('#7a5bd6', '#0a0618', 'rays', 40, 30, 1.35),
-    'cut-scene' => array('#fb7185', '#a3e4d0', 'stripes', 25, 70, 1.25),
+    'cut-scene' => array('#ffd9a8', '#5b1f58', 'dots', 0, 50, 1),
     'ramz-name' => array('#34d399', '#5b3a22', 'rings', 82, 58, 1.35),
 );

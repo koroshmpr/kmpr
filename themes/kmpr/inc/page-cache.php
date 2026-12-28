@@ -144,7 +144,8 @@ add_action('transition_comment_status', 'kpc_dirty');
 add_action('comment_post', function ($id, $ok) {
     $ok === 1 && kpc_dirty();
 }, 10, 2);
-foreach (array('created_term', 'edited_term', 'delete_term', 'wp_update_nav_menu', 'customize_save_after', 'switch_theme', 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete') as $kpc_h) {
+// kmpr_purge_cache: our own code says so, also from cron (supporters) and on a plain visit to the dashboard (page texts).
+foreach (array('kmpr_purge_cache', 'created_term', 'edited_term', 'delete_term', 'wp_update_nav_menu', 'customize_save_after', 'switch_theme', 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete') as $kpc_h) {
     add_action($kpc_h, 'kpc_dirty');
 }
 unset($kpc_h);

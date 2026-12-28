@@ -1,20 +1,18 @@
 {
-  "a": "#fb7185",
-  "b": "#a3e4d0",
-  "pattern": "stripes",
-  "patA": 12,
-  "size": 140,
+  "layout": "bleed",
+  "a": "#ffd9a8",
+  "b": "#5b1f58",
+  "ink": "#fff6e4",
+  "shadow": "#3a1238",
+  "hl": "#ffd23f",
+  "pattern": "none",
+  "size": 132,
+  "tag": "۲۲ کارگردان، ۶۶ صحنه، یک بدلکار",
+  "picture": "figures/cut-scene.webp",
   "focus": [
-    25,
-    70
+    0,
+    50
   ],
-  "zoom": 1.25,
-  "tag": "چه چیزی عوض شد؟",
-  "art": {
-    "x": -6,
-    "y": 15,
-    "w": 60,
-    "rot": 6,
-    "ar": 1.35
-  }
+  "title": "بدلکار",
+  "shade": 72
 }

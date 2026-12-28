@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const KMPR_GAMES_TEXTS_VERSION = 11;
+const KMPR_GAMES_TEXTS_VERSION = 12;
 
 function kmpr_games_texts()
 {
@@ -181,6 +181,16 @@ function kmpr_games_texts()
             'desk' => "موس / ↑ ↓ | لغزاندن میله‌ها\nکلیک / Space | شوت\nP | مکث\nW S و F | بازیکن آبی (دو نفره)",
             'mob'  => 'بکش تا میله‌ها بلغزند، ضربه بزن تا شوت شود',
         ),
+        'cut-scene' => array(
+            'v'       => 12, // was «کات!» (find what changed); «نمای پرش» is one film of it
+            'title'   => 'بدلکار',
+            'excerpt' => 'بازی بدلکاری با کارگردان‌های شوخ و سخت‌گیر: از بام بپر، از هر چیزی آویزان شو و سالم فرود بیا.',
+            'tag'     => '۲۲ کارگردان سخت‌گیر، ۶۶ صحنه، یک بدلکار بی‌کله',
+            'how'     => "انگشتت را به عقب بکش و رها کن تا بدلکار بپرد؛ نقطه‌ها راه پرش را نشان می‌دهند\nدر هوا صفحه را نگه دار تا میله، سیم یا لوستر را بگیرد؛ وقتی به جلو تاب خورد رها کن\nاگر چیزی نزدیک نباشد، نگه داشتن یعنی پشتک؛ روی بام با یک ضربه می‌پری\nروی تشک، در حوض یا پشت کامیون فرود بیا\nسه ستاره: فرود سالم، خواستهٔ کارگردان و سه حلقهٔ فیلم\nستاره‌ها فیلم‌ها و بازیگرهای تازه را باز می‌کنند",
+            'desk'    => "موس | کشیدن به عقب و رها کردن = پرش\nنگه داشتن موس یا Space | گرفتن و پشتک\nجهت‌ها | نشانه‌گیری با کیبورد\nSpace | پرش و صحنهٔ بعد",
+            'mob'     => "به عقب بکش و رها کن = پرش\nنگه دار = گرفتن یا پشتک\nرها کن = ادامهٔ پرواز",
+            'content' => 'تو بدلکاری! از بام می‌پری، از بند رخت و لوستر و خفاش آویزان می‌شوی، دینامیت و هندوانه می‌شکنی و باید سالم روی تشک فرود بیایی. پشت دوربین هم «استیون اسپیل‌برف» نشسته، یا «مارتین اسکورسبزی» یا «کوئنتین تارانتولا»؛ هر کارگردان اخلاق خودش را دارد و هرچه سخت‌گیرتر باشد صحنه‌اش سخت‌تر است. با ستاره‌ها فیلم‌های تازه و بازیگرهایی مثل «دره پیت»، «جکی خان» و «جانی دبه» باز می‌شوند، و آخر هر فیلم برداشت‌های خودت اکران می‌شود.',
+        ),
         'laleh-zar' => array(
             'v'       => 10, // was «پرونده لاله‌زار»; the slug stays
             'title'   => 'معماهای خاله ریزبین',
@@ -254,4 +264,30 @@ add_action('admin_init', function () {
             clean_post_cache($id);
         }
     }
+    // a game that became part of another one leaves the lists and the sitemap; its scores stay with the post
+    foreach (array_keys(kmpr_games_moved()) as $old) {
+        $p = get_page_by_path($old, OBJECT, 'game');
+        if ($p && $p->post_status === 'publish') {
+            wp_update_post(array('ID' => $p->ID, 'post_status' => 'draft'));
+        }
+    }
+    do_action('kmpr_purge_cache');
 }, 20);
+
+/** Games that were merged into another one: old slug → new slug. */
+function kmpr_games_moved()
+{
+    return array('jump-scene' => 'cut-scene');
+}
+
+add_action('template_redirect', function () {
+    if (!preg_match('#^/games/([a-z0-9-]+)/?$#', (string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), $m)) {
+        return;
+    }
+    $to = kmpr_games_moved()[$m[1]] ?? '';
+    $p  = $to ? get_page_by_path($to, OBJECT, 'game') : null;
+    if ($p && $p->post_status === 'publish') {
+        wp_safe_redirect(get_permalink($p), 301);
+        exit;
+    }
+}, 0);
