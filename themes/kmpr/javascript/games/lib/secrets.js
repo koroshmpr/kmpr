@@ -1,9 +1,9 @@
 /**
- * Secret games. None is shown or hinted at until its achievement is earned somewhere on the site; from then on it has a card
- * in the poster wall. A new one: add it to LIST (in the order they should be found) and call unlock(id) where it is earned.
+ * Secret games. None is shown or hinted at until its achievement is earned somewhere on the site; from then on it has a small card
+ * in «بازی‌های بیبو» under the running board, never in the list of all games (the owner's wish, 2026-12-29). A new one: add it to LIST (in the order they should be found) and call unlock(id) where it is earned.
  */
 import { api } from './api.js';
-import { going } from './going.js';
+import { curtain } from './curtain.js';
 import { store } from './store.js';
 import { fa, h } from './util.js';
 import { gentle } from './windows.js';
@@ -111,8 +111,6 @@ const read = () => {
 	} catch (e) { return []; }
 };
 export const has = (id) => read().includes(id);
-/** The found ones count as games of this visitor. */
-export const foundCount = () => LIST.filter((g) => has(g.id)).length;
 
 /** Tells the owner's panel (inc/games-secrets.php). Never waited for; a find that could not be sent is sent on the next visit. */
 const SENT = 'kmpr_secrets_sent';
@@ -124,17 +122,18 @@ async function note(id, ev, more) {
 	} catch (e) { /* offline or private mode */ }
 }
 
-/** Opens a secret game; the music of the hub waits outside. Resolves when it is closed. */
+/** Opens a secret game out of `from` (the picture on its card); the music of the hub waits outside. Resolves when it is closed. */
 let open = false;
-export async function play(id) {
+export async function play(id, from) {
 	const g = LIST.find((x) => x.id === id), hush = (on) => dispatchEvent(new CustomEvent('kmpr:hub-hush', { detail: on }));
 	if (!g || open) return;
 	open = true;
-	hush(true);
-	const stop = [...document.querySelectorAll(`[data-secret="${id}"], [data-secret-box="${id}"]`)].map((el) => going(el, 'دارد باز می‌شود…'));
+	const veil = curtain(g, from);
+	veil.covered.then(() => open && hush(true)); // the page behind goes to rest only when nobody sees it
 	try {
-		const m = await g.load().finally(() => stop.forEach((f) => f()));
+		const [m] = await Promise.all([g.load(), veil.covered]);
 		note(id, 'play');
+		veil.off(() => document.querySelector('dialog:is(.gg, .go)[open]'));
 		const to = await new Promise((done, no) => m.open({
 			onClose: done,
 			house: g.story && !document.querySelector('[data-bibo-world]'),
@@ -145,7 +144,7 @@ export async function play(id) {
 			},
 		}).catch(no));
 		if (to === 'house') location.href = houseUrl();
-	} catch (e) { /* offline: the card stays, the next click tries again */ }
+	} catch (e) { veil.drop(); /* offline: the card stays, the next click tries again */ }
 	open = false;
 	hush(false);
 	if (WORLD && id === 'dream' && get(DREAMT) && !has('origin')) await unlock('origin'); // the last dream brought it back
@@ -160,33 +159,22 @@ function row() {
 	return el;
 }
 function box(g) {
-	if (g.story) return; // its place is his own house
+	if (g.story && freed()) return; // its place is his own house, and until that stands open it is here
 	const el = row();
 	if (!el || el.querySelector(`[data-secret-box="${g.id}"]`)) return;
 	const li = h(`<li><button type="button" class="kc-bibo__c" data-secret-box="${g.id}"><span class="kc-bibo__p">${g.art}</span><b>${g.title}</b><small data-best></small></button></li>`), b = li.firstElementChild, note = el.querySelector('[data-bibo-note]');
 	const score = () => {
+		if (g.story && freed()) return li.remove();
 		let n = 0;
 		try { n = Number(localStorage.getItem(g.best)) || 0; } catch (e) { /* private mode */ }
-		b.querySelector('[data-best]').textContent = n ? `${g.unit || 'رکورد تو'}: ${fa(n)}` : 'هنوز بازی نکرده‌ای';
+		b.querySelector('[data-best]').textContent = n ? `${g.unit || 'رکورد تو'}: ${fa(n)}` : g.story ? 'هنوز تا آخر ندیده‌ای' : 'هنوز بازی نکرده‌ای';
 		note.hidden = !tired();
 		note.textContent = 'بیبو حسابی خسته شده و همان بالا چرتش می‌برد. هیس! فقط آرام دستت را رویش نگه دار.';
 	};
-	b.addEventListener('click', () => play(g.id).then(score));
+	b.addEventListener('click', () => play(g.id, b.querySelector('.kc-bibo__p')).then(score));
 	score();
 	addEventListener('kmpr:secret-found', score);
 	el.querySelector('.kc-bibo__row').prepend(li); // the newest first
-}
-
-/** Puts the card of a found game into the wall, and its box under the board. */
-function card(g) {
-	box(g);
-	const wall = document.querySelector('.kc-flow .kc-wall');
-	if (!wall || wall.querySelector(`[data-secret="${g.id}"]`)) return;
-	const li = h(`<li class="kc-wall__item" data-cats="secret" hidden><button type="button" class="kc-card kc-card--wall kc-secret" data-secret="${g.id}"><span class="kc-card__im">${g.art}<span class="kc-secret__t"><b>${g.title}</b><small>${g.line}</small></span><span class="kc-secret__tag">مخفی</span><span class="kc-card__play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></span></span></button></li>`);
-	li.firstElementChild.addEventListener('click', () => play(g.id));
-	wall.insertBefore(li, wall.children[1] || null);
-	li.hidden = false; // a change the light line notices
-	dispatchEvent(new Event('kmpr:wall-changed'));
 }
 
 /** The achievement is earned: tells the story once, then goes into the game if the player wants. */
@@ -195,10 +183,10 @@ export async function unlock(id) {
 	if (!g) return;
 	if (has(id)) return play(id);
 	try { localStorage.setItem(KEY, JSON.stringify([...read(), id])); } catch (e) { /* private mode: open until the page is left */ }
-	card(g);
+	box(g);
 	dispatchEvent(new Event('kmpr:secret-found'));
 	note(id, 'open');
-	const d = h(`<dialog class="kc-found" data-of="${g.id}" dir="rtl" aria-labelledby="kc-found-t"><div class="kc-found__top"><span class="kc-found__f">${face(g.face)}</span></div><div class="kc-found__b"><p class="kc-found__k">دستاورد مخفی: ${g.ach}</p><h2 id="kc-found-t">${g.title}</h2><p>${g.why}</p><p class="kc-found__n">از حالا بین بقیهٔ بازی‌هاست.</p><div><button type="button" class="kc-btn kc-btn--p" data-go>${g.go}</button><button type="button" class="kc-btn kc-btn--g" data-no>بعداً</button></div></div></dialog>`);
+	const d = h(`<dialog class="kc-found" data-of="${g.id}" dir="rtl" aria-labelledby="kc-found-t"><div class="kc-found__top"><span class="kc-found__f">${face(g.face)}</span></div><div class="kc-found__b"><p class="kc-found__k">دستاورد مخفی: ${g.ach}</p><h2 id="kc-found-t">${g.title}</h2><p>${g.why}</p><p class="kc-found__n">از حالا توی «بازی‌های بیبو» پیدایش می‌کنی.</p><div><button type="button" class="kc-btn kc-btn--p" data-go>${g.go}</button><button type="button" class="kc-btn kc-btn--g" data-no>بعداً</button></div></div></dialog>`);
 	document.body.append(d);
 	d.addEventListener('close', () => d.remove());
 	gentle(d).showModal();
@@ -233,11 +221,11 @@ export function medals(frame) {
 	return `<li class="ab-game ab-game--secret"><p class="ab-game__t">کاسه‌ای زیر نیم‌کاسه است <span>${fa(n)} از ${fa(LIST.length)}</span></p><ul class="ab-row">${LIST.map(one).join('')}</ul><p class="ab-hint">${next ? HINT[next.id] || 'یک جای گیم‌سنتر چیزی پنهان است.' : 'همه را پیدا کردی. فعلاً!'}</p></li>`;
 }
 
-/** Cards of what was found on earlier visits; after the filter, which counts them. */
+/** Boxes of what was found on earlier visits. */
 export const secrets = () => {
 	if (WORLD && get(DREAMT) && !has('origin')) set(KEY, JSON.stringify([...read(), 'origin'])); // the page was closed before he could tell
 	LIST.filter((g) => has(g.id)).forEach((g) => {
-		card(g);
+		box(g);
 		if (!sent().includes(g.id)) note(g.id, 'open');
 	});
 };

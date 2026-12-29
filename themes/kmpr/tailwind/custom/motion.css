@@ -383,8 +383,19 @@ dialog.is-closing { pointer-events: none; animation: win-out 0.17s ease-in both;
 dialog.is-closing::backdrop { opacity: 0; transition: opacity 0.17s ease-in; }
 :is(.gc-hello, .gfb, .ka-dlg, .am-modal, .kc-found, .arcade-dialog)[open]::backdrop { animation: win-dim 0.22s ease-out; }
 :is(.gfb, .kc-found)[open]:not(.is-closing) { animation: win-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
-.gg[open]:not(.is-closing) { animation: win-dim 0.25s ease-out; }
-.gg.is-closing { animation-name: win-gone; }
+:is(.gg, .go)[open]:not(.is-closing) { animation: win-dim 0.26s ease-out; }
+:is(.gg, .go).is-closing { animation-name: win-gone; }
+/* the way into a secret game (javascript/games/lib/curtain.js): the picture of the card grows into the middle, the game appears out of it */
+.kc-cur { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; direction: rtl; color: #fff; touch-action: none; }
+.kc-cur__bg { position: absolute; inset: 0; background: #070c24; }
+.kc-cur__in { position: relative; display: grid; justify-items: center; gap: 1rem; }
+.kc-cur__p { position: relative; display: block; width: min(76vw, 26rem, 90vh); aspect-ratio: 2; overflow: hidden; will-change: transform; }
+.kc-cur__p > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kc-cur b { font-size: 1.35rem; font-weight: 900; animation: win-in 0.3s 0.2s ease-out backwards; }
+.kc-cur__d { display: flex; gap: 0.5rem; animation: win-dim 0.3s 0.5s backwards; }
+.kc-cur__d i { width: 0.7rem; height: 0.7rem; background: #f5a524; animation: gk-hop 0.48s cubic-bezier(0.3, 0, 0.6, 1) infinite alternate; }
+.kc-cur__d i:nth-child(2) { background: #38e0c8; animation-delay: 0.14s; }
+.kc-cur__d i:nth-child(3) { background: #ff6b7d; animation-delay: 0.28s; }
 @keyframes win-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 @keyframes win-out { to { opacity: 0; transform: translateY(10px) scale(0.97); } }
 @keyframes win-dim { from { opacity: 0; } }
@@ -400,6 +411,6 @@ dialog.is-closing::backdrop { opacity: 0; transition: opacity 0.17s ease-in; }
 @keyframes win-menu { from { opacity: 0; transform: translateY(-8px) scale(0.96); } }
 @keyframes win-menu-out { to { opacity: 0; transform: translateY(-6px) scale(0.97); } }
 @media (prefers-reduced-motion: reduce) {
-	dialog.is-closing, :is(.gfb, .kc-found, .gg)[open], .gs-pop:popover-open, .gh__more .gh__menu { animation: none !important; }
+	dialog.is-closing, :is(.gfb, .kc-found, .gg, .go)[open], .kc-cur *, .gs-pop:popover-open, .gh__more .gh__menu { animation: none !important; }
 	.gs-pop, .gs-pop::backdrop { transition: none; }
 }

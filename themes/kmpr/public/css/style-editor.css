@@ -1152,11 +1152,70 @@ dialog.is-closing::backdrop {
 :is(.gfb, .kc-found)[open]:not(.is-closing) {
   animation: win-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
-.gg[open]:not(.is-closing) {
-  animation: win-dim 0.25s ease-out;
+:is(.gg, .go)[open]:not(.is-closing) {
+  animation: win-dim 0.26s ease-out;
 }
-.gg.is-closing {
+:is(.gg, .go).is-closing {
   animation-name: win-gone;
+}
+.kc-cur {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  direction: rtl;
+  color: #fff;
+  touch-action: none;
+}
+.kc-cur__bg {
+  position: absolute;
+  inset: 0;
+  background: #070c24;
+}
+.kc-cur__in {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+.kc-cur__p {
+  position: relative;
+  display: block;
+  width: min(76vw, 26rem, 90vh);
+  aspect-ratio: 2;
+  overflow: hidden;
+  will-change: transform;
+}
+.kc-cur__p > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kc-cur b {
+  font-size: 1.35rem;
+  font-weight: 900;
+  animation: win-in 0.3s 0.2s ease-out backwards;
+}
+.kc-cur__d {
+  display: flex;
+  gap: 0.5rem;
+  animation: win-dim 0.3s 0.5s backwards;
+}
+.kc-cur__d i {
+  width: 0.7rem;
+  height: 0.7rem;
+  background: #f5a524;
+  animation: gk-hop 0.48s cubic-bezier(0.3, 0, 0.6, 1) infinite alternate;
+}
+.kc-cur__d i:nth-child(2) {
+  background: #38e0c8;
+  animation-delay: 0.14s;
+}
+.kc-cur__d i:nth-child(3) {
+  background: #ff6b7d;
+  animation-delay: 0.28s;
 }
 @keyframes win-in {
   from {
@@ -1217,7 +1276,7 @@ dialog.is-closing::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog.is-closing, :is(.gfb, .kc-found, .gg)[open], .gs-pop:popover-open, .gh__more .gh__menu {
+  dialog.is-closing, :is(.gfb, .kc-found, .gg, .go)[open], .kc-cur *, .gs-pop:popover-open, .gh__more .gh__menu {
     animation: none !important;
   }
   .gs-pop, .gs-pop::backdrop {

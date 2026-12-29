@@ -17,7 +17,7 @@ const rect = (c, col, ...a) => { c.fillStyle = col; for (let i = 0; i < a.length
 
 const CSS = `
 .go { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #05070f; color: #fff; }
-.go::backdrop { background: #05070f; }
+.go::backdrop { background: none; }
 .go [hidden] { display: none !important; }
 .go-stage { position: absolute; inset: 0; overflow: hidden; background: #0d1230; direction: ltr; touch-action: none; outline: 0; contain: strict; }
 .go-cam { position: absolute; left: 0; top: 0; width: 900px; height: 760px; transform-origin: 0 0; }
@@ -358,7 +358,7 @@ export async function open({ onClose, report, house } = {}) {
 			[root.style.overflow, root.style.paddingRight] = overflow;
 			if (before && before.focus) before.focus({ preventScroll: true });
 		});
-		d.close();
+		setTimeout(() => d.close(), 40); // the page behind is drawn again first
 		onClose && onClose(dest);
 		done();
 	};

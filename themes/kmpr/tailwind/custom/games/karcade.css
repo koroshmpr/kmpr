@@ -524,19 +524,8 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-arm > b svg { width: 10px; height: 14px; fill: #05070f; }
 .kc-arm.is-shot > b { display: flex; }
 @keyframes kc-say { from { transform: translateY(8px); opacity: 0; } }
-/* secret games: card in the wall, and the moment one is found (lib/secrets.js) */
-.kc-secret { width: 100%; text-align: start; cursor: pointer; }
+/* secret games (lib/secrets.js): the picture of a card */
 .kc-secret__art { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* like a poster: the words grow and shrink with the card and stay above the street; a small card has only its name */
-.kc-secret .kc-card__im { container-type: inline-size; }
-.kc-secret__t { position: absolute; inset-block: 0 18%; inset-inline-start: 0; width: 46%; display: flex; flex-direction: column; justify-content: center; gap: 1.5cqi; padding-inline-start: 6%; color: #fff; text-wrap: balance; -webkit-text-size-adjust: none; text-size-adjust: none; }
-.kc-secret__t b { font-size: 10.5cqi; line-height: 1.35; font-weight: 900; text-shadow: 2px 2px 0 #05070f; }
-.kc-secret__t small { display: none; font-size: 4.9cqi; line-height: 1.6; font-weight: 700; text-shadow: 0 1px 0 #05070f, 0 0 4px #05070f; }
-@container (min-width: 15.5rem) {
-	.kc-secret__t b { font-size: 9cqi; }
-	.kc-secret__t small { display: block; }
-}
-.kc-secret__tag { position: absolute; top: 0.45rem; inset-inline-end: 0.45rem; padding: 0.1rem 0.5rem; font-size: 0.7rem; font-weight: 900; color: #14110f; background: #38e0c8; }
 /* «بازی‌های بیبو» under the running board: small cards in one row, the way to his house under them */
 .kc-bibo { margin-top: 1.75rem; }
 .kc-bibo h2 { margin-bottom: 0.7rem; font-size: 1.15rem; font-weight: 900; color: var(--kc-tx); }

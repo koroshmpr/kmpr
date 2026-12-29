@@ -175,7 +175,7 @@ const ok = (c, t, x = '') => { if (!c) fails++; console.log(`${c ? '  ok  ' : ' 
 		z = await st();
 		ok(z.tracks === 0 && !z.on, 'mute');
 		await page.keyboard.press('Escape');
-		await sleep(200);
+		await sleep(450);
 		ok(await page.evaluate(() => !document.querySelector('.gg') && window.__closed === 1 && document.activeElement === window.__a && Math.abs(scrollY - window.__y) < 2 && !document.documentElement.style.overflow), 'Esc closes, focus and scroll given back');
 		await open();
 		await sleep(500);

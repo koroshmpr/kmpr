@@ -22,7 +22,7 @@ const R = T.reporter('tabs'), want = process.argv.slice(2).filter((x) => SIZES[x
 		// 1. without a kept copy: the page does not come (204) → what does the visitor see meanwhile?
 		await page.setBypassServiceWorker(true);
 		await page.goto(`${T.BASE}/games/`, { waitUntil: 'load' });
-		await page.waitForSelector('[data-secret]', { timeout: 20000 }).catch(() => null);
+		await page.waitForSelector('[data-secret-box]', { timeout: 20000 }).catch(() => null);
 		await page.setRequestInterception(true);
 		const stop = (r) => (r.isNavigationRequest() ? r.respond({ status: 204 }) : r.continue());
 		page.on('request', stop);

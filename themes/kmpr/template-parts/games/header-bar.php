@@ -37,7 +37,7 @@ $gh_count  = kmpr_games_live_count();
             <div class="gh__end">
                 <button type="button" class="gh__icon gh__switch" data-gh-switch aria-haspopup="dialog" aria-controls="gh-switcher" aria-label="جستجو و تعویض بازی">
                     <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                    <span class="gh__switch-t">جستجو در <span data-games-n="<?= (int) $gh_count; ?>"><?= esc_html(kmpr_fa_num($gh_count)); ?></span> بازی</span>
+                    <span class="gh__switch-t">جستجو در <?= esc_html(kmpr_fa_num($gh_count)); ?> بازی</span>
                 </button>
                 <?php if (!is_user_logged_in()) { do_action('kmpr_account_button', 'games'); } // members reach their account from ⋮ ?>
                 <a href="<?= esc_url(kmpr_me_url()); ?>" class="gh__player" data-gh-player<?= kmpr_is_me_page() ? ' aria-current="page"' : ''; ?> aria-label="پروفایل من">
@@ -127,7 +127,7 @@ if ($gh_games) : ?>
         </div>
         <label class="gsw__search">
             <svg width="20" height="20" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" data-gsw-q data-games-n="<?= (int) $gh_count; ?>" placeholder="اسم بازی، بین <?= esc_attr(kmpr_fa_num($gh_count)); ?> بازی" aria-label="جستجوی بازی" autocomplete="off" enterkeyhint="search">
+            <input type="search" data-gsw-q placeholder="اسم بازی، بین <?= esc_attr(kmpr_fa_num($gh_count)); ?> بازی" aria-label="جستجوی بازی" autocomplete="off" enterkeyhint="search">
             <button type="button" class="gsw__clear" data-gsw-clear aria-label="پاک کردن جستجو" hidden><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </label>
         <?php if ($gh_terms && !is_wp_error($gh_terms)) : ?>

@@ -173,7 +173,7 @@ const PUPIL = () => {
 		ok(still[0] === 0 && still[1] !== 'running' && still[2], T + ' hidden tab: everything waits', JSON.stringify(still));
 		ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), T + ' no sideways scroll');
 		await page.keyboard.press('Escape');
-		await sleep(250);
+		await sleep(450);
 		ok(await page.evaluate(() => window.__closed === 1 && !document.querySelector('.gg') && document.documentElement.style.overflow === ''), T + ' closed, page free again');
 		ok(!errors.length, T + ' no errors', errors.slice(0, 3).join(' | '));
 	};

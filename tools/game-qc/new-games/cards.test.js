@@ -21,7 +21,7 @@ const R = T.reporter('cards'), want = process.argv.slice(2).filter((x) => SIZES[
 		let held = false; // true = the next page does not come (204: the browser stays here), to look at the loader
 		page.on('request', (r) => held && r.isNavigationRequest() ? r.respond({ status: 204 }) : held && /\/games\/[a-z0-9-]+\/$/.test(r.url()) ? r.abort() : (/\/secrets?\b|presence/.test(r.url()) && r.method() === 'POST' ? r.abort() : r.continue()));
 		await page.goto(`${T.BASE}/games/`, { waitUntil: 'load', timeout: 90000 });
-		await page.waitForSelector('[data-secret="dance"]', { timeout: 20000 });
+		await page.waitForSelector('[data-secret-box="dance"]', { timeout: 20000 });
 		await sleep(900);
 		const out = () => page.evaluate(() => {
 			const bad = [], box = (e) => e.getBoundingClientRect();
@@ -36,11 +36,9 @@ const R = T.reporter('cards'), want = process.argv.slice(2).filter((x) => SIZES[
 				});
 			});
 			inside('.kc-mach', 'b, small');
-			inside('.kc-secret .kc-card__im', 'b, small');
 			inside('.kc-td', 'b, small, .kc-td__p');
 			inside('.kc-bibo__c', 'small');
 			inside('.kc-pick', 'b');
-			document.querySelectorAll('.kc-secret').forEach((c) => { const t = c.querySelector('b').getBoundingClientRect(), g = c.querySelector('.kc-secret__tag').getBoundingClientRect(); if (t.left < g.right && t.top < g.bottom) bad.push('under the tag: ' + c.dataset.secret); });
 			if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('sideways scroll');
 			return bad;
 		});
@@ -48,7 +46,9 @@ const R = T.reporter('cards'), want = process.argv.slice(2).filter((x) => SIZES[
 		R.ok(!x.length, `${name}: words inside their cards`, x.join(' · '));
 		const pic = async (sel, label) => { const e = await page.$(sel); await e.evaluate((n) => n.scrollIntoView({ block: 'center', behavior: 'instant' })); await sleep(500); await page.screenshot({ path: `${T.OUT}/cards-${name}-${label}.png` }); };
 		await pic('.kc-wall__end', 'machine');
-		await pic('[data-secret="origin"]', 'secret');
+		await pic('.kc-bibo', 'secret');
+		const lists = await page.evaluate(() => [document.querySelectorAll('.kc-wall [data-secret], .kc-wall .kc-secret__art').length, document.querySelectorAll('.kc-bibo [data-secret-box]').length, document.querySelectorAll('.kc-wall__item:not([hidden])').length, document.querySelector('[data-gc-all-count]')?.textContent]);
+		R.ok(lists[0] === 0 && lists[1] === (name === 'p390' || name === 'w320' ? 5 : 6), `${name}: Bibo's games only in their own row`, JSON.stringify(lists));
 		await page.evaluate(() => {
 			const n = [...document.querySelectorAll('.kc-wall .sr-only')].map((e) => e.textContent.split('،')[0]).sort((a, c) => c.length - a.length)[0];
 			document.querySelector('.kc-mach b').textContent = n;

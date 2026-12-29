@@ -95,7 +95,7 @@ const ok = (c, t, x = '') => { if (!c) fails++; console.log(`${c ? '  ok  ' : ' 
 		await sleep(200);
 		ok((await page.evaluate(() => document.activeElement.hasAttribute('data-go') && document.documentElement.scrollWidth <= innerWidth)), T + ' back to the start screen');
 		await page.keyboard.press('Escape');
-		await sleep(200);
+		await sleep(450);
 		ok(await page.evaluate(() => window.__closed === 1 && !document.querySelector('.gg') && document.documentElement.style.overflow === ''), T + ' closed, page free again');
 		ok(!errors.length, T + ' no errors', errors.join(' | '));
 	};

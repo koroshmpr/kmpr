@@ -116,7 +116,7 @@ export function initWorld() {
 	/* ---------- living room, old cabinet ---------- */
 	const days = Math.floor((Date.now() - freed()) / 864e5);
 	$('[data-days]').textContent = days ? `${fa(days)} روز است که آزاد است.` : 'همین امروز آزاد شد.';
-	$$('[data-play]').forEach((b) => b.addEventListener('click', () => play(b.dataset.play)));
+	$$('[data-play]').forEach((b) => b.addEventListener('click', () => play(b.dataset.play, b.querySelector('svg'))));
 
 	/* ---------- doors ---------- */
 	const doors = $('[data-doors]'), COLOR = ['#c9862b', '#6b4fc0', '#2f8f83', '#b3404f', '#3f74c9', '#7a8f2f'];
@@ -129,7 +129,7 @@ export function initWorld() {
 		mine.forEach((g, i) => {
 			const best = g.best && Number(read(g.best));
 			const li = h(`<li><button type="button" class="bw-door" style="--d:${COLOR[i % 6]}"><span class="bw-door__w">${g.art}</span><b>${g.title}</b><small>${g.line}</small><em>${best ? `${g.unit || 'رکورد تو'}: ${fa(best)}` : 'در باز است، برو تو'}</em><i aria-hidden="true"></i></button></li>`);
-			li.firstChild.addEventListener('click', () => play(g.id).then(hang));
+			li.firstChild.addEventListener('click', () => play(g.id, li.querySelector('.bw-door__w')).then(hang));
 			doors.append(li);
 		});
 		for (let i = 0; i < shut; i++) {

@@ -242,7 +242,8 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                                     'tag'   => in_array($gid, $new_ids, true) ? 'new' : '',
                                     'wall'  => true,
                                     'lazy'  => !$term || $n > 5, // on the hub the wall starts below the first screen
-                                    'sizes' => $big ? ($n % 20 === 0 ? '(max-width: 639px) 92vw, 380px' : '(max-width: 639px) 46vw, 380px') : '(max-width: 639px) 46vw, 200px',
+                                    // 36vw for a tile of 46vw: with it a 3x phone takes the 480 px copy too, and nobody sees the difference
+                                    'sizes' => $big ? ($n % 20 === 0 ? '(max-width: 639px) 92vw, 380px' : '(max-width: 639px) 36vw, 380px') : '(max-width: 639px) 36vw, 200px',
                                 ));
                             } ?>
                             <?php if (!$term) : ?>

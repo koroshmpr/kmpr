@@ -643,6 +643,13 @@ html.game-lock .gh {
 	animation: none;
 	z-index: 3;
 }
+/* a bar that only one of the two pages has («دنیای بیبو» has none) goes and comes softly, not at the last moment */
+::view-transition-old(arcade-bar):only-child,
+::view-transition-old(arcade-dock):only-child { animation: 0.2s ease-in both arcade-bar-off; }
+::view-transition-new(arcade-bar):only-child,
+::view-transition-new(arcade-dock):only-child { animation: 0.24s 0.14s ease-out both arcade-bar-on; }
+@keyframes arcade-bar-off { to { opacity: 0; } }
+@keyframes arcade-bar-on { from { opacity: 0; } }
 /* From page to page like an app: into a game = the new page comes from the left over the old one, back = the old one again
    (types set in inc/games-pwa.php; browsers without types get the first two rules). */
 :root:has(body.is-arcade)::view-transition-old(root) {

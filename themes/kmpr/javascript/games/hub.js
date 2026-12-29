@@ -10,7 +10,7 @@ import { avatarSvg } from './lib/avatar.js';
 import { dayKey, playDays } from './lib/streak.js';
 import { fa, esc } from './lib/util.js';
 import { wallLight } from './lib/wall-light.js';
-import { foundCount, secrets } from './lib/secrets.js';
+import { secrets } from './lib/secrets.js';
 import { friendSlot } from './lib/friend-button.js';
 import { askButton, initAsks } from './lib/ask.js';
 
@@ -711,21 +711,11 @@ function tabs() {
 }
 
 /* ---------------- phones: one game grid filtered by the sticky genre chips (no reload, #cat-<slug>) ---------------- */
-/** How many games there are for this visitor: the published ones and the secret ones already found. The same number everywhere. */
-function gamesCount() {
-	$$('[data-games-n]').forEach((el) => {
-		const n = fa(Number(el.dataset.gamesN) + foundCount());
-		if ('placeholder' in el) el.placeholder = `اسم بازی، بین ${n} بازی`;
-		else el.textContent = n;
-	});
-}
-
 function gridFilter() {
 	const all = $('[data-gc-all]');
 	const bar = $('[data-gc-chips]');
 	if (!all || !bar) return;
 	const list = () => $$('[data-cats]', all);
-	let now = 'all';
 	const wrap = $('#all-games');
 	const count = $('[data-gc-all-count]', all);
 	const title = $('[data-gc-all-title]', all);
@@ -735,7 +725,7 @@ function gridFilter() {
 	if (!pills.length) return;
 	const apply = (cat, animate) => {
 		const pill = pills.find((p) => p.dataset.gcFilter === cat) || pills[0];
-		now = cat = pill.dataset.gcFilter;
+		cat = pill.dataset.gcFilter;
 		const shown = list().filter((li) => {
 			li.hidden = cat !== 'all' && !li.dataset.cats.split(' ').includes(cat);
 			li.classList.remove('is-in');
@@ -781,7 +771,6 @@ function gridFilter() {
 		history.replaceState(null, '', cat === 'all' ? '#games' : `#cat-${cat}`);
 		apply(cat, true);
 	});
-	addEventListener('kmpr:wall-changed', () => apply(now, false));
 	const m = /^#cat-(.+)$/.exec(location.hash);
 	if (m) apply(decodeURIComponent(m[1]), false);
 }
@@ -846,8 +835,6 @@ export function initHub() {
 	quickPlay();
 	gridFilter();
 	secrets();
-	gamesCount();
-	addEventListener('kmpr:secret-found', gamesCount);
 	machine();
 	// what nobody sees or needs in the first moment comes in pieces of its own, so the page answers in between
 	later(() => $$('.kc-wall').forEach(wallLight));

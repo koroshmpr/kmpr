@@ -1,6 +1,6 @@
 /* Secret game «بادیگارد بیبو» (javascript/games/secret/). Loaded only when somebody finds it. */
 .gg { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #070c24; color: #fff; overscroll-behavior: contain; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-.gg::backdrop { background: #05070f; }
+.gg::backdrop { background: none; } /* the window covers everything; a dark layer of its own would stay behind when it fades */
 .gg [hidden] { display: none !important; }
 .gg-stage { position: absolute; inset: 0; direction: ltr; overflow: hidden; touch-action: none; outline: 0; contain: strict; }
 .gg-stage :is(.gg-backs, .gg-place, .gg-roads, .gg-road, .gg-dark) { position: absolute; inset: 0; pointer-events: none; }

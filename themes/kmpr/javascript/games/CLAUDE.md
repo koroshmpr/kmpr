@@ -534,10 +534,10 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Achievement `gear` (three pieces in one run). Test: `QC_DEV=jota node jota.test.js [size]` in `tools/game-qc/new-games`.
 
 ## 2026-12-28 — hub: phone hero, cards, «امروز», Bibo's games
-- Number of games: print `kmpr_games_live_count()` inside `data-games-n`; `hub.js gamesCount()` adds the secret games this visitor has found. Never write a number by hand.
+- Number of games: print `kmpr_games_live_count()`; the secret games are not counted. Never write a number by hand.
 - Phones: the hero runs edge to edge and fills the first screen (swipe turns it); `.kc-pick` are playing cards: the first tap shows the game in the hero, a tap on the one on show opens it.
 - «امروز»: `.kc-td--go` (screenshot + week), `--day` (`.kc-goal` ring), `--luck` (`.kc-slot` machine). Colours `--a/--b` = poster look; the catalog carries them as `look`.
-- `lib/secrets.js`: found games are small cards in one row (`.kc-bibo`) with the link to /games/bibo/ under them.
+- `lib/secrets.js`: found games are small cards in one row (`.kc-bibo`) with the link to /games/bibo/ under them, and never in the list of all games (owner, 2026-12-29). «شبی که سیب فرار کرد» is in the row until he is free, then in his house.
 - `lib/wall-light.js`: the line and the walking Bibo only from 1024px; below that he looks out from behind a poster when the page rests (`peek`).
 
 ## 2026-12-29 — «فرستادن بازی برای دوست»
@@ -556,6 +556,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 
 ## 2026-12-29 — a lighter hub
 - **No `:has()` that ends in `*` or `> :not(…)`** in the shared CSS (`tailwind/custom/**`): Chrome merges all `:has()` rules into one set, and one such rule made every small DOM change restyle the whole page (2600 elements, 40 ms on a slow phone). Let PHP or JS set a class instead (`.game-shell.has-poster`, `.gs-top__meta.is-here`, `.kc-crumbs.is-quiet`).
-- **Small tiles get small pictures:** `kmpr_game_srcset($url, $sizes)` prints a 480 px copy (`public/images/arcade/small/`) beside the 800 px one. After a new poster or screenshot: `sh tools/posters/small.sh <slug>` (`render.js --final` does it).
+- **Small tiles get small pictures:** `kmpr_game_srcset($url, $sizes)` prints a 480 px copy (`public/images/arcade/small/`) beside the 800 px one. After a new poster or screenshot: `sh tools/posters/small.sh <slug>` (`render.js --final` does it). `sizes` of a wall tile says 36vw, not the real 46vw, or a phone with a 3x screen would take the large file.
 - **Hero:** only the first slide has `src`; `hub.js` fills `data-src` of the next one 2.5 s before its turn, or of all at the first touch.
 - **Start:** `later()` in `hub.js` for what nobody needs in the first moment (`wallLight`, `hub-stage.js`). Dates by `dayKey()` from `lib/streak.js`, not `toLocaleDateString()` (20 ms the first time). Moving bars use `transform`, not `width`.
+- **Into a secret game:** `play(id, from)` in `lib/secrets.js` with `lib/curtain.js`: the picture on the card (`from`) grows into the middle, the page behind is hushed only when it is covered, the window of the game fades in over it. The windows (`.gg`, `.go`) have no `::backdrop` colour: it would stay dark while they fade. Leaving: the page is drawn first, 40 ms later the window fades. Test: `gapo-enter.test.js`.

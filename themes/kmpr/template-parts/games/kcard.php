@@ -17,7 +17,7 @@ $wall   = !empty($args['wall']) && $pic;
     <a href="<?= esc_url($g['url']); ?>" class="kc-card<?= $wall ? ' kc-card--wall' : ''; ?>" style="--accent: <?= esc_attr($g['accent_hex']); ?>">
         <span class="kc-card__im">
             <?php if ($pic) : ?>
-                <img src="<?= esc_url($pic); ?>"<?= kmpr_game_srcset($pic, $args['sizes'] ?? '(max-width: 639px) 46vw, 200px'); // phpcs:ignore ?> width="800" height="500" alt="" <?= $lazy ? 'loading="lazy"' : ''; ?> decoding="async">
+                <img src="<?= esc_url($pic); ?>"<?= kmpr_game_srcset($pic, $args['sizes'] ?? '(max-width: 639px) 36vw, 200px'); // phpcs:ignore ?> width="800" height="500" alt="" <?= $lazy ? 'loading="lazy"' : ''; ?> decoding="async">
             <?php else : ?>
                 <span class="kc-card__art"><?= kmpr_game_icon_svg($g['engine']); // phpcs:ignore ?></span>
             <?php endif; ?>
