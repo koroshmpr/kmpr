@@ -1,31 +1,34 @@
 /**
- * «بدلکار» — a stuntman, 22 directors, 66 scenes. Pull back and let go to leap; press in the air to grab what is near (or to curl up),
- * let go to fly on, and land where the crew waits. How exact one has to be depends on the director. The parts are in badal/:
- * physics.js (the stunt, one fixed step; the server has the same in inc/games-badal.php), day.js (scene of the day), versus.js and
+ * «بدلکار» — a stuntman, 22 directors, 66 scenes. Pull back and let go to leap; he grabs bars by himself, one tap lets go (or jumps
+ * from a roof, or curls him up in the air), and he has to land where the crew waits. Some films open with a famous sequence instead (acts/:
+ * a small game of its own whose rule is the temper of the director), and end with the leap. The films follow one another without an end
+ * screen (api.round() books every film). How exact one has to be depends on the director. The parts are in badal/:
+ * help.js (grabbing, the best moment to let go, the way ahead), physics.js (the stunt, one fixed step; the server has the same in inc/games-badal.php), day.js (scene of the day), versus.js and
  * duel.js (duel online and against a robot), pool.js (their scenes, generated), films.js (what is filmed), plan.js (where everything stands, generated), people.js (cast),
  * sets.js and art.js (drawings), talk.js (words and tunes). The slug is still that of the first version of the game.
  */
 import { cine, text, clamp } from './cine-kit.js';
 import { fa, pick, FONT } from '../lib/util.js';
-import { take as stunt, POWER, DT, G, FEET, points, wished, rate, norm } from './badal/physics.js';
+import { take as stunt, POWER, DT, FEET, points, wished, rate, norm } from './badal/physics.js';
+import { helper, ahead, EASY } from './badal/help.js';
 import { FILMS } from './badal/films.js';
 import { PLAN } from './badal/plan.js';
 import { POOL } from './badal/pool.js';
 import { START } from './badal/duel.js';
+import { ACTS, DT as TICK } from './badal/acts/index.js';
 import { createDay } from './badal/day.js';
 import { createVersus } from './badal/versus.js';
-import { ACTORS, DIRECTORS, head } from './badal/people.js';
-import { hero, posture, director, camera, grip, reel, water, star, quick, rr, dot, lin, rad, path, line } from './badal/art.js';
+import { ACTORS, DIRECTORS } from './badal/people.js';
+import { hero, head, bust, posture, director, camera, grip, reel, water, star, quick, rr, dot, lin, rad, path, line } from './badal/art.js';
 import { MOODS, SKY, DEBRIS, paintScene, bar, breakable, awning, birds, wind, fin, weather, crew, raft } from './badal/sets.js';
 import { BREAKS, wishText, AGAIN, FALL, GOT, LUCKY, FEAT, TUNES, TUNE_OF, CALL } from './badal/talk.js';
 
-const REACH = 86, STOCK = [0, 5, 5, 4, 4, 4]; // takes per scene
-const SEE = [0, 1.15, 0.95, 0.8, 0.62, 0.5]; // seconds of the path that the dots show
+const STOCK = [0, 5, 5, 4, 4, 4]; // takes per scene
 const need = (i) => (i < 2 ? 0 : (i - 1) * 3); // stars that open a film
 const TINY = 0.0001;
 
 export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
-	let s = null, L = null, st = {}, cam = { x: 400, y: 300, z: 0.7 }, dom = {}, acc = 0;
+	let resume = null, s = null, L = null, st = {}, cam = { x: 400, y: 300, z: 0.7 }, dom = {}, acc = 0;
 	const canvas = () => k.ui.parentNode.querySelector('.cn-canvas');
 
 	/* ---------- what is kept on this device ---------- */
@@ -35,58 +38,86 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 	const myActor = () => { const w = k.store.get('who', 'stunt'); return ACTORS[w] && ACTORS[w].from <= allStars() ? w : 'stunt'; };
 
 	const film = () => FILMS[s.f], boss = () => DIRECTORS[film().id], level = () => boss().level, words = () => s.words || film().scenes[s.i];
-	const lesson = () => s.kind === 'film' && !s.f && !s.i;
+	const lesson = () => s.kind === 'film' && !s.act && !k.store.get('knows', 0); // until his first good landing
+	/** Is it in the can? (a leap or a famous sequence) */
+	const good = () => (s.act ? !!(s.act.over && s.act.over.ok) : s.sim.s.ok);
 	const hud = () => s.kind !== 'film' ? k.api.hud({ level: s.kind === 'day' ? 'امروز' : `${fa(versus.V ? versus.V.round + 1 : 1)} از ۳`, levelLabel: 'صحنه', extra: fa(Math.max(0, s.stock)), extraLabel: 'برداشت مانده' }) : k.api.hud({ level: `${fa(s.i + 1)} از ۳`, levelLabel: 'صحنه', extra: fa(Math.max(0, s.stock)), extraLabel: 'برداشت مانده' });
 
 	/* ---------- the words over the picture ---------- */
 	function frame() {
-		const el = k.pad(`<div class="bd${s.kind === 'duel' ? ' is-duel' : ''}">${s.kind === 'duel' ? '<div class="bd__vs"></div>' : ''}<div class="bd__say" hidden><canvas width="112" height="112"></canvas><p aria-live="polite"></p></div><ul class="bd__todo" hidden></ul><div class="bd__btns"></div></div>`);
+		const el = k.pad(`<div class="bd${s.kind === 'duel' ? ' is-duel' : ''}">${s.kind === 'duel' ? '<div class="bd__vs"></div>' : ''}<div class="bd__say" hidden><canvas width="112" height="112"></canvas><div><small></small><p aria-live="polite"></p></div></div><ul class="bd__todo" hidden></ul><div class="bd__btns"></div></div>`);
 		dom = { say: el.querySelector('.bd__say'), face: el.querySelector('canvas'), p: el.querySelector('p'), todo: el.querySelector('.bd__todo'), btns: el.querySelector('.bd__btns') };
 		dom.btns.onclick = (e) => { const b = e.target.closest('[data-go]'); if (b) { k.fx('click'); act(b.dataset.go); } };
 	}
 	const face = (c, p, mood = 'cool', z = 1.36) => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(c.width / 74, 0, 0, c.width / 74, c.width / 2, c.height * 0.6); g.scale(z / 1.36, z / 1.36); quick.on = true; head(g, p, { mood, t: 1.2 }); quick.on = false; };
-	const say = (what, mood = 'shout') => { if (!dom.say) return; dom.say.hidden = !what; if (!what) return; dom.p.textContent = what; face(dom.face, boss(), mood); s.mood = mood; s.moodT = 1.6; };
+	/** Head and shoulders, for posters and cards. */
+	const portrait = (c, p, mood = 'cool', z = 1) => { const g = c.getContext('2d'), u = (c.height / 130) * z; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(u, 0, 0, u, c.width / 2, c.height - 65 * u); quick.on = true; bust(g, p, { mood, t: 1.2 }); quick.on = false; };
+	const say = (what, mood = 'shout') => { if (!dom.say) return; dom.say.hidden = !what; if (!what) return; dom.p.textContent = what; dom.p.previousElementSibling.textContent = boss().name; face(dom.face, boss(), mood); s.mood = mood; s.moodT = 1.6; };
 	const buttons = (list) => { dom.btns.innerHTML = list.map(([go, label, main]) => `<button type="button" data-go="${go}"${main ? ' class="is-main"' : ''}>${label}</button>`).join(''); };
 	function todo() {
 		const l = s.sim ? s.sim.log : [], w = s.sc.wish, reels = l.filter((e) => e.what === 'reel').length, done = [s.sim && s.sim.s.ok, wished(l, w), reels >= 3];
-		const html = [['فرود سالم', done[0]], [wishText(film(), w, fa), done[1]], [`حلقهٔ فیلم ${fa(reels)} از ۳`, done[2]]].map(([a, ok]) => `<li${ok ? ' class="is-on"' : ''}>${a}</li>`).join('');
+		const html = (s.act ? s.act.goals() : [['فرود سالم', done[0]], [wishText(film(), w, fa), done[1]], [`حلقهٔ فیلم ${fa(reels)} از ۳`, done[2]]]).map(([a, ok]) => `<li${ok ? ' class="is-on"' : ''}>${a}</li>`).join('');
 		if (dom.html !== html) dom.todo.innerHTML = dom.html = html;
 		dom.todo.hidden = false;
 	}
 
-	/* ---------- films and actors ---------- */
-	const starRow = (n, of) => `<span class="bd__stars" aria-label="${fa(n)} ستاره از ${fa(of)}">${fa(n)}<i>★</i></span>`;
-	function menu(tab = 'films') {
+	/* ---------- the cinema: now showing, the cast ---------- */
+	const isOpen = (i, all = allStars()) => i < FILMS.length && all >= need(i);
+	/** The film that is on: the first one that is not finished yet, else the first that still has stars to win. */
+	const nextUp = (from = 0) => { const b = best(), all = allStars(b), l = FILMS.map((f, i) => (i + from) % FILMS.length), free = l.filter((i) => isOpen(i, all)), i = free.find((q) => (b[FILMS[q].id] || []).filter((x) => x && x.s).length < 3) ?? free.find((q) => starsOf(b, FILMS[q].id) < 9); return i ?? from % FILMS.length; };
+	const sceneOf = (i) => { const b = best()[FILMS[i].id] || [], n = [0, 1, 2].find((j) => !(b[j] && b[j].s)); return n ?? Math.max(0, [0, 1, 2].findIndex((j) => b[j].s < 3)); };
+	const rest = () => { s.kind = 'film'; s.words = s.cast = s.then = null; day.leave(); k.pad(''); };
+	/** Behind the page the film itself: its set, its light, the stuntman on the edge. */
+	function backdrop(i) {
+		s.f = i;
+		s.who = myActor();
+		scene(sceneOf(i), 'show');
+		ready();
 		s.mode = 'menu';
-		s.kind = 'film';
-		s.words = null;
-		s.cast = null;
-		day.leave();
-		k.pad('');
-		const b = best(), all = allStars(b), me = myActor();
-		const tabs = `<div class="bd__tabs"><button type="button" data-do="films"${tab === 'films' ? ' data-main aria-pressed="true"' : ' aria-pressed="false"'}>فیلم‌ها</button><button type="button" data-do="cast"${tab === 'cast' ? ' data-main aria-pressed="true"' : ' aria-pressed="false"'}>بازیگرها</button>${starRow(all, FILMS.length * 9)}</div>`;
-		const list = tab === 'films'
-			? FILMS.map((f, i) => { const d = DIRECTORS[f.id], open = all >= need(i), n = starsOf(b, f.id), m = MOODS[f.mood]; return `<button type="button" class="bd__film" data-do="film:${i}"${open ? '' : ' disabled'} style="--a:${m.sky[1]};--b:${m.sky[3]}"><canvas width="148" height="128" data-d="${f.id}"></canvas><strong>${f.name}</strong><small>${d.name}</small><span>${open ? `<b class="bd__lv" title="سختی">${'●'.repeat(d.level)}<i>${'●'.repeat(5 - d.level)}</i></b>${n ? `<em>${fa(n)} از ۹ ★</em>` : '<em>تازه</em>'}` : `<em>با ${fa(need(i))} ★ باز می‌شود</em>`}</span></button>`; }).join('')
-			: Object.entries(ACTORS).map(([id, p]) => { const open = p.from <= all; return `<button type="button" class="bd__star" data-do="who:${id}"${open ? '' : ' disabled'} aria-pressed="${id === me}"><canvas width="120" height="112" data-a="${id}"></canvas><strong>${p.name}</strong>${open ? '' : `<small>${fa(p.from)} ★</small>`}</button>`; }).join('');
-		const el = k.panel(`<div class="bd__menu">${tabs}<p class="cn__note">${tab === 'films' ? 'یک فیلم انتخاب کن. هر کارگردان اخلاق خودش را دارد!' : ACTORS[me].line}</p>${tab === 'films' ? `<div class="bd__duo"><button type="button" data-do="day"><canvas width="120" height="112" data-d="${POOL[day.scene()].f}"></canvas><span><strong>صحنهٔ روز</strong><small>${day.line()}</small></span></button><button type="button" data-do="duel"><canvas width="120" height="112" data-a="${me}"></canvas><span><strong>دوئل</strong><small>با دوستت، یک حریف یا ربات</small></span></button></div>` : ''}<div class="bd__${tab}">${list}</div></div>`, (v) => {
-			const [a, id] = v.split(':');
-			if (a === 'who') { k.store.set('who', id); const y = el.scrollTop; menu('cast'); el.scrollTop = y; k.fx('pick'); } else if (a === 'film') card(+id); else if (a === 'day') day.page(); else if (a === 'duel') versus.open(); else menu(a);
-		});
-		el.querySelectorAll('canvas').forEach((c) => { const p = c.dataset.d ? DIRECTORS[c.dataset.d] : ACTORS[c.dataset.a]; face(c, p, 'cool', c.dataset.d && !c.closest('.bd__duo') ? 1 : 1.05); });
 	}
-	function card(i) {
-		const f = FILMS[i], d = DIRECTORS[f.id], b = best()[f.id] || [], upto = Math.min(2, b.filter((q) => q && q.s).length), m = MOODS[f.mood];
-		const el = k.panel(`<div class="bd__card" style="--a:${m.sky[1]};--b:${m.sky[3]}"><canvas width="240" height="208"></canvas><small>فیلمی از ${d.name} · ${f.kind}</small><h3>${f.name}</h3><p class="cn__note">«${f.scenes[0][1]}»</p><div class="bd__scenes">${f.scenes.map((q, j) => `<button type="button" data-do="${j}"${j > upto ? ' disabled' : ''}${j === upto ? ' data-main' : ''}><b>${q[0]}</b><i>${'★'.repeat((b[j] && b[j].s) || 0)}<u>${'★'.repeat(3 - ((b[j] && b[j].s) || 0))}</u></i></button>`).join('')}</div><button type="button" class="cn__go" data-do="${upto && upto < 3 && !(b[2] && b[2].s) ? upto : 0}">فیلم‌برداری!</button><button type="button" class="bd__back" data-do="back">فیلم‌های دیگر</button></div>`, (v) => {
-			if (v === 'back') return menu();
-			k.close();
-			shoot(i, +v);
+	const reelOf = (i, b, all, on) => { const f = FILMS[i], m = MOODS[f.mood], open = isOpen(i, all), n = starsOf(b, f.id); return `<button type="button" class="bd__film${open ? '' : ' is-shut'}" data-do="film:${i}" aria-pressed="${i === on}" aria-label="${f.name}${open ? `، ${fa(n)} ستاره از ۹` : `، با ${fa(need(i))} ستاره باز می‌شود`}" style="--a:${m.sky[1]};--b:${m.sky[3]}"><canvas width="132" height="148" data-d="${f.id}"></canvas><span>${open ? (n ? `${fa(n)}<i>★</i>` : 'تازه') : `${fa(need(i))}<i>★</i>`}</span></button>`; };
+	function menu(i = nextUp()) {
+		if (s && s.hush) hush(false);
+		rest();
+		backdrop(i);
+		k.api.hud({ level: 'سینما', levelLabel: 'سالن', extra: null });
+		const b = best(), all = allStars(b), f = FILMS[i], d = DIRECTORS[f.id], open = isOpen(i, all), at = sceneOf(i), got = b[f.id] || [], me = ACTORS[myActor()], m = MOODS[f.mood], begun = got.some((q) => q && q.s), whole = got.filter((q) => q && q.s).length === 3;
+		const old = k.ui.querySelector('.bd__strip'), x = old ? old.scrollLeft : null;
+		const el = k.panel(`<div class="bd__now" style="--a:${m.sky[1]};--b:${m.sky[3]}">
+			<header><button type="button" class="bd__lead" data-do="cast"><canvas width="104" height="112"></canvas><span><small>نقش اول</small><b>${me.name}</b></span></button><span class="bd__stars" aria-label="${fa(all)} ستاره از ${fa(FILMS.length * 9)}">${fa(all)}<i>★</i></span></header>
+			<section class="bd__bill"><canvas width="300" height="325"></canvas><div><small>فیلمی از ${d.name}</small><h3>${f.name}</h3><p>${f.scenes[at][1][0] === '(' ? f.scenes[at][1] : `«${f.scenes[at][1]}»`}</p></div>
+			${open ? `<div class="bd__acts">${f.scenes.map((q, j) => { const n = (got[j] && got[j].s) || 0, can = j === 0 || (got[j - 1] && got[j - 1].s); return `<button type="button" data-do="act:${j}"${can ? '' : ' disabled'}${j === at ? ' class="is-at"' : ''}><b>${q[0]}</b><i aria-label="${fa(n)} ستاره">${'★'.repeat(n)}<u>${'★'.repeat(3 - n)}</u></i></button>`; }).join('')}</div>
+			<button type="button" class="cn__go" data-do="act:${at}" data-main>${whole ? 'از نو بگیر' : begun ? `ادامه: ${f.scenes[at][0]}` : 'صدا، دوربین، حرکت!'}</button>` : `<p class="bd__shut">این فیلم با ${fa(need(i))} ستاره اکران می‌شود. ${fa(need(i) - all)} ستارهٔ دیگر!</p><button type="button" class="cn__go" data-do="film:${nextUp()}" data-main>برو سر فیلمِ خودت</button>`}</section>
+			<nav class="bd__strip" aria-label="فیلم‌ها">${FILMS.map((_, j) => reelOf(j, b, all, i)).join('')}</nav>
+			<div class="bd__tix"><button type="button" data-do="day"><strong>صحنهٔ روز</strong><small>${day.line()}</small></button><button type="button" data-do="duel"><strong>دوئل</strong><small>با دوستت، حریف یا ربات</small></button></div></div>`, (v) => {
+			const [a, n] = v.split(':');
+			if (a === 'film') { if (+n !== i) menu(+n); } else if (a === 'act') { k.close(); shoot(i, +n); } else if (a === 'day') day.page(); else if (a === 'duel') versus.open(); else casting();
 		});
-		face(el.querySelector('canvas'), d, 'shout', 1.05);
+		portrait(el.querySelector('.bd__lead canvas'), me);
+		portrait(el.querySelector('.bd__bill canvas'), d, open ? 'shout' : 'cross');
+		const strip = el.querySelector('.bd__strip'), here = strip.querySelector('[aria-pressed="true"]');
+		strip.querySelectorAll('canvas').forEach((c) => portrait(c, DIRECTORS[c.dataset.d], 'cool', 0.98));
+		if (x !== null) strip.scrollLeft = x;
+		here.scrollIntoView({ block: 'nearest', inline: 'center', behavior: x === null || k.calm ? 'instant' : 'smooth' });
+	}
+	/** Who plays the lead: a wall of portraits; the one who is chosen stands in the light. */
+	function casting(y = 0) {
+		const all = allStars(), me = myActor(), p = ACTORS[me];
+		const el = k.panel(`<div class="bd__cast-page"><div class="bd__light"><canvas width="360" height="390"></canvas><div><small>نقش اول</small><h3>${p.name}</h3><p>«${p.line}»</p><button type="button" class="cn__go" data-do="back" data-main>همین خوب است</button></div></div><div class="bd__cast">${Object.entries(ACTORS).map(([id, q]) => { const open = q.from <= all; return `<button type="button" class="bd__star" data-do="who:${id}"${open ? '' : ' disabled'} aria-pressed="${id === me}"><canvas width="156" height="169" data-a="${id}"></canvas><strong>${open ? q.name : '؟'}</strong>${open ? '' : `<small>با ${fa(q.from)} ★</small>`}</button>`; }).join('')}</div></div>`, (v) => {
+			if (v === 'back') return menu(s.f);
+			k.store.set('who', v.split(':')[1]);
+			k.fx('pick');
+			casting(el.scrollTop);
+		});
+		portrait(el.querySelector('.bd__light canvas'), p, 'happy');
+		el.querySelectorAll('[data-a]').forEach((c) => portrait(c, ACTORS[c.dataset.a]));
+		if (y) { el.firstElementChild.style.animation = 'none'; el.scrollTop = Math.min(y, 1e5); }
 	}
 
 	/* ---------- a film ---------- */
 	function shoot(f, i) {
-		s = { ...s, kind: 'film', words: null, cast: null, f, i, stock: STOCK[DIRECTORS[FILMS[f].id].level] * (3 - i), runs: [], first: i, tries: 0, who: myActor() };
+		s = { ...s, kind: 'film', words: null, cast: null, f, i, stock: STOCK[DIRECTORS[FILMS[f].id].level] * (3 - i), runs: [], res: false, first: i, tries: 0, who: myActor() };
+		k.score = 0;
 		k.sound.tune(TUNES[TUNE_OF[FILMS[f].id]]);
 		frame();
 		scene(i);
@@ -110,17 +141,20 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		s.res = false;
 		s.m = MOODS[film().mood];
 		s.crew = crew(s.sc);
-		L = paintScene(film(), s.sc, words()[4]);
+		s.part = (s.kind === 'film' && words()[5]) || null;
+		s.act = null;
+		if (s.part) fresh(); else L = paintScene(film(), s.sc, words()[4]);
 		const c = canvas();
-		if (c) c.style.filter = s.m.filter || '';
+		if (c) c.style.filter = s.part ? '' : s.m.filter || '';
 		s.tries = 0;
 		s.path = null;
 		s.mood = 'cool';
 		if (how === 'show') return;
 		ready();
 		s.mode = 'slate';
-		s.t = 2.1;
+		s.t = s.kind === 'film' && s.i > s.first ? 1.7 : 2.1; // the next scene follows at once
 		s.clap = false;
+		s.cut = 1; // out of the dark
 		Object.assign(cam, view('goal'));
 		buttons([]);
 		dom.say.hidden = true;
@@ -131,6 +165,11 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 	function ready() {
 		s.sim = stunt(s.sc);
 		s.inp = { v: null, keys: [] };
+		s.h = helper(s.sim, press);
+		s.let = 0;
+		s.held = null;
+		s.look = null;
+		s.auto = 0;
 		s.seen = 0;
 		s.mode = 'aim';
 		s.pull = null;
@@ -139,16 +178,74 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		acc = 0;
 		k.parts.clear();
 	}
+	/* ---------- the famous sequences (acts/) ---------- */
+	/** The sequence from its start. A take is { act, n, seed, keys }: the premiere plays it again. */
+	function fresh(seed = 1 + Math.floor(Math.random() * 1e6), again = s.tries > 0) {
+		const [name, n] = s.part;
+		s.inp = { act: name, seed, again, keys: [] };
+		s.n = 0;
+		acc = 0;
+		s.act = ACTS[name]({ who: s.who, n, seed, again, calm: k.calm, touch: k.touch, fx: (id, o) => k.fx(id, o), shake: (v) => k.shake.add(v, 0.28), say: (w, m) => { if (s.mode === 'act') { say(w, m); s.sayT = 1.9; } } });
+	}
+	/** Before the first take the rule stands under the picture; every later take starts at once. */
+	function cue() {
+		k.ui.querySelector('.bd').classList.remove('is-after');
+		s.auto = 0;
+		if (s.tries) return action();
+		s.mode = 'cue';
+		s.t = 0;
+		if (s.act.own) dom.todo.hidden = true; else todo();
+		say(words()[1], 'shout');
+		buttons([['menu', 'فیلم‌ها'], ['action', 'حرکت!', 1]]);
+		k.tip(s.act.how, 99);
+		return hud();
+	}
+	function action() {
+		fresh();
+		s.mode = 'act';
+		s.stock--;
+		s.tries++;
+		s.sayT = 0;
+		dom.say.hidden = true;
+		dom.todo.hidden = k.W < 600 || !!s.act.own;
+		buttons([]);
+		k.tip(s.tries === 3 || s.tries === 6 ? s.act.how : '', 4);
+		k.fx('clap');
+		hud();
+	}
+	const press1 = (side) => { if (side) s.act.down(side); else s.act.up(); s.inp.keys.push([s.n, side]); };
+	/** A film with a beat of its own brings its music; the tune of the game is silent as long as it runs. */
+	const hush = (on) => { if (on === !!s.hush) return; s.hush = on; k.sound.tune(on ? { bpm: 120, drum: '.', bassOn: [], bass: [0], form: [0], lead: [[]] } : TUNES[TUNE_OF[film().id]]); };
+	/** Time of a sequence: always the same step; a take that is shown again gets its keys back. */
+	function play(dt) {
+		hush(!!s.act.beat && s.act.s.part === 'film' && (s.mode === 'act' || s.mode === 'show'));
+		if (s.mode === 'slate') { s.t -= dt; if (!s.clap && s.t < 1.25) { s.clap = true; k.fx('clap'); } if (s.t <= 0) cue(); return; }
+		s.t += dt;
+		if (s.mode === 'after') { if (s.auto && (s.auto -= dt) <= 0) act('next'); return; }
+		if (s.mode !== 'act' && s.mode !== 'show') return;
+		if (s.sayT && (s.sayT -= dt) <= 0) { s.sayT = 0; dom.say.hidden = true; }
+		acc += dt * (s.mode === 'show' ? 1.5 : 1);
+		while (acc >= TICK && !s.act.over) {
+			acc -= TICK;
+			if (s.mode === 'show') while (s.q < s.keys.length && s.keys[s.q][0] <= s.n) { const [, d] = s.keys[s.q++]; if (d) s.act.down(d); else s.act.up(); }
+			s.act.step(TICK);
+			s.n++;
+		}
+		if (s.mode === 'act' && k.W >= 600 && !s.act.own) todo();
+		if (!s.act.over) { s.t = 0; return; }
+		if (s.mode === 'act') verdict(); else if (s.t > 0.9) reelOn();
+	}
 	function aim() {
+		if (s.part) return cue();
 		ready();
 		s.kb = null;
 		k.ui.querySelector('.bd').classList.remove('is-after');
 		todo();
 		buttons(s.kind === 'day' ? [['day', 'جدول امروز']] : s.kind === 'duel' ? (s.top ? [['enough', 'همین بس است']] : []) : [['menu', 'فیلم‌ها']]);
 		say(s.tries ? s.word : words()[1], s.tries ? 'cross' : 'shout');
-		if ((lesson() || s.kind !== 'film') && !k.store.get('knows', 0)) k.tip(k.touch ? 'انگشتت را به عقب بکش و رها کن' : 'با موس به عقب بکش و رها کن (یا کلیدهای جهت و فاصله)', 7);
-		if (s.kind === 'film' && s.tries === 4) k.tip('نقطه‌های سفید، راهی است که مربی بدلکارها رفته', 5);
-		if (s.kind === 'film' && s.tries >= 4 && !s.path) s.path = coach();
+		if (!k.store.get('knows', 0)) k.tip(k.touch ? 'انگشتت را به عقب بکش و رها کن' : 'با موس به عقب بکش و رها کن (یا کلیدهای جهت و فاصله)', 7);
+		if (s.kind === 'film' && s.tries === 3) k.tip('نقطه‌های سفید، راهی است که مربی بدلکارها رفته', 5);
+		if (s.kind === 'film' && s.tries >= 3 && !s.path) s.path = coach();
 		hud();
 	}
 	/** The path of a take that works, for one who is stuck. */
@@ -178,7 +275,29 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		k.fx('jump');
 		hud();
 	}
-	const press = (on) => { if (s.mode === 'take' && s.sim.s.mode !== 'done' && s.sim.s.mode !== 'rag') { s.inp.keys.push([s.sim.s.n, on]); s.sim.hold(on); } };
+/** What reaches the stunt, and what the server gets. */
+	const press = (on) => { if (s.mode === 'take' && s.sim.s.hold !== on && s.sim.s.mode !== 'done' && s.sim.s.mode !== 'rag') { s.inp.keys.push([s.sim.s.n, on]); s.sim.hold(on); } };
+	/** The finger: on a bar a tap lets go, on a roof it jumps, in the air he curls up as long as it stays down. */
+	function tap() {
+		const q = s.sim.s;
+		if (q.mode === 'swing') { if (!s.let) s.let = q.n + EASY.wait[level()]; } else { s.held = k.t; if (!s.h.auto) press(true); }
+	}
+	function untap() {
+		const q = s.sim.s, t = s.held;
+		s.held = null;
+		if (t === null || s.h.auto) return;
+		if (q.mode !== 'swing') return press(false);
+		if (k.t - t < 0.35) s.h.auto = 'bar'; else if (!s.let) s.let = q.n + EASY.wait[level()]; // a short press meant «grab»
+	}
+	/** Before every step of a take: his own hands, and the moment to let go. */
+	function drive() {
+		const q = s.sim.s;
+		if (q.mode === 'swing' && s.let && (q.n >= s.let || q.n % 2 === 0)) {
+			const g = q.n >= s.let ? 2 : ahead(s.sim, s.sc.wish).good;
+			if (g === 2 || (g && q.n > s.let - EASY.wait[level()] * 0.6)) { s.h.auto = null; s.let = 0; press(false); }
+		}
+		s.h.act();
+	}
 
 	/* ---------- what happens in a take ---------- */
 	const pan = (x) => clamp(((x - cam.x) * cam.z) / (k.W / 2), -0.8, 0.8);
@@ -196,7 +315,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 			if (film().break === 'tnt') { s.flash = 1; k.parts.burst(p.x + 32, p.y + 20, { n: k.calm ? 10 : 34, color: '#ffb03c', speed: 620, size: 22, life: 0.6 }); }
 		} else if (e.what === 'birds') k.fx('flutter', { ...o, rate: 1.2 });
 		else if (e.what === 'wind') k.fx('whoosh');
-		else if (e.what === 'foot' || e.what === 'roll') { k.fx('step'); k.burst(e.x, e.y + 44, '#efe2d0', 6, 90, 5); } else if (e.what === 'jump') k.fx('jump');
+		else if (e.what === 'foot' || e.what === 'roll') { k.fx('step'); k.burst(e.x, e.y + 44, '#efe2d0', 6, 90, 5); } else if (e.what === 'jump') { k.fx('jump'); if (!quiet) k.store.set('jumps', 1); }
 		else if (e.what === 'reel') { k.fx('pick', { ...o, rate: 1 + 0.12 * sim.log.filter((q) => q.what === 'reel').length }); k.burst(e.x, e.y, '#ffd23f', 12, 200, 5); } else if (e.what === 'crash') { k.fx('hurt', o); k.shake.add(clamp(e.speed / 75, 3, 11), 0.3); k.burst(e.x, e.y + 20, '#e9dccb', 12, 190, 7); } else if (e.what === 'land') {
 			const kind = sim.s.goal.kind, wet = kind === 'hoz' || kind === 'shark';
 			k.fx(wet ? 'splash' : 'body', o);
@@ -211,36 +330,40 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		s.t = 0;
 		todo();
 		if (s.kind !== 'film') return marks();
-		if (!q.ok) {
+		if (!good()) {
 			s.mood = 'cross';
-			const why = FALL[q.why] || FALL.ground;
-			s.word = q.why === 'hard' && !k.store.get('roll', 0) ? (k.store.set('roll', 1), FALL.hard[0]) : pick(Math.random() < 0.45 ? AGAIN[film().id] : why);
+			const why = FALL[s.act ? s.act.over.why : q.why] || FALL.ground;
+			s.word = pick(Math.random() < 0.45 ? AGAIN[film().id] : why);
 			say(s.word, 'cross');
-			if (s.stock <= 0) { buttons([]); k.end(false, `نگاتیو فیلم تمام شد! ${s.runs.filter(Boolean).length ? `${fa(s.runs.filter(Boolean).length)} صحنه گرفته شد.` : 'هنوز صحنه‌ای نگرفتیم.'} ستاره‌هایت سر جایشان است؛ از همان صحنه ادامه بده.`, { level: s.i + 1 }); } else buttons([['again', 'دوباره', 1]]);
+			if (s.stock <= 0) { buttons([]); resume = [s.f, s.i]; k.end(false, `نگاتیو فیلم تمام شد! ${s.runs.filter(Boolean).length ? `${fa(s.runs.filter(Boolean).length)} صحنه گرفته شد.` : 'هنوز صحنه‌ای نگرفتیم.'} ستاره‌هایت سر جایشان است و «دوباره» از همین صحنه شروع می‌شود.`, { level: s.i + 1 }); } else buttons([['again', 'دوباره', 1]]);
 			return;
 		}
-		const w = wished(log, s.sc.wish), reels = log.filter((e) => e.what === 'reel').length >= 3, stars = 1 + (w ? 1 : 0) + (reels ? 1 : 0), all0 = allStars();
-		const pts = Math.round(points(log, true).sum * (0.8 + level() * 0.2) * (0.75 + stars * 0.25)) + (s.tries === 1 ? 250 : 0);
-		const run = { p: pts, s: stars, v: s.inp.v, keys: s.inp.keys }, old = s.runs[s.i];
+		const w = !s.act && wished(log, s.sc.wish), reels = !s.act && log.filter((e) => e.what === 'reel').length >= 3, stars = s.act ? s.act.goals().filter((e) => e[1]).length : 1 + (w ? 1 : 0) + (reels ? 1 : 0), all0 = allStars();
+		const pts = Math.round((s.act ? s.act.over.p : points(log, true).sum) * (0.8 + level() * 0.2) * (0.75 + stars * 0.25)) + (s.tries === 1 ? 250 : 0);
+		const run = { p: pts, s: stars, ...s.inp }, old = s.runs[s.i];
 		if (!old || old.p < pts) { k.score += pts - (old ? old.p : 0); s.runs[s.i] = run; }
 		const b = best(), was = (b[film().id] ||= [])[s.i];
 		b[film().id][s.i] = { s: Math.max(stars, (was && was.s) || 0), p: Math.max(pts, (was && was.p) || 0) };
 		k.store.set('best', b);
-		k.store.set('knows', 1);
+		if (!s.act) k.store.set('knows', 1);
 		s.stars = stars;
 		s.pts = pts;
 		s.mood = 'glad';
 		k.fx(stars === 3 ? 'ovation' : 'applause', { vol: 0.5 + stars * 0.15 });
-		say(q.lucky ? pick(LUCKY) : pick(GOT[stars - 1]), 'happy');
+		say(!s.act && q.lucky ? pick(LUCKY) : pick(GOT[stars - 1]), 'happy');
 		if (s.stock <= 0 && s.i < 2) { s.stock = 2; hud(); k.tip('تهیه‌کننده دلش سوخت: دو برداشت دیگر!', 4); }
-		buttons([...(s.stock > 0 ? [['again', 'دوباره']] : []), ['next', s.i < 2 ? 'صحنهٔ بعد' : 'اکران فیلم', 1]]);
-		k.unlock('land');
+		buttons([...(s.stock > 0 ? [['again', 'دوباره']] : []), ['next', s.i < 2 ? 'صحنهٔ بعد' : 'پایان فیلم', 1]]);
+		s.auto = stars === 3 ? 2.8 : 4.5; // the shooting goes on by itself
+		const nx = dom.btns.querySelector('.is-main');
+		nx.classList.add('is-timed');
+		nx.style.setProperty('--sec', `${s.auto}s`);
+		if (!s.act) k.unlock('land');
 		if (w) k.unlock('wish');
 		if (reels) k.unlock('reels');
 		if (s.tries === 1 && stars === 3) k.unlock('one');
 		if (starsOf(b, film().id) === 9) k.unlock('nine');
 		const all = allStars(b), fresh = Object.values(ACTORS).find((p) => p.from > all0 && p.from <= all);
-		if (fresh) k.tip(`بازیگر تازه: ${fresh.name}!`, 4);
+		if (fresh) { s.fresh = fresh.name; k.tip(`بازیگر تازه: ${fresh.name}!`, 4); }
 		if (Object.values(ACTORS).filter((p) => p.from <= all).length >= 10) k.unlock('cast');
 	}
 	/** After a take of the day or of a duel: only points count. */
@@ -291,14 +414,61 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		if (go === 'day') return day.page();
 		if (go === 'enough') { idle(''); return versus.done(); }
 		if (s.kind !== 'film' && go === 'again') return s.stock > 0 && !s.idle ? aim() : undefined;
+		if (go === 'action') return s.mode === 'cue' ? action() : undefined;
 		if (go === 'skip' && s.then) { const f = s.then; s.then = null; return f(); }
-		if (go === 'menu') { k.score = 0; s.runs = []; return menu(); }
+		if (go === 'menu') { k.score = 0; s.runs = []; return menu(s.f); }
 		if (go === 'again') { if (s.stock <= 0) return act('next'); return aim(); }
-		if (go === 'next') { if (s.i < 2) return scene(s.i + 1); return premiere(); }
-		if (go === 'skip') return finish();
+		if (go === 'next') { s.auto = 0; k.ui.querySelector('.bd').classList.remove('is-after'); if (s.i < 2) return scene(s.i + 1); return wrap(); }
+		if (go === 'skip') return credits();
 	}
 
-	/* ---------- the premiere: the takes of the player, one after another ---------- */
+	/* ---------- the end of a film, and its premiere (the takes of the player, one after another) ---------- */
+	/** The last scene is in the can: the film is booked, then the end titles lead to the next one. */
+	function wrap() {
+		const won = s.runs.filter(Boolean), stars = won.reduce((n, r) => n + r.s, 0), left = Math.max(0, s.stock);
+		k.unlock('film');
+		if (level() === 5) k.unlock('hard');
+		k.score += left * 40 * level();
+		const p = Math.round(k.score), r = k.api.round ? k.api.round({ score: p, meta: { result: 'win', level: s.f + 1 } }) : null;
+		s.film = { p, stars, of: won.length * 3, left, record: !!(r && r.isBest && r.before > 0) };
+		k.score = 0;
+		k.fx('ovation');
+		credits(true);
+	}
+	let clock = 0;
+	function credits(go) {
+		s.mode = 'credits';
+		s.cast = null;
+		buttons([]);
+		dom.say.hidden = true;
+		dom.todo.hidden = true;
+		const f = film(), d = boss(), me = ACTORS[s.who] || ACTORS.stunt, r = s.film, n = nextUp(s.f + 1), nf = FILMS[n], more = n !== s.f, m = MOODS[nf.mood], fresh = s.fresh, sec = 7;
+		s.fresh = null;
+		const el = k.panel(`<div class="bd__end" style="--a:${m.sky[1]};--b:${m.sky[3]}"><div class="bd__duo"><canvas width="240" height="260"></canvas><canvas width="240" height="260"></canvas></div><small>فیلمی از ${d.name}، با بازی ${me.name}</small><h3>${f.name}</h3>
+			<p class="bd__score"><b>${fa(r.p)}</b> امتیاز<span>${'★'.repeat(r.stars)}<u>${'★'.repeat(Math.max(0, r.of - r.stars))}</u></span></p>${r.record ? '<p class="bd__rec">پرفروش‌ترین فیلم تو تا امروز!</p>' : ''}${fresh ? `<p class="bd__rec">${fresh} به گروه بازیگرها آمد!</p>` : ''}
+			${more ? `<button type="button" class="bd__next${go ? ' is-timed' : ''}" style="--sec:${sec}s" data-do="next" data-main><canvas width="132" height="143"></canvas><span><small>فیلم بعدی</small><b>${nf.name}</b><i>${DIRECTORS[nf.id].name}</i></span></button>` : ''}
+			<div class="bd__foot"><button type="button" class="bd__back" data-do="show">تماشای فیلم</button><button type="button" class="bd__back" data-do="menu">همهٔ فیلم‌ها</button></div></div>`, (v) => {
+			clearInterval(clock);
+			k.close();
+			if (v === 'show') return premiere();
+			if (v === 'menu') return menu(n);
+			shoot(n, sceneOf(n));
+		});
+		const c = el.querySelectorAll('canvas');
+		portrait(c[0], d, 'happy');
+		portrait(c[1], me, 'happy');
+		if (c[2]) portrait(c[2], DIRECTORS[nf.id], 'shout');
+		clearInterval(clock);
+		if (!go || !more) return;
+		let t = sec;
+		clock = setInterval(() => {
+			if (s.mode !== 'credits' || !k.open) return clearInterval(clock);
+			if (!k.api.running || document.hidden || (t -= 0.2) > 0) return undefined;
+			clearInterval(clock);
+			k.close();
+			return shoot(n, sceneOf(n));
+		}, 200);
+	}
 	function premiere() {
 		s.show = s.runs.map((r, i) => r && { ...r, i }).filter(Boolean);
 		s.at = -1;
@@ -310,23 +480,20 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 	}
 	function reelOn() {
 		s.at++;
-		if (s.at >= s.show.length) return finish();
+		if (s.at >= s.show.length) return credits();
 		const r = s.show[s.at];
 		scene(r.i, 'show');
+		if (s.act) {
+			fresh(r.seed, !!r.again);
+			Object.assign(s, { keys: r.keys, q: 0, t: 0, cast: null, mode: 'show' });
+			return undefined;
+		}
 		ready();
 		s.cast = [{ sim: s.sim, st, q: 0, seen: 0, keys: r.keys, who: s.who }];
 		s.mode = 'show';
 		s.t = 0;
 		s.sim.launch(...r.v);
 		Object.assign(cam, view('hero'));
-	}
-	function finish() {
-		const won = s.show || [], stars = won.reduce((n, r) => n + r.s, 0);
-		if (won.length === 3 || starsOf(best(), film().id) >= 3) { k.unlock('film'); if (level() === 5) k.unlock('hard'); }
-		k.score += Math.max(0, s.stock) * 40 * level();
-		buttons([]);
-		k.fx('ovation');
-		k.end(true, `«${film().name}» اکران شد! ${fa(stars)} ستاره از ${fa(won.length * 3)}، و ${fa(Math.max(0, s.stock))} برداشت هم صرفه‌جویی کردی.`, { level: s.f + 1 });
 	}
 
 	/* ---------- camera ---------- */
@@ -357,11 +524,11 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 	}
 
 	/* ---------- time ---------- */
-	const near = () => { const q = s.sim.s; if (q.mode !== 'fly') return null; for (const p of s.sim.props) if (p.type === 'bar' && !(p === q.lastBar && q.t - q.barT < 0.45)) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < REACH) return p; } return null; };
-	/** Slow motion: where a beginner has to press, and just before the landing. */
+	/** Slow motion: while he swings (the player reads the way ahead), near the edge of a roof, and just before the landing. */
 	function pace() {
-		const q = s.sim.s, easy = level() <= 2;
-		if (q.mode === 'fly' && !q.hold && easy && s.near) return lesson() && !s.tut ? 0.16 : 0.42;
+		const q = s.sim.s, lv = level();
+		if (q.mode === 'swing') return s.let ? 0.9 : EASY.slow[lv] * (lesson() && !s.tut ? 0.75 : 1);
+		if (q.mode === 'run' && q.dir > 0 && q.roof.x + q.roof.w - q.x < 120) return lv < 4 ? 0.45 : 0.6;
 		const p = s.crew.p, d = p.y - q.y;
 		if (q.mode === 'fly' && q.vy > 0 && d > -30 && d < 110 && q.x > p.x - 20 && q.x < p.x + p.w + 20) return 0.5;
 		return 0.92;
@@ -381,6 +548,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 				if (over()) { acc = 0; break; }
 				continue;
 			}
+			if (s.mode === 'take') drive();
 			s.sim.step();
 			const l = s.sim.log;
 			while (s.seen < l.length) event(l[s.seen++]);
@@ -391,6 +559,8 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		if (!s || s.mode === 'menu') return;
 		if (s.moodT > 0) s.moodT -= dt;
 		if (s.flash) s.flash = Math.max(0, s.flash - dt * 3);
+		if (s.cut) s.cut = Math.max(0, s.cut - dt * 2.4);
+		if (s.act && s.mode !== 'title') return play(dt);
 		const q = s.sim.s;
 		if (s.mode === 'slate') {
 			s.t -= dt;
@@ -400,13 +570,19 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 			const h = k.keys, d = (h.has('left') ? 1 : 0) - (h.has('right') ? 1 : 0), u = (h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0);
 			if (d || u) { s.kb ||= { a: 0.75, p: 0.75 }; s.kb.a = clamp(s.kb.a + d * dt * 0.9, -0.3, 1.5); s.kb.p = clamp(s.kb.p + u * dt * 0.6, 0.3, 1); s.pull = null; }
 		} else if (s.mode === 'take') {
-			s.near = near();
-			if (s.near && !s.tut && lesson()) k.tip(k.touch ? 'حالا انگشتت را نگه دار!' : 'حالا نگه دار! (موس یا فاصله)', 1);
-			if (q.mode === 'swing' && !s.tut && lesson()) { k.tip('وقتی به جلو تاب خوردی، رها کن!', 1.6); if (q.swung) s.tut = q.a < -0.4; }
+			if (q.mode === 'swing' && !s.let) {
+				s.look = ahead(s.sim, s.sc.wish);
+				if (!k.store.get('knows', 0) || !s.tut) k.tip(s.look.good ? (k.touch ? 'حالا! یک ضربه بزن' : 'حالا! کلیک یا فاصله') : 'صبر کن تا راهش سبز شود…', 0.4);
+			} else s.look = null;
+			if (s.let) s.tut = true;
+			if (q.mode === 'run' && !k.store.get('jumps', 0)) k.tip('قبل از لبه ضربه بزن تا بپرد!', 0.4);
 			roll(dt * pace());
 			todo();
 			if (q.mode === 'done') { s.crashT += dt; if (s.crashT > (q.ok ? 0.75 : 0.25)) verdict(); }
-		} else if (s.mode === 'after') s.t += dt;
+		} else if (s.mode === 'after') {
+			s.t += dt;
+			if (s.auto && (s.auto -= dt) <= 0) act('next');
+		}
 		else if (s.mode === 'title') { s.t -= dt; if (s.t <= 0) reelOn(); } else if (s.mode === 'show' && s.cast) {
 			const low = s.cast.some((c) => c.sim.s.mode !== 'done' && c.sim.s.vy > 0 && s.crew.p.y - c.sim.s.y < 200);
 			roll(dt * (low ? 0.34 : 0.72));
@@ -417,15 +593,13 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 	}
 
 	/* ---------- picture ---------- */
-	const dots = (g, x, y, vx, vy, sec, t0) => {
-		const GY = G * (s.sc.g || 1);
-		for (let n = 1, m = sec / DT; n < m; n++) {
-			vy = Math.min(vy + GY * DT, 1250);
-			if (s.sc.sway) vx += s.sc.sway[0] * Math.sin(((t0 + n * DT) / s.sc.sway[1]) * Math.PI * 2) * DT;
-			x += vx * DT;
-			y += vy * DT;
-			if (n % 8 === 0) { const q = 1 - n / m; dot(g, x, y, 3 + q * 4, 3 + q * 4, `rgba(255,255,255,${0.25 + q * 0.7})`); }
-		}
+	/** The way ahead: white = he falls, green = he lands or goes on, gold = with what the director wants. */
+	const WAY = ['#ffffff', '#7dffb4', '#ffe169'];
+	const dots = (g, w, sec) => {
+		const n = Math.min(w.path.length, Math.round(sec / DT / 6)), c = WAY[w.good];
+		for (let i = 0; i < n; i++) { const q = 1 - i / Math.max(n, 24), r = (w.good ? 3.6 : 3) + q * 3.6; g.globalAlpha = 0.35 + q * 0.6; dot(g, ...w.path[i], r, r, c); }
+		g.globalAlpha = 1;
+		if (w.good && n === w.path.length && n) { const [x, y] = w.path[n - 1], r = 17 + Math.sin(k.t * 8) * 2.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.strokeStyle = c; g.lineWidth = 4; g.stroke(); }
 	};
 	const speedOf = () => {
 		if (s.pull) { const { x, y } = s.pull, d = Math.hypot(x, y); return d < 26 ? null : [(x / d) * Math.min(d / 150, 1) * POWER, (y / d) * Math.min(d / 150, 1) * POWER]; }
@@ -434,8 +608,22 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 	};
 	function draw(g) {
 		const W = k.W, t = k.t;
+		if (s && s.mode === 'title') return title(g, W);
+		if (s && s.act) {
+			quick.on = true;
+			g.save();
+			g.translate(W / 2, 300);
+			g.scale(1.03, 1.03); // the shake never shows the edge
+			g.translate(-W / 2, -300);
+			k.shake.apply(g);
+			if (s.mode === 'menu' && s.act.poster) s.act.poster(g, W, t); else s.act.draw(g, W, t, s.mode !== 'act' && !(s.mode === 'after' && !good()));
+			g.restore();
+			lens(g, W, t);
+			quick.on = false;
+			return;
+		}
 		if (!L) { g.fillStyle = '#241a30'; g.fillRect(0, 0, W, 600); return; }
-		if (s.mode === 'title') return title(g, W);
+		if (s.mode === 'menu' || s.mode === 'credits') { const z = k.W < 600 ? 1.12 : 1.3; Object.assign(cam, { z, x: START[0] + (k.W < 600 ? 40 : 150) + Math.sin(k.t * 0.16) * 46, y: START[1] - FEET + (k.W < 600 ? 128 : 70) / z + Math.sin(k.t * 0.11) * 12 }); }
 		const sim = s.sim, q = sim.s, m = s.m, sc = s.sc, f = film(), z = cam.z;
 		quick.on = true;
 		g.save();
@@ -451,11 +639,12 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		if (x1 > x0 && y1 > y0) g.drawImage(L.set.c, x0 * r, y0 * r, (x1 - x0) * r, (y1 - y0) * r, x0 - L.pad, y0 - L.up, x1 - x0, y1 - y0);
 		const cast = s.mode === 'show' && s.cast ? s.cast : null, inside = q.ok && q.mode === 'done', goal = s.crew.p, wetGoal = goal.kind === 'hoz' || goal.kind === 'shark';
 		// with several stuntmen: what one of them has broken or swung on last
+		const v = s.mode === 'aim' ? speedOf() : null, power = v ? Math.hypot(...v) / POWER : 0, see = EASY.see[level()] + (s.tries > 2 ? 0.3 : 0), way = v ? ahead(sim, sc.wish, v) : s.mode === 'take' ? s.look : null;
 		const props = !cast || cast.length < 2 ? sim.props : sim.props.map((_, i) => cast.map((c) => c.sim.props[i]).sort((a, b) => b.hit - a.hit)[0]);
 		const on = (p) => (cast ? cast.some((c) => c.sim.s.bar && c.sim.s.bar.i === p.i) : q.bar === p), clock = cast ? Math.max(...cast.map((c) => c.sim.s.t)) : q.t;
 		for (const p of props) {
 			if (p.type === 'wind') wind(g, p, m, t, sc.ground);
-			else if (p.type === 'bar') { const age = clock - p.hit, dip = on(p) ? 1 : age >= 0 && age < 1 ? Math.exp(-age * 5) : 0; bar(g, p, f, m, t, p.x, dip); if (s.mode !== 'show') grip(g, p.x, p.y + dip * 7, t, s.near === p || q.bar === p); } else if (p.type === 'awn') awning(g, p, m, clock);
+			else if (p.type === 'bar') { const age = clock - p.hit, dip = on(p) ? 1 : age >= 0 && age < 1 ? Math.exp(-age * 5) : 0; bar(g, p, f, m, t, p.x, dip); if (s.mode !== 'show') grip(g, p.x, p.y + dip * 7, t, (way && way.to === p.i) || q.bar === p); } else if (p.type === 'awn') awning(g, p, m, clock);
 			else if (p.type === 'break') breakable(g, p, f, t);
 			else if (p.type === 'birds') birds(g, p, f, p.off ? clock : t);
 			else if (p.type === 'reel' && !p.off) reel(g, p.x, p.y, t);
@@ -467,9 +656,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 			director(g, s.crew.dir, sc.ground, t, s.mode === 'after' ? s.mood : s.moodT > 0 ? 'shout' : 'wait', boss());
 		}
 		if (s.path && s.mode === 'aim') for (const [x, y, w] of s.path) { dot(g, x, y, w ? 8 : 3.4, w ? 8 : 3.4, w === 1 ? '#ffe169' : w === 2 ? '#7fe3c4' : 'rgba(255,255,255,.75)'); }
-		const v = s.mode === 'aim' ? speedOf() : null, power = v ? Math.hypot(...v) / POWER : 0;
-		if (v) dots(g, q.x, q.y, v[0], v[1], SEE[level()] + (s.tries > 2 ? 0.2 : 0), 0);
-		else if (s.mode === 'take' && q.mode === 'swing' && level() <= 3) dots(g, q.x, q.y, q.vx * 1.06, q.vy * 1.06, level() < 3 ? 0.55 : 0.32, q.t);
+		if (way) dots(g, way, see);
 		if (cast && cast.length > 1) {
 			const wetNow = wetGoal && cast.some((c) => c.sim.s.ok);
 			cast.forEach((c, i) => (c.top = man(g, c.sim.s, c.st, ACTORS[c.who], t, 0, goal, wetGoal, (i - (cast.length - 1) / 2) * 46)));
@@ -488,7 +675,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		if (inside && wetGoal) water(g, goal, t);
 		}
 		if (power) { const a = Math.atan2(v[1], v[0]); g.save(); g.translate(q.x, q.y - 4); g.rotate(a); path(g, [[44, -7], [52 + power * 46, -4], [52 + power * 46, -13], [76 + power * 46, 0], [52 + power * 46, 13], [52 + power * 46, 4], [44, 7]], power > 0.96 ? '#ff7a5a' : '#ffe169'); g.restore(); }
-		if (s.mode === 'aim' && !v && !s.tries && (lesson() || (s.kind !== 'film' && !k.store.get('knows', 0)))) finger(g, q, t);
+		if (s.mode === 'aim' && !v && !s.tries && !k.store.get('knows', 0)) finger(g, q, t);
 		k.parts.draw(g);
 		for (const f of k.floats.list) { g.globalAlpha = Math.min(1, f.life * 2.4); word(g, f.text, f.x, f.y, f.size, f.color); }
 		g.globalAlpha = 1;
@@ -501,17 +688,18 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 	/** Light letters with a dark edge: readable on every sky. */
 	const word = (g, what, x, y, px, c = '#fff') => { g.font = `900 ${px}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = px * 0.24; g.strokeStyle = 'rgba(52,22,52,.82)'; g.strokeText(what, x, y); g.fillStyle = c; g.fillText(what, x, y); };
 	/** A finger shows the pull. */
-	function finger(g, q, t) { const a = (t % 2.2) / 2.2, u = clamp(a * 1.7, 0, 1), e = a > 0.72 ? 0 : 1, x = q.x - 26 - u * 84, y = q.y + 24 + u * 62; g.save(); g.globalAlpha = e * 0.95; line(g, [[q.x - 20, q.y + 18], [x, y]], 'rgba(255,255,255,.7)', 5); dot(g, x, y, 17, 17, 'rgba(255,255,255,.35)'); dot(g, x, y, 10, 10, '#fff'); g.restore(); if (u > 0.4 && e) dots(g, q.x, q.y, 420 * u, -430 * u, 0.7, 0); }
+	function finger(g, q, t) { const a = (t % 2.2) / 2.2, u = clamp(a * 1.7, 0, 1), e = a > 0.72 ? 0 : 1, x = q.x - 26 - u * 84, y = q.y + 24 + u * 62; g.save(); g.globalAlpha = e * 0.95; line(g, [[q.x - 20, q.y + 18], [x, y]], 'rgba(255,255,255,.7)', 5); dot(g, x, y, 17, 17, 'rgba(255,255,255,.35)'); dot(g, x, y, 10, 10, '#fff'); g.restore(); if (u > 0.4 && e) dots(g, ahead(s.sim, s.sc.wish, [420 * u, -430 * u]), 0.9); }
 	/** What the film camera adds: dark corners, frame marks, the board, stars of the take. */
 	function lens(g, W, t) {
 		g.fillStyle = rad(g, W / 2, 300, Math.max(W, 600) * 0.72, [0.62, 'rgba(26,10,30,0)'], [1, 'rgba(26,10,30,.34)']);
 		g.fillRect(0, 0, W, 600);
-		const live = (s.mode === 'take' || s.mode === 'show') && s.kind !== 'duel';
+		const live = (s.mode === 'take' || s.mode === 'act' || s.mode === 'show') && s.kind !== 'duel' && !(s.act && s.act.own); // a sequence with a picture of its own has its own frame
 		if (live) { g.fillStyle = '#0f0b14'; g.fillRect(0, 0, W, 20); g.fillRect(0, 580, W, 20); }
-		if (s.mode === 'take' && Math.floor(t * 2) % 2) dot(g, 24, 46, 8, 8, '#ff4d5e');
+		if (live && s.mode !== 'show' && Math.floor(t * 2) % 2) dot(g, 24, 46, 8, 8, '#ff4d5e');
 		if (s.mode === 'show' && s.kind !== 'duel') { word(g, words()[0], W / 2, 52, 22); }
+		if (s.cut && s.mode !== 'menu') { g.fillStyle = `rgba(8,5,12,${s.cut})`; g.fillRect(0, 0, W, 600); }
 		if (s.mode === 'slate') board(g, W);
-		if (s.mode === 'after' && s.sim.s.ok) {
+		if (s.mode === 'after' && good()) {
 			const y = k.W < 600 ? (s.kind === 'film' ? 250 : 236) : 150;
 			for (let i = 0; i < 3; i++) { const q = clamp((s.t - 0.1 - i * 0.22) * 5, 0, 1), b = q < 1 ? q * (1.6 - q * 0.6) : 1, on = i < s.stars, x = W / 2 + (1 - i) * 92; star(g, x, y + (i === 1 ? -14 : 0), 44, 'rgba(30,12,36,.5)'); if (on && q) { star(g, x, y + (i === 1 ? -14 : 0), 42 * b, '#f5a623'); star(g, x, y - 2 + (i === 1 ? -14 : 0), 36 * b, '#ffdf5a'); } }
 			word(g, `${fa(s.pts)} امتیاز`, W / 2, y + 70, 32);
@@ -580,8 +768,8 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		busy: () => s.mode === 'take' || s.idle,
 	});
 	return {
-		get s() { return s; }, get cam() { return cam; }, shoot, scene, place, aim, leap, press, act, menu, card, view, watch, day, versus,
-		live: () => versus.on, blocked: () => versus.held(), destroy() { versus.destroy(); },
+		get s() { return s; }, get cam() { return cam; }, shoot, scene, place, aim, leap, press, tap, untap, act, menu, casting, wrap, view, watch, day, versus,
+		live: () => versus.on, blocked: () => versus.held(), destroy() { clearInterval(clock); versus.destroy(); },
 		reset(idle, opts = {}) {
 			if (!idle) versus.quit();
 			s = { mode: 'menu', kind: 'film', words: null, cast: null, then: null, top: 0, f: 0, i: 0, stock: 0, runs: [], who: myActor(), tries: 0, moodT: 0 };
@@ -590,32 +778,40 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 			s.mode = 'menu';
 			Object.assign(cam, view('aim'));
 			if (idle) return;
-			menu();
-			if (opts.join || (opts.mode && opts.mode.type === 'ai')) versus.start(opts);
+			const go = resume, duel = opts.join || (opts.mode && opts.mode.type === 'ai');
+			resume = null;
+			if (duel) { menu(); versus.start(opts); } else if (go) shoot(...go); // «دوباره» goes on where the film ran out
+			else if (!allStars() && !k.store.get('knows', 0)) shoot(0, 0); // the first time: straight to the roof
+			else menu();
 		},
-		down() {
-			if (s.mode === 'slate' && s.t > 0.5) { s.t = 0.5; s.clap = true; } else if (s.mode === 'aim') { s.pull = { x: 0, y: 0 }; s.kb = null; } else if (s.mode === 'take') press(true);
-			else if (s.mode === 'after' && !s.idle && !s.sim.s.ok && s.t > 0.35 && !k.ended && (s.kind === 'film' || s.stock > 0)) act('again');
+		down(x = k.W, y = 0) {
+			if (s.mode === 'cue') return s.t > 0.3 ? action() : undefined;
+			if (s.mode === 'act') return press1(s.act.at ? s.act.at(x, y, k.W) : x < k.W / 2 ? -1 : 1);
+			if (s.mode === 'slate' && s.t > 0.5) { s.t = 0.5; s.clap = true; } else if (s.mode === 'aim') { s.pull = { x: 0, y: 0 }; s.kb = null; } else if (s.mode === 'take') tap();
+			else if (s.mode === 'after' && !s.idle && !good() && s.t > (s.act ? 0.7 : 0.35) && !k.ended && (s.kind === 'film' || s.stock > 0)) act('again');
 			else if (s.mode === 'title') s.t = 0;
 		},
 		move(x, y) { if (s.mode === 'aim' && s.pull && k.ptr) { s.pull = { x: k.ptr.sx - x, y: k.ptr.sy - y }; } },
 		up(x, y, p) {
-			if (s.mode === 'take') return press(false);
+			if (s.mode === 'act') return press1(0);
+			if (s.mode === 'take') return untap();
 			if (s.mode !== 'aim' || !s.pull) return;
 			const v = speedOf();
 			s.pull = null;
 			if (v && !p.cancel) leap(...v);
 		},
 		key(c) {
+			if (s.mode === 'act' && (c === 'go' || c === 'left' || c === 'right')) return press1(s.act.own ? (c === 'go' ? 1 : 2) : c === 'left' ? -1 : 1); // in a film of two pictures the arrows make the trick ready
 			if (c !== 'go') return;
+			if (s.mode === 'cue') return action();
 			if (s.mode === 'slate') this.down();
-			else if (s.mode === 'aim') { s.kb ||= { a: 0.75, p: 0.75 }; leap(...speedOf()); } else if (s.mode === 'take') press(true);
-			else if (s.mode === 'after' && s.t > 0.35 && !k.ended && s.kind !== 'film') { if (s.stock > 0) act('again'); else if (s.kind === 'day') act('day'); } else if (s.mode === 'after' && s.t > 0.35 && !k.ended) act(s.sim.s.ok ? 'next' : 'again');
+			else if (s.mode === 'aim') { s.kb ||= { a: 0.75, p: 0.75 }; leap(...speedOf()); } else if (s.mode === 'take') tap();
+			else if (s.mode === 'after' && s.t > 0.35 && !k.ended && s.kind !== 'film') { if (s.stock > 0) act('again'); else if (s.kind === 'day') act('day'); } else if (s.mode === 'after' && s.t > 0.35 && !k.ended) act(good() ? 'next' : 'again');
 			else if (s.mode === 'title' || (s.mode === 'show' && s.kind !== 'duel')) act('skip');
 		},
-		keyup(c) { if (c === 'go') press(false); },
+		keyup(c) { if (s.mode === 'act' && ['go', 'left', 'right'].includes(c)) press1(0); else if (c === 'go' && s.mode === 'take') untap(); },
 		update, draw,
-		save() { return s.mode === 'menu' || s.kind !== 'film' ? null : { f: s.f, i: s.i, stock: s.stock, runs: s.runs, who: s.who }; },
+		save() { return ['menu', 'credits', 'title', 'show'].includes(s.mode) || s.kind !== 'film' ? null : { f: s.f, i: s.i, stock: s.stock, runs: s.runs, who: s.who }; },
 		load(d) {
 			if (!FILMS[d.f] || !(d.stock > 0)) throw new Error('old snapshot');
 			shoot(d.f, d.i);

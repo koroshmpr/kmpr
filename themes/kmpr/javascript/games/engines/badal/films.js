@@ -3,39 +3,41 @@
  * our own jokes, drawings and places. The positions of the things are found by tools/game-qc/new-games/badal.design.mjs
  * (every scene is built around a take that works) and live in plan.js.
  *
- * scene: [name, what the director says, recipe, goal, decor]
+ * scene: [name, what the director says, recipe, goal, decor, act?]
+ *   act: [name in acts/, 0 | 1 (harder)] = one of the famous sequences, played by its own rule; the leap of that scene (recipe, goal, plan.js) then rests,
+ *   only its decor still serves the pool. The last scene of a film is always a leap.
  *   recipe: b bar · a awning · x something to break · f birds · w wind · r roof to run on; the capital letter is the wish
  *   goal: hoz | mat | truck · decor: big thing behind (sets.js)
  */
 export const FILMS = [
 	{ id: 'spiel', name: 'ای‌تی توی کوچه', kind: 'ماجراجویی', mood: 'mahalle', bar: 'laundry', break: 'melon', scenes: [
-		['دوچرخه جلوی ماه', 'از بند رخت تاب بخور، انگار ماه پشت سرت است!', 'B', 'hoz', 'bike'],
-		['سنگ غلتان', 'سنگ دنبالت است! از روی سایه‌بان بپر!', 'Ab', 'hoz', 'boulder'],
+		['سنگ غلتان', 'خطر که آمد بدل برود. نمای نزدیک فقط خودِ ستاره!', 'B', 'hoz', 'bike', ['boulder', 0]],
+		['معبد آبی', 'این بار نمی‌گویم بعدش چه نمایی است. خودت بدان!', 'Ab', 'hoz', 'boulder', ['boulder', 1]],
 		['کوسه در حوض', 'هندوانه‌ها را بشکن، کوسه گرسنه است!', 'bX', 'shark', 'moon'],
 	] },
 	{ id: 'chaplin', name: 'عصرِ خیلی جدید', kind: 'صامت', mood: 'silent', bar: 'clock', break: 'cake', scenes: [
-		['چرخ‌دنده‌ها', '(با دست: از چرخ‌دنده تاب بخور)', 'B', 'mat', 'gears'],
-		['عقربهٔ ساعت', '(با دست: دو بار آویزان شو)', 'BB', 'mat', 'clock'],
+		['خط مونتاژ', '(با دست: پیچ. پیچ. پیچ. تندتر!)', 'B', 'mat', 'gears', ['line', 0]],
+		['اضافه‌کاری', '(با دست: همان. ولی خیلی تندتر!)', 'BB', 'mat', 'clock', ['line', 1]],
 		['کیک خامه‌ای', '(با دست: کیک. صورت. حالا.)', 'aX', 'mat', 'circus'],
 	] },
 	{ id: 'wes', name: 'هتلِ درست وسط', kind: 'قرینه', mood: 'pink', bar: 'sign', break: 'cake', scenes: [
-		['لابی صورتی', 'قشنگ است. فقط نیم سانت به چپ.', 'bA', 'mat', 'hotel'],
-		['دو سایه‌بان', 'هر دو سایه‌بان. قرینه، لطفاً.', 'AA', 'hoz', 'hotel'],
+		['آسانسور هتل', 'قشنگ است. فقط نیم سانت به چپ.', 'bA', 'mat', 'hotel', ['lift', 0]],
+		['فصل برف', 'همان، در شب. قرینه، لطفاً. با برف.', 'AA', 'hoz', 'hotel', ['lift', 1]],
 		['تلهٔ شیرینی', 'جعبهٔ شیرینی را بشکن، ولی مرتب.', 'bX', 'mat', 'tram'],
 	] },
 	{ id: 'greta', name: 'خانهٔ بی‌مستأجر', kind: 'صورتی', mood: 'candy', bar: 'heart', break: 'boxes', scenes: [
-		['سرسرهٔ صورتی', 'این خانه خرید نیست، رهن کامل است!', 'aB', 'hoz', 'dollhouse'],
-		['کمد بی‌پایان', 'از روی همهٔ کفش‌ها بپر!', 'Ra', 'mat', 'dollhouse'],
+		['رقص پنج‌شنبه', 'کات‌ها روی ضرب‌اند! با آهنگ عوض شو!', 'aB', 'hoz', 'dollhouse', ['dance', 0]],
+		['رقص جمعه', 'همان آهنگ، تندتر! صاحب‌خانه خواب است!', 'Ra', 'mat', 'dollhouse', ['dance', 1]],
 		['موعد اجاره', 'جعبهٔ اثاث را بشکن، صاحب‌خانه آمد!', 'bX', 'mat', 'sunset'],
 	] },
 	{ id: 'lucas', name: 'جنگ لوسترها', kind: 'فضایی', mood: 'space', bar: 'lustre', break: 'droid', g: 0.8, scenes: [
-		['دو خورشید', 'از لوستر آویزان شو. نیرو با لامپ توست!', 'bB', 'mat', 'suns'],
-		['راهروی نور', 'دو چرخش در هوا، جوان!', 'bbF', 'mat', 'ring'],
+		['کانال ستارهٔ مرغ', 'نوار خاموش شد؟ نترس. به لامپ اعتماد کن!', 'bB', 'mat', 'suns', ['trench', 0]],
+		['مرغ برمی‌گردد', 'همان است، با لامپِ بیشتر!', 'bbF', 'mat', 'ring', ['trench', 1]],
 		['ستارهٔ مرغ', 'آدم‌آهنی را بشکن! نه، آن یکی را!', 'bXb', 'mat', 'ring'],
 	] },
 	{ id: 'leone', name: 'خوب، بد، لیمو', kind: 'وسترن', mood: 'west', bar: 'gallows', break: 'barrel', scenes: [
-		['دوئل سر ظهر', 'بشکه را بشکن. بعد… ده دقیقه نگاه کن.', 'aX', 'mat', 'mesa'],
-		['قطار ساعت سه', 'روی سقف قطار بدو و بپر!', 'Rb', 'truck', 'train'],
+		['دوئل لیمو', 'نگاه کن… نه، بیشتر… زنگ که خورد، بدل!', 'aX', 'mat', 'mesa', ['lemon', 0]],
+		['دوئل سه‌نفره', 'حالا سه نفر. یعنی سه برابر نگاه. و مگس.', 'Rb', 'truck', 'train', ['lemon', 1]],
 		['سالن لیمو', 'از تابلو تاب بخور، موسیقی هنوز تمام نشده.', 'abB', 'hoz', 'mesa'],
 	] },
 	{ id: 'scorse', name: 'رفقای خوب‌بازار', kind: 'گنگستری', mood: 'neon', bar: 'neon', break: 'veg', scenes: [
@@ -104,13 +106,13 @@ export const FILMS = [
 		['پنجرهٔ پشتی', 'شیر را بشکن. کسی دارد نگاه می‌کند.', 'abXb', 'hoz', 'windows'],
 	] },
 	{ id: 'denis', name: 'تل‌ماسهٔ ویلایی', kind: 'باشکوه', mood: 'dune', bar: 'pole', break: 'pots', g: 0.92, scenes: [
-		['کرم شن', 'آرام. کرم صدای پا را می‌شنود.', 'bwBa', 'mat', 'worm'],
-		['دو ماه', 'توی باد بمان. بزرگ. خیلی بزرگ.', 'WbW', 'mat', 'moons'],
+		['راه رفتن بی‌ریتم', 'آرام. نماهای من بلندند. پشت صحنه؟ آن‌جا بدو.', 'bwBa', 'mat', 'worm', ['sand', 0]],
+		['شبِ دو ماه', 'شب است. دو ماه. همه‌چیز دو برابر بزرگ‌تر.', 'WbW', 'mat', 'moons', ['sand', 1]],
 		['ادویه', 'کوزهٔ زعفران را بشکن. گران است.', 'bwXb', 'mat', 'worm'],
 	] },
 	{ id: 'nolan', name: 'تلقینِ جاذبه', kind: 'گیج‌کننده', mood: 'fold', bar: 'hook', break: 'clockbox', sway: [260, 3.2], scenes: [
-		['راهروی چرخان', 'جلوهٔ ویژه نداریم. جاذبه واقعاً کج است.', 'bBab', 'mat', 'foldcity'],
-		['شهر تاشده', 'از خواب سوم بپر به خواب دوم.', 'rBbx', 'truck', 'foldcity'],
+		['راهروی چرخان', 'جلوهٔ ویژه نداریم. زمان هم واقعاً کج است.', 'bBab', 'mat', 'foldcity', ['hallway', 0]],
+		['خواب در خواب', 'زمان اینجا سه جور می‌گذرد. یادداشت بردار.', 'rBbx', 'truck', 'foldcity', ['hallway', 1]],
 		['سیاه‌چاله', 'این سه ثانیه هفت سال طول می‌کشد.', 'bwBb', 'mat', 'blackhole'],
 	] },
 	{ id: 'aron', name: 'قوی سیاهِ پشت‌بام', kind: 'بی‌نقص', mood: 'stage', bar: 'ribbon', break: 'mirror', scenes: [

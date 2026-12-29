@@ -2,7 +2,7 @@
  * «بدلکار» — the world of every film: sky, what stands far away, the houses, and the props on their ropes and scaffolds. The still
  * parts are painted once (three layers); a frame copies them. Soft light, no outlines, like art.js.
  */
-import { TAU, lerp, clamp, dice, lin, rad, rr, dot, path, line, shade, flat, layer, bricks, glass, pot, cooler, tank, antenna, door, ivy, hoz, mat, star, pole, BAR } from './art.js';
+import { TAU, lerp, clamp, dice, lin, rad, rr, dot, path, line, shade, flat, layer, bricks, studs, glass, pot, cooler, tank, antenna, door, ivy, hoz, mat, star, pole, BAR } from './art.js';
 
 /**
  * sky: colours from top to horizon · sun [x, y, r, colour] · haze: colour of the distance · far/mid: silhouettes · kind of the far things
@@ -215,6 +215,7 @@ const groundOf = (g, m, W, G0) => {
 	else for (let y0 = 0, y = G0 + 5; y < G0 + 230; y0++) { const h = 13 + y0 * 5; for (let x = -500 + (y0 % 2) * 34; x < W + 500; x += 68 + y0 * 5) rr(g, x, y, 63 + y0 * 5, h - 3, m.kind === 'dunes' || m.grass ? h / 2 : 3, r() > 0.5 ? 'rgba(255,240,216,.12)' : 'rgba(50,28,60,.09)'); y += h; }
 	if (m.wet) for (let i = 0; i < 24; i++) dot(g, -200 + r() * (W + 400), G0 + 14 + r() * 120, 60 + r() * 70, 5 + r() * 6, m.lit ? 'rgba(255,170,190,.16)' : 'rgba(230,240,250,.2)');
 	rr(g, -500, G0 - 2, W + 1000, 5, 2, 'rgba(255,244,224,.5)');
+	studs(g, -500, W + 500, G0 - 1, a, b);
 };
 /** Film scaffolding: what hangs in the air in a film stands on this in truth. */
 const scaffold = (g, x, y, w, ground, m) => { const c = m.lit ? 'rgba(170,164,196,.6)' : 'rgba(92,78,96,.5)'; for (const k of [4, w - 4]) line(g, [[x + k, y], [x + k, ground]], c, 5); for (let q = y + 8, i = 0; q < ground - 60; q += 58, i++) { line(g, [[x + 4, q], [x + w - 4, q]], c, 4); line(g, i % 2 ? [[x + 4, q], [x + w - 4, q + 58]] : [[x + w - 4, q], [x + 4, q + 58]], c, 2.6); } };
@@ -241,7 +242,7 @@ export function paintScene(film, sc, decor) {
 		sc.props.forEach((p) => { if (p.type === 'break') scaffold(g, p.x + 2, p.y + p.h, p.w - 4, sc.ground, m); if (p.type === 'awn') scaffold(g, p.x + 10, p.y + 16, p.w - 20, sc.ground, m); });
 		let no = 0;
 		for (const p of sc.props) if (p.type === 'bar' && film.bar === 'laundry') pole(g, p, sc.ground);
-		for (const p of sc.props) if (p.type === 'roof') house(g, p, m, no++, sc.ground);
+		for (const p of sc.props) if (p.type === 'roof') { const c = no ? m.wall2 : m.wall; house(g, p, m, no++, sc.ground); flat(g); studs(g, p.x, p.x + p.w, p.y - (m.grass ? 2 : 3), m.grass ? m.leaf[0] : c[0], m.grass ? m.leaf[1] : c[1]); }
 		for (const p of sc.props) if (p.type === 'goal') {
 			if (p.kind === 'truck') truckOf(g, p, m, sc.ground);
 			else if (p.kind === 'mat') mat(g, p);

@@ -294,6 +294,26 @@ export async function createShell(root) {
 		over(result) {
 			finish(result || {});
 		},
+		/** A part of a long game is over (a film): its score counts like a whole run, but the player goes on without an end screen.
+		 *  With a nickname it goes to the table quietly; then a new run begins at zero. */
+		round({ score: final = score, meta = {} } = {}) {
+			if (state !== 'running') return null;
+			activeMs += performance.now() - resumedAt;
+			final = Math.max(0, Math.floor(final));
+			const ms = Math.round(activeMs), run = tokenP, p = store.player, r = tally(final);
+			if (final > 0 && p.nickname && !LOCAL_ONLY && run) run.then((k) => k && k.ok && rest.submit({ game: gameId, engine, player_id: p.id, nickname: p.nickname, score: final, duration_ms: ms, meta: { ...meta, summary: undefined, achievements: runAch }, token: k.token })).then((res) => {
+				const lb = res && res.ok && res.rows && leaderboards.get(gameId);
+				lb && lb.set(res.rows);
+				if (res && res.ok && res.best) store.merge(engine, { best: res.best });
+			}).catch(() => { /* the record stays on this device */ });
+			runAch = [];
+			activeMs = 0;
+			resumedAt = performance.now();
+			runToken = null;
+			tokenP = startRun();
+			api.setScore(0);
+			return r;
+		},
 	};
 
 	// Achievements live only in localStorage; the server only receives the total count (admin stats).
@@ -748,6 +768,19 @@ export async function createShell(root) {
 		requestAnimationFrame(step);
 	};
 
+	/** The books of this device: best score, last games, score of today. */
+	const tally = (final) => {
+		const before = store.game(engine).best, { best, isBest } = store.record(engine, final, activeMs);
+		if (final > 0) store.pushRecent({ type: 'run', e: engine, s: final });
+		const today = new Date().toLocaleDateString('en-CA');
+		const daily = store.player.daily && store.player.daily.date === today ? store.player.daily : { date: today };
+		daily[engine] = Math.max(daily[engine] || 0, final);
+		store.set('daily', daily);
+		renderStats(engine, achievements);
+		updateBest();
+		return { best, isBest, before };
+	};
+
 	const finish = async ({ score: final = score, meta = {} }) => {
 		clearToasts(); // the end screen lists the new achievements itself
 		if (state !== 'running' && state !== 'paused') return;
@@ -759,17 +792,9 @@ export async function createShell(root) {
 		final = Math.max(0, Math.floor(final));
 		lastShare.score = final;
 		api.setScore(final);
-		const before = store.game(engine).best;
-		const { best, isBest } = store.record(engine, final, activeMs);
+		const { best, isBest, before } = tally(final);
 		lastShare.isBest = isBest;
-		if (final > 0) store.pushRecent({ type: 'run', e: engine, s: final });
 		emit('kmpr:game-over', { slug: engine, mode: modeName(), score: final, won: meta.result ? meta.result === 'win' : final > 0, durationMs: Math.round(activeMs) });
-		const today = new Date().toLocaleDateString('en-CA');
-		const daily = store.player.daily && store.player.daily.date === today ? store.player.daily : { date: today };
-		daily[engine] = Math.max(daily[engine] || 0, final);
-		store.set('daily', daily);
-		renderStats(engine, achievements);
-		updateBest();
 		sound.play(isBest && final > 0 ? 'level' : 'over');
 
 		const p = store.player;

@@ -2,7 +2,7 @@
  * «بدلکار» — everything one sees. Soft light, no outlines: every shape has its own light side, shade and a shadow on what is
  * behind it. The still parts of a scene are painted once into three layers (sky, city, set); a frame only copies them.
  */
-import { head as face } from './people.js';
+import { U, SKINS, JOINT, headIn, chestIn, backIn, propIn, legIn, armIn } from './brick.js';
 
 export const TAU = Math.PI * 2;
 // Safari 15 has no roundRect
@@ -210,109 +210,135 @@ const POSE = {
 	tuck: [[10, -21], [-3, -13], [-10, 13], [8, 2], [20, 7], [4, 5], [17, 13], [14, 0], [3, 18], [11, 5], [-1, 21]],
 	cheer: [[1, -39], [0, -22], [0, 11], [15, -34], [19, -53], [-15, -34], [-19, -53], [6, 28], [8, 45], [-6, 28], [-8, 45]],
 };
+/** How each of them stands, and what he does after a landing: the joints that differ from «stand» and «cheer». */
+const J0 = (base, o) => base.map((q, i) => o[i] || q);
+const S = (o) => J0(POSE.stand, o), C = (o) => J0(POSE.cheer, o);
+const STAND = {
+	hero: S({ 3: [18, -10], 4: [9, 5], 5: [-17, -10], 6: [-9, 5], 7: [8, 28], 8: [12, 45], 9: [-9, 28], 10: [-13, 45] }),
+	slouch: S({ 0: [8, -36], 1: [2, -21], 2: [3, 12], 3: [12, -5], 4: [8, 9], 5: [-9, -5], 6: [-4, 9], 7: [9, 28], 8: [12, 45], 9: [0, 29], 10: [-10, 45] }),
+	claws: S({ 0: [6, -36], 1: [2, -20], 3: [20, -13], 4: [31, 3], 5: [-18, -13], 6: [-29, 3], 7: [11, 27], 8: [15, 45], 9: [-11, 27], 10: [-16, 45] }),
+	cheeky: S({ 0: [5, -38], 2: [-5, 12], 3: [18, -29], 4: [10, -45], 5: [-17, -8], 6: [-9, 6], 7: [7, 27], 8: [13, 45], 9: [-7, 29], 10: [-7, 45] }),
+	dizzy: S({ 0: [-3, -38], 3: [19, -16], 4: [31, -8], 5: [-18, -18], 6: [-31, -12], 7: [8, 28], 8: [13, 45], 9: [-8, 28], 10: [-13, 45] }),
+	knock: S({ 0: [7, -37], 1: [2, -22], 3: [13, -7], 4: [19, -18], 5: [-9, -7], 6: [6, -14], 7: [2, 28], 8: [9, 45], 9: [-1, 28], 10: [-8, 45] }),
+	ready: S({ 0: [4, -36], 1: [-1, -19], 2: [-3, 14], 3: [15, -12], 4: [27, -20], 5: [-14, -9], 6: [2, -8], 7: [13, 26], 8: [17, 45], 9: [-14, 27], 10: [-20, 45] }),
+	smug: S({ 0: [0, -39], 3: [16, -11], 4: [29, -19], 5: [-11, -5], 6: [-5, 9], 7: [7, 28], 8: [10, 45], 9: [-6, 28], 10: [-9, 45] }),
+	calm: S({ 0: [2, -38], 3: [12, -5], 4: [4, 7], 5: [-9, -5], 6: [3, 8], 7: [6, 28], 8: [9, 45], 9: [-6, 28], 10: [-9, 45] }),
+	hips: S({ 0: [3, -39], 2: [-3, 11], 3: [18, -9], 4: [7, 6], 5: [-17, -9], 6: [-9, 6], 7: [6, 28], 8: [14, 45], 9: [-5, 29], 10: [-6, 45] }),
+	sway: S({ 0: [-5, -37], 1: [-4, -21], 2: [3, 11], 3: [13, -20], 4: [24, -33], 5: [-18, -22], 6: [-29, -31], 7: [8, 28], 8: [5, 45], 9: [-2, 29], 10: [-10, 45] }),
+	box: S({ 0: [7, -36], 1: [2, -20], 3: [14, -5], 4: [20, -24], 5: [-3, -4], 6: [11, -20], 7: [10, 27], 8: [13, 45], 9: [-9, 27], 10: [-15, 45] }),
+	brood: S({ 0: [5, -37], 3: [11, -6], 4: [10, 10], 5: [-9, -6], 6: [-10, 10], 7: [4, 28], 8: [6, 45], 9: [-4, 28], 10: [-6, 45] }),
+	robot: S({ 0: [1, -39], 3: [19, -8], 4: [20, 10], 5: [-18, -8], 6: [-20, 10], 7: [10, 28], 8: [12, 45], 9: [-10, 28], 10: [-12, 45] }),
+	pocket: S({ 0: [3, -38], 3: [14, -7], 4: [7, -14], 5: [-11, -5], 6: [-5, 9], 7: [6, 28], 8: [11, 45], 9: [-6, 28], 10: [-8, 45] }),
+	folded: S({ 0: [1, -39], 3: [17, -9], 4: [-5, -8], 5: [-16, -9], 6: [9, -5], 7: [10, 28], 8: [13, 45], 9: [-10, 28], 10: [-13, 45] }),
+	kungfu: S({ 0: [4, -33], 1: [-1, -17], 2: [-4, 15], 3: [16, -18], 4: [32, -25], 5: [-15, -8], 6: [-3, -3], 7: [15, 25], 8: [18, 45], 9: [-17, 27], 10: [-24, 45] }),
+	drunk: S({ 0: [-7, -34], 1: [-6, -18], 2: [2, 13], 3: [11, -23], 4: [24, -20], 5: [-19, -12], 6: [-11, -27], 7: [13, 22], 8: [22, 37], 9: [-2, 29], 10: [-6, 45] }),
+	books: S({ 0: [4, -38], 3: [14, -20], 4: [17, -37], 5: [-10, -5], 6: [5, -5], 7: [3, 28], 8: [6, 45], 9: [-3, 28], 10: [-4, 45] }),
+	swagger: S({ 0: [-3, -39], 1: [-3, -22], 2: [4, 11], 3: [17, -10], 4: [30, -13], 5: [-19, -10], 6: [-31, -14], 7: [13, 26], 8: [15, 45], 9: [-5, 29], 10: [-11, 45] }),
+	ballet: S({ 0: [0, -41], 1: [0, -24], 2: [0, 8], 3: [17, -34], 4: [8, -56], 5: [-17, -34], 6: [-7, -57], 7: [4, 26], 8: [-3, 45], 9: [-3, 26], 10: [4, 45] }),
+	west: S({ 0: [2, -38], 3: [15, -6], 4: [13, 9], 5: [-14, -6], 6: [-13, 9], 7: [10, 28], 8: [15, 45], 9: [-9, 28], 10: [-14, 45] }),
+	mirror: S({ 0: [-3, -38], 3: [16, -7], 4: [3, -13], 5: [-15, -12], 6: [-26, -4], 7: [6, 28], 8: [9, 45], 9: [-7, 28], 10: [-10, 45] }),
+	jog: S({}),
+};
+const CHEER = {
+	shrug: C({ 0: [4, -38], 3: [17, -9], 4: [28, -21], 5: [-17, -9], 6: [-28, -21] }), wings: C({ 0: [2, -41], 3: [19, -22], 4: [39, -25], 5: [-19, -22], 6: [-39, -25] }),
+	point: C({ 3: [18, -24], 4: [34, -33], 5: [-16, -9], 6: [-8, 5] }), crane: C({ 0: [1, -41], 3: [18, -32], 4: [29, -46], 5: [-18, -32], 6: [-29, -46], 7: [15, 9], 8: [14, 27], 9: [-2, 28], 10: [-2, 45] }),
+	roar: C({ 0: [4, -36], 1: [2, -20], 3: [22, -19], 4: [34, -34], 5: [-20, -19], 6: [-32, -34], 7: [12, 26], 8: [16, 45], 9: [-12, 26], 10: [-17, 45] }), splits: C({ 3: [18, -33], 4: [30, -49], 5: [-18, -33], 6: [-30, -49], 7: [18, 22], 8: [34, 32], 9: [-18, 22], 10: [-34, 32] }),
+	wind: C({ 0: [-6, -38], 1: [-3, -22], 3: [9, -5], 4: [16, 9], 5: [-15, -8], 6: [-24, 4] }), silly: C({ 0: [6, -38], 3: [19, -28], 4: [13, -46], 5: [-18, -10], 6: [-24, 7], 7: [13, 22], 8: [4, 36] }),
+	bow: C({ 0: [21, -24], 1: [11, -12], 2: [-4, 13], 3: [18, 4], 4: [2, 4], 5: [-6, -2], 6: [-18, 10] }), palms: C({ 3: [17, -8], 4: [28, 6], 5: [-17, -8], 6: [-28, 6] }), nod: S({ 0: [6, -36], 3: [13, -6], 4: [7, -14], 5: [-11, -5], 6: [-5, 9] }),
+	fist: C({ 3: [13, -36], 4: [16, -56], 5: [-17, -9], 6: [-9, 6] }), sway2: C({ 0: [-5, -37], 1: [-4, -21], 2: [4, 11], 3: [15, -33], 4: [26, -44], 5: [-19, -16], 6: [-31, -25] }), arms: C({ 0: [1, -41], 3: [21, -34], 4: [23, -55], 5: [-21, -34], 6: [-23, -55], 7: [10, 28], 8: [13, 45], 9: [-10, 28], 10: [-13, 45] }),
+	sandwalk: C({ 0: [7, -37], 3: [16, -12], 4: [24, 3], 5: [-13, -14], 6: [-22, -2], 7: [15, 23], 8: [20, 41], 9: [-12, 26], 10: [-24, 45] }), kneel: C({ 0: [14, -17], 1: [6, -5], 2: [-8, 20], 3: [18, 14], 4: [22, 38], 5: [-13, -16], 6: [-29, -28], 7: [12, 24], 8: [10, 45], 9: [-16, 43], 10: [-34, 45] }),
+	world: C({ 0: [0, -42], 3: [20, -30], 4: [36, -43], 5: [-20, -30], 6: [-36, -43], 7: [8, 28], 8: [12, 45] }), thumb: C({ 0: [1, -39], 3: [19, -19], 4: [22, -39], 5: [-18, -8], 6: [-20, 10], 7: [9, 28], 8: [11, 45] }), drive: C({ 0: [0, -37], 3: [16, -12], 4: [27, -20], 5: [-7, -9], 6: [20, -12] }),
+	kick: C({ 0: [-14, -33], 1: [-9, -18], 2: [-2, 12], 3: [6, -22], 4: [15, -34], 5: [-20, -8], 6: [-9, -10], 7: [18, 3], 8: [38, -12], 9: [-4, 29], 10: [-5, 45] }), pant: C({ 0: [21, -21], 1: [11, -9], 2: [-7, 13], 3: [15, 6], 4: [12, 23], 5: [4, 8], 6: [1, 23], 7: [9, 27], 8: [8, 45], 9: [-3, 28], 10: [-9, 45] }),
+	handup: C({ 0: [0, -40], 3: [9, -38], 4: [12, -61], 5: [-10, -5], 6: [4, -5] }), hatoff: C({ 0: [3, -38], 3: [20, -27], 4: [16, -47], 5: [-17, -9], 6: [-9, 6] }), open: C({ 3: [17, -9], 4: [30, -5], 5: [-17, -9], 6: [-30, -5] }), pirouette: C({ 0: [0, -42], 1: [0, -25], 2: [0, 7], 3: [16, -36], 4: [6, -58], 5: [-16, -36], 6: [-6, -58], 7: [16, 18], 8: [1, 29], 9: [0, 26], 10: [0, 45] }),
+	dance: C({ 0: [5, -38], 2: [-4, 11], 3: [18, -30], 4: [29, -45], 5: [-17, -10], 6: [-26, 3], 7: [13, 24], 8: [19, 41], 9: [-7, 29], 10: [-6, 45] }), faint: C({ 0: [-8, -36], 1: [-5, -21], 2: [3, 12], 3: [14, -34], 4: [0, -45], 5: [-17, -9], 6: [-23, 8] }),
+};
 const mixPose = (a, b, k) => a.map(([x, y], i) => [lerp(x, b[i][0], k), lerp(y, b[i][1], k)]);
-/** Joints around the centre for the state of the take; `st` keeps the last pose so that nothing jumps. */
-export function posture(s, st, dt, t, pull = 0) {
+/** Joints around the centre for the state of the take; `st` keeps the last pose so that nothing jumps. who = the actor, for his own pose. */
+export function posture(s, st, dt, t, pull = 0, who = null) {
 	if (s.rag && (!s.ok || s.lucky)) return s.rag.map((q) => [q.x, q.y]); // a rag doll moves by itself
 	let want = POSE.stand;
-	if (s.mode === 'done' && s.ok) want = POSE.cheer.map(([x, y], i) => [x, y + (i > 2 && i < 7 ? Math.sin(t * 13 + i) * 4 : 0)]);
-	else if (s.mode === 'aim') want = mixPose(POSE.stand, POSE.aim, clamp(pull * 1.4, 0, 1)).map(([x, y], i) => [x, y + (i < 7 ? Math.sin(t * 2.6) * 0.9 : 0)]);
+	if (s.mode === 'done' && s.ok) { const own = who && CHEER[who.cheer], quiet = who && /^(nod|kneel|bow|thumb|crane|kick|pirouette|wings|open)$/.test(who.cheer); want = (own || POSE.cheer).map(([x, y], i) => [x, y + (i > 2 && i < 7 ? Math.sin(t * 13 + i) * (quiet ? 0.8 : own ? 2.4 : 4) : 0)]); }
+	else if (s.mode === 'aim') {
+		const k = who && who.stand, own = (k && STAND[k]) || POSE.stand, sway = k === 'sway' || k === 'drunk' || k === 'dizzy' ? Math.sin(t * 1.9) * 3.4 : 0, beat = k === 'box' ? Math.abs(Math.sin(t * 6)) * 2 : 0;
+		want = mixPose(k === 'jog' ? jog(t * 9) : own, POSE.aim, clamp(pull * 1.4, 0, 1)).map(([x, y], i) => [x + (i < 7 ? sway * (1 - (y + 45) / 100) : 0), y + (i < 7 ? Math.sin(t * 2.6) * 0.9 - beat : 0)]);
+	}
 	else if (s.mode === 'fly') want = s.hold ? POSE.tuck : s.vy > 260 ? POSE.fall.map(([x, y], i) => (i > 2 ? [x + Math.sin(t * 17 + i) * 3, y + Math.cos(t * 15 + i) * 3] : [x, y])) : POSE.fly;
 	else if (s.mode === 'swing') {
 		const L = s.len, lag = clamp(-s.w * 3.4 * s.dir, -20, 20) * s.dir;
 		want = [[4, -L + 28], [0, -L + 43], [lag * 0.2, 13], [9, -L + 22], [5, -L + 1], [-9, -L + 22], [-5, -L + 1], [lag * 0.7 + 4, 32], [lag * 1.5 + 2, 50], [lag * 0.6 - 4, 33], [lag * 1.2 - 5, 51]];
 	} else if (s.mode === 'run' && s.rolling > 0) want = POSE.tuck;
-	else if (s.mode === 'run') {
-		const f = s.x * 0.05, leg = (q) => { const c = Math.cos(q), n = Math.sin(q); return [[c * 11 + 5, 27 - Math.max(0, n) * 6], [c * 19 - Math.max(0, n) * 9, 45 - Math.max(0, n) * 19]]; }, A = leg(f), B = leg(f + Math.PI), b = Math.abs(Math.sin(f)) * 3;
-		want = [[9, -39 - b], [5, -22 - b], [-2, 10 - b], [12 - Math.cos(f) * 14, -10 - b], [22 - Math.cos(f) * 22, -6 - b], [0 + Math.cos(f) * 14, -10 - b], [8 + Math.cos(f) * 22, -4 - b], A[0], A[1], B[0], B[1]];
-	}
+	else if (s.mode === 'run') want = jog(s.x * 0.05);
 	const k = 1 - Math.exp(-dt * (s.mode === 'run' ? 30 : 19));
 	st.pose = st.pose ? mixPose(st.pose, want, k) : want.map((q) => [...q]);
 	const dir = s.dir || 1, sin = Math.sin(s.a), cos = Math.cos(s.a);
 	return st.pose.map(([x, y]) => [s.x + x * dir * cos - y * sin, s.y + x * dir * sin + y * cos]);
 }
-const limb = (g, a, b, c, w, A, B) => {
-	line(g, [a, b, c], B, w);
-	line(g, [[a[0] - w * 0.12, a[1] - w * 0.16], [b[0] - w * 0.12, b[1] - w * 0.16], [c[0] - w * 0.12, c[1] - w * 0.16]], A, w * 0.68);
-	line(g, [[a[0] - w * 0.22, a[1] - w * 0.26], [b[0] - w * 0.22, b[1] - w * 0.26]], 'rgba(255,255,255,.30)', w * 0.16);
+const jog = (f) => {
+		const leg = (q) => { const c = Math.cos(q), n = Math.sin(q); return [[c * 11 + 5, 27 - Math.max(0, n) * 6], [c * 19 - Math.max(0, n) * 9, 45 - Math.max(0, n) * 19]]; }, A = leg(f), B = leg(f + Math.PI), b = Math.abs(Math.sin(f)) * 3;
+		return [[9, -39 - b], [5, -22 - b], [-2, 10 - b], [12 - Math.cos(f) * 14, -10 - b], [22 - Math.cos(f) * 22, -6 - b], [0 + Math.cos(f) * 14, -10 - b], [8 + Math.cos(f) * 22, -4 - b], A[0], A[1], B[0], B[1]];
 };
-/** J: eleven joints in the world, p = one of ACTORS. mood: cool | fly | dizzy | happy */
-export function hero(g, J, p, { dir = 1, mood = 'cool', t = 0, wet = 0, hang = false } = {}) {
-	const [hd, neck, hip, e1, h1, e2, h2, k1, f1, k2, f2] = J, [ja, jb] = p.jacket, [ta, tb] = p.trousers, big = p.big ? 1.16 : 1;
-	const far = 'rgba(40,14,50,.24)';
-	const skin = { fair: ['#ffe3cc', '#e8ab8a'], warm: ['#ffd9b4', '#dd9a6c'], tan: ['#eebc8e', '#bd7f52'], brown: ['#cf9466', '#94593a'] }[p.skin];
-	const hand = (q, e) => {
-		if (p.claws) { const a = Math.atan2(q[1] - e[1], q[0] - e[0]); g.save(); g.translate(q[0], q[1]); g.rotate(a); for (const k of [-4, 0, 4]) { g.beginPath(); g.moveTo(3, k - 1.2); g.lineTo(19, k * 1.3); g.lineTo(3, k + 1.2); g.closePath(); g.fillStyle = lin(g, 3, 0, 19, 0, '#c9d3e6', '#ffffff'); g.fill(); } g.restore(); }
-		dot(g, q[0], q[1], 7, 7, skin[1]); dot(g, q[0] - 1, q[1] - 1.3, 5.6, 5.4, skin[0]);
-	};
-	const boot = (k, f) => {
-		const a = Math.atan2(f[1] - k[1], f[0] - k[0]) - Math.PI / 2, [ba, bb] = p.boots;
-		g.save();
-		g.translate(f[0], f[1]);
-		g.rotate(a);
-		g.scale(dir, 1);
-		rr(g, -8, -10, 16, 14, 5, lin(g, 0, -10, 0, 4, ba, bb));
-		rr(g, -8, -4, 23, 10, [5, 9, 4, 4], lin(g, 0, -4, 0, 6, ba, bb));
-		rr(g, -8, 4, 23, 3.4, 1.6, '#fff0d6');
-		g.restore();
-	};
-	const small = p.small || 1;
+/**
+ * J: eleven joints in the world, p = one of ACTORS or DIRECTORS. mood: cool | fly | dizzy | happy | shout | cross
+ * He is made of stiff pieces like a little man of bricks: the joints only say how far head, arms and legs are turned; nothing bends.
+ * back: seen from behind. hang: the hands hold the grip and stay exactly where they are; prop: what he has in his hand is drawn too.
+ */
+const B = 0.4; // sheet → world
+export function hero(g, J, p, { dir = 1, mood = 'cool', t = 0, wet = 0, hang = false, prop = mood === 'cool' && !hang, back = false } = {}) {
+	const [hd, neck, hip, , h1, , h2, , f1, , f2] = J, small = p.small || 1, fat = p.fat || 1;
 	g.save();
-	if (small !== 1) { const ax = hang ? (h1[0] + h2[0]) / 2 : (f1[0] + f2[0]) / 2, ay = hang ? Math.min(h1[1], h2[1]) : Math.max(f1[1], f2[1]) + 7; g.translate(ax, ay); g.scale(small, small); g.translate(-ax, -ay); }
-	// far side: the same cloth in shade
-	limb(g, neck, e2, h2, 12 * big, ja, jb); line(g, [neck, e2, h2], far, 12 * big);
-	hand(h2, e2);
-	limb(g, hip, k2, f2, 15 * big, ta, tb); line(g, [hip, k2, f2], far, 15 * big);
-	boot(k2, f2);
-	// body: a soft bean from the shoulders to the hips
-	const ux = hip[0] - neck[0], uy = hip[1] - neck[1], ul = Math.hypot(ux, uy) || 1, nx = (-uy / ul) * -dir, ny = (ux / ul) * -dir; // n points to the front
-	const on = (k, side) => [neck[0] + ux * k - nx * side, neck[1] + uy * k - ny * side], w = 28 * big;
-	line(g, [on(0.1, 0), hip], jb, w);
-	line(g, [[neck[0] + ux * 0.12 - 2, neck[1] + uy * 0.12 - 3], [hip[0] - 2, hip[1] - 3]], ja, w * 0.75);
-	if (p.shirt) { g.save(); g.lineCap = 'round'; path(g, [on(-0.12, -13), on(-0.16, 2), on(0.62, -7)], p.shirt); g.restore(); if (p.tie) line(g, [on(-0.04, -7), on(0.5, -8)], p.tie, 3.6); if (p.bow) { const [bx, by] = on(-0.02, -9); g.save(); g.translate(bx, by); path(g, [[-7, -4], [7, 4], [7, -4], [-7, 4]], p.bow); dot(g, 0, 0, 2.4, 2.4, p.bow); g.restore(); } }
-	if (p.stripe) line(g, [on(0.2, 5), on(0.92, 5)], p.stripe, 3.6);
-	line(g, [on(0.98, 12 * big), on(0.98, -12 * big)], '#33283f', 6);
-	dot(g, ...on(0.98, -6), 3.8, 3.8, '#ffd35c');
-	limb(g, hip, k1, f1, 16 * big, ta, tb);
-	if (p.stripe) line(g, [k1, [lerp(k1[0], f1[0], 0.8), lerp(k1[1], f1[1], 0.8)]], p.stripe, 2.6);
-	boot(k1, f1);
-	// the arm stays under the face: his look matters more
-	limb(g, neck, e1, h1, 12.5 * big, ja, jb);
-	if (p.stripe) line(g, [[lerp(neck[0], e1[0], 0.5), lerp(neck[1], e1[1], 0.5)], e1], p.stripe, 2.6);
-	hand(h1, e1);
-	// head
-	g.save();
-	g.translate(hd[0], hd[1]);
-	g.rotate(Math.atan2(hd[1] - neck[1], hd[0] - neck[0]) + Math.PI / 2);
-	g.scale(dir, 1);
-	g.translate(0, -6);
-	g.scale(0.98, 0.98);
-	face(g, p, { mood, t, wet });
+	if (hang) { const x = (h1[0] + h2[0]) / 2, y = (h1[1] + h2[1]) / 2, q = Math.atan2(hip[1] - neck[1], hip[0] - neck[0]); g.translate(x + Math.cos(q) * 15, y + Math.sin(q) * 15); g.scale(0.88, 0.88); g.translate(-x, -y); } // a big head needs room under the bar
+	if (small !== 1) { const ax = hang ? (h1[0] + h2[0]) / 2 : (f1[0] + f2[0]) / 2, ay = hang ? Math.min(h1[1], h2[1]) : Math.max(f1[1], f2[1]) + 5; g.translate(ax, ay); g.scale(small, small); g.translate(-ax, -ay); }
+	const turn = Math.atan2(hip[1] - neck[1], hip[0] - neck[0]) - Math.PI / 2, co = Math.cos(turn), si = Math.sin(turn);
+	const on = ([x, y]) => { const a = x - neck[0], b = y - neck[1]; return [150 + ((a * co + b * si) * dir) / B, 216 + (-a * si + b * co) / B]; };
+	const leg = (q) => { const [x, y] = on(q), a = Math.atan2(x - 150, y - 290); return -Math.sign(a) * Math.max(0, Math.abs(a) - 0.24) * 1.35; };
+	const arm = (side, q, only) => { let [x, y] = on(q); if (hang) { x = 150 + (side ? 34 : -34); y -= 42 / small; } const [jx, jy] = JOINT.arm[side], d = Math.hypot(x - jx, y - jy); return armIn(g, p, side, Math.atan2(x - jx, y - jy), hang ? Math.max(0.7, d / JOINT.hand) : 1, only); };
+	g.translate(neck[0], neck[1]); g.rotate(turn); g.scale(B * dir * (0.5 + fat / 2), B); g.translate(-150, -216);
+	if (!back) backIn(g, p, t);
+	legIn(g, p, 0, leg(f2)); legIn(g, p, 1, leg(f1));
+	if (p.tutu) for (let i = -4; i <= 4; i++) { g.save(); g.translate(150 + i * 15, 306); g.rotate(-i * 0.22); dot(g, 0, 18, 13, 31, i % 2 ? '#3a3648' : '#1c1926'); g.restore(); }
+	chestIn(g, p, t, back);
+	if (back) backIn(g, p, t); // cape and long hair lie over his back
+	arm(0, h2);
+	const hand = arm(1, h1);
+	g.save(); g.translate(150, 208); const [hx, hy] = on(hd); g.rotate(clamp(Math.atan2(hx - 150, 216 - hy) * 0.6, -0.4, 0.4)); g.translate(-150, -208);
+	headIn(g, p, { mood, t, wet, back });
 	g.restore();
+	if (hang) { arm(0, h2, true); arm(1, h1, true); }
+	if (prop && p.prop) { g.save(); g.translate(hand[0], hand[1]); propIn(g, p, t); g.restore(); }
 	g.restore();
-	if (mood === 'dizzy') for (let i = 0; i < 4; i++) { const q = t * 4 + (i * TAU) / 4; star(g, hd[0] + Math.cos(q) * 34, hd[1] - 34 + Math.sin(q) * 8, 5.5, '#ffe169'); }
+	if (mood === 'dizzy') for (let i = 0; i < 4; i++) { const q = t * 4 + (i * TAU) / 4; star(g, hd[0] + Math.cos(q) * 40, hd[1] - 42 + Math.sin(q) * 8, 5.5, '#ffe169'); }
+}
+/** Studs of the bricks along the top of something, from x0 to x1 at height y (a number, or a function of x); c light, d dark, z size. One path for all: cheap. */
+export function studs(g, x0, x1, y, c, d, z = 1) {
+	const w = 22 * z, a = Math.ceil((x0 + 7 * z) / w), b = Math.floor((x1 - 7 * z) / w), at = typeof y === 'function' ? y : () => y;
+	g.beginPath(); for (let i = a; i <= b; i++) g.rect(i * w - 6 * z, at(i * w) - 5 * z, 12 * z, 6 * z); g.fillStyle = d; g.fill();
+	g.beginPath(); for (let i = a; i <= b; i++) { const Y = at(i * w) - 5 * z; g.moveTo(i * w + 6 * z, Y); g.ellipse(i * w, Y, 6 * z, 2.3 * z, 0, 0, TAU); } g.fillStyle = c; g.fill();
+}
+const SHOW = [[0, -39], [0, -22], [0, 11], [17, -9], [31, 4], [-14, -7], [-22, 12], [5, 28], [5, 45], [-5, 28], [-5, 45]];
+/** Only the head, 74 wide round (0, 0). */
+export function head(g, p, { mood = 'cool', t = 0 } = {}) { g.save(); g.scale(U, U); g.translate(-150, p.hi ? -130 : -146); headIn(g, p, { mood, t }); g.restore(); }
+/** Poster: the figure to its knees with what it holds, in a box of 120 × 130 round (0, 0); full = from head to foot. */
+export function bust(g, p, { mood = 'cool', t = 0, full = 0 } = {}) {
+	const z = full ? (p.hi ? 0.98 : 1.04) : p.hi ? 1.02 : 1.12;
+	g.save(); g.translate(p.prop ? -5 : 0, full ? (p.hi ? 13 : 11) : p.hi ? 31 : 26); g.scale(z, z); hero(g, SHOW, p, { mood, t, prop: true }); g.restore();
 }
 export const star = (g, x, y, r, c) => { g.beginPath(); for (let i = 0; i < 10; i++) { const q = (i / 10) * TAU - Math.PI / 2, k = i % 2 ? r * 0.46 : r; g.lineTo(x + Math.cos(q) * k, y + Math.sin(q) * k); } g.closePath(); g.fillStyle = c; g.fill(); };
 
 /* ---------- the crew ---------- */
 /** The director on his chair with a megaphone. mood: 'wait' | 'shout' | 'glad' | 'cross' */
 export function director(g, x, y, t, mood, p) {
-	const [ca, cb] = p.coat;
 	g.save();
 	g.translate(x, y);
 	const up = mood === 'glad' ? Math.abs(Math.sin(t * 9)) * 8 : 0, lean = mood === 'shout' ? -4 : 0;
 	dot(g, 0, 2, 38, 6, 'rgba(60,24,50,.28)');
 	line(g, [[-20, 0], [18, -34]], '#a9714a', 5); line(g, [[20, 0], [-18, -34]], '#8d5638', 5);
-	rr(g, -24, -40, 48, 9, 4, '#2f8f98'); line(g, [[22, -38], [25, -84]], '#8d5638', 5); rr(g, 19, -84, 9, 28, 3, '#36a3ab');
+	line(g, [[22, -38], [25, -84]], '#8d5638', 5); rr(g, 19, -84, 9, 28, 3, '#36a3ab');
+	rr(g, -24, -40, 48, 9, 4, '#2f8f98');
 	g.translate(lean, -up);
-	// legs, body
-	line(g, [[2, -42], [-20, -40], [-25, -10]], '#4d4a86', 13); rr(g, -39, -12, 21, 10, [6, 3, 3, 3], '#7a4326');
-	line(g, [[4, -44], [6, -70]], cb, p.big ? 40 : 30); line(g, [[1, -47], [2, -71]], ca, p.big ? 30 : 21); path(g, [[-12, -84], [6, -86], [-7, -54]], p.shirt || ca); if (p.tie || p.bow) line(g, [[-6, -80], [-7, p.bow ? -78 : -60]], p.tie || p.bow, p.bow ? 7 : 3.6);
-	const arm = mood === 'cross' ? [[8, -72], [16, -92], [2, -106]] : mood === 'glad' ? [[8, -72], [22, -94], [16, -118]] : [[6, -70], [-14, -66], [-28, -84]];
-	g.save(); g.translate(1, -108); g.scale(-0.92, 0.92); face(g, p, { mood: mood === 'glad' ? 'happy' : mood === 'wait' ? 'cool' : mood, t }); g.restore();
-	limb(g, ...arm, 11, ca, cb);
-	if (mood !== 'cross') { const [mx, my] = arm[2]; g.save(); g.translate(mx, my); g.rotate(mood === 'glad' ? -0.7 : 0.16); path(g, [[4, -5], [-24, -15], [-24, 13], [4, 5]], lin(g, 0, -15, 0, 13, '#fffaf0', '#d9cdbf')); rr(g, 1, -6, 8, 12, 3, '#e4576b'); rr(g, -27, -16, 5, 30, 2.500, '#e4576b'); g.restore(); if (mood === 'shout') for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(mx - 26, my - 1, 14 + i * 9 + ((t * 30) % 9), Math.PI * 0.82, Math.PI * 1.18); g.strokeStyle = `rgba(255,255,255,${0.8 - i * 0.24})`; g.lineWidth = 3; g.stroke(); } }
-	dot(g, arm[2][0], arm[2][1], 6.500, 6.500, '#ffdcb8');
+	// he sits: both legs straight out, one hand with the megaphone
+	const h = mood === 'cross' ? [-14, -112] : mood === 'glad' ? [-26, -112] : [-34, -80];
+	hero(g, [[0, -99], [2, -82], [2, -49], [0, 0], h, [0, 0], [16, -54], [0, 0], [-40, -50], [0, 0], [-40, -46]], p, { dir: -1, mood: mood === 'glad' ? 'happy' : mood === 'wait' ? 'cool' : mood, t, prop: false });
+	if (mood !== 'cross') { g.save(); g.translate(h[0] + 2, h[1] + 2); g.rotate(mood === 'glad' ? 0.7 : 0.16); path(g, [[4, -5], [-24, -15], [-24, 13], [4, 5]], '#fffaf0'); rr(g, 1, -6, 8, 12, 3, '#e4576b'); rr(g, -27, -16, 5, 30, 2.500, '#e4576b'); g.restore(); }
 	g.restore();
 }
 /** Film camera on a tripod, a lamp beside it. */

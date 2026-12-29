@@ -36,6 +36,30 @@ const SKIES = [
 ];
 const SFX_SHOT = [['noise', 0, 0, 0.09, 0.09], ['square', 520, 90, 0.08, 0.04]];
 const SFX_ESCAPE = [['sine', 500, 260, 0.25, 0.05]];
+/** A run of hits is said aloud: [from how many, what is said, bonus]; past the list every fifth one counts. */
+const COMBOS = [[3, 'سه‌تا پشت هم!', 0], [5, 'کمبوی ۵! دستت گرم شد', 50], [8, 'کمبوی ۸! چشم عقاب', 80], [10, 'کمبوی ۱۰! تک‌تیرانداز', 150], [15, 'کمبوی ۱۵! آتش‌بازی', 200], [20, 'کمبوی ۲۰! افسانه‌ای', 250]];
+const comboAt = (n) => COMBOS.find((c) => c[0] === n) || (n > 20 && n % 5 === 0 ? [n, `کمبوی ${fa(n)}! شکست‌ناپذیر`, 250] : null);
+const SFX_COMBO = [['triangle', 660, 660, 0.09, 0.06], ['triangle', 880, 880, 0.09, 0.06, 0.08], ['triangle', 1320, 1320, 0.18, 0.07, 0.16]];
+/**
+ * The crosshair of the mouse is a real cursor: the system moves it, so it is never a frame behind the hand
+ * (drawn on the canvas it trails the mouse). k = its size, lock = over a target, shots = the lights under it.
+ */
+const EYES = new Map();
+const eyeCursor = (k, lock, shots) => {
+	const key = `${k}|${lock}|${shots}`;
+	if (EYES.has(key)) return EYES.get(key);
+	const c = Math.ceil(40 * k);
+	const R = (lock ? 15 : 18) * k;
+	const f = (v) => +v.toFixed(1);
+	let d = `M${f(c + R)} ${c}A${f(R)} ${f(R)} 0 1 1 ${f(c - R)} ${c}A${f(R)} ${f(R)} 0 1 1 ${f(c + R)} ${c}`;
+	for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) d += `M${f(c + x * R * 0.55)} ${f(c + y * R * 0.55)}L${f(c + x * R * 1.45)} ${f(c + y * R * 1.45)}`;
+	let dots = '';
+	for (let i = 0; i < SHOTS; i++) dots += `<circle cx="${f(c + (i - 1) * 9 * k)}" cy="${f(c + 36 * k)}" r="${f(2.8 * k)}" fill="${i < shots ? ACCENT : '#fff'}" fill-opacity="${i < shots ? 1 : 0.3}"/>`;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${c * 2}" height="${c * 2}"><path d="${d}" fill="none" stroke="#080d20" stroke-opacity=".5" stroke-width="${f(4.5 * k)}"/><path d="${d}" fill="none" stroke="${lock ? ACCENT : '#fff'}" stroke-width="${f(2 * k)}"/><circle cx="${c}" cy="${c}" r="${f(2.4 * k)}" fill="${lock ? ACCENT : '#ff6b6b'}"/>${dots}</svg>`;
+	const out = `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${c} ${c}, crosshair`;
+	EYES.set(key, out);
+	return out;
+};
 const sfxPop = (n) => {
 	const k = 1 + Math.min(n, 10) * 0.06; // the pop climbs with the streak
 	return [['triangle', 820 * k, 1300 * k, 0.09, 0.07], ['noise', 0, 0, 0.06, 0.03, 0.02]];
@@ -63,7 +87,7 @@ export function mount(stage, api) {
 
 	const cv = createCanvas(stage, { vh: VH, onResize: () => ready && relayout() });
 	cv.canvas.setAttribute('aria-label', 'صحنه بازی تیرانداز آسمان');
-	cv.canvas.style.cursor = 'none';
+	let shown = null; // the cursor the canvas has now
 	const { ctx, view } = cv;
 
 	/* ---------- scenery (rebuilt only on resize / new round) ---------- */
@@ -401,6 +425,7 @@ export function mount(stage, api) {
 		} else {
 			s.landed++;
 			const first = s.shots === SHOTS - 1;
+			let combo = null;
 			for (const t of got) {
 				t.state = 'fall';
 				t.vy = -130;
@@ -409,6 +434,7 @@ export function mount(stage, api) {
 				s.roundHits++;
 				s.streak++;
 				s.bestStreak = Math.max(s.bestStreak, s.streak);
+				combo = comboAt(s.streak) || combo;
 				const gold = t.type === 'golden';
 				const pts = Math.round(TYPES[t.type].pts * Math.min(2, 1 + (s.round - 1) * 0.1) * (first ? 1.2 : 1)) + (s.streak >= 3 ? Math.min(s.streak, 10) * 5 : 0);
 				floatText(t.x + (got.length > 1 ? (t === got[0] ? -30 : 30) * u : 0), t.y - 34, signed(pts), gold ? '#fde047' : '#fff7ed', gold ? 26 : 19);
@@ -429,8 +455,15 @@ export function mount(stage, api) {
 			if (special) {
 				api.sfx('coin');
 				if (!calm) s.slow = 0.4;
-			} else if (s.streak === 5 || s.streak === 10) {
-				floatText(x, y - 62, `${fa(s.streak)} تا پشت هم!`, '#fde68a', 17);
+			}
+			if (combo) {
+				// a run of hits: said large in the middle of the sky, with a few points for it
+				const [n, what, bonus] = combo;
+				floatText(view.vw / 2, VH * 0.24, bonus ? `${what} ${signed(bonus)}` : what, n >= 10 ? '#fde047' : '#fde68a', Math.min(n >= 10 ? 30 : 24, (view.vw / u) * 0.062));
+				if (bonus) addScore(bonus);
+				api.sfx(SFX_COMBO);
+				if (n >= 10) api.sfx('applause');
+				if (!calm) fx.burst(view.vw / 2, VH * 0.24, { n: n >= 10 ? 26 : 12, color: '#fde68a', speed: 170, life: 0.6, size: 3 });
 			}
 			hudQuota();
 		}
@@ -762,7 +795,11 @@ export function mount(stage, api) {
 	};
 
 	const drawAim = () => {
-		if (!s || (aim.by === 'touch' && aim.show <= 0)) return;
+		// a mouse aims with a real cursor (eyeCursor); on the canvas the eye is drawn only for the keys and for a finger
+		const mouse = !!s && aim.by === 'mouse';
+		const want = !s ? '' : mouse ? eyeCursor(+(u * view.scale).toFixed(2), !!(s.phase === 'wave' && under(aim.x, aim.y).length), s.shots) : 'none';
+		if (want !== shown) cv.canvas.style.cursor = shown = want;
+		if (!s || mouse || (aim.by === 'touch' && aim.show <= 0)) return;
 		const { x, y } = aim;
 		const touch = aim.by === 'touch';
 		const lock = !touch && s.phase === 'wave' && under(x, y).length;

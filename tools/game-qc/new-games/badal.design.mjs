@@ -141,12 +141,13 @@ export const shaky = (scene, inp, N = 240, wish) => {
 	return [ok / N, wi / N];
 };
 export const seedAt = (n) => (seed = n);
-export function design(film, sc, level, tries) {
+/** judge(scene, inp, wish) → { p, inp } replaces the shaking hand (badal.hand.mjs: a player with the helping hand); ms = time for one scene. */
+export function design(film, sc, level, tries, { judge, want = EASE[level], ms = 5000 } = {}) {
 	const caps = [...sc[2]].filter((c) => c < 'a'), wish = { what: WHAT[caps[0].toLowerCase()], n: caps.length };
 	if (new Set(caps).size > 1) throw new Error(`${film.id}: one kind of wish in a scene`);
 	let best = null, bestQ = 9, found = 0;
-	const end = Date.now() + 5000;
-	for (let i = 0; i < tries && found < 40 && Date.now() < end; i++) {
+	const end = Date.now() + ms;
+	for (let i = 0; i < tries && (judge || found < 40) && Date.now() < end; i++) {
 		const g = grow(film, sc, level);
 		if (!g) continue;
 		if (clash(g.scene)) { tally('clash'); continue; }
@@ -168,8 +169,10 @@ export function design(film, sc, level, tries) {
 		const full = play(g.scene, g.inp);
 		if (!full.s.ok || full.log.filter((e) => e.what === 'reel').length < 3) { tally('reels miss'); continue; }
 		found++;
-		const [p] = shaky(g.scene, g.inp, 140);
-		const q = Math.abs(p - EASE[level]);
+		const mark = judge && judge(g.scene, g.inp, wish), p = judge ? mark.p : shaky(g.scene, g.inp, 140)[0];
+		if (judge && p < 0) continue;
+		if (judge) g.inp = mark.inp;
+		const q = Math.abs(p - want);
 		if (q < bestQ) { bestQ = q; best = { ...g, wish, p }; if (q < 0.025) break; }
 	}
 	return best;

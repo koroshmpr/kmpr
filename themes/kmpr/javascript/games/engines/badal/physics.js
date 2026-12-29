@@ -12,7 +12,8 @@ export const DT = 1 / 120;
 export const G = 1150;
 export const POWER = 800; // fastest leap
 export const FEET = 46; // from the centre to the soles
-const R = 20, REACH = 86, ARM = 62, RUN = 330;
+export const REACH = 86; // so near he can grab a bar
+const R = 20, ARM = 62, RUN = 330;
 const TAU = Math.PI * 2;
 const wet = (p) => p.kind === 'hoz' || p.kind === 'shark';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -29,10 +30,10 @@ export const shift = (o, t) => (o.move ? o.move[0] * sin((t / o.move[1] + (o.mov
 const STICKS = [[0, 1, 17], [1, 2, 32], [1, 3, 18], [3, 4, 18], [1, 5, 18], [5, 6, 18], [2, 7, 21], [7, 8, 22], [2, 9, 21], [9, 10, 22], [0, 2, 47]];
 const SIZE = [14, 9, 9, 5, 5, 5, 5, 6, 6, 6, 6];
 
-export function take(scene) {
+export function take(scene, from) {
 	const GY = G * (scene.g || 1); // some directors turn gravity down
-	const props = scene.props.map((p, i) => ({ ...p, i, off: false, hit: -9 }));
-	const s = { t: 0, n: 0, mode: 'aim', x: scene.start[0], y: scene.start[1] - FEET, vx: 0, vy: 0, a: 0, w: 0, hold: false, bar: null, lastBar: null, barT: -9, turned: 0, flips: 0, rag: null, still: 0, ok: false, air: 0, dir: 1, why: '' };
+	const props = from ? from.props.map((p) => ({ ...p })) : scene.props.map((p, i) => ({ ...p, i, off: false, hit: -9 }));
+	const s = from ? { ...from.s, bar: from.s.bar && props[from.s.bar.i], lastBar: from.s.lastBar && props[from.s.lastBar.i], roof: from.s.roof && props[from.s.roof.i], rag: from.s.rag && from.s.rag.map((q) => ({ ...q })) } : { t: 0, n: 0, mode: 'aim', x: scene.start[0], y: scene.start[1] - FEET, vx: 0, vy: 0, a: 0, w: 0, hold: false, bar: null, lastBar: null, barT: -9, turned: 0, flips: 0, rag: null, still: 0, ok: false, air: 0, dir: 1, why: '' };
 	const log = [];
 	const note = (what, extra = {}) => log.push({ what, t: s.t, x: s.x, y: s.y, ...extra });
 	const at = (p) => p.x + shift(p, s.t);
@@ -288,6 +289,8 @@ export function take(scene) {
 
 	return {
 		s, props, log, scene,
+		/** The same moment once more, to look ahead (help.js); its log starts empty. Only here, the server needs none. */
+		fork: () => take(scene, { s, props }),
 		launch(vx, vy) {
 			if (s.mode !== 'aim') return;
 			const v = Math.sqrt(vx * vx + vy * vy), k = v > POWER ? POWER / v : 1;

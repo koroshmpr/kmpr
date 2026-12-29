@@ -176,6 +176,9 @@ function synth(tune) {
 		slide: (t) => hiss(t, 0.2, 0.1, 1700),
 		tick: (t) => hiss(t, 0.025, 0.09, 4200),
 		whoosh: (t) => hiss(t, 0.35, 0.12, 700),
+		beat: (t, o) => tone('sine', 130, t, 0.2, 0.3 * (o.vol ?? 1), 46),
+		hat: (t, o) => hiss(t, 0.03, 0.06 * (o.vol ?? 1), 5200),
+		note: (t, o) => tone(o.wave || 'triangle', o.f || 440, t, o.len || 0.3, 0.09 * (o.vol ?? 1)),
 	};
 	/** Computed recordings (lib/foley.js): hits, mistakes, the kittens. */
 	const REAL = { alarm: ['alarm', 0.34], clap: ['clap', 0.7], pick: ['coin', 0.36], good: ['level', 0.62], win: ['level', 0.75], lose: ['over', 0.75], jump: ['jump', 0.45], click: ['click', 0.3], hurt: ['body', 0.85], bad: ['wood', 0.55], thud: ['hit', 0.7], metal: ['metal', 0.7], meow: ['meow', 0.5], mew: ['mew', 0.42], hiss: ['hiss', 0.4], yowl: ['yowl', 0.6], purr: ['purr', 0.7], splash: ['splash', 0.7], shatter: ['shatter', 0.6], spark: ['spark', 0.5], boom: ['boom', 0.8], applause: ['applause', 0.6], ovation: ['ovation', 0.7], shutter: ['shutter', 0.5], wood: ['wood', 0.6], body: ['body', 0.6], squish: ['squish', 0.6], flutter: ['flip', 0.6], horn: ['horn', 0.4] };
@@ -196,7 +199,7 @@ function synth(tune) {
 		/** o: { vol 0…1, pan −1…1, rate } for the computed sounds. */
 		fx(n, o = {}) {
 			if (!on || !(FX[n] || REAL[n]) || !ensure()) return;
-			if (FX[n]) FX[n](ac.currentTime + 0.005);
+			if (FX[n]) FX[n](ac.currentTime + 0.005, o);
 			else fol.play(REAL[n][0], { ...o, vol: REAL[n][1] * (o.vol ?? 1) });
 		},
 		set enabled(v) { on = !!v; if (!v) stop(); },

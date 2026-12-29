@@ -30,6 +30,7 @@ const who = (page, nick) => page.evaluateOnNewDocument((id, nickname) => { local
 		await page.evaluate(() => localStorage.removeItem('kmpr_cut-scene_day'));
 		await page.reload({ waitUntil: 'load' });
 		await Q.play(c);
+		await E(page, 'd.game.menu(), 1'); // the first visit starts with a film
 		await clean(c, n, 'menu');
 		await shot('d1-menu');
 		await Q.tapSel(c, '[data-do="day"]');
@@ -55,7 +56,9 @@ const who = (page, nick) => page.evaluateOnNewDocument((id, nickname) => { local
 		for (let i = 0; i < 3; i++) { await Q.tapSel(c, '[data-go="again"]'); await leap(page, i === 1); }
 		ok(`${n}: five takes, then no more`, !(await page.$('[data-go="again"]')));
 		await page.waitForFunction(() => document.querySelector('[data-stage]').kmprDebug.game.day.data.tries === 5, { timeout: 9000 });
+		const table = page.waitForResponse((r) => /badal\/day$/.test(r.url()), { timeout: 9000 }); // under load the server takes over a second: the next step needs this fetch to be over
 		await Q.tapSel(c, '[data-go="day"]');
+		await table;
 		await Q.sleep(500);
 		await clean(c, n, 'table');
 		await shot('d6-table');
@@ -85,6 +88,7 @@ const who = (page, nick) => page.evaluateOnNewDocument((id, nickname) => { local
 	const bot = async (size) => {
 		const c = await Q.open(b, 'cut-scene', size), { page } = c, n = size[0], shot = (l) => Q.shot(c, 'badal', l);
 		await Q.play(c);
+		await E(page, 'd.game.menu(), 1');
 		await Q.tapSel(c, '[data-do="duel"]');
 		await Q.sleep(400);
 		await clean(c, n, 'duel sheet');
@@ -131,7 +135,7 @@ const who = (page, nick) => page.evaluateOnNewDocument((id, nickname) => { local
 		await page.close();
 	};
 	const online = async (size) => {
-		const n = size[0], one = async (nick) => { const ctx = await b.createBrowserContext(), c = await Q.open(ctx, 'cut-scene', size); await who(c.page, nick); await c.page.reload({ waitUntil: 'load' }); await Q.play(c); return c; };
+		const n = size[0], one = async (nick) => { const ctx = await b.createBrowserContext(), c = await Q.open(ctx, 'cut-scene', size); await who(c.page, nick); await c.page.reload({ waitUntil: 'load' }); await Q.play(c); await E(c.page, 'd.game.menu(), 1'); return c; };
 		const [A, B] = await Promise.all([one('سارا آزمون'), one('علی آزمون')]);
 		await Q.tapSel(A, '[data-do="duel"]');
 		await Q.sleep(300);
@@ -212,6 +216,7 @@ const who = (page, nick) => page.evaluateOnNewDocument((id, nickname) => { local
 		await A.page.close(); await B.page.close();
 		const C = await Q.open(b, 'cut-scene', size);
 		await Q.play(C);
+		await E(C.page, 'd.game.menu(), 1');
 		await Q.tapSel(C, '[data-do="duel"]');
 		await Q.sleep(300);
 		await Q.tapSel(C, '[data-mx-card="ai"]');
