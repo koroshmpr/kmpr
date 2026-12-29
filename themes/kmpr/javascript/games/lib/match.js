@@ -25,6 +25,7 @@
  *   variantDefault: id   // for saved games from before the variants
  *   table: { look?, ways?, room }   // no variants, but every online game is a table for more than two (mench); same keys as a variant.
  *                        // room.pace(view) → ms until the next poll (0 = the usual)
+ *   pace(view)           // the same for the rooms for two of a quick game (sky-shooter)
  *   onLobby(view)        // a table went (back) to its lobby
  *   onReact(re, now, seat)   // reactions of the seats, see lib/reactions.js (server: handler flag `react`)
  *   clock: 25            // online: seconds of a turn (server: `clock` of the handler, state.dl): a ring around the picture that
@@ -555,7 +556,7 @@ export function createMatchUI(stage, api, cfg) {
 		dropBg();
 		if (room) room.destroy();
 		const own = variant().room;
-		room = wire(new Room({ gameId: api.gameId, net: own ? { ...online.roomsAt(own.path), pace: own.pace } : null }));
+		room = wire(new Room({ gameId: api.gameId, net: own ? { ...online.roomsAt(own.path), pace: own.pace } : null, pace: cfg.pace }));
 		return room;
 	};
 

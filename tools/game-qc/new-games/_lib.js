@@ -34,7 +34,7 @@ async function open(browser, slug, [name, w, h, touch]) {
 	await page.evaluateOnNewDocument(() => {
 		try {
 			localStorage.setItem('kmpr_arcade_v1', JSON.stringify({ id: '11111111-2222-4333-8444-555555555555', nickname: 'QC', hash: '', sound: false, games: {}, avatar: { style: 'bot', hue: 200 } }));
-			Object.keys(localStorage).filter((k) => k.startsWith('kmpr_snap')).forEach((k) => localStorage.removeItem(k));
+			if (!sessionStorage.qcKeep) Object.keys(localStorage).filter((k) => k.startsWith('kmpr_snap')).forEach((k) => localStorage.removeItem(k));
 		} catch (e) {}
 	});
 	if (process.env.QC_DEV) {

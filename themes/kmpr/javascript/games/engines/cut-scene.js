@@ -15,7 +15,7 @@ import { FILMS } from './badal/films.js';
 import { PLAN } from './badal/plan.js';
 import { POOL } from './badal/pool.js';
 import { START } from './badal/duel.js';
-import { ACTS, DT as TICK } from './badal/acts/index.js';
+import { ACTS, load, DT as TICK } from './badal/acts/index.js';
 import { createDay } from './badal/day.js';
 import { createVersus } from './badal/versus.js';
 import { ACTORS, DIRECTORS } from './badal/people.js';
@@ -80,6 +80,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		if (s && s.hush) hush(false);
 		rest();
 		backdrop(i);
+		warm(FILMS[i], FILMS[nextUp(i + 1)]);
 		k.api.hud({ level: 'سینما', levelLabel: 'سالن', extra: null });
 		const b = best(), all = allStars(b), f = FILMS[i], d = DIRECTORS[f.id], open = isOpen(i, all), at = sceneOf(i), got = b[f.id] || [], me = ACTORS[myActor()], m = MOODS[f.mood], begun = got.some((q) => q && q.s), whole = got.filter((q) => q && q.s).length === 3;
 		const old = k.ui.querySelector('.bd__strip'), x = old ? old.scrollLeft : null;
@@ -120,6 +121,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		k.score = 0;
 		k.sound.tune(TUNES[TUNE_OF[FILMS[f].id]]);
 		frame();
+		warm(FILMS[f], FILMS[f + 1]);
 		scene(i);
 	}
 	function scene(i, how = 'slate') {
@@ -135,17 +137,26 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		k.sound.tune(TUNES[TUNE_OF[p.f]]);
 		build({ ...p, start: START }, how);
 	}
+	/** The files of the famous sequences come one by one: while a film stands in the menu, its own and that of the next one. */
+	let ticket = 0;
+	const warm = (...l) => l.forEach((f) => f && f.scenes.forEach((q) => q[5] && load(q[5][0])));
+	const tint = (v) => { const c = canvas(); if (c) c.style.filter = v; };
+	/** The set of a leap; also for a sequence whose file did not come (no connection). */
+	const leapSet = () => { L = paintScene(film(), s.sc, words()[4]); tint(s.m.filter || ''); };
 	function build(sc, how) {
 		s.sc = sc;
 		s.cast = null;
 		s.res = false;
 		s.m = MOODS[film().mood];
 		s.crew = crew(s.sc);
-		s.part = (s.kind === 'film' && words()[5]) || null;
+		s.part = (s.kind === 'film' && !s.plain && words()[5]) || null;
 		s.act = null;
-		if (s.part) fresh(); else L = paintScene(film(), s.sc, words()[4]);
-		const c = canvas();
-		if (c) c.style.filter = s.part ? '' : s.m.filter || '';
+		const mine = ++ticket;
+		if (!s.part) leapSet(); else if (ACTS[s.part[0]]) { fresh(); tint(''); } else {
+			L = null;
+			tint('');
+			Promise.race([load(s.part[0]), new Promise((r) => { setTimeout(r, 5000, false); })]).then((ok) => { if (mine !== ticket || !s.part) return; if (ok) fresh(); else { s.part = null; leapSet(); } });
+		}
 		s.tries = 0;
 		s.path = null;
 		s.mood = 'cool';
@@ -482,7 +493,10 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		s.at++;
 		if (s.at >= s.show.length) return credits();
 		const r = s.show[s.at];
+		if (r.act && !ACTS[r.act]) { load(r.act); return reelOn(); }
+		s.plain = !r.act; // a take is shown as it was played
 		scene(r.i, 'show');
+		s.plain = false;
 		if (s.act) {
 			fresh(r.seed, !!r.again);
 			Object.assign(s, { keys: r.keys, q: 0, t: 0, cast: null, mode: 'show' });
@@ -560,6 +574,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 		if (s.moodT > 0) s.moodT -= dt;
 		if (s.flash) s.flash = Math.max(0, s.flash - dt * 3);
 		if (s.cut) s.cut = Math.max(0, s.cut - dt * 2.4);
+		if (s.part && !s.act) return; // its file is on the way, the board stands
 		if (s.act && s.mode !== 'title') return play(dt);
 		const q = s.sim.s;
 		if (s.mode === 'slate') {
@@ -622,7 +637,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 			quick.on = false;
 			return;
 		}
-		if (!L) { g.fillStyle = '#241a30'; g.fillRect(0, 0, W, 600); return; }
+		if (!L) { g.fillStyle = '#241a30'; g.fillRect(0, 0, W, 600); if (s && s.mode === 'slate') lens(g, W, t); return; }
 		if (s.mode === 'menu' || s.mode === 'credits') { const z = k.W < 600 ? 1.12 : 1.3; Object.assign(cam, { z, x: START[0] + (k.W < 600 ? 40 : 150) + Math.sin(k.t * 0.16) * 46, y: START[1] - FEET + (k.W < 600 ? 128 : 70) / z + Math.sin(k.t * 0.11) * 12 }); }
 		const sim = s.sim, q = sim.s, m = s.m, sc = s.sc, f = film(), z = cam.z;
 		quick.on = true;
@@ -801,7 +816,7 @@ export const { achievements, mount, destroy } = cine('cut-scene', (k) => {
 			if (v && !p.cancel) leap(...v);
 		},
 		key(c) {
-			if (s.mode === 'act' && (c === 'go' || c === 'left' || c === 'right')) return press1(s.act.own ? (c === 'go' ? 1 : 2) : c === 'left' ? -1 : 1); // in a film of two pictures the arrows make the trick ready
+			if (s.mode === 'act' && (c === 'go' || c === 'left' || c === 'right')) return press1(s.act.own ? (s.act.F.duo ? { go: 2, left: -1, right: 1 }[c] : c === 'go' ? 1 : 2) : c === 'left' ? -1 : 1); // in a film of two pictures the arrows make the trick ready
 			if (c !== 'go') return;
 			if (s.mode === 'cue') return action();
 			if (s.mode === 'slate') this.down();

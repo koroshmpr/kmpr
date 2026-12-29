@@ -27,10 +27,12 @@ const saveToken = (code, token) => {
 
 export class Room {
 	/** `net`: other routes with the same calls (online.roomsAt) = a table for more than two people. */
-	constructor({ gameId, onState, onPresence, onError, net }) {
+	constructor({ gameId, onState, onPresence, onError, net, pace }) {
 		this.gameId = gameId;
 		this.net = net || online;
 		this.table = !!net;
+		this.pace = pace || null; // a quick game: (view) → ms until the next poll
+		this.heard = 0; // performance.now() of the last answer
 		this.onState = onState || (() => {});
 		this.onPresence = onPresence || (() => {});
 		this.onError = onError || (() => {});
@@ -82,6 +84,7 @@ export class Room {
 
 	_apply(res) {
 		if (this.dead || !res || !res.ok) return;
+		this.heard = performance.now();
 		if (res.re) this.onReact(res.re, res.now, res.seat ?? this.seat);
 		if (res.changed === false) {
 			if (this.view && res.online) {
@@ -106,7 +109,7 @@ export class Room {
 		clearTimeout(this.timer);
 		if (!this.alive) return;
 		// Hidden tab: slow heartbeat only (keeps the seat from being treated as abandoned).
-		const own = !document.hidden && this.net.pace && this.view ? this.net.pace(this.view) : 0; // a table may need fewer polls
+		const pace = this.pace || this.net.pace, own = !document.hidden && pace && this.view ? pace(this.view) : 0; // a table may need fewer polls
 		const base = document.hidden ? 15000 : own || (this.view && this.view.status === 'waiting' ? 1500 : 850);
 		this.timer = setTimeout(() => this.poll(), base + Math.min(8000, this.fails * 1500));
 	}
@@ -137,9 +140,11 @@ export class Room {
 		if (this.busy) return { ok: false, code: 'busy' };
 		this.busy = true;
 		try {
-			const res = await this.net.move(this.code, this.token, this.v, move);
-			if (res && res.ok) this._apply(res);
-			else {
+			const res = await this.net.move(this.code, this.token, this.v, move, this.pace ? 5000 : undefined); // only games that may send a move twice have `pace`
+			if (res && res.ok) {
+				this._apply(res);
+				if (this.pace) this._schedule(); // the answer has just brought everything: the next look can wait
+			} else {
 				this.onError(res);
 				this.poll(true);
 			}

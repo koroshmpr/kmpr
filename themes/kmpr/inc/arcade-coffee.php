@@ -1,6 +1,6 @@
 <?php
 /**
- * The way to the coffee: every support link of the site goes through /games/coffee/, a page of less than a second on which «بیبو»
+ * The way to the coffee: every support link of the site goes through /games/coffee/, a page of about two and a half seconds on which «بیبو»
  * runs with the cup, and from there to the donation page (am_support_url). That page notes who went and when; whoever comes back
  * to the site is noted too.
  *  - Links: kmpr_coffee_url($src) → /games/coffee/#<src>.<game>.<amount>. After the # so that the page stays one ready page

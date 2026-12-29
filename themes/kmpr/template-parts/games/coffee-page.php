@@ -1,6 +1,6 @@
 <?php
 /**
- * /games/coffee/ (inc/arcade-coffee.php), less than a second: «بیبو» plays one of his little plans (coffee-scenes.php) and says
+ * /games/coffee/ (inc/arcade-coffee.php), about two and a half seconds (a tap goes on at once): «بیبو» plays one of his little plans (coffee-scenes.php) and says
  * something to the visitor; meanwhile the click is noted, then the donation page opens. Whoever comes back with the back button (or closes the app's own browser) finds him waiting beside the cup.
  * Everything is in this file, because it must stand there at once; a page for guests is kept ready, so nothing personal may be printed.
  *
@@ -21,7 +21,7 @@ $cfg   = array(
     'to'    => $to,
     'rest'  => esc_url_raw(rest_url('kmpr/v1/games/coffee')),
     'tools' => $tools ?: $games,
-    // Two lines in one entry = the second comes half a second later (the coffee is spilled, the burger is ready). `back` = when the visitor is here again.
+    // Two lines in one entry = the second comes a second later (the coffee is spilled, the burger is ready). `back` = when the visitor is here again.
     'plans' => array(
         'spill' => array('say' => array(array('نمی‌ریزه، حواسم هست!', 'ریخت! یکی دیگه می‌خری؟'), array('من حرفه‌ای‌ام، نگاه کن!', 'خب… اینو ندیدی!')), 'back' => 'کف اینجا رو هم تمیز کردم. تقریباً.'),
         'pizza' => array('say' => array('میشه این دفعه برام پیتزا هم بخری؟', 'گفتی قهوه، من شنیدم پیتزا!', 'قهوه بدون پیتزا که قهوه نیست!'), 'back' => 'پیتزا شوخی بود… یعنی تقریباً.'),
@@ -102,12 +102,12 @@ p.say { font-size: 1.1rem; font-weight: 900; margin-top: .4rem; }
 .wish { transform-origin: 26px 12px; animation: grow .32s .14s cubic-bezier(.2, .9, .3, 1.5) both, float 1s .5s ease-in-out infinite alternate; }
 /* burger: it is stacked layer by layer, the bun lands with the word «برگر!» */
 .lay { animation: lay .17s ease-in both; }
-.lay:nth-child(2) { animation-delay: .07s; }
-.lay:nth-child(3) { animation-delay: .14s; }
-.lay:nth-child(4) { animation-delay: .2s; }
-.lay:nth-child(5) { animation-delay: .26s; }
-.lay:nth-child(6) { animation-delay: .32s; }
-.brg { transform-origin: 30px 30px; animation: squash .5s .48s ease-in-out infinite alternate; }
+.lay:nth-child(2) { animation-delay: .17s; }
+.lay:nth-child(3) { animation-delay: .34s; }
+.lay:nth-child(4) { animation-delay: .5s; }
+.lay:nth-child(5) { animation-delay: .66s; }
+.lay:nth-child(6) { animation-delay: .84s; }
+.brg { transform-origin: 30px 30px; animation: squash .5s 1s ease-in-out infinite alternate; }
 .want { transform-origin: 20px 30px; animation: want .5s ease-in-out infinite alternate; }
 .drool { animation: drool .9s ease-in infinite; }
 /* nino */
@@ -167,7 +167,7 @@ p.say { font-size: 1.1rem; font-weight: 900; margin-top: .4rem; }
 @keyframes lip { to { transform: scale(1.35, .7); } }
 @keyframes grow { from { transform: scale(0); } }
 @keyframes float { to { transform: translateY(-1.5px) rotate(3deg); } }
-@keyframes lay { from { transform: translateY(-46px); } }
+@keyframes lay { 0% { transform: translateY(-46px); opacity: 0; } 12% { opacity: 1; } }
 @keyframes squash { from { transform: scale(1.06, .93); } to { transform: scale(.98, 1.05); } }
 @keyframes want { from { transform: none; } to { transform: rotate(5deg) translateX(.6px); } }
 @keyframes drool { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translateY(3.4px); opacity: 0; } }
@@ -299,16 +299,18 @@ a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 		var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		// counted from the first picture, so he is really seen; without pictures (tab in the background) it goes on all the same
 		requestAnimationFrame(function () { requestAnimationFrame(function () {
-			if (calm) return void setTimeout(leave, 450);
+			addEventListener('pointerdown', function (e) { if (performance.now() - seen > 500 && !e.target.closest('a')) leave(); }); // in a hurry
+			var seen = performance.now();
+			if (calm) return void setTimeout(leave, 1200);
 			if (plan === 'spill') {
-				setTimeout(function () { root.classList.add('tip'); }, 380);
-				setTimeout(function () { root.classList.add('sea-on'); $('say').textContent = say[1]; }, 500);
+				setTimeout(function () { root.classList.add('tip'); }, 900);
+				setTimeout(function () { root.classList.add('sea-on'); $('say').textContent = say[1]; }, 1040);
 			} else if (say[1]) {
-				setTimeout(function () { $('say').textContent = say[1]; root.classList.add('two'); }, 480);
+				setTimeout(function () { $('say').textContent = say[1]; root.classList.add('two'); }, 1000);
 			}
-			setTimeout(leave, 950);
+			setTimeout(leave, 2600);
 		}); });
-		setTimeout(leave, 1600);
+		setTimeout(leave, 3400);
 	}
 
 	document.querySelector('[data-plan="' + plan + '"]').removeAttribute('hidden');

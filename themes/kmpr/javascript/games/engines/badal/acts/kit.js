@@ -11,7 +11,7 @@
  *   }
  * Nothing in step() may depend on the clock or on chance except dice(seed): the premiere plays the same take again from its keys.
  */
-import { hero, posture, line, clamp } from '../art.js';
+import { hero, posture, line, clamp, dot } from '../art.js';
 import { ACTORS } from '../people.js';
 import { JOINT, use, backIn, legIn, armIn, chestIn, headIn } from '../brick.js';
 import { FONT } from '../../../lib/util.js';
@@ -40,7 +40,7 @@ export function man(g, p, x, y, z, s, st, o = {}) {
  * in the wind), mood, t, dir, prop: a drawing for the front hand, behind: a drawing for the back hand; ground: false = in the air
  */
 export function figure(g, p, x, y, z, { legs = [0, 0], arms = [0.12, 0.12], lean = 0, turn = 10, lift = 0, mood = 'cool', t = 0, dir = 1, prop = null, behind = null, ground = true } = {}) {
-	const S = 0.4 * z, sink = ground ? 72 * (1 - Math.cos(Math.min(Math.abs(legs[0]), Math.abs(legs[1])))) : 0;
+	const S = 0.4 * z * (p.tiny || 1), sink = ground ? 72 * (1 - Math.cos(Math.min(Math.abs(legs[0]), Math.abs(legs[1])))) : 0;
 	const leg = (side) => { g.save(); g.translate(side ? -12 : 12, 0); legIn(g, p, side, -legs[side]); g.restore(); };
 	const hand = (side, a, f) => { const [hx, hy] = armIn(g, p, side, a); if (f) { g.save(); g.translate(hx, hy); use(g); f(t); g.restore(); } };
 	g.save();
@@ -50,6 +50,7 @@ export function figure(g, p, x, y, z, { legs = [0, 0], arms = [0.12, 0.12], lean
 	g.translate(150, 322); g.rotate(lean); g.translate(-150, -322);
 	backIn(g, p, t);
 	g.save(); g.translate(150, 322); g.rotate(-lean * 0.7); g.translate(-150, -322); leg(1); leg(0); g.restore();
+	if (p.tutu) for (let i = -4; i <= 4; i++) { g.save(); g.translate(150 + i * 13, 304); g.rotate(-i * 0.24); dot(g, 0, 18, 13, 31, i % 2 ? p.body[0] : p.body[1]); g.restore(); }
 	g.save(); g.translate(150, 0); g.scale(0.9, 1); g.translate(-150, 0); chestIn(g, p, t); g.restore();
 	g.save(); g.translate(150, 208); g.rotate(-lean * 0.55); g.translate(-150, -208); headIn(g, p, { mood, t, turn, lift }); g.restore();
 	hand(0, arms[1], behind);

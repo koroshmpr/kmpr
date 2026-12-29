@@ -46,7 +46,7 @@ export const api = {
 };
 
 /* ---------- profiles & rooms ---------- */
-async function roomReq(path, { method = 'GET', body, query, token } = {}) {
+async function roomReq(path, { method = 'GET', body, query, token, wait } = {}) {
 	const base = (cfg().rest || '/wp-json/kmpr/v1/games').replace(/\/$/, '');
 	const url = new URL(base + path, window.location.origin);
 	if (query) Object.entries(query).forEach(([k, v]) => v !== undefined && url.searchParams.set(k, v));
@@ -56,7 +56,7 @@ async function roomReq(path, { method = 'GET', body, query, token } = {}) {
 	if (body) headers['Content-Type'] = 'application/json';
 	if (cfg().nonce) headers['X-WP-Nonce'] = cfg().nonce;
 	if (token) headers['X-Room-Token'] = token;
-	const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin', cache: 'no-store' });
+	const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin', cache: 'no-store', signal: wait && AbortSignal.timeout ? AbortSignal.timeout(wait) : undefined });
 	let data = null;
 	try {
 		data = await res.json();
@@ -91,7 +91,7 @@ export const online = {
 		create: (body) => roomReq(at, { method: 'POST', body }),
 		quick: (body) => roomReq(`${at}/quick`, { method: 'POST', body }),
 		join: (code, body) => roomReq(`${at}/${code}/join`, { method: 'POST', body }),
-		state: (code, token, v) => roomReq(`${at}/${code}`, { token, query: { v } }),
+		state: (code, token, v) => roomReq(`${at}/${code}`, { token, query: { v }, wait: 9000 }),
 		move: (code, token, v, move) => roomReq(`${at}/${code}/move`, { method: 'POST', token, body: { v, move } }),
 		react: (code, token, r) => roomReq(`${at}/${code}/react`, { method: 'POST', token, body: { r } }),
 		leave: (code, token) => roomReq(`${at}/${code}/leave`, { method: 'POST', token, body: {} }),
@@ -99,8 +99,8 @@ export const online = {
 	create: (body) => roomReq('/rooms', { method: 'POST', body }),
 	quick: (body) => roomReq('/rooms/quick', { method: 'POST', body }),
 	join: (code, body) => roomReq(`/rooms/${code}/join`, { method: 'POST', body }),
-	state: (code, token, v) => roomReq(`/rooms/${code}`, { token, query: { v } }),
-	move: (code, token, v, move) => roomReq(`/rooms/${code}/move`, { method: 'POST', token, body: { v, move } }),
+	state: (code, token, v) => roomReq(`/rooms/${code}`, { token, query: { v }, wait: 9000 }), // a look that hangs must not hold up the next one
+	move: (code, token, v, move, wait) => roomReq(`/rooms/${code}/move`, { method: 'POST', token, body: { v, move }, wait }),
 	react: (code, token, r) => roomReq(`/rooms/${code}/react`, { method: 'POST', token, body: { r } }),
 	rematch: (code, token) => roomReq(`/rooms/${code}/rematch`, { method: 'POST', token, body: {} }),
 	leave: (code, token) => roomReq(`/rooms/${code}/leave`, { method: 'POST', token, body: {} }),

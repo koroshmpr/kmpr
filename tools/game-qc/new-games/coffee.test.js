@@ -81,13 +81,13 @@ const ok = (v, t, more = '') => (console.log((v ? 'ok   ' : 'FAIL ') + size + ':
 
 	// every plan fits, and none comes twice before all were there
 	const v = await ready(await b.newPage());
-	await v.evaluateOnNewDocument(() => { navigator.sendBeacon = () => true; const st = setTimeout; window.setTimeout = (f, t) => (t === 950 || t === 1600 ? 0 : st(f, t)); });
+	await v.evaluateOnNewDocument(() => { navigator.sendBeacon = () => true; const st = setTimeout; window.setTimeout = (f, t) => (t === 2600 || t === 3400 ? 0 : st(f, t)); });
 	const plans = [], wrong = [];
 	await v.goto(BASE + '/games/coffee/?i=x#foot.0', { waitUntil: 'domcontentloaded' });
 	for (let i = 0; i < 13; i++) {
 		if (!i) await v.evaluate(() => localStorage.removeItem('kmpr_cof_deck')); // the clicks above have drawn from it
 		await v.goto(BASE + '/games/coffee/?i=' + i + '#foot.0', { waitUntil: 'domcontentloaded' });
-		await sleep(650);
+		await sleep(1250);
 		const x = await v.evaluate(() => ({ p: document.documentElement.dataset.now, n: document.querySelectorAll('#on .run:not([hidden])').length, wide: document.documentElement.scrollWidth - innerWidth, high: document.documentElement.scrollHeight - innerHeight, txt: document.querySelector('.txt').getBoundingClientRect().bottom <= innerHeight, bub: document.querySelector('#say').getBoundingClientRect().top - document.querySelector('.run:not([hidden])').getBoundingClientRect().bottom > 0 }));
 		plans.push(x.p);
 		if (x.n !== 1 || x.wide > 0 || x.high > 0 || !x.txt || !x.bub) wrong.push(x);

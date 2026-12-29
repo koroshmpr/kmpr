@@ -1,12 +1,15 @@
 {
   "layout": "bleed",
-  "b": "#3b0f6b",
-  "ink": "#ffffff",
-  "shadow": "#16120f",
-  "hl": "#f6a821",
-  "title": "تیرانداز\nآسمان",
-  "size": 92,
-  "focus": [40, 80],
-  "zoom": 1.1,
-  "shade": 34
+  "a": "#ff9d5c",
+  "b": "#3a1448",
+  "ink": "#fff6e4",
+  "shadow": "#1f1024",
+  "hl": "#ffd23f",
+  "pattern": "none",
+  "title": "گشنه‌\nسواران",
+  "size": 104,
+  "tag": "دو کابوی، یک آسمان، شکم خالی",
+  "picture": "figures/sky-shooter.webp",
+  "focus": [0, 50],
+  "shade": 46
 }

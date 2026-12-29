@@ -214,6 +214,9 @@ export async function createShell(root) {
 		reducedMotion: reduced,
 		touch: isTouch(),
 		sfx: (n) => sound.play(n),
+		/** The game has recordings of its own (lib/sound.js `load`). */
+		sounds: (url, map) => sound.load(url, map),
+		warm: (names) => sound.warm(names), // compute sounds before they are needed
 		get soundOn() {
 			return sound.on;
 		},

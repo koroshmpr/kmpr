@@ -5,8 +5,8 @@
  */
 const Q = require('./_lib');
 const want = process.argv.slice(2).filter((a) => !a.startsWith('-')), flag = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
-// --part=main (menu, first films, leaps) or --part=acts (the famous sequences); --films=line,lift: only these. The parts do not depend on each other: run them side by side.
-const only = flag('part'), films = flag('films').split(',').filter(Boolean), FILMS = [[1, 'line'], [2, 'lift'], [3, 'dance'], [4, 'trench'], [5, 'lemon'], [19, 'sand'], [20, 'hallway']];
+// --part=main (menu, first films, leaps) or --part=acts (the famous sequences); --films=line,lift: only these. --part=lazy: the files of the films are missing or slow. The parts do not depend on each other: run them side by side.
+const only = flag('part'), films = flag('films').split(',').filter(Boolean), FILMS = [[1, 'line'], [2, 'lift'], [3, 'dance'], [4, 'trench'], [5, 'lemon'], [6, 'kitchen'], [7, 'poles'], [8, 'glide'], [9, 'feast'], [10, 'ship'], [11, 'hedge'], [12, 'diner'], [13, 'boom'], [14, 'epic'], [15, 'rain'], [16, 'again'], [17, 'trike'], [18, 'crows'], [19, 'sand'], [20, 'hallway'], [21, 'mirror']];
 const E = Q.engine, BOTS = require('./badal.bots.js');
 (async () => {
 	const b = await Q.launch(), R = Q.reporter('badal'), ok = (label, cond, extra) => R.ok(cond, label, extra);
@@ -25,7 +25,7 @@ const E = Q.engine, BOTS = require('./badal.bots.js');
 		const over = async () => page.evaluate(() => { const box = document.querySelector('.cn').getBoundingClientRect(), r = (q) => { const e = document.querySelector(q); return e && !e.hidden && e.getBoundingClientRect(); }, l = ['.bd__say', '.bd__todo', '.cn__tip', '.bd__btns .is-main'].map((q) => [q, r(q)]).filter((q) => q[1]); const bad = []; l.forEach(([n, a], i) => { if (a.left < box.left - 1 || a.right > box.right + 1 || a.bottom > box.bottom + 1) bad.push(n + ' leaves'); l.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`${n} × ${m}`); }); }); return bad.join(' · '); });
 		ok(`${n}: the words of the sequence do not cover each other`, !(await over()), await over());
 		const bot = (until = 1e9) => page.evaluate((src, until) => {
-			const d = document.querySelector('[data-stage]').kmprDebug, g = d.game, A = d.s.act, hand = eval(src)[d.s.part[0]]({ get s() { return A.s; }, get m() { return A.m; }, way: A.way, things: A.things, shots: A.shots, evs: A.evs, ripe: A.ripe, get prize() { return A.prize; }, windy: A.windy, down: (x) => (x === 2 && A.ring ? g.down(...A.ring(d.k.W)) : g.down(x < 0 ? 1 : d.k.W - 1, 300)), up: () => g.up(0, 0, {}) }, d.s.part[1]);
+			const d = document.querySelector('[data-stage]').kmprDebug, g = d.game, A = d.s.act, hand = eval(src)[d.s.part[0]]({ get s() { return A.s; }, get m() { return A.m; }, way: A.way, things: A.things, shots: A.shots, evs: A.evs, ripe: A.ripe, F: A.F, live: A.live, wish: A.wish, down: (x) => (x >= 2 && A.ring ? g.down(...A.ring(d.k.W, x - 2)) : g.down(x < 0 ? 1 : d.k.W - 1, 300)), up: () => g.up(0, 0, {}) }, d.s.part[1]);
 			for (let i = 0; i < 9000 && i < until && d.s.mode === 'act'; i++) { hand(i); g.update(1 / 120 + 1e-9); }
 			return { mode: d.s.mode, stars: d.s.stars, over: A.over, keys: d.s.inp.keys.length };
 		}, BOTS, until);
@@ -139,13 +139,13 @@ const E = Q.engine, BOTS = require('./badal.bots.js');
 		await Q.play(c);
 		const over = async () => page.evaluate(() => { const box = document.querySelector('.cn').getBoundingClientRect(), r = (q) => { const e = document.querySelector(q); return e && !e.hidden && e.getBoundingClientRect(); }, l = ['.bd__say', '.bd__todo', '.cn__tip', '.bd__btns .is-main'].map((q) => [q, r(q)]).filter((q) => q[1]); const bad = []; l.forEach(([n, a], i) => { if (a.left < box.left - 1 || a.right > box.right + 1 || a.bottom > box.bottom + 1) bad.push(n + ' leaves'); l.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`${n} × ${m}`); }); }); return bad.join(' · '); });
 		const bot = (until = 1e9) => page.evaluate((src, until) => {
-			const d = document.querySelector('[data-stage]').kmprDebug, g = d.game, A = d.s.act, hand = eval(src)[d.s.part[0]]({ get s() { return A.s; }, get m() { return A.m; }, way: A.way, things: A.things, shots: A.shots, evs: A.evs, ripe: A.ripe, get prize() { return A.prize; }, windy: A.windy, down: (x) => (x === 2 && A.ring ? g.down(...A.ring(d.k.W)) : g.down(x < 0 ? 1 : d.k.W - 1, 300)), up: () => g.up(0, 0, {}) }, d.s.part[1]);
+			const d = document.querySelector('[data-stage]').kmprDebug, g = d.game, A = d.s.act, hand = eval(src)[d.s.part[0]]({ get s() { return A.s; }, get m() { return A.m; }, way: A.way, things: A.things, shots: A.shots, evs: A.evs, ripe: A.ripe, F: A.F, live: A.live, wish: A.wish, down: (x) => (x >= 2 && A.ring ? g.down(...A.ring(d.k.W, x - 2)) : g.down(x < 0 ? 1 : d.k.W - 1, 300)), up: () => g.up(0, 0, {}) }, d.s.part[1]);
 			for (let i = 0; i < 9000 && i < until && d.s.mode === 'act'; i++) { hand(i); g.update(1 / 120 + 1e-9); }
 			return { mode: d.s.mode, stars: d.s.stars, over: A.over, keys: d.s.inp.keys.length };
 		}, BOTS, until);
 		// the other sequences, each on the real page
 		for (const [f, name] of FILMS.filter((q) => !films.length || films.includes(q[1]))) for (const i of [0, 1]) {
-			await page.evaluate((f, i) => { const d = document.querySelector('[data-stage]').kmprDebug; d.k.close(); d.game.shoot(f, i); d.s.t = 0; }, f, i);
+			await page.evaluate((f, i) => { const d = document.querySelector('[data-stage]').kmprDebug; d.k.close(); d.game.shoot(f, i); d.s.t = 0; }, f, i); // (the board stands until the file of the film is there)
 			await mode('cue', 4000);
 			await Q.sleep(450);
 			await shot(`g-${name}${i}-1cue`);
@@ -164,7 +164,36 @@ const E = Q.engine, BOTS = require('./badal.bots.js');
 		ok(`${n}: no errors in the sequences`, !c.errors.length, c.errors.join(' | '));
 		await page.close();
 	};
-	for (const size of Q.SIZES.filter((s) => (want.length ? want.includes(s[0]) : true))) for (const f of [only !== 'acts' && one, only !== 'main' && acts]) if (f) await f(size).catch((e) => ok(`${size[0]}: ran to the end`, false, e.message));
+	/** The files of the films come one by one: one is missing, one never comes, one is slow. The game goes on with the leap or waits. (only with QC_DEV) */
+	const lazy = async (size) => {
+		const fs = require('fs'), path = require('path');
+		await (await Q.open(b, 'cut-scene', size)).page.close(); // the private build is there now
+		const dir = path.join(Q.open.b.js, 'chunks'), of = (f) => path.join(dir, fs.readdirSync(dir).find((q) => q.startsWith(`swap-${f}-`))), F = { poles: of('poles'), glide: of('glide'), feast: of('feast') }, was = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, fs.readFileSync(f)]));
+		try {
+			fs.unlinkSync(F.poles);
+			fs.writeFileSync(F.glide, 'await new Promise(() => {});' + was.glide);
+			fs.writeFileSync(F.feast, 'await new Promise((r) => setTimeout(r, 1800));' + was.feast);
+			const c = await Q.open(b, 'cut-scene', size), { page } = c, n = size[0], S = 'document.querySelector("[data-stage]").kmprDebug';
+			const go = (f) => page.evaluate((f) => { const d = document.querySelector('[data-stage]').kmprDebug; d.k.close(); d.game.shoot(f, 0); d.s.t = 0.2; }, f), till = (x, ms) => page.waitForFunction(x, { timeout: ms }).then(() => true, () => false);
+			await Q.play(c);
+			await E(page, 'd.game.menu(7), 1');
+			await Q.sleep(900);
+			await Q.shot(c, 'badal', 'l-menu');
+			await go(7);
+			ok(`${n}: a film that is missing is played as its leap`, await till(`${S}.s.mode === 'aim' && !${S}.s.part`, 4000));
+			await Q.shot(c, 'badal', 'l-missing');
+			await go(9);
+			await Q.sleep(700);
+			ok(`${n}: a slow one: the board stands`, await E(page, 'd.s.mode === "slate" && !d.s.act'));
+			await Q.shot(c, 'badal', 'l-wait');
+			ok(`${n}: … then the film begins`, await till(`${S}.s.mode === 'cue' && !!${S}.s.act`, 5000));
+			await go(8);
+			ok(`${n}: one that never comes: the leap after a few seconds`, await till(`${S}.s.mode === 'aim' && !${S}.s.part`, 9000));
+			ok(`${n}: no errors without the files`, !c.errors.length, c.errors.join(' | '));
+			await page.close();
+		} finally { for (const [k, f] of Object.entries(F)) fs.writeFileSync(f, was[k]); }
+	};
+	for (const size of Q.SIZES.filter((s) => (want.length ? want.includes(s[0]) : true))) for (const f of [(!only || only === 'main') && one, (!only || only === 'acts') && acts, only === 'lazy' && lazy]) if (f) await f(size).catch((e) => ok(`${size[0]}: ran to the end`, false, e.message));
 	b.process().kill('SIGKILL');
 	R.done();
 	process.exit();

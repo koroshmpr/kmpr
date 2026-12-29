@@ -411,10 +411,10 @@
  },
  {
   "slug": "sky-shooter",
-  "title": "تیرانداز آسمان",
+  "title": "گشنه‌سواران",
   "engine": "sky-shooter",
   "genre": "مهارتی",
-  "tagline": "نشانه بگیر، نفس بکش، شلیک کن",
+  "tagline": "دو کابوی گرسنه، یک آسمان پر از شکار",
   "accent": "amber",
   "accent_hex": "#f59e0b",
   "diff": "متوسط"

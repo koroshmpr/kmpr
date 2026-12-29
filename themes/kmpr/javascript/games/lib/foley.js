@@ -305,6 +305,12 @@ const SOUNDS = {
 	turbo: [0.85, (d, sr) => { let ph = 0; const lp = lowpass(sr); for (let i = 0; i < 0.75 * sr; i++) { const t = i / sr, u = t / 0.75; ph += (48 + 120 * u * u) / sr; const p = ph % 1, e = Math.sin(Math.PI * u ** 0.7); d[i] += lp(Math.exp(-p * 6) - 0.17 + rnd(-1, 1) * 0.18, 500 + 1500 * u) * e * 1.6; } burst(d, sr, 0.2, 0.16, 5200, 1500, 0.6, 0.14); }],
 
 	/* one note at 440 Hz; sound.js bends it to any pitch */
+	/** «گشنه‌سواران»: the band of a catapult, a burst balloon, a surprised duck, teeth in something crisp, torn paper. */
+	twang: [0.3, (d, sr) => { thump(d, sr, 0, rnd(300, 340), 120, 0.03, 0.05, 0.8); santur(d, sr, 0.004, rnd(150, 165), 0.5, 0.982); burst(d, sr, 0, 0.012, 3800, 900, 0.5); }],
+	pop: [0.2, (d, sr) => { burst(d, sr, 0, 0.011, 5600, 900, 1.2); thump(d, sr, 0, 520, 170, 0.012, 0.022, 0.7); }],
+	quack: [0.26, (d, sr) => { const p = rnd(235, 290), l = rnd(0.13, 0.18); throat(d, sr, { len: l, f0: line([[0, p], [0.35, p * 1.22], [1, p * 0.72]]), f1: line([[0, 620], [0.4, 860], [1, 560]]), f2: () => 1650, f3: () => 2900, amp: line([[0, 0], [0.12, 1], [0.7, 0.8], [1, 0]]), breath: 0.14, rough: 0.5, vol: 1.4 }); }],
+	munch: [0.5, (d, sr) => { for (let i = 0; i < 3; i++) { const t = i * rnd(0.125, 0.15); for (let j = 0; j < 7; j++) burst(d, sr, t + rnd(0, 0.055), rnd(0.003, 0.009), rnd(1900, 4200), 500, rnd(0.25, 0.7) * (1 - i * 0.2)); thump(d, sr, t, 170, 90, 0.02, 0.03, 0.3); } }],
+	paper: [0.24, (d, sr) => { burst(d, sr, 0, 0.045, rnd(5200, 6800), 1800, 0.9, 0.004); for (let j = 0; j < 6; j++) burst(d, sr, rnd(0, 0.12), 0.004, 6000, 1500, rnd(0.3, 0.7)); }],
 	n_string: [1.1, (d, sr) => santur(d, sr, 0, 440, 1)],
 	n_glass: [0.8, (d, sr) => glass(d, sr, 0, 440, 1, 0.22)],
 	n_wood: [0.35, (d, sr) => { modes(d, sr, 0, [[440, 1, 0.06], [1732, 0.4, 0.016], [4100, 0.14, 0.006]], 1); burst(d, sr, 0, 0.004, 3600, 800, 0.4); }],
@@ -365,7 +371,7 @@ export function render(name, sr = 44100) {
 
 /** What is hit in each game (key = engine). Everything else is a knock on wood. */
 const KIND = {
-	metal: ['tehran-taxi', 'ice-caravan', 'sky-shooter', 'jota', 'simorgh-station'],
+	metal: ['tehran-taxi', 'ice-caravan', 'jota', 'simorgh-station'],
 	spark: ['server-ping', 'stack-memory', 'debugger', 'bug-breaker', 'rhythm-code', 'type-code'],
 	body: ['pixel-runner', 'tehran-metro', 'korosh-run', 'haft-sang', 'cheragh', 'desert-train', 'jump-scene', 'bi-seda'],
 	scales: ['snake'], splash: ['caspian-fishing'], crowd: ['penalty', 'foosball'], shatter: ['haft-sin', 'qahvechi'], swarm: ['bug-hunter'], puck: ['air-hockey'], hit: ['mench'], scratch: ['vazhe'],
@@ -425,6 +431,20 @@ export function speak(syl, { mood = 'calm', f0 = 0, sr = 44100 } = {}) {
 
 export function foley(ac, out) {
 	const bank = {};
+	const add = (name) => {
+		const d = render(name, ac.sampleRate), b = ac.createBuffer(1, d.length, ac.sampleRate);
+		b.getChannelData(0).set(d);
+		(bank[name] ||= []).push(b);
+	};
+	// Computing a sound can take longer than a frame: only the very first one is made on the spot, the other variants when the page has nothing to do.
+	const todo = [];
+	let busy = false;
+	const later = () => {
+		if (busy || !todo.length) return;
+		busy = true;
+		const go = () => { busy = false; const n = todo.shift(); if (n && (bank[n] || []).length < 3) add(n); later(); };
+		window.requestIdleCallback ? window.requestIdleCallback(go, { timeout: 1500 }) : setTimeout(go, 120);
+	};
 	return {
 		/** «بیبو» says syllables; returns when each one starts (seconds from now). */
 		say(syl, { vol = 0.3, ...o } = {}) {
@@ -436,17 +456,19 @@ export function foley(ac, out) {
 			s.start();
 			return at;
 		},
+		/** Make these ready before they are needed (while a menu or an intro is shown). */
+		warm(names) {
+			for (let i = 0; i < 3; i++) for (const n of names) if (SOUNDS[n] && (bank[n] || []).length + i < 3) todo.push(n);
+			later();
+		},
 		/** rate may be [from, to]; at: seconds from now; len: cut the ring after this many seconds. */
 		play(name, { vol = 0.4, pan = 0, rate = 1, at = 0, len = 0 } = {}) {
 			if (!SOUNDS[name]) return;
 			const list = (bank[name] ||= []);
-			if (list.length < 3) {
-				const d = render(name, ac.sampleRate), b = ac.createBuffer(1, d.length, ac.sampleRate);
-				b.getChannelData(0).set(d);
-				list.push(b);
-			}
+			if (!list.length) add(name);
+			else if (list.length < 3 && !todo.includes(name)) { todo.push(name); later(); }
 			const s = ac.createBufferSource(), g = ac.createGain();
-			s.buffer = list.length < 3 ? list[list.length - 1] : list[Math.floor(Math.random() * 3)];
+			s.buffer = list[Math.floor(Math.random() * list.length)];
 			const t = ac.currentTime + at, tuned = name.startsWith('n_'), [a, z] = Array.isArray(rate) ? rate : [rate, rate], w = tuned ? 1 : rnd(0.965, 1.035);
 			s.playbackRate.setValueAtTime(a * w, t);
 			if (z !== a) s.playbackRate.exponentialRampToValueAtTime(z * w, t + (len || 0.2));

@@ -35,6 +35,7 @@ require_once __DIR__ . '/games-takhte.php';
 require_once __DIR__ . '/games-film-duel.php';
 require_once __DIR__ . '/games-style.php';
 require_once __DIR__ . '/games-badal.php';
+require_once __DIR__ . '/games-sky.php';
 require_once __DIR__ . '/games-golchin.php';
 require_once __DIR__ . '/games-rafigh.php';
 require_once __DIR__ . '/games-pasur.php';
@@ -66,7 +67,7 @@ function kmpr_game_engines()
         'pixel-runner' => array('label' => 'رانر پیکسلی', 'max' => 500000, 'pps' => 600, 'min_ms' => 3000),
         'hex-hunter'   => array('label' => 'معمای رنگ', 'max' => 100000, 'pps' => 600, 'min_ms' => 4000),
         'snake'        => array('label' => 'مار نئونی', 'max' => 100000, 'pps' => 300, 'min_ms' => 3000),
-        'sky-shooter'  => array('label' => 'تیرانداز آسمان', 'max' => 200000, 'pps' => 800, 'min_ms' => 4000),
+        'sky-shooter'  => array('label' => 'گشنه‌سواران (آنلاین)', 'max' => 500000, 'pps' => 2000, 'min_ms' => 4000, 'online' => true),
         'xo'           => array('label' => 'ایکس‌او (آنلاین)', 'max' => 5000, 'pps' => 400, 'min_ms' => 1500, 'online' => true),
         'rps15'        => array('label' => 'سنگ کاغذ قیچی ۱۵ حالته (آنلاین)', 'max' => 10000, 'pps' => 400, 'min_ms' => 2000, 'online' => true),
         'chess'        => array('label' => 'شطرنج (آنلاین)', 'max' => 20000, 'pps' => 200, 'min_ms' => 8000, 'online' => true),

@@ -937,7 +937,7 @@ add_action('rest_api_init', function () {
             }
             $opts = array();
             foreach ((array) $req->get_param('options') as $k => $v) {
-                if (in_array($k, array('best_of', 'color', 'time', 'size', 'len', 'help', 'target'), true)) {
+                if (in_array($k, array('best_of', 'color', 'time', 'size', 'len', 'help', 'target', 'duo', 'sky'), true)) {
                     $opts[$k] = is_numeric($v) ? (int) $v : sanitize_key((string) $v);
                 }
             }
