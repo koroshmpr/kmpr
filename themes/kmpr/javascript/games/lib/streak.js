@@ -5,7 +5,12 @@
 import { store } from './store.js';
 
 const K = 'kmpr_gc_days';
-const day = (t) => new Date(t).toLocaleDateString('en-CA');
+/** «2026-12-29» in local time; by hand, because the first toLocaleDateString() of a page costs 20 ms on a phone. */
+export const dayKey = (t = Date.now()) => {
+	const d = new Date(t);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const day = dayKey;
 
 export function playDays() {
 	let days = [];

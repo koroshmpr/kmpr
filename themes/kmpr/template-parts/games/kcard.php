@@ -3,7 +3,7 @@
  * Karcade game card (hub rails + grids): real gameplay screenshot (16:10), title, genre · difficulty.
  * SVG only — no emoji.
  *
- * @var array $args ['id' => post id, 'tag' => '' | 'new' | 'plays', 'plays' => int, 'class' => <li> class, 'cats' => data-cats, 'lazy' => bool,
+ * @var array $args ['id' => post id, 'tag' => '' | 'new' | 'plays', 'plays' => int, 'class' => <li> class, 'cats' => data-cats, 'lazy' => bool, 'sizes' => width of the picture,
  *                   'wall' => bool: poster only (title for screen readers, best score on the poster)]
  */
 $g      = kmpr_game_data($args['id'], 'medium_large');
@@ -17,7 +17,7 @@ $wall   = !empty($args['wall']) && $pic;
     <a href="<?= esc_url($g['url']); ?>" class="kc-card<?= $wall ? ' kc-card--wall' : ''; ?>" style="--accent: <?= esc_attr($g['accent_hex']); ?>">
         <span class="kc-card__im">
             <?php if ($pic) : ?>
-                <img src="<?= esc_url($pic); ?>" width="800" height="500" alt="" <?= $lazy ? 'loading="lazy"' : ''; ?> decoding="async">
+                <img src="<?= esc_url($pic); ?>"<?= kmpr_game_srcset($pic, $args['sizes'] ?? '(max-width: 639px) 46vw, 200px'); // phpcs:ignore ?> width="800" height="500" alt="" <?= $lazy ? 'loading="lazy"' : ''; ?> decoding="async">
             <?php else : ?>
                 <span class="kc-card__art"><?= kmpr_game_icon_svg($g['engine']); // phpcs:ignore ?></span>
             <?php endif; ?>

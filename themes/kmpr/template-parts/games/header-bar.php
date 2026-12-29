@@ -144,7 +144,7 @@ if ($gh_games) : ?>
                 $is_cur = (int) $g->ID === (int) $gh_current; ?>
                 <li data-cats="<?= esc_attr($terms && !is_wp_error($terms) ? ' ' . implode(' ', wp_list_pluck($terms, 'term_id')) . ' ' : ''); ?>" data-engine="<?= esc_attr((string) get_post_meta($g->ID, 'game_engine', true)); ?>" data-gsw-item="<?= esc_attr(mb_strtolower(get_the_title($g) . ' ' . $genre . ' ' . $g->post_name . ' ' . kmpr_game_aliases($g->post_name))); ?>">
                     <a href="<?= esc_url(get_permalink($g)); ?>" class="gsw__card<?= $is_cur ? ' is-current' : ''; ?>"<?= $is_cur ? ' aria-current="page"' : ''; ?>>
-                        <span class="gsw__art"><?php if ($thumb) : ?><img src="<?= esc_url($thumb); ?>" alt="" width="800" height="500" loading="lazy" decoding="async"><?php else : echo kmpr_game_art_html(kmpr_game_data($g->ID, 'medium_large')); // phpcs:ignore -- same generated art as the hub cards
+                        <span class="gsw__art"><?php if ($thumb) : ?><img src="<?= esc_url($thumb); ?>"<?= kmpr_game_srcset($thumb, '(max-width: 639px) 30vw, 135px'); // phpcs:ignore ?> alt="" width="800" height="500" loading="lazy" decoding="async"><?php else : echo kmpr_game_art_html(kmpr_game_data($g->ID, 'medium_large')); // phpcs:ignore -- same generated art as the hub cards
                         endif; ?></span>
                         <?php if ($is_cur) : ?><span class="gsw__now">همین بازی</span><?php endif; ?>
                         <span class="sr-only"><?= esc_html(get_the_title($g)); // the poster shows the name ?></span>

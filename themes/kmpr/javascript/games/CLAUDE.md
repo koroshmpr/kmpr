@@ -553,3 +553,9 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - **Into a game:** `shell.js` puts a `.game-shell__veil` (what covered the game) over the stage for 240 ms; `overlay.hidden` is true at once as before.
 - **Page changes:** `kc-back` = back in the history, up to a parent address, or «پروفایل» → «رتبه‌ها» (inline script in `inc/games-pwa.php`).
 - **`hub-stage.js`:** Bibo, the hub's music, the ask stage and the lobby chat are only on the hub. Never import `gapo.js` or `hub-music.js` from a module of the core; his voice alone is in `lib/voice.js`. The core went from 380 to 256 KB (gzip 130 → 89).
+
+## 2026-12-29 — a lighter hub
+- **No `:has()` that ends in `*` or `> :not(…)`** in the shared CSS (`tailwind/custom/**`): Chrome merges all `:has()` rules into one set, and one such rule made every small DOM change restyle the whole page (2600 elements, 40 ms on a slow phone). Let PHP or JS set a class instead (`.game-shell.has-poster`, `.gs-top__meta.is-here`, `.kc-crumbs.is-quiet`).
+- **Small tiles get small pictures:** `kmpr_game_srcset($url, $sizes)` prints a 480 px copy (`public/images/arcade/small/`) beside the 800 px one. After a new poster or screenshot: `sh tools/posters/small.sh <slug>` (`render.js --final` does it).
+- **Hero:** only the first slide has `src`; `hub.js` fills `data-src` of the next one 2.5 s before its turn, or of all at the first touch.
+- **Start:** `later()` in `hub.js` for what nobody needs in the first moment (`wallLight`, `hub-stage.js`). Dates by `dayKey()` from `lib/streak.js`, not `toLocaleDateString()` (20 ms the first time). Moving bars use `transform`, not `width`.

@@ -108,7 +108,7 @@ a.gh__brand:hover .gh__mark { transform: rotate(-9deg); }
 	.gs-top__title { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.gs-top__meta { flex-shrink: 0; }
 	.gs-top__meta > :is(.gs-top__more, .gs-top__on, .gs-top__diff) { display: none; } /* the start card shows the difficulty */
-	.gs-top__meta:has(.gs-top__here:not([hidden])) > :not(.gs-top__here, a) { display: none; }
+	.gs-top__meta.is-here > span:not(.gs-top__here) { display: none; }
 }
 @media (min-width: 1024px) {
 	.gs-head { padding-block: 0.85rem 0.6rem; }

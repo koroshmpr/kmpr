@@ -7,7 +7,7 @@ import { busy, leave } from './lib/going.js';
 import { store } from './lib/store.js';
 import { api as rest, online } from './lib/api.js';
 import { avatarSvg } from './lib/avatar.js';
-import { playDays } from './lib/streak.js';
+import { dayKey, playDays } from './lib/streak.js';
 import { fa, esc } from './lib/util.js';
 import { wallLight } from './lib/wall-light.js';
 import { foundCount, secrets } from './lib/secrets.js';
@@ -83,6 +83,12 @@ function spotlight() {
 	let i = 0;
 	let timer = 0;
 	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	/** Only the open slide has its picture in the page; the next one gets it two seconds before its turn, or when a finger comes near. */
+	const load = (s) => s && s.querySelectorAll('img[data-src]').forEach((img) => {
+		if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+		img.src = img.dataset.src;
+		delete img.dataset.src;
+	});
 	const show = (n) => {
 		i = (n + slides.length) % slides.length;
 		slides.forEach((s, k) => {
@@ -91,7 +97,7 @@ function spotlight() {
 			s.toggleAttribute('aria-hidden', !on);
 			const a = s.querySelector('.gc-play');
 			if (a) a.tabIndex = on ? 0 : -1;
-			if (on) s.querySelectorAll('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+			if (on) load(s);
 		});
 		dots.forEach((d, k) => d.setAttribute('aria-selected', String(k === i)));
 		// phones: the card of the game on show comes into view, the page itself never moves
@@ -105,9 +111,12 @@ function spotlight() {
 		clearTimeout(timer);
 		if (reduce || document.hidden) return;
 		timer = setTimeout(() => {
-			show(i + 1);
-			play();
-		}, 7000);
+			load(slides[(i + 1) % slides.length]);
+			timer = setTimeout(() => {
+				show(i + 1);
+				play();
+			}, 2500);
+		}, 4500);
 	};
 	// Karcade picks are links: hover / focus previews the game in the hero, click opens it.
 	dots.forEach((d) => {
@@ -142,6 +151,8 @@ function spotlight() {
 	});
 	// the device and its sticker lean a little towards the mouse
 	const feat = $('.kc-feat', root);
+	root.addEventListener('pointerdown', () => slides.forEach(load), { once: true, passive: true });
+	root.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && slides.forEach(load), { once: true });
 	if (!reduce) feat.addEventListener('pointermove', (e) => {
 		if (e.pointerType !== 'mouse') return;
 		const r = feat.getBoundingClientRect();
@@ -285,7 +296,7 @@ function continuePlaying() {
 
 
 function daily() {
-	const today = new Date().toLocaleDateString('en-CA');
+	const today = dayKey();
 	const d = store.player.daily && store.player.daily.date === today ? store.player.daily : {};
 	$$('[data-daily]').forEach((el) => {
 		const best = d[el.dataset.engine] || 0;
@@ -815,6 +826,8 @@ function presence() {
 	});
 }
 
+const later = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 150));
+
 export function initHub() {
 	try {
 		games = JSON.parse(($('[data-arcade-games]') || {}).textContent || '[]');
@@ -835,10 +848,11 @@ export function initHub() {
 	secrets();
 	gamesCount();
 	addEventListener('kmpr:secret-found', gamesCount);
-	$$('.kc-wall').forEach(wallLight);
 	machine();
+	// what nobody sees or needs in the first moment comes in pieces of its own, so the page answers in between
+	later(() => $$('.kc-wall').forEach(wallLight));
 	// «بیبو», the music and the chat are only on the hub (and in his house): not in the core that every game page loads
-	if ($('[data-parade], [data-chat], [data-ask-stage], [data-kc-music]')) import('./hub-stage.js').then(({ initStage }) => initStage()).catch(() => {});
+	if ($('[data-parade], [data-chat], [data-ask-stage], [data-kc-music]')) later(() => import('./hub-stage.js').then(({ initStage }) => initStage()).catch(() => {}));
 	// nothing of the hub moves or paints behind a secret game
 	window.addEventListener('kmpr:hub-hush', (e) => $('[data-arcade-hub]').classList.toggle('is-hushed', e.detail));
 	window.addEventListener('kmpr:profile-changed', () => renderAll());

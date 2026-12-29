@@ -70,7 +70,7 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
     </svg>
 
     <div class="kc-wrap">
-        <nav aria-label="مسیر صفحه" class="kc-crumbs">
+        <nav aria-label="مسیر صفحه" class="kc-crumbs<?= $term ? '' : ' is-quiet'; ?>">
             <ol>
                 <li><a href="<?= esc_url(home_url('/')); ?>">خانه</a></li>
                 <li aria-hidden="true">/</li>
@@ -105,7 +105,8 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                     <div class="kc-feat">
                         <?php foreach ($picks as $i => $sid) :
                             $sg   = kmpr_game_data($sid, 'full');
-                            $img  = $pic($sid, 'wide');
+                            $img  = $pic($sid, 'wide'); // the large screenshot is for wide screens; the pictures of the other slides are loaded shortly before their turn (hub.js)
+                            $imgs = ($i ? 'data-' : '') . 'src="' . esc_url($img) . '"' . ($img !== $pic($sid) ? ' ' . ($i ? 'data-' : '') . 'srcset="' . esc_url($pic($sid)) . ' 800w, ' . esc_url($img) . ' 1600w" sizes="(max-width: 1023px) 266px, 640px"' : '');
                             $look = kmpr_game_poster_look($sid);
                             $pl   = $plays($sid);
                             $cnt  = kmpr_lines(kmpr_game_meta($sid, 'game_how_to_play')); ?>
@@ -113,7 +114,7 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                                 <span class="kc-feat__bg" aria-hidden="true"></span>
                                 <span class="kc-feat__pat is-<?= esc_attr($look[2]); ?>" aria-hidden="true"></span>
                                 <span class="kc-feat__dev" aria-hidden="true">
-                                    <span class="kc-feat__scr"><?php if ($img) : ?><img src="<?= esc_url($img); ?>" width="800" height="500" alt="" <?= $i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'; ?> decoding="async"><?php endif; ?></span>
+                                    <span class="kc-feat__scr"><?php if ($img) : ?><img <?= $imgs; // phpcs:ignore ?> width="800" height="500" alt=""<?= $i === 0 ? ' fetchpriority="high"' : ''; ?> decoding="async"><?php endif; ?></span>
                                     <span class="kc-feat__ic"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span>
                                 </span>
                                 <div class="kc-feat__in">
@@ -141,7 +142,7 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                         <?php foreach ($picks as $i => $sid) :
                             $sg = kmpr_game_data($sid, 'thumbnail'); $look = kmpr_game_poster_look($sid); ?>
                             <a href="<?= esc_url($sg['url']); ?>" class="kc-pick" style="--a:<?= esc_attr($look[0]); ?>;--b:<?= esc_attr($look[1]); ?>;--fx:<?= (float) $look[3]; ?>%;--fy:<?= (float) $look[4]; ?>%" role="tab" data-gc-dot="<?= (int) $i; ?>" aria-selected="<?= $i === 0 ? 'true' : 'false'; ?>">
-                                <span class="kc-pick__pic" aria-hidden="true"><?php $tp = $pic($sid); if ($tp) : ?><img src="<?= esc_url($tp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; ?><span class="kc-pick__ic"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span></span>
+                                <span class="kc-pick__pic" aria-hidden="true"><?php $tp = $pic($sid); if ($tp) : ?><img src="<?= esc_url($tp); ?>"<?= kmpr_game_srcset($tp, '110px'); // phpcs:ignore ?> width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; ?><span class="kc-pick__ic"><?= kmpr_game_icon_svg($sg['engine']); // phpcs:ignore ?></span></span>
                                 <span class="kc-pick__b"><b><?= esc_html($sg['title']); ?></b><small><?= esc_html($sg['genre']); ?></small><span class="kc-pick__bar" aria-hidden="true"><i></i></span></span>
                             </a>
                         <?php endforeach; ?>
@@ -192,7 +193,7 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                             <?php endif; ?>
                             <a href="<?= esc_url(get_permalink($quick)); ?>" class="kc-td kc-td--luck" data-quick-play>
                                 <span class="kc-td__top">
-                                    <span class="kc-slot" aria-hidden="true"><span class="kc-reel" data-quick-reel><?php foreach (array_slice($mixed, 1, 3) as $rid) : if ($rp = $pic($rid)) : ?><img src="<?= esc_url($rp); ?>" width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; endforeach; ?></span><i class="kc-slot__arm"></i></span>
+                                    <span class="kc-slot" aria-hidden="true"><span class="kc-reel" data-quick-reel><?php foreach (array_slice($mixed, 1, 3) as $rid) : if ($rp = $pic($rid)) : ?><img src="<?= esc_url($rp); ?>"<?= kmpr_game_srcset($rp, '110px'); // phpcs:ignore ?> width="800" height="500" alt="" loading="lazy" decoding="async"><?php endif; endforeach; ?></span><i class="kc-slot__arm"></i></span>
                                 </span>
                                 <span class="kc-td__in">
                                     <small>نمی‌دانی چه بازی کنی؟</small>
@@ -240,7 +241,8 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                                     'cats'  => trim($cats[$gid]),
                                     'tag'   => in_array($gid, $new_ids, true) ? 'new' : '',
                                     'wall'  => true,
-                                    'lazy'  => $n > 5,
+                                    'lazy'  => !$term || $n > 5, // on the hub the wall starts below the first screen
+                                    'sizes' => $big ? ($n % 20 === 0 ? '(max-width: 639px) 92vw, 380px' : '(max-width: 639px) 46vw, 380px') : '(max-width: 639px) 46vw, 200px',
                                 ));
                             } ?>
                             <?php if (!$term) : ?>
@@ -295,7 +297,7 @@ $pic   = fn($id, $size = 'card') => kmpr_game_shot_url($id, $size) ?: (get_the_p
                                 $rp = $rd['poster'] ?: kmpr_game_shot_url($rid); ?>
                                 <label class="lb-game">
                                     <input type="radio" name="lb-game" value="<?= esc_attr($rd['engine']); ?>" data-url="<?= esc_url($rd['url']); ?>" data-id="<?= (int) $rid; ?>"<?= empty(kmpr_game_room_handlers()[$rd['engine']]['friends']) ? '' : ' data-friends'; ?> <?= checked($k, 0, false); ?>>
-                                    <?php if ($rp) : ?><img src="<?= esc_url($rp); ?>" alt="" width="160" height="100" loading="lazy" decoding="async"><?php else : ?><span class="lb-game__ic"><?= kmpr_game_icon_svg($rd['engine']); // phpcs:ignore ?></span><?php endif; ?>
+                                    <?php if ($rp) : ?><img src="<?= esc_url($rp); ?>"<?= kmpr_game_srcset($rp, '160px'); // phpcs:ignore ?> alt="" width="160" height="100" loading="lazy" decoding="async"><?php else : ?><span class="lb-game__ic"><?= kmpr_game_icon_svg($rd['engine']); // phpcs:ignore ?></span><?php endif; ?>
                                     <b><?= esc_html($rd['title']); ?></b>
                                     <small data-lb-wait="<?= esc_attr($rd['engine']); ?>" hidden></small>
                                 </label>

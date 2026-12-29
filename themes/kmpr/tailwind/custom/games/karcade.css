@@ -99,7 +99,7 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-crumbs ol { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8rem; color: var(--kc-mu2); }
 .kc-crumbs a:hover { color: var(--kc-tx); }
 .kc-crumbs [aria-current] { color: var(--kc-mu); }
-.kc:not(:has(.kc-head:not(.sr-only))) .kc-crumbs { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.kc-crumbs.is-quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .kc-head { margin: 1.25rem 0 0.5rem; }
 .kc-head h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 900; line-height: 1.35; }
 .kc-head p { margin-top: 0.5rem; max-width: 40rem; font-size: 1rem; line-height: 1.9; color: var(--kc-mu); }
@@ -205,11 +205,11 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-pick b { display: block; font-size: 0.95rem; font-weight: 800; color: var(--kc-tx); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kc-pick small { font-size: 0.75rem; color: var(--kc-mu); }
 .kc-pick__bar { display: block; height: 2px; margin-top: 0.5rem; border-radius: 2px; background: var(--kc-line2); overflow: hidden; visibility: hidden; }
-.kc-pick__bar i { display: block; height: 100%; width: 0; background: var(--kc-ac); }
+.kc-pick__bar i { display: block; height: 100%; transform: scaleX(0); transform-origin: 100% 50%; background: var(--kc-ac); }
 .kc-pick[aria-selected='true'] .kc-pick__bar { visibility: visible; }
 .kc-pick[aria-selected='true'] .kc-pick__bar i { animation: kc-pick 7s linear forwards; }
 .kc-hero.is-paused .kc-pick__bar i { animation-play-state: paused; }
-@keyframes kc-pick { to { width: 100%; } }
+@keyframes kc-pick { to { transform: none; } }
 
 /* ---------- genre chips (phones on the hub; always on genre pages) ---------- */
 .kc-chips { margin-top: 1.5rem; }
@@ -761,7 +761,7 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 }
 @media (prefers-reduced-motion: reduce) {
 	.kc-feat__slide, .kc-card__im img, .kc-card--wall { transition: none; }
-	.kc-pick[aria-selected='true'] .kc-pick__bar i { animation: none; width: 100%; }
+	.kc-pick[aria-selected='true'] .kc-pick__bar i { animation: none; transform: none; }
 	.kc-feat__pat, .is-active .kc-feat__dev, .is-active .kc-feat__ic, .is-active .kc-feat__in > *, .kc-wall__item.is-in, .kc-reel > img, .kc-days i, .kc-tick ul { animation: none; }
 	.kc-reel > img:not(:first-child) { display: none; }
 	.kc-feat__slide, .kc-wall__item, .kc-td__scr, .kc-pick, .kc-goal circle + circle { transition: none; }

@@ -461,6 +461,26 @@ function kmpr_game_shot_url($post_id, $size = 'card')
 }
 
 /**
+ * srcset + sizes for a poster or screenshot of the theme that stands in a small tile: a 480 px copy beside the 800 px one
+ * (tools/posters/small.sh). '' when there is no copy.
+ *
+ * @param string $url   What kmpr_game_shot_url() returned ('card' or 'poster').
+ * @param string $sizes Width of the tile, as in the `sizes` attribute.
+ */
+function kmpr_game_srcset($url, $sizes)
+{
+    if (!preg_match('#/public/images/arcade/(posters|shots)/([\w-]+\.webp)#', (string) $url, $m)) {
+        return '';
+    }
+    $f = '/public/images/arcade/small/' . $m[1] . '/' . $m[2];
+    if (!file_exists(get_template_directory() . $f)) {
+        return '';
+    }
+    $small = get_template_directory_uri() . $f . '?v=' . filemtime(get_template_directory() . $f);
+    return ' srcset="' . esc_url($small) . ' 480w, ' . esc_url($url) . ' 800w" sizes="' . esc_attr($sizes) . '"';
+}
+
+/**
  * The hub hero: $n games, different on every visit. Cookie `kc_seen` (written by hub.js, ids, last shown at the end)
  * says what this browser has had: games never shown come first, then the ones shown longest ago.
  * One «ویژه» game always has a place, never the first one.

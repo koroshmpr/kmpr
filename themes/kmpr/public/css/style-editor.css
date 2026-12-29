@@ -1135,7 +1135,7 @@ html {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-.game-shell[data-state='idle'] .game-shell__stage:has(+ .game-shell__poster) *, :is(.anim-off, .anim-still), :is(.anim-off, .anim-still) *, :is(.anim-off, .anim-still)::before, :is(.anim-off, .anim-still)::after, :is(.anim-off, .anim-still) *::before, :is(.anim-off, .anim-still) *::after {
+.game-shell.has-poster[data-state='idle'] .game-shell__stage *, :is(.anim-off, .anim-still), :is(.anim-off, .anim-still) *, :is(.anim-off, .anim-still)::before, :is(.anim-off, .anim-still)::after, :is(.anim-off, .anim-still) *::before, :is(.anim-off, .anim-still) *::after {
   animation-play-state: paused !important;
 }
 dialog.is-closing {

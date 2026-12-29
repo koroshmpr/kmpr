@@ -655,7 +655,10 @@ async function devicePlayer() {
 					if (where !== 'hub') {
 						const n = (res.online || []).filter((u) => u.where === where).length;
 						document.querySelectorAll('[data-here]').forEach((el) => (el.textContent = n.toLocaleString('fa-IR')));
-						document.querySelectorAll('[data-here-wrap]').forEach((el) => (el.hidden = n < 1));
+						document.querySelectorAll('[data-here-wrap]').forEach((el) => {
+							el.hidden = n < 1;
+							el.parentElement.classList.toggle('is-here', n > 0);
+						});
 					}
 				}
 			} catch (e) {

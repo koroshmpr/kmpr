@@ -156,7 +156,7 @@ async function lock() {
 			const big = path.join(OUT, slug + '@2x.png'), png = path.join(OUT, slug + '.png');
 			await p.screenshot({ path: big, clip: { x: 0, y: 0, width: 800, height: 500 } });
 			execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', big, '-vf', 'scale=800:500:flags=lanczos', png]);
-			if (FINAL) execFileSync('cwebp', ['-quiet', '-q', '82', png, '-o', path.join(DEST, slug + '.webp')]);
+			if (FINAL) execFileSync('cwebp', ['-quiet', '-q', '82', png, '-o', path.join(DEST, slug + '.webp')]), execFileSync('sh', [path.join(__dirname, 'small.sh'), slug]);
 			fs.unlinkSync(big); fs.unlinkSync(f);
 			console.log(slug, 'ok', png, w.length ? 'NOTE: ' + w.join(' | ') : '');
 		}

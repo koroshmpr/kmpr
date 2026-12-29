@@ -376,7 +376,7 @@ html { background-color: #0a1120; } /* never let the white UA canvas show throug
 /* Infinite decorative animations pause while off-screen (motion.js toggles .anim-off): no per-frame style/paint work
    for things nobody can see (article banners, glowing borders, marquees, auroras…). */
 /* the same for the table behind the start card of a game: its picture covers it until somebody starts */
-.game-shell[data-state='idle'] .game-shell__stage:has(+ .game-shell__poster) *, :is(.anim-off, .anim-still), :is(.anim-off, .anim-still) *, :is(.anim-off, .anim-still)::before, :is(.anim-off, .anim-still)::after, :is(.anim-off, .anim-still) *::before, :is(.anim-off, .anim-still) *::after { animation-play-state: paused !important; }
+.game-shell.has-poster[data-state='idle'] .game-shell__stage *, :is(.anim-off, .anim-still), :is(.anim-off, .anim-still) *, :is(.anim-off, .anim-still)::before, :is(.anim-off, .anim-still)::after, :is(.anim-off, .anim-still) *::before, :is(.anim-off, .anim-still) *::after { animation-play-state: paused !important; }
 
 /* ===== Windows (<dialog>) come and go softly. `is-closing` is set by gentle() in javascript/games/lib/windows.js. ===== */
 dialog.is-closing { pointer-events: none; animation: win-out 0.17s ease-in both; }
