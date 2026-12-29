@@ -325,7 +325,9 @@ export default {
 					st2('آنلاین (ب/ب/م)', `${num(p.wins)} / ${num(p.losses)} / ${num(p.draws)}`),
 					st2('دستاورد', num(p.ach)),
 					st2('حساب', p.user ? (p.light ? 'چند دستگاه وصل، بدون ایمیل' : p.user) : 'مهمان'),
-					p.src ? st2('از کجا آمده', p.src) : null,
+					p.src ? st2('از کجا آمده', p.sends && p.sends.by ? [p.src, '، فرستندهٔ لینک: ', who(p.sends.by)] : p.src) : null,
+					p.sends && (p.sends.sent || p.sends.came) ? st2('بازی برای دوستان فرستاده', num(p.sends.sent) + ' بار', `${num(p.sends.came)} بازدید · ${p.sends.games.join('، ')}`) : null,
+					p.sends && p.sends.fresh.length ? st2('بازیکن تازه آورده', p.sends.fresh.flatMap((x, i) => (i ? ['، ', who(x)] : [who(x)]))) : null,
 					p.device && p.device !== '—' ? st2('دستگاه', p.device, p.place) : null,
 					p.coffee ? st2('زدن روی قهوه', num(p.coffee.n) + ' بار', 'آخرین: ' + p.coffee.last.fa) : null,
 					st2('آخرین فعالیت', ago(p.lastSeen.ts), p.lastSeen.fa),
@@ -356,6 +358,9 @@ export default {
 				h('p', { class: 'op-card__note' }, 'تاریخچه کامل و دستاوردها فقط در مرورگر خود بازیکن نگه‌داری می‌شود.'),
 			);
 		}
+
+		/** The name of another player, one tap away. */
+		const who = (x) => h('button', { type: 'button', class: 'op-linkish', onClick: () => openDetail(x.pid) }, x.name || '(بدون نام)');
 
 		function st2(label, value, sub = '') {
 			return [h('dt', null, label), h('dd', null, value, sub ? h('small', { class: 'op-muted' }, ' · ', sub) : null)];

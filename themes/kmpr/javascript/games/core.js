@@ -10,6 +10,7 @@ export { createShell } from './shell.js';
 export { initHub } from './hub.js';
 export { initFeedback } from './lib/feedback.js';
 import './lib/fav.js';
+import './lib/share.js'; // «فرستادن بازی برای دوست»
 import './lib/canvas.js'; // small, and most games want them
 import './lib/fx.js';
 import './lib/waiting.js';

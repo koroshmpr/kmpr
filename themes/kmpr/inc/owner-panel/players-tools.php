@@ -72,7 +72,7 @@ function kmpr_panel_players_conds(WP_REST_Request $req)
     }
     $src = kmpr_src_clean((string) $req['src']);
     if ($src !== '') {
-        $e[] = $wpdb->prepare('src = %s', $src);
+        $e[] = $src === 'friend' ? "src LIKE 'friend/%'" : $wpdb->prepare('src = %s', $src);
     }
     if ($e && get_option('kmpr_env_db') === KMPR_ENV_DB) {
         $c[] = 'player_id IN (SELECT player_id FROM ' . kmpr_env_table() . ' WHERE ' . implode(' AND ', $e) . ')';

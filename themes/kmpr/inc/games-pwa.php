@@ -252,15 +252,23 @@ add_action('rest_api_init', function () {
         'permission_callback' => '__return_true',
         'callback'            => function (WP_REST_Request $req) {
             $ev = sanitize_key((string) $req->get_param('event'));
-            if (!in_array($ev, array('offer', 'prompt', 'accepted', 'dismissed', 'installed', 'ios_sheet', 'inapp', 'inapp_open', 'arrive', 'src', 'src_browser'), true)) {
+            if (!in_array($ev, array('offer', 'prompt', 'accepted', 'dismissed', 'installed', 'ios_sheet', 'inapp', 'inapp_open', 'arrive', 'src', 'src_browser', 'send'), true)) {
                 return new WP_REST_Response(array('ok' => false), 400);
             }
             // Generous: thousands of phones share one address on Iranian mobile networks.
-            if (function_exists('kmpr_room_rate') && !kmpr_room_rate(strpos($ev, 'src') === 0 ? 'src' : 'pwa', 600, HOUR_IN_SECONDS)) {
+            if (function_exists('kmpr_room_rate') && !kmpr_room_rate(strpos($ev, 'src') === 0 ? 'src' : ($ev === 'send' ? 'send' : 'pwa'), 600, HOUR_IN_SECONDS)) {
                 return new WP_REST_Response(array('ok' => false, 'code' => 'rate'), 429);
             }
             if ($ev === 'src' || $ev === 'src_browser') {
                 kmpr_src_count($req->get_param('src'), $ev === 'src_browser');
+                $src = explode('/', kmpr_src_clean($req->get_param('src')));
+                if ($ev === 'src' && $src[0] === 'friend') {
+                    kmpr_send_count($req->get_param('by'), $src[2] ?? '', 'came');
+                }
+                return array('ok' => true);
+            }
+            if ($ev === 'send') {
+                kmpr_send_count($req->get_param('by'), $req->get_param('game'), 'sent');
                 return array('ok' => true);
             }
             $s      = (array) get_option('kmpr_arcade_pwa_stats', array());

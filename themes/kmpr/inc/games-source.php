@@ -34,6 +34,7 @@ function kmpr_src_count($src, $browser)
     if ($src === '' || !function_exists('kmpr_am_bump') || preg_match('/bot|crawl|spider|headless/i', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) {
         return;
     }
+    $src   = strpos($src, 'friend/') === 0 ? 'friend' : $src; // one row for all; who and which game: games-sends.php
     $key   = 'src.' . $src . ($browser ? '.b' : '.v');
     $today = kmpr_am_stats_raw()[wp_date('Ymd')] ?? array();
     if (!isset($today[$key]) && count(array_filter(array_keys($today), fn($k) => strpos((string) $k, 'src.') === 0)) >= KMPR_SRC_MAX_DAY) {
@@ -48,10 +49,13 @@ function kmpr_src_label($src)
         return '';
     }
     $names = array(
-        'instagram' => 'اینستاگرام', 'telegram' => 'تلگرام', 'bale' => 'بله', 'whatsapp' => 'واتساپ', 'google' => 'گوگل', 'arcade' => 'گیم‌سنتر', 'other' => 'دیگر',
+        'instagram' => 'اینستاگرام', 'telegram' => 'تلگرام', 'bale' => 'بله', 'whatsapp' => 'واتساپ', 'google' => 'گوگل', 'arcade' => 'گیم‌سنتر', 'other' => 'دیگر', 'friend' => 'دوستان',
         'story' => 'استوری', 'bio' => 'بایو', 'post' => 'پست', 'reel' => 'ریلز', 'direct' => 'دایرکت', 'social' => 'شبکه اجتماعی',
     );
     $p   = explode('/', $src);
+    if ($p[0] === 'friend') {
+        return 'دوستان' . (!empty($p[2]) ? ' (' . kmpr_send_game_title($p[2]) . ')' : '');
+    }
     $out = $names[$p[0]] ?? $p[0];
     if (!empty($p[1])) {
         $out .= '، ' . ($names[$p[1]] ?? $p[1]);
@@ -74,9 +78,10 @@ function kmpr_src_rows($days = 30)
     if (get_option('kmpr_env_db') === KMPR_ENV_DB) {
         $since = gmdate('Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS);
         foreach ((array) $wpdb->get_results($wpdb->prepare('SELECT src, COUNT(*) n, SUM(app) a FROM ' . kmpr_env_table() . " WHERE src <> '' AND src_at >= %s GROUP BY src", $since), ARRAY_A) as $r) { // phpcs:ignore
-            $rows[$r['src']]            = $rows[$r['src']] ?? $row($r['src']);
-            $rows[$r['src']]['players'] = (int) $r['n'];
-            $rows[$r['src']]['apps']    = (int) $r['a'];
+            $k                     = strpos($r['src'], 'friend/') === 0 ? 'friend' : $r['src'];
+            $rows[$k]              = $rows[$k] ?? $row($k);
+            $rows[$k]['players'] += (int) $r['n'];
+            $rows[$k]['apps']    += (int) $r['a'];
         }
     }
     usort($rows, fn($a, $b) => array($b['visits'], $b['players']) <=> array($a['visits'], $a['players']));

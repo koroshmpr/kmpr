@@ -890,11 +890,12 @@ export function mount(stage, api) {
 		const w = mode === 'local' ? winnerOf(tot) : V.winner;
 		const text = `دوئل فیلم: ${P[0].name} ${fa(tot[0][0])}، ${P[1].name} ${fa(tot[1][0])}. ${w === 'draw' ? 'مساوی شدیم!' : mode === 'local' ? `${P[w].name} برد!` : w === 0 ? 'بردم!' : 'این بار باختم!'} تو چقدر فیلم دیده‌ای؟`;
 		try {
-			if (navigator.share) await navigator.share({ title: 'دوئل فیلم', text, url: api.gameUrl });
+			if (navigator.share) await navigator.share({ title: 'دوئل فیلم', text, url: api.sendUrl });
 			else {
-				await navigator.clipboard.writeText(`${text} ${api.gameUrl}`);
+				await navigator.clipboard.writeText(`${text} ${api.sendUrl}`);
 				api.toast('<span>متن و لینک کپی شد؛ برای دوستت بفرست</span>');
 			}
+			api.sent();
 		} catch (e) {
 			/* cancelled */
 		}

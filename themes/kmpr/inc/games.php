@@ -26,6 +26,7 @@ require_once __DIR__ . '/games-admin-players.php';
 require_once __DIR__ . '/games-pwa.php';
 require_once __DIR__ . '/games-off.php';
 require_once __DIR__ . '/games-source.php';
+require_once __DIR__ . '/games-sends.php'; // «فرستادن بازی برای دوست»: who sent it, who came
 require_once __DIR__ . '/games-bibo.php'; // «دنیای بیبو», his own page
 require_once __DIR__ . '/games-me.php'; // «پروفایل من»: the player's page and ranks
 require_once __DIR__ . '/games-ranks.php'; // «رتبه‌ها»: the leaderboards, /games/ranks/

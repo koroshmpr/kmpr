@@ -141,14 +141,17 @@ export default {
 			const row = (label, val, f) => h('li', null, h('button', { type: 'button', class: 'op-link-row', onClick: () => goPlayers(f) }, h('span', null, label), h('b', null, val)));
 			const views = {
 				src: d.sources.slice(0, 6).map((s) => row(s.label, num(s.visits) + ' بازدید · ' + num(s.players) + ' بازیکن', { period: '', src: s.src })),
+				send: (d.senders || []).map((s) =>
+					h('li', null, h('a', { class: 'op-link-row', href: b + 'players/' + s.pid + '/', 'data-nav': '' }, h('span', null, s.name || '(بدون نام)', h('small', { class: 'op-muted' }, ' ', s.games.length ? '(' + s.games.join('، ') + ')' : '')), h('b', null, `${num(s.sent)} ارسال · ${num(s.came)} بازدید · ${num(s.fresh)} بازیکن تازه`))),
+				),
 				os: [...(a.os || []).slice(0, 5).map((o) => row(OS[o.k] || o.k, num(o.n), { os: ['android', 'ios'].includes(o.k) ? o.k : 'desktop' })), a.app ? row('با اپ نصب‌شده', num(a.app), { kind: 'app' }) : null].filter(Boolean),
 				region: (a.regions || []).slice(0, 6).map((o) => row(o.k, num(o.n), { region: o.k })),
 			};
 			const box = h('ul', { class: 'op-toggles' });
-			const show = (k) => fill(box, views[k].length ? views[k] : h('li', { class: 'op-muted op-none' }, 'در این دوره چیزی ثبت نشده است.'));
+			const show = (k) => fill(box, views[k].length ? views[k] : h('li', { class: 'op-muted op-none' }, k === 'send' ? 'در این دوره کسی بازی‌ای برای دوستش نفرستاده است.' : 'در این دوره چیزی ثبت نشده است.'));
 			const first = views.src.length ? 'src' : 'os';
 			show(first);
-			return h('section', { class: 'op-card' }, h('h2', { class: 'op-card__title' }, 'چه کسانی آمده‌اند'), seg([{ value: 'src', label: 'از کجا' }, { value: 'os', label: 'دستگاه' }, { value: 'region', label: 'استان' }], first, show, 'دسته‌بندی بازیکنان'), box);
+			return h('section', { class: 'op-card' }, h('h2', { class: 'op-card__title' }, 'چه کسانی آمده‌اند'), seg([{ value: 'src', label: 'از کجا' }, { value: 'send', label: 'دوستان' }, { value: 'os', label: 'دستگاه' }, { value: 'region', label: 'استان' }], first, show, 'دسته‌بندی بازیکنان'), box);
 		}
 
 		fill(

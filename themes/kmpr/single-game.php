@@ -55,6 +55,7 @@ while (have_posts()) :
                 </p>
                 <?php if (!$off) : // «بازی‌های من» (lib/fav.js) ?>
                     <button type="button" class="fav gs-top__fav" data-fav="<?= esc_attr($g['engine']); ?>" data-fav-me="<?= esc_url(kmpr_me_url()); ?>" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300 4.300 12.700a4.900 4.900 0 0 1 0-7 4.950 4.950 0 0 1 7 0l.7.7.7-.7a4.950 4.950 0 0 1 7 0 4.900 4.900 0 0 1 0 7Z" stroke-width="2" stroke-linejoin="round"/></svg><span data-fav-t>به بازی‌های من</span></button>
+                    <button type="button" class="fav gs-top__fav gs-top__send" data-send="<?= esc_attr($g['engine']); ?>" data-send-from="page" data-send-url="<?= esc_url($g['url']); ?>" data-send-title="<?= esc_attr($g['title']); ?>" data-send-text="<?= esc_attr(kmpr_send_text($g)); ?>"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.500l7 3.500 3.500 7L21 3ZM10 14l4-4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span data-fav-t>فرستادن برای دوست</span></button>
                 <?php endif; ?>
                 <?php if (!$off && ($g['how'] || $g['controls'])) : ?>
                     <div id="gs-how" popover class="gs-pop">

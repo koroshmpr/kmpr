@@ -303,6 +303,7 @@ function kmpr_panel_rest_dashboard(WP_REST_Request $req)
         'days'     => $days,
         'audience' => (kmpr_env_on() ? (array) kmpr_env_summary($days) : array()) + array('total' => 0),
         'sources'  => kmpr_src_rows($days),
+        'senders'  => kmpr_send_rows($days),
         'cards'    => array(
             'players'   => array(
                 'cur'   => $cnt("SELECT COUNT(*) FROM {$pt} WHERE first_seen >= %s", $from),
@@ -692,6 +693,7 @@ function kmpr_panel_rest_player(WP_REST_Request $req)
     $item['games'] = $games;
     $env           = (array) (kmpr_env_rows(array($row['player_id']))[$row['player_id']] ?? array());
     $item['src']   = kmpr_src_label($env['src'] ?? '');
+    $item['sends'] = kmpr_send_of($row['player_id'], (string) ($env['src_by'] ?? '')); // «فرستادن بازی برای دوست»
     $item['device'] = kmpr_env_device_label($env);
     $item['place'] = kmpr_env_place_label($env);
     $item['secrets'] = kmpr_secrets_of(array($row['player_id']))[$row['player_id']] ?? null; // games of «بیبو»

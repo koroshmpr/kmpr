@@ -12,6 +12,7 @@ import { createSound } from './lib/sound.js';
 import { fa, esc, h, reducedMotion, isTouch } from './lib/util.js';
 import { claimName, freeNamesHtml } from './lib/identity.js';
 import { endStars, endVote, openFeedback } from './lib/feedback.js';
+import { sendLink, sent } from './lib/share.js';
 import { snapRead, snapWrite, unfinished } from './lib/snap.js';
 import { CATALOG, ENGINE_LOADERS } from './catalog.js';
 
@@ -224,6 +225,11 @@ export async function createShell(root) {
 		gameId,
 		engine,
 		gameUrl: root.dataset.url || window.location.href.split('?')[0].split('#')[0],
+		/** Address for a result that goes to a friend (it says who sent it); call `sent()` after it went out. */
+		get sendUrl() {
+			return sendLink(api.gameUrl, engine, 'score');
+		},
+		sent: () => sent(engine),
 		get player() {
 			return store.player;
 		},
@@ -739,7 +745,7 @@ export async function createShell(root) {
 			u.searchParams.set('beat', lastShare.score);
 			if (store.player.nickname) u.searchParams.set('by', store.player.nickname);
 		}
-		const url = u.toString();
+		const url = sendLink(u, engine, 'score');
 		try {
 			if (navigator.share) {
 				const data = { title, text: `${text}\n${url}` };
@@ -756,6 +762,7 @@ export async function createShell(root) {
 				await navigator.clipboard.writeText(`${text} ${url}`);
 				toast('<span>متن و لینک کپی شد؛ برای دوستت بفرست</span>');
 			}
+			sent(engine);
 		} catch (e) {
 			/* cancelled */
 		}

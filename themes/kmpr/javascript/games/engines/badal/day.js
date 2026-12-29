@@ -85,11 +85,14 @@ export function createDay(k, x) {
 		if (!again) sync();
 	}
 	const share = async (best, b) => {
-		const url = k.api.gameUrl, t = `در «صحنهٔ روز» بدلکار ${fa(best)} امتیاز گرفتم. تو چند می‌گیری؟`;
+		const url = k.api.sendUrl, t = `در «صحنهٔ روز» بدلکار ${fa(best)} امتیاز گرفتم. تو چند می‌گیری؟`;
 		try {
-			if (navigator.share) return void (await navigator.share({ text: t, url }));
-			await navigator.clipboard.writeText(`${t} ${url}`);
-			b.textContent = 'کپی شد';
+			if (navigator.share) await navigator.share({ text: t, url });
+			else {
+				await navigator.clipboard.writeText(`${t} ${url}`);
+				b.textContent = 'کپی شد';
+			}
+			k.api.sent();
 		} catch (e) { /* closed */ }
 	};
 	return {

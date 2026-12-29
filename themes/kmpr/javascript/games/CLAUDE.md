@@ -539,3 +539,10 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - «امروز»: `.kc-td--go` (screenshot + week), `--day` (`.kc-goal` ring), `--luck` (`.kc-slot` machine). Colours `--a/--b` = poster look; the catalog carries them as `look`.
 - `lib/secrets.js`: found games are small cards in one row (`.kc-bibo`) with the link to /games/bibo/ under them.
 - `lib/wall-light.js`: the line and the walking Bibo only from 1024px; below that he looks out from behind a poster when the page rests (`peek`).
+
+## 2026-12-29 — «فرستادن بازی برای دوست»
+- `lib/share.js`: any `<button data-send="engine|karcade" data-send-url data-send-title data-send-text data-send-from="page|menu">` works by itself (plane beside the heart on the game page, item in ⋮ on every page). Phone's own share window, elsewhere `dialog.snd` (Telegram, WhatsApp, copy).
+- Link: `utm_source=friend`, `utm_medium=page|menu|score`, `utm_campaign=<engine>`, `utm_content=<public id of the sender>` (10 hex digits, the id of the leaderboards). `store.player.id` is a key: never in a link.
+- A result that goes to a friend uses `api.sendUrl` instead of `api.gameUrl`, then `api.sent()`. Room links stay as they are.
+- `inc/games-sends.php`: table `kmpr_game_sends` (day, sender, game, sent, came); the sender of a new player = `kmpr_player_env.src_by`. Own look at one's own link and unknown senders are not counted. All friend links are one row «دوستان» in `kmpr_src_rows()`; who sent = panel home «چه کسانی آمده‌اند › دوستان» and the page of a player.
+- Test: `tools/game-qc/new-games/send.test.js [p360 p390 l844 d1280]`.

@@ -235,11 +235,12 @@ export function mount(stage, api) {
 			if (navigator.share) {
 				const b = await blob();
 				const f = b && new File([b], 'mano-mishnasi.png', { type: 'image/png' });
-				await navigator.share(f && navigator.canShare && navigator.canShare({ files: [f] }) ? { files: [f], text: `${text} ${api.gameUrl}` } : { title: 'منو می‌شناسی؟', text, url: api.gameUrl });
+				await navigator.share(f && navigator.canShare && navigator.canShare({ files: [f] }) ? { files: [f], text: `${text} ${api.sendUrl}` } : { title: 'منو می‌شناسی؟', text, url: api.sendUrl });
 			} else {
-				await navigator.clipboard.writeText(`${text} ${api.gameUrl}`);
+				await navigator.clipboard.writeText(`${text} ${api.sendUrl}`);
 				api.toast('<span>متن و لینک کپی شد.</span>');
 			}
+			api.sent();
 			api.unlock('card');
 		} catch (e) {
 			/* cancelled */

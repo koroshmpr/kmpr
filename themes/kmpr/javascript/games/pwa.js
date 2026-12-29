@@ -11,6 +11,7 @@ import { avatarSvg, AVATARS, AVATAR_HUES } from './lib/avatar.js';
 import { waitingBadge } from './lib/waiting.js';
 import { suggestNicknames } from './lib/nicknames.js';
 import { howBibo } from './lib/how-bibo.js';
+import { ready as myCode } from './lib/share.js';
 import { claimName, freeNamesHtml, nameNews } from './lib/identity.js';
 
 const BASE = (() => {
@@ -126,11 +127,21 @@ function noteSource(d) {
 	let src = part('source') ? [part('source'), part('medium'), part('campaign')].join('/').replace(/\/+$/, '') : '';
 	if (!src && (/Instagram|Barcelona/i.test(UA) || /(^|\.)instagram\.com$/.test(document.referrer ? new URL(document.referrer).hostname : ''))) src = 'instagram';
 	if (!src) return;
-	d.src = d.src || src.slice(0, 100);
-	const today = new Date().toDateString();
-	if (d.srcDay === src + today) return;
-	d.srcDay = src + today;
-	stat(q.has('install') && !isInApp() ? 'src_browser' : 'src', { src });
+	const by = part('source') === 'friend' && /^[0-9a-f]{10}$/.test(q.get('utm_content') || '') ? q.get('utm_content') : ''; // who sent the game (lib/share.js)
+	const note = (x) => {
+		if (!x.src) Object.assign(x, { src: src.slice(0, 100), by });
+		const key = src + by + new Date().toDateString();
+		if (x.srcDay === key) return;
+		x.srcDay = key;
+		stat(q.has('install') && !isInApp() ? 'src_browser' : 'src', by ? { src, by } : { src });
+	};
+	if (!by) return note(d);
+	myCode.then((me) => { // the sender's own look at the link is no visit
+		if (me === by) return;
+		const x = read();
+		note(x);
+		write(x);
+	});
 }
 
 /* ---------------- install sheet ---------------- */
@@ -717,7 +728,7 @@ function envInfo() {
 	} catch (e) {
 		/* old browser */
 	}
-	return { tz, src: read().src || '', app: isStandalone() ? 1 : 0, touch: navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) ? 1 : 0 };
+	return { tz, src: read().src || '', by: read().by || '', app: isStandalone() ? 1 : 0, touch: navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) ? 1 : 0 };
 }
 
 export function initPwa() {

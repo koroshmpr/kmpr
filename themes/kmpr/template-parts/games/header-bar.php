@@ -61,6 +61,11 @@ $gh_count  = kmpr_games_live_count();
                                 راهنمای بازی
                             </button>
                         <?php endif; ?>
+                        <?php $gh_send = $on_single && !kmpr_game_is_off(get_the_ID()) ? kmpr_game_data(get_the_ID()) : null; ?>
+                        <button type="button" role="menuitem" data-send="<?= esc_attr($gh_send['engine'] ?? 'karcade'); ?>" data-send-from="menu" data-send-url="<?= esc_url($gh_send['url'] ?? $games_url); ?>" data-send-title="<?= esc_attr($gh_send['title'] ?? 'Karcade'); ?>" data-send-text="<?= esc_attr(kmpr_send_text($gh_send)); ?>">
+                            <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M21 3 3 10.500l7 3.500 3.500 7L21 3ZM10 14l4-4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+                            <?= $gh_send ? 'فرستادن بازی برای دوست' : 'فرستادن گیم‌سنتر برای دوست'; ?>
+                        </button>
                         <button type="button" role="menuitem" data-gh-sound data-keep aria-pressed="false">
                             <span class="contents" data-ic><svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/><path d="m22 9-6 6M16 9l6 6"/></svg></span>
                             <span data-t>صدا: خاموش</span>

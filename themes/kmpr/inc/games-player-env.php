@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const KMPR_ENV_DB = '2';
+const KMPR_ENV_DB = '3';
 
 function kmpr_env_on()
 {
@@ -49,10 +49,12 @@ add_action('init', function () {
   devices varchar(80) NOT NULL DEFAULT '',
   src varchar(80) NOT NULL DEFAULT '',
   src_at datetime NULL,
+  src_by char(10) NOT NULL DEFAULT '',
   seen datetime NOT NULL,
   PRIMARY KEY  (player_id),
   KEY region (region),
-  KEY src (src)
+  KEY src (src),
+  KEY src_by (src_by)
 ) " . $wpdb->get_charset_collate() . ';');
     update_option('kmpr_env_db', KMPR_ENV_DB, true);
 });
@@ -210,6 +212,10 @@ function kmpr_env_touch($pid, WP_REST_Request $req)
     $src            = kmpr_src_clean($env['src'] ?? '');
     if ($src !== '' && (!$old || $old['src'] === '')) { // the first link that brought this player (games-source.php)
         $row += array('src' => $src, 'src_at' => current_time('mysql', true));
+        $by   = strpos($src, 'friend/') === 0 ? kmpr_send_sender((string) ($env['by'] ?? '')) : ''; // a friend sent the game (games-sends.php)
+        if ($by !== '' && $by !== kmpr_acct_public_id($pid)) {
+            $row['src_by'] = $by;
+        }
     }
     $row['devices'] = substr(implode(',', array_slice($list, -6)), 0, 80);
 
@@ -252,7 +258,7 @@ add_action('kmpr_player_moved', function ($old, $new) {
         $upd += array('country' => $a['country'], 'region' => $a['region'], 'city' => $a['city']);
     }
     if ($b['src'] === '' && $a['src'] !== '') {
-        $upd += array('src' => $a['src'], 'src_at' => $a['src_at']);
+        $upd += array('src' => $a['src'], 'src_at' => $a['src_at'], 'src_by' => $a['src_by']);
     }
     $wpdb->update($t, $upd, array('player_id' => $new));
     $wpdb->delete($t, array('player_id' => $old));

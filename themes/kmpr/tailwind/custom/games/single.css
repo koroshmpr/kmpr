@@ -307,10 +307,25 @@ body:has(.gs-off) .gdock [data-gh-sound] { display: none; }
 @media (hover: hover) { .fav:hover { color: var(--kc-tx); } }
 .gs-top__fav { align-self: center; margin-block: -1rem; margin-inline: auto -0.35rem; font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
 @media (max-width: 639px) {
-	.gs-top__fav { margin-inline: -0.6rem -0.7rem; }
+	.gs-top__fav { margin-inline: auto -0.7rem; } /* heart and plane stay together at the edge */
 	.gs-top__fav [data-fav-t] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023.98px) { .gs-top__fav { display: none; } }
+/* «فرستادن برای دوست» (lib/share.js): the plane beside the heart; its window where the phone has none of its own */
+.gs-top__send { margin-inline: 0.75rem -0.35rem; }
+@media (max-width: 639px) {
+	.gs-top__send { margin-inline: 0 -0.7rem; }
+	.gs-top__meta > a:not(.gs-top__rate) { display: none; } /* the start card shows the genre */
+}
+.snd__to { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.snd__to > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 5.5rem; border-radius: 0.25rem; background: rgb(255 255 255 / 0.06); font-size: 0.95rem; font-weight: 800; color: #e2e8f0; transition: background 0.18s, color 0.18s; }
+.snd__to svg { width: 1.75rem; height: 1.75rem; }
+.snd__to a:first-child svg { color: #38bdf8; }
+.snd__to a:nth-child(2) svg { color: #4ade80; }
+.snd__to .is-ok { color: #4ade80; }
+@media (hover: hover) { .snd__to > :hover { background: rgb(255 255 255 / 0.12); } }
+.snd :is(a, button):focus-visible { outline: 2px solid var(--kc-ac); outline-offset: 2px; }
+.snd__x { min-height: 2.75rem; border-radius: 0.25rem; font-size: 0.95rem; font-weight: 700; color: var(--kc-mu); }
 .fav-say { position: fixed; z-index: 60; inset-inline: 0.75rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: fit-content; max-width: 26rem; margin: 0 auto; padding: 0.25rem 1rem; border: 1px solid var(--kc-line2); border-radius: 0.25rem; background: var(--kc-s2); box-shadow: 0 12px 32px rgb(0 0 0 / 0.45); font-size: 0.95rem; line-height: 1.8; color: var(--kc-tx); animation: fav-say 0.25s ease-out; transition: opacity 0.2s; }
 .fav-say.is-out { opacity: 0; }
 .fav-say a { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; font-weight: 900; color: var(--kc-ac); }

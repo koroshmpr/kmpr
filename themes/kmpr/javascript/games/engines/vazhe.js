@@ -368,13 +368,17 @@ export function mount(stage, api) {
 		const RLM = '\u200f'; // keeps every line right-to-left like the board
 		const grid = r.g.map((g) => RLM + [...mark(g, r.ans)].map((c) => ({ c: '\u{1F7E9}', p: '\u{1F7E8}', a: '\u2B1B' })[c]).join('')).join('\n');
 		const run = streakNow();
-		return `${RLM}واژه روز ${fa(r.day - FIRST_DAY + 1)} — ${r.end === 1 ? fa(r.g.length) : '✗'} از ${fa(ROWS)}${run > 1 ? ` · ${fa(run)} روز پیاپی` : ''}\n${grid}\n${api.gameUrl || window.location.href.split(/[?#]/)[0]}`;
+		return `${RLM}واژه روز ${fa(r.day - FIRST_DAY + 1)} — ${r.end === 1 ? fa(r.g.length) : '✗'} از ${fa(ROWS)}${run > 1 ? ` · ${fa(run)} روز پیاپی` : ''}\n${grid}\n${api.sendUrl}`;
 	};
 	const share = async () => {
 		const text = shareText();
 		try {
-			if (navigator.share && api.touch) return await navigator.share({ text });
+			if (navigator.share && api.touch) {
+				await navigator.share({ text });
+				return api.sent();
+			}
 			await navigator.clipboard.writeText(text);
+			api.sent();
 			api.toast('<span>نتیجه کپی شد؛ برای دوستت بفرست</span>');
 		} catch (e) {
 			if (e && e.name === 'AbortError') return;
