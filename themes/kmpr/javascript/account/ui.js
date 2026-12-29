@@ -3,6 +3,7 @@
  * Real <form>s with correct autocomplete attributes so password managers work; inputs are 16px (no iOS zoom).
  */
 import { C, call, collect, readProfile, adopt, wipe, push, state } from './sync.js';
+import { gentle } from '../games/lib/windows.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const fa = (n) => Number(n || 0).toLocaleString('fa-IR');
@@ -190,7 +191,7 @@ export function openAuth(tab = 'login', note = '') {
 		if (e.target === dlg || e.target.closest('[data-close]')) dlg.close();
 	});
 	dlg.addEventListener('close', () => setTimeout(() => dlg && !dlg.open && dlg.remove(), 200));
-	dlg.showModal();
+	gentle(dlg).showModal();
 	show(tab);
 	return dlg;
 }

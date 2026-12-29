@@ -1,0 +1,12 @@
+/* ==========================================================================
+   Every button answers the finger. Zero specificity (:where), so a button with its own `:active` keeps it and any `scale:`
+   of a game wins («بیبو» has his own ways of being touched). `scale` instead of `transform`: it does not touch what a game places with transform.
+   ========================================================================== */
+:where(.is-arcade) :where(button, summary, [role='button'], .game-shell label):where(:not(:disabled, [aria-disabled='true'], .is-given, [data-gapo], [data-ask-bibo])):active { scale: 0.96; }
+:where(.is-arcade) :where(.kc-card, .gs-top__rate, .gcof__more, .kc-more):active { scale: 0.97; }
+:where(.is-arcade) :where(main a[href].inline-flex, .gfoot__fine a, .fbx-kinds label, .gs-tech summary):active { opacity: 0.6; }
+/* the choices under a message are chips in a label: the chip moves, not the line */
+.fbx-kinds label:active span { scale: 0.95; }
+@media (prefers-reduced-motion: no-preference) {
+	:where(.is-arcade) :where(.kc-card, .gs-top__fav, .game-lb__tab, .gs-top__rate, .gcof__more, .fbx-kinds label span) { transition: scale 0.16s ease-out, opacity 0.16s ease-out; }
+}

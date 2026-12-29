@@ -346,7 +346,21 @@ export async function createShell(root) {
 
 
 	/* --- Screens --- */
+	/** The overlay comes softly over the game, and what covered the game goes softly off it (it runs already). */
+	const dim = () => overlay.hidden && !reduced && overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+	const unveil = () => {
+		if (overlay.hidden || reduced) return;
+		const v = h('<div class="game-shell__veil" aria-hidden="true"></div>');
+		if (poster && poster.isConnected) {
+			const p = poster.cloneNode();
+			p.className = 'game-shell__veil-p';
+			v.append(p);
+		}
+		overlay.after(v);
+		v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => v.remove());
+	};
 	const screen = (html) => {
+		dim();
 		overlay.classList.remove('game-shell__overlay--start');
 		overlay.innerHTML = html;
 		overlay.hidden = false;
@@ -355,6 +369,7 @@ export async function createShell(root) {
 		if (focusable && !api.touch) focusable.focus({ preventScroll: true });
 	};
 	const hideOverlay = () => {
+		unveil();
 		overlay.hidden = true;
 		overlay.innerHTML = '';
 		poster && poster.remove();
@@ -410,6 +425,7 @@ export async function createShell(root) {
 		}
 		overlay.classList.add('game-shell__overlay--start');
 		overlay.innerHTML = startScreen;
+		dim();
 		overlay.hidden = false;
 		overlay.scrollTop = 0;
 		if (poster && !poster.isConnected) overlay.before(poster);

@@ -27,7 +27,7 @@ function kmpr_arcade_install_offer()
 
 /**
  * Script files of a games page from public/js/games/files.json (written by games-js.js): the core, plus one lazily loaded
- * module ('engines/hokm', 'ranks', 'profile').
+ * module ('engines/hokm', 'ranks', 'profile', 'hub-stage').
  */
 function kmpr_games_js_files($lazy = '')
 {
@@ -62,7 +62,7 @@ function kmpr_arcade_assets()
     }
     // Fetched when the worker is installed: only what every page needs. The files of one game are kept once it was opened
     // (`keepFiles` in arcade-sw.js); fetching all of them used to cost ~170 requests behind the first visit.
-    $first = array_merge(array('/public/js/games/index.js', '/public/css/style.css', '/public/css/games.css'), kmpr_games_js_files());
+    $first = array_merge(array('/public/js/games/index.js', '/public/css/style.css', '/public/css/games.css'), kmpr_games_js_files('hub-stage'));
     foreach (array('Yekan-Bakh-FaNum-Regular', 'Yekan_Bakh_FaNum_06_Bold', 'Yekan_Bakh_FaNum_07_Heavy') as $font) {
         $files[] = '/public/fonts/yekanBakh/' . $font . '.woff2';
     }
@@ -323,13 +323,14 @@ add_action('wp_head', function () {
         return;
     }
     echo '<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>' . "\n";
-    // Direction of the page change: back in the history, or from a game to the game center = «kc-back» (styles in hub.css).
-    echo "<script>addEventListener('pagereveal',function(e){var v=e.viewTransition,a=window.navigation&&navigation.activation;if(!v||!v.types||!a||!a.from)return;var hub=/\\/games\\/$/,f=new URL(a.from.url||location.href).pathname;if(a.navigationType==='traverse'?a.entry.index<a.from.index:hub.test(location.pathname)&&!hub.test(f))v.types.add('kc-back')})</script>\n";
+    // Direction of the page change (styles in hub.css): back in the history, up to a parent (game → game center) or to an earlier
+    // tab («پروفایل» → «رتبه‌ها») = «kc-back»; everything else goes on.
+    echo "<script>addEventListener('pagereveal',function(e){var v=e.viewTransition,a=window.navigation&&navigation.activation;if(!v||!v.types||!a||!a.from)return;var f=new URL(a.from.url||location.href).pathname,t=location.pathname;if(a.navigationType==='traverse'?a.entry.index<a.from.index:t!=='/'&&f!==t&&f.indexOf(t)===0||/\\/games\\/ranks\\/$/.test(t)&&/\\/games\\/me\\//.test(f))v.types.add('kc-back')})</script>\n";
     $entry = get_template_directory() . '/public/js/games/index.js';
     if (file_exists($entry)) {
         $uri  = get_template_directory_uri();
         $lazy = is_singular('game') ? 'engines/' . kmpr_game_meta(get_queried_object_id(), 'game_engine', 'jota')
-            : (function_exists('kmpr_is_ranks_page') && kmpr_is_ranks_page() ? 'ranks' : (function_exists('kmpr_is_me_page') && kmpr_is_me_page() ? 'profile' : ''));
+            : (function_exists('kmpr_is_ranks_page') && kmpr_is_ranks_page() ? 'ranks' : (function_exists('kmpr_is_me_page') && kmpr_is_me_page() ? 'profile' : (is_post_type_archive('game') ? 'hub-stage' : '')));
         $prio = is_singular('game') ? '' : ' fetchpriority="low"'; // elsewhere the pictures come first
         foreach (array_merge(array('/public/js/games/index.js?ver=' . filemtime($entry)), kmpr_games_js_files($lazy)) as $f) {
             echo '<link rel="modulepreload" href="' . esc_url($uri . $f) . '"' . $prio . '>' . "\n";

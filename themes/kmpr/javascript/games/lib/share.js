@@ -5,6 +5,7 @@
  * (the id of the leaderboards; store.player.id itself is a key and must never be in a link). Counted in inc/games-sends.php.
  */
 import { store } from './store.js';
+import { gentle } from './windows.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 let of = '', code = '';
@@ -99,7 +100,7 @@ function sheet({ game, url, title, text }) {
 		b.dataset.done = '1';
 	});
 	document.body.append(d);
-	d.showModal();
+	gentle(d).showModal();
 }
 
 document.addEventListener('click', async (e) => {

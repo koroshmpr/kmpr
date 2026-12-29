@@ -9,6 +9,7 @@
 import { fa, h, listeners, reducedMotion } from '../lib/util.js';
 import { foley } from '../lib/foley.js';
 import { letter } from '../lib/gapo-tongue.js';
+import { gentle } from '../lib/windows.js';
 
 const N = 10, HOLE = { x: 350, y: 180, s: 200 }, FLOOR = 700, ROOM = [900, 760];
 const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -352,10 +353,12 @@ export async function open({ onClose, report, house } = {}) {
 		cancelAnimationFrame(raf);
 		ev.off();
 		if (ac) ac.close();
-		[root.style.overflow, root.style.paddingRight] = overflow;
+		d.addEventListener('close', () => {
+			d.remove();
+			[root.style.overflow, root.style.paddingRight] = overflow;
+			if (before && before.focus) before.focus({ preventScroll: true });
+		});
 		d.close();
-		d.remove();
-		if (before && before.focus) before.focus({ preventScroll: true });
 		onClose && onClose(dest);
 		done();
 	};
@@ -364,7 +367,7 @@ export async function open({ onClose, report, house } = {}) {
 	document.body.append(d);
 	root.style.overflow = 'hidden';
 	if (bar > 0) root.style.paddingRight = bar + 'px';
-	d.showModal();
+	gentle(d, { esc: false }).showModal();
 	stage.focus({ preventScroll: true });
 	last = performance.now();
 	raf = requestAnimationFrame(tick);

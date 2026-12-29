@@ -2,6 +2,7 @@
  * «پاس آرکید» subscription dialog (inc/arcade-subscription.php).
  * Opens from any [data-am-go="sub"] button, shows the member state (html.is-sub), places manual / gateway orders.
  */
+import { gentle } from './games/lib/windows.js';
 (() => {
 	const C = window.kmprSub;
 	const d = document;

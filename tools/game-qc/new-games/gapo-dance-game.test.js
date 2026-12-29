@@ -137,6 +137,7 @@ const EYES = () => {
 			end: async () => {
 				ok(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), T + ' no sideways scroll');
 				await page.evaluate(() => document.querySelector('.gg .gg-x').click());
+				await sleep(350); // it fades away
 				ok(await page.evaluate(() => window.__closed === 1 && !document.querySelector('.gg') && document.documentElement.style.overflow === ''), T + ' closed, page free again');
 				ok(!errors.length, T + ' no errors', errors.slice(0, 3).join(' | '));
 				await page.close();

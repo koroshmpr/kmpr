@@ -9,6 +9,7 @@
  */
 import { store } from './store.js';
 import { esc, fa, h } from './util.js';
+import { gentle } from './windows.js';
 
 const KEY = 'kmpr_rate'; // {v: {gameId: stars}, e: {engine: finished rounds}}
 const MIN = 3; // the average is shown from this many votes on (KMPR_GR_MIN)
@@ -189,7 +190,7 @@ function readAnswer(r) {
 	document.body.append(d);
 	d.addEventListener('close', () => d.remove());
 	d.addEventListener('click', (e) => (e.target === d || e.target.closest('[data-x]')) && d.close());
-	d.showModal();
+	gentle(d).showModal();
 	post('/feedback/read', { player_id: store.player.id, id: r.id });
 }
 function answers({ detail }) {
@@ -246,7 +247,7 @@ export function openFeedback({ game = 0, title, kind = 'idea', host = document.b
 	bind(f, message(game, context), THANKS, () => d.close());
 	d.addEventListener('close', () => d.remove());
 	d.addEventListener('click', (e) => (e.target === d || e.target.closest('[data-x]')) && d.close());
-	d.showModal();
+	gentle(d).showModal();
 	f.elements.text.focus();
 	return d;
 }

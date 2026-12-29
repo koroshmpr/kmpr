@@ -98,7 +98,7 @@ const ok = (c, m) => {
 		await click('.gfb [type=submit]');
 		await page.waitForSelector('.gfb .fbx-done', { timeout: 8000 });
 		await click('.gfb .fbx-done button');
-		await sleep(150);
+		await sleep(350);
 		ok(!(await page.$('.gfb')), 'dialog closes');
 
 		await page.goto(`${BASE}/games/tehran-taxi/`, { waitUntil: 'networkidle2' });

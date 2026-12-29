@@ -2,7 +2,7 @@
  * Karcade app layer: service worker (scope /games/), update toast, install encouragement
  * (one line with one button for phones, `offer()`; beforeinstallprompt + iOS sheet), app-bar back button, standalone tweaks, hover/touch prefetch.
  */
-import { esc } from './lib/util.js';
+import { esc, reducedMotion } from './lib/util.js';
 import { step, watchGoing } from './lib/going.js';
 import { reloadOnce } from '../fresh.js';
 import { store } from './lib/store.js';
@@ -13,6 +13,7 @@ import { suggestNicknames } from './lib/nicknames.js';
 import { howBibo } from './lib/how-bibo.js';
 import { ready as myCode } from './lib/share.js';
 import { claimName, freeNamesHtml, nameNews } from './lib/identity.js';
+import { gentle } from './lib/windows.js';
 
 const BASE = (() => {
 	const m = location.pathname.match(/^(.*?\/games\/)/);
@@ -538,11 +539,25 @@ function appNav() {
 	);
 	// Overflow menu: close on outside click / Esc.
 	const more = document.querySelector('[data-gh-more]');
+	let fold = () => {};
 	if (more) {
-		document.addEventListener('click', (e) => more.open && !more.contains(e.target) && (more.open = false));
-		document.addEventListener('keydown', (e) => e.key === 'Escape' && (more.open = false));
+		fold = () => {
+			if (!more.open || more.classList.contains('is-closing')) return;
+			more.classList.add('is-closing');
+			setTimeout(() => {
+				more.open = false;
+				more.classList.remove('is-closing');
+			}, reducedMotion() ? 0 : 130);
+		};
+		more.querySelector('summary').addEventListener('click', (e) => {
+			if (!more.open) return;
+			e.preventDefault();
+			fold();
+		});
+		document.addEventListener('click', (e) => !more.contains(e.target) && fold());
+		document.addEventListener('keydown', (e) => e.key === 'Escape' && fold());
 		// Any choice closes the menu (sound stays open: it shows its new state).
-		more.addEventListener('click', (e) => e.target.closest('.gh__menu a, .gh__menu button') && !e.target.closest('[data-keep]') && (more.open = false));
+		more.addEventListener('click', (e) => e.target.closest('.gh__menu a, .gh__menu button') && !e.target.closest('[data-keep]') && fold());
 	}
 	// Guide popover (single game page): opened from the dock, the ⋮ menu and the shell's bottom bar.
 	const how = document.getElementById('gs-how');
@@ -553,7 +568,7 @@ function appNav() {
 	});
 	document.querySelectorAll('[data-gh-install-menu]').forEach((b) =>
 		b.addEventListener('click', () => {
-			if (more) more.open = false;
+			fold();
 			openInstall();
 		})
 	);
@@ -685,6 +700,7 @@ async function devicePlayer() {
 		${window.kmprAccount && !window.kmprAccount.user ? '<p class="gc-hello__acct"><span>قبلاً بازی کرده‌ای؟</span> <button type="button" data-acct-link="enter">کد دارم</button> <button type="button" data-acct-open>ورود با ایمیل</button></p>' : ''}
 	</form>`;
 	document.body.appendChild(d);
+	gentle(d, { esc: false }).addEventListener('close', () => d.remove());
 	d.addEventListener('cancel', (e) => e.preventDefault()); // nickname is required once
 	d.querySelector('[data-avs]').addEventListener('click', (e) => {
 		const b = e.target.closest('[data-st]');
@@ -713,7 +729,6 @@ async function devicePlayer() {
 			return;
 		}
 		d.close();
-		setTimeout(() => d.remove(), 300);
 		startPresence();
 	});
 	d.showModal();

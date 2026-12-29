@@ -10,6 +10,7 @@ import { C, call } from './sync.js';
 import { esc, openAuth } from './ui.js';
 import { toast } from './toast.js';
 import { offerPush, question, answer } from './push.js';
+import { gentle } from '../games/lib/windows.js';
 
 const on = () => !!(C.rest && C.friends && C.user);
 const GAP = 180000; // the server lets one friend be asked again after this time
@@ -158,7 +159,7 @@ export async function sheet(game, code) {
 			const n = room(code).size;
 			resolve(n ? { ok: true, sent: n } : { ok: false, reason: 'cancel' });
 		});
-		d.showModal();
+		gentle(d).showModal();
 	});
 }
 
@@ -190,7 +191,7 @@ export function choose(f, games) {
 		d.remove();
 		if (go) start(f.id, game);
 	});
-	d.showModal();
+	gentle(d).showModal();
 }
 /** Buttons of doors.js for somebody who is my friend: «دعوت به بازی» in a list, «یک دست دیگر» at the end of a match. */
 document.addEventListener('click', async (e) => {

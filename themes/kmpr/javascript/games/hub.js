@@ -9,15 +9,10 @@ import { api as rest, online } from './lib/api.js';
 import { avatarSvg } from './lib/avatar.js';
 import { playDays } from './lib/streak.js';
 import { fa, esc } from './lib/util.js';
-import { drawHero } from './lib/hero.js';
 import { wallLight } from './lib/wall-light.js';
-import { gapo } from './lib/gapo.js';
 import { foundCount, secrets } from './lib/secrets.js';
-import { lobbyChat } from './lib/lobby-chat.js';
 import { friendSlot } from './lib/friend-button.js';
 import { askButton, initAsks } from './lib/ask.js';
-import { askStage } from './lib/ask-stage.js';
-import { hubMusic } from './lib/hub-music.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -730,20 +725,19 @@ function gridFilter() {
 	const apply = (cat, animate) => {
 		const pill = pills.find((p) => p.dataset.gcFilter === cat) || pills[0];
 		now = cat = pill.dataset.gcFilter;
-		let n = 0;
-		list().forEach((li) => {
-			const ok = cat === 'all' || li.dataset.cats.split(' ').includes(cat);
-			li.hidden = !ok;
+		const shown = list().filter((li) => {
+			li.hidden = cat !== 'all' && !li.dataset.cats.split(' ').includes(cat);
 			li.classList.remove('is-in');
-			if (ok) {
-				if (!reduced && animate) {
-					li.style.setProperty('--i', String(Math.min(n, 12)));
-					void li.offsetWidth;
-					li.classList.add('is-in');
-				}
-				n++;
-			}
+			return !li.hidden;
 		});
+		const n = shown.length;
+		if (!reduced && animate) {
+			void all.offsetWidth; // once for the whole wall, so that the entrance starts again
+			shown.forEach((li, i) => {
+				li.style.setProperty('--i', String(Math.min(i, 12)));
+				li.classList.add('is-in');
+			});
+		}
 		pills.forEach((p) => {
 			const on = p === pill;
 			p.classList.toggle('is-on', on);
@@ -821,18 +815,6 @@ function presence() {
 	});
 }
 
-/* spotlight: animated pixel Korosh (running in place) when the featured game has no cover */
-function heroArt() {
-	document.querySelectorAll('[data-hero-art]').forEach((c) => {
-		const ctx = c.getContext('2d');
-		ctx.scale(4, 4); // vector hero on a 4× canvas: crisp when CSS scales it up
-		const t0 = performance.now();
-		const paint = () => { ctx.clearRect(0, 0, 36, 56); drawHero(ctx, 18, 22, 'big', 'coffee', 'run', 1, 1, 1, (performance.now() - t0) / 450); };
-		paint();
-		if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) { const loop = () => { paint(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
-	});
-}
-
 export function initHub() {
 	try {
 		games = JSON.parse(($('[data-arcade-games]') || {}).textContent || '[]');
@@ -846,10 +828,8 @@ export function initHub() {
 	lobbyStart();
 	lobby(); // before initAsks: it says whether the list is empty
 	initAsks(soft);
-	lobbyChat();
 	tabs();
 	presence();
-	heroArt();
 	quickPlay();
 	gridFilter();
 	secrets();
@@ -857,9 +837,8 @@ export function initHub() {
 	addEventListener('kmpr:secret-found', gamesCount);
 	$$('.kc-wall').forEach(wallLight);
 	machine();
-	gapo($('[data-parade]'));
-	askStage($('#suggest'));
-	hubMusic($('[data-arcade-hub]'));
+	// «بیبو», the music and the chat are only on the hub (and in his house): not in the core that every game page loads
+	if ($('[data-parade], [data-chat], [data-ask-stage], [data-kc-music]')) import('./hub-stage.js').then(({ initStage }) => initStage()).catch(() => {});
 	// nothing of the hub moves or paints behind a secret game
 	window.addEventListener('kmpr:hub-hush', (e) => $('[data-arcade-hub]').classList.toggle('is-hushed', e.detail));
 	window.addEventListener('kmpr:profile-changed', () => renderAll());

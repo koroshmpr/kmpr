@@ -4,7 +4,7 @@
  * Frames are the symbols kc-gapo-a … -e in template-parts/games/hub.php.
  */
 import { store } from './store.js';
-import { foley } from './foley.js';
+import { ac, voice } from './voice.js';
 import { BEAT, dancer, deck, music } from './gapo-dance.js';
 import { acts, ARMS, FIGHTS } from './gapo-acts.js';
 import { has, LIST, tired, unlock } from './secrets.js';
@@ -17,18 +17,9 @@ import { band, cue } from './hub-music.js';
 import { letter, PHRASE } from './gapo-tongue.js';
 import { hear, knows, MEAN } from './gapo-words.js';
 
+export { voice };
 const any = (a) => a[Math.floor(Math.random() * a.length)];
 
-/** Runs fn with the instruments, if the site's sound is on. One context for him, wherever he is. */
-let ac = null, fol = null;
-export const voice = (fn, force = false) => { // force: the visitor asked to hear him
-	if (!force && !store.player.sound) return null;
-	try {
-		if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); fol = foley(ac, ac.destination); }
-		if (ac.state !== 'running') ac.resume();
-		return fn(fol);
-	} catch (e) { return null; }
-};
 /** The hub's song out of somebody's headphones: only the hiss and the tinny top of it, very soft. on = false stops it. */
 let tin = null, asked = 0;
 export function leak(on) {

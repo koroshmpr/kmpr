@@ -1,4 +1,5 @@
 /** What the secret games share around the picture: stylesheets on demand, a locked page, the icons, one switch for the sound. */
+import { gentle } from '../lib/windows.js';
 export const MUTE = 'kmpr_gapo_mute';
 const V = { 'gapo-guard': 3, 'gapo-dream': 1, 'gapo-versus': 1, 'gapo-maestro': 1, 'gapo-dance': 1 }; // raise when the stylesheet changes
 export const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -23,12 +24,14 @@ export function page(d) {
 	document.body.append(d);
 	root.style.overflow = 'hidden';
 	if (bar > 0) root.style.paddingRight = bar + 'px';
-	d.showModal();
+	gentle(d, { esc: false }).showModal();
 	return () => {
+		d.addEventListener('close', () => {
+			d.remove();
+			[root.style.overflow, root.style.paddingRight] = old;
+			if (before && before.isConnected && before.focus) before.focus({ preventScroll: true });
+		});
 		d.close();
-		d.remove();
-		[root.style.overflow, root.style.paddingRight] = old;
-		if (before && before.isConnected && before.focus) before.focus({ preventScroll: true });
 	};
 }
 export const ICON = {

@@ -5,6 +5,7 @@
 import { store } from './store.js';
 import { online } from './api.js';
 import { esc } from './util.js';
+import { gentle } from './windows.js';
 
 const TOLD = 'kmpr_name_told';
 const accounts = () => window.kmprAccounts;
@@ -44,7 +45,6 @@ export function askName(taken) {
 	const err = d.querySelector('[data-err]'), sug = d.querySelector('[data-sug]'), input = d.querySelector('input'), go = d.querySelector('[type=submit]');
 	const close = () => {
 		d.close();
-		d.remove();
 	};
 	d.addEventListener('click', (e) => {
 		const b = e.target.closest('[data-nick]');
@@ -65,7 +65,7 @@ export function askName(taken) {
 		err.textContent = r.message;
 		sug.innerHTML = freeNamesHtml(r.suggest);
 	});
-	d.showModal();
+	gentle(d).showModal();
 	// free names close to it; and should the other one have left it meanwhile, it is simply theirs
 	claimName(taken).then((r) => (r.ok ? close() : input.value || (sug.innerHTML = freeNamesHtml(r.suggest))));
 }

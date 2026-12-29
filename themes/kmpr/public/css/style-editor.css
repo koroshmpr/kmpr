@@ -1138,6 +1138,92 @@ html {
 .game-shell[data-state='idle'] .game-shell__stage:has(+ .game-shell__poster) *, :is(.anim-off, .anim-still), :is(.anim-off, .anim-still) *, :is(.anim-off, .anim-still)::before, :is(.anim-off, .anim-still)::after, :is(.anim-off, .anim-still) *::before, :is(.anim-off, .anim-still) *::after {
   animation-play-state: paused !important;
 }
+dialog.is-closing {
+  pointer-events: none;
+  animation: win-out 0.17s ease-in both;
+}
+dialog.is-closing::backdrop {
+  opacity: 0;
+  transition: opacity 0.17s ease-in;
+}
+:is(.gc-hello, .gfb, .ka-dlg, .am-modal, .kc-found, .arcade-dialog)[open]::backdrop {
+  animation: win-dim 0.22s ease-out;
+}
+:is(.gfb, .kc-found)[open]:not(.is-closing) {
+  animation: win-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.gg[open]:not(.is-closing) {
+  animation: win-dim 0.25s ease-out;
+}
+.gg.is-closing {
+  animation-name: win-gone;
+}
+@keyframes win-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+@keyframes win-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@keyframes win-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes win-gone {
+  to {
+    opacity: 0;
+  }
+}
+.gs-pop {
+  opacity: 0;
+  transition: opacity 0.17s ease-in, overlay 0.17s allow-discrete, display 0.17s allow-discrete;
+}
+.gs-pop::backdrop {
+  opacity: 0;
+  transition: opacity 0.17s ease-in, overlay 0.17s allow-discrete, display 0.17s allow-discrete;
+}
+.gs-pop:popover-open {
+  opacity: 1;
+  animation: win-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.gs-pop:popover-open::backdrop {
+  opacity: 1;
+  animation: win-dim 0.22s ease-out;
+}
+.gh__more[open] .gh__menu {
+  transform-origin: 0 0;
+  animation: win-menu 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.gh__more.is-closing .gh__menu {
+  pointer-events: none;
+  animation: win-menu-out 0.13s ease-in both;
+}
+@keyframes win-menu {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+@keyframes win-menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.is-closing, :is(.gfb, .kc-found, .gg)[open], .gs-pop:popover-open, .gh__more .gh__menu {
+    animation: none !important;
+  }
+  .gs-pop, .gs-pop::backdrop {
+    transition: none;
+  }
+}
 .kmpr-tabbar {
   bottom: max(0.75rem, env(safe-area-inset-bottom));
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;

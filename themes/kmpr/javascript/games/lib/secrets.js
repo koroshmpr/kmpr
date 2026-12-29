@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { going } from './going.js';
 import { store } from './store.js';
 import { fa, h } from './util.js';
+import { gentle } from './windows.js';
 
 const KEY = 'kmpr_secrets';
 const face = (f) => `<svg viewBox="0 0 10 10" aria-hidden="true"><use href="#kc-gapo-${f}"/></svg>`;
@@ -199,14 +200,14 @@ export async function unlock(id) {
 	note(id, 'open');
 	const d = h(`<dialog class="kc-found" data-of="${g.id}" dir="rtl" aria-labelledby="kc-found-t"><div class="kc-found__top"><span class="kc-found__f">${face(g.face)}</span></div><div class="kc-found__b"><p class="kc-found__k">دستاورد مخفی: ${g.ach}</p><h2 id="kc-found-t">${g.title}</h2><p>${g.why}</p><p class="kc-found__n">از حالا بین بقیهٔ بازی‌هاست.</p><div><button type="button" class="kc-btn kc-btn--p" data-go>${g.go}</button><button type="button" class="kc-btn kc-btn--g" data-no>بعداً</button></div></div></dialog>`);
 	document.body.append(d);
-	d.showModal();
+	d.addEventListener('close', () => d.remove());
+	gentle(d).showModal();
 	const yes = await new Promise((r) => {
 		d.querySelector('[data-go]').onclick = () => r(true);
 		d.querySelector('[data-no]').onclick = () => r(false);
 		d.addEventListener('close', () => r(false));
 	});
 	d.close();
-	d.remove();
 	if (yes) await play(id);
 }
 

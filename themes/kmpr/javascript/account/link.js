@@ -7,6 +7,7 @@ import { C, call, collect, readProfile, writeProfile, adopt, push } from './sync
 import { esc, fa, openAuth, forgetPages } from './ui.js';
 import { toast } from './toast.js';
 import { qrSvg } from './qr.js';
+import { gentle } from '../games/lib/windows.js';
 
 const WAIT = 'kmpr_link_wait'; // this guest has shown a code or handed over: maybe the server made an account of it meanwhile
 const TOKEN = /^[0-9a-f]{40}$/;
@@ -48,7 +49,7 @@ function sheet(title, html, onClose) {
 		setTimeout(() => d.remove(), 200);
 	});
 	document.body.appendChild(d);
-	d.showModal();
+	gentle(d).showModal();
 	return { d, body: d.querySelector('[data-body]') };
 }
 const busy = (b, on) => {

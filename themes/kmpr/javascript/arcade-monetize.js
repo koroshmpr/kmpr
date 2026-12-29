@@ -8,6 +8,7 @@
  *  - pre-signup dialog → POST /arcade/presignup (never a payment)
  */
 import './arcade-sub.js'; // same file, one request (each part runs only with its own config)
+import { gentle } from './games/lib/windows.js';
 
 (() => {
 	const C = window.kmprAM;
@@ -136,6 +137,7 @@ import './arcade-sub.js'; // same file, one request (each part runs only with it
 		el.dataset.tone = tone || '';
 	};
 	if (modal) {
+		gentle(modal);
 		// Keep keys inside the dialog away from the game shell's key handlers.
 		modal.addEventListener('keydown', (e) => e.stopPropagation());
 		modal.addEventListener('click', (e) => {
@@ -298,6 +300,7 @@ import './arcade-sub.js'; // same file, one request (each part runs only with it
 		}, 1800);
 	};
 	if (sup) {
+		gentle(sup);
 		sup.addEventListener('keydown', (e) => e.stopPropagation());
 		const no = () => {
 			set(LS, SK, String(Date.now() + 30 * 864e5));

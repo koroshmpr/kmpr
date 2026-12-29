@@ -178,7 +178,7 @@ const KINDS = { hole: 1, crate: 1, puddle: 1, dog: 1, branch: 1, crab: 1, melon:
 		z = await st();
 		ok(z.tracks === 0 && !z.on, 'mute');
 		await page.keyboard.press('Escape');
-		await sleep(200);
+		await sleep(350);
 		ok(await page.evaluate(() => !document.querySelector('.gg') && window.__closed === 1 && document.activeElement === window.__a && Math.abs(scrollY - window.__y) < 2 && !document.documentElement.style.overflow), 'Esc closes, focus and scroll given back');
 		await open(true);
 		await sleep(500);
@@ -197,7 +197,7 @@ const KINDS = { hole: 1, crate: 1, puddle: 1, dog: 1, branch: 1, crab: 1, melon:
 		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 		ok(r.p95 < 25 && r.still < 0.08 && r.jump < 4, 'smooth', `p95 ${r.p95.toFixed(1)} ms, max ${r.max.toFixed(1)}, standing still ${(r.still * 100).toFixed(1)}%, biggest step ${r.jump.toFixed(1)}× the mean`);
 		await click('.gg-x');
-		await sleep(150);
+		await sleep(350);
 		ok(await page.evaluate(() => !document.querySelector('.gg')), '× closes');
 
 		// reduced motion

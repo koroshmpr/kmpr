@@ -194,7 +194,7 @@ const ok = (c, t, x = '') => { if (!c) fails++; console.log(`${c ? '  ok  ' : ' 
 		ok(r.p95 < 25 && r.n > 3, 'smooth', `${r.n} turns, p95 ${r.p95.toFixed(1)} ms, max ${r.max.toFixed(1)}, long tasks ${r.long.length ? r.long.join('+') : 'none'}`);
 		ok(await page.evaluate(() => window.__max === 1 && document.documentElement.scrollWidth <= innerWidth), 'never two songs, no sideways scroll');
 		await press('.gg-x');
-		await sleep(150);
+		await sleep(350);
 		ok(await page.evaluate(() => !document.querySelector('.gg')), '× closes');
 		if (name === 'p390') {
 			await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);

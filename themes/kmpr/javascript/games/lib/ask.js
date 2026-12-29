@@ -12,6 +12,7 @@ import { avatarSvg } from './avatar.js';
 import { leave } from './going.js';
 import { tokenOf } from './rooms.js';
 import { esc, h } from './util.js';
+import { gentle } from './windows.js';
 
 const friends = () => window.kmprFriends || {};
 const isFriend = (id) => friends().state?.(id) === 'friends';
@@ -62,7 +63,7 @@ function choose({ id, name, av, where }) {
 		go.disabled = false;
 		err.textContent = (r && r.message) || 'فرستاده نشد. اینترنتت را نگاه کن و دوباره بزن.';
 	});
-	d.showModal();
+	gentle(d).showModal();
 	list.querySelector(':checked').closest('.lb-game').scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
 }
 

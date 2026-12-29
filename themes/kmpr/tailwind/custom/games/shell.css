@@ -103,6 +103,26 @@ html.game-lock body {
 .game-shell__overlay[hidden] {
 	display: none;
 }
+/* what is left of the overlay for a moment after the game has started (shell.js) */
+.game-shell__veil {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	pointer-events: none;
+}
+.game-shell__veil-p {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.game-shell__veil::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(ellipse at center, rgb(2 6 23 / 0.82), rgb(2 6 23 / 0.95));
+}
 .game-screen {
 	width: 100%;
 	max-width: 28rem;

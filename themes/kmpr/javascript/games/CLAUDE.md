@@ -546,3 +546,10 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - A result that goes to a friend uses `api.sendUrl` instead of `api.gameUrl`, then `api.sent()`. Room links stay as they are.
 - `inc/games-sends.php`: table `kmpr_game_sends` (day, sender, game, sent, came); the sender of a new player = `kmpr_player_env.src_by`. Own look at one's own link and unknown senders are not counted. All friend links are one row «دوستان» in `kmpr_src_rows()`; who sent = panel home «چه کسانی آمده‌اند › دوستان» and the page of a player.
 - Test: `tools/game-qc/new-games/send.test.js [p360 p390 l844 d1280]`.
+
+## 2026-12-29 — press, windows, page changes, a lighter core
+- **Press:** `tailwind/custom/games/press.css` gives every button of the Game Center a small `scale` while it is pressed, with zero specificity: a button with its own `:active` or `scale` keeps it. Text links get `opacity`. «بیبو» is left out (`[data-gapo]`, `[data-ask-bibo]`).
+- **Windows:** `gentle(d)` from `lib/windows.js` before `showModal()`: `d.close()`, Esc and `<form method="dialog">` add `is-closing`, fade for 170 ms and close then. Remove the element in its `close` event, never right after `d.close()`. A window that handles `cancel` itself: `gentle(d, { esc: false })`. Styles: end of `tailwind/custom/motion.css` (also `.gs-pop` and the ⋮ menu). Tests wait 350 ms before they say a window is gone.
+- **Into a game:** `shell.js` puts a `.game-shell__veil` (what covered the game) over the stage for 240 ms; `overlay.hidden` is true at once as before.
+- **Page changes:** `kc-back` = back in the history, up to a parent address, or «پروفایل» → «رتبه‌ها» (inline script in `inc/games-pwa.php`).
+- **`hub-stage.js`:** Bibo, the hub's music, the ask stage and the lobby chat are only on the hub. Never import `gapo.js` or `hub-music.js` from a module of the core; his voice alone is in `lib/voice.js`. The core went from 380 to 256 KB (gzip 130 → 89).
