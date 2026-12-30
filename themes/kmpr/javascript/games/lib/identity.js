@@ -19,7 +19,7 @@ export async function claimName(nick, avatar) {
 	const res = await Promise.race([online.profile({ player_id: store.player.id, nickname: nick, ...(avatar ? { avatar } : {}) }).catch(() => null), slow]);
 	if (res && !res.ok && /^name_/.test(res.code || '')) return { ok: false, message: res.message, suggest: res.suggest || [] };
 	store.set('nickname', (res && res.ok && res.profile && res.profile.nickname) || nick);
-	if (avatar) store.set('avatar', avatar);
+	if (avatar) store.set('avatar', { ...avatar, at: (res && res.at) || Date.now() });
 	window.dispatchEvent(new CustomEvent('kmpr:profile-changed'));
 	return { ok: true };
 }

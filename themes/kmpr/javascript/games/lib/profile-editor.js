@@ -138,7 +138,7 @@ export function profileEditor(onSaved) {
 			return;
 		}
 		store.set('nickname', (res.profile && res.profile.nickname) || nick);
-		store.set('avatar', draft);
+		store.set('avatar', { ...draft, at: res.at || Date.now() }); // `at`: the newest choice wins on every device (account/sync.js)
 		if (res.profile && res.profile.player) store.set('hash', res.profile.player);
 		save.dataset.state = 'done';
 		if (navigator.vibrate) navigator.vibrate(12);

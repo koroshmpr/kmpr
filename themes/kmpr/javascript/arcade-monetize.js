@@ -290,8 +290,8 @@ import { gentle } from './games/lib/windows.js';
 		}
 		clearTimeout(supTimer);
 		supTimer = setTimeout(() => {
-			// The player may be typing a nickname, or another dialog may be open: wait for a later round.
-			const busy = d.querySelector('dialog[open], [aria-modal="true"]:not([hidden])') || d.querySelector('[data-nick-form]') || (d.activeElement && d.activeElement.matches('input, textarea'));
+			// The player may be typing a nickname, or another dialog may be open, or a cup is being celebrated ([data-am-wait]): wait for a later round.
+			const busy = d.querySelector('dialog[open], [aria-modal="true"]:not([hidden])') || d.querySelector('[data-nick-form], [data-am-wait]:not([hidden])') || (d.activeElement && d.activeElement.matches('input, textarea'));
 			if (busy || !plan) return;
 			set(LS, SK, String(Date.now() + 7 * 864e5));
 			sup.showModal();

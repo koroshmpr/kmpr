@@ -88,12 +88,13 @@ foreach (array(3, 4) as $np) {
     } else {
         // partners: c came with the link of b, d takes a free chair; a asks to change places
         $c = $call('POST', "$kind/$code/join", $who(3, array('by' => 1)));
-        $s = array_column($raw($code)['players'], 'seat', 'nick');
+        $n = array_column($raw($code)['players'], 'nick'); // in the order they came; a taken name gets a number from the server
+        $s = array_combine(array('QC1', 'QC2', 'QC3'), array_column($raw($code)['players'], 'seat'));
         $ok($c['ok'] && ($s['QC3'] ^ 2) === $s['QC2'] && strpos($a['share'], 'by=0') !== false && !empty($c['players'][2]['mate']), '4: whoever comes with the link of a friend sits opposite that friend', wp_json_encode($s));
         $q = $mv($a, array('a' => 'seat', 'c' => $s['QC2']));
-        $ok($q['ok'] && $q['state']['chairs']['sent']['nick'] === 'QC2' && $get($b)['state']['chairs']['ask']['nick'] === 'QC1', '4: a taken chair: its person is asked');
+        $ok($q['ok'] && $q['state']['chairs']['sent']['nick'] === $n[1] && $get($b)['state']['chairs']['ask']['nick'] === $n[0], '4: a taken chair: its person is asked');
         $z = $mv($b, array('a' => 'swap', 'c' => 0, 'y' => 1));
-        $t = array_column($raw($code)['players'], 'seat', 'nick');
+        $t = array_combine(array('QC1', 'QC2', 'QC3'), array_column($raw($code)['players'], 'seat'));
         $ok($z['ok'] && $t['QC1'] === $s['QC2'] && $t['QC2'] === $s['QC1'], '4: «باشه»: the two change places', wp_json_encode($t));
         $call('POST', "$kind/$code/leave", array(), $c['token']);
         $ok(count($raw($code)['players']) === 2, '4: leaving the lobby frees the chair');

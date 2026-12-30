@@ -903,7 +903,12 @@ add_action('rest_api_init', function () {
             }
             $wpdb->update(kmpr_games_players_table(), $data, array('player_id' => $pid));
             delete_transient('kmpr_games_top_players');
-            return array('ok' => true, 'profile' => kmpr_game_profile_public(kmpr_game_profile_row($pid)));
+            $at  = (int) (microtime(true) * 1000);
+            $uid = get_current_user_id();
+            if (isset($data['avatar']) && $uid && function_exists('kmpr_acct_set_avatar') && kmpr_acct_pid($uid) === $pid) {
+                kmpr_acct_set_avatar($uid, $data['avatar'], $at);
+            }
+            return array('ok' => true, 'at' => $at, 'profile' => kmpr_game_profile_public(kmpr_game_profile_row($pid)));
         },
     ));
 

@@ -1,0 +1,130 @@
+/* games: air-hockey («ایرهاکی») — bar of four players, pages of the league and the showcase */
+.ah-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5rem; width: 100%; }
+.ah-side { display: grid; gap: 0.2rem; min-width: 0; padding: 0.3rem 0.4rem; border-radius: 0.3rem; background: #17243d; border-inline-start: 4px solid #f5a524; }
+.ah-side--1 { border-inline-start: 0; border-inline-end: 4px solid #38bdf8; }
+.ah-who { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.ah-side--1 .ah-who { flex-direction: row-reverse; }
+.ah-who svg { width: 1.55rem; height: 1.55rem; }
+.ah-who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; font-weight: 800; color: #dbe3ef; }
+.ah-who.is-me b { color: #ffd685; }
+.ah-who.is-off { opacity: 0.55; }
+.ah-score { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: 1.7rem; font-weight: 900; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.ah-score i { color: #64748b; font-style: normal; font-size: 1.2rem; }
+.ah-lobby { width: 4.6rem; height: auto; }
+
+/* a phone on its side: bar and menu stand beside the table */
+.ah-stage .mx.is-short { flex-direction: row; }
+.ah-stage .is-short [data-bar] { flex: none; flex-direction: column; justify-content: center; align-items: stretch; width: 9rem; padding: 0.5rem; text-align: center; }
+.ah-stage .is-short .mx-foot { flex: none; flex-direction: column; justify-content: center; width: 7.5rem; padding: 0.5rem; text-align: center; }
+.ah-stage .is-short .ah-bar { grid-template-columns: minmax(0, 1fr); }
+.ah-stage .is-short .ah-score { justify-content: center; }
+.ah-stage .is-short .ah-side--1 .ah-who { flex-direction: row; }
+.ah-stage .is-short .ah-side--1 { border-inline-end: 0; border-inline-start: 4px solid #38bdf8; }
+
+.ahl { position: absolute; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain; background: #0d1629; color: #dbe3ef; text-align: start; container-type: inline-size; }
+.ahl[hidden] { display: none; }
+.ahl__in { display: grid; gap: 0.9rem; width: 100%; max-width: 60rem; min-height: 100%; margin-inline: auto; padding: 0.9rem; align-content: start; }
+.ahl-top { display: flex; flex-direction: row-reverse; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.ahl-top > div { min-width: 0; }
+.ahl-top p { margin: 0.15rem 0 0; font-size: 0.88rem; line-height: 1.8; color: #b6c4db; }
+.ahl-top button { flex: none; }
+.ahl-title { margin: 0; font-size: 1.35rem; font-weight: 900; line-height: 1.5; color: #fff; outline: none; }
+.ahl-cups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.ahl-cups button { display: grid; justify-items: center; gap: 0.2rem; width: 100%; min-height: 3.6rem; padding: 0.4rem 0.1rem; border-radius: 0.3rem; background: #17243d; font-size: 0.74rem; font-weight: 800; color: #dbe3ef; border-bottom: 3px solid transparent; touch-action: manipulation; }
+.ahl-cups button[aria-pressed='true'] { background: #24365a; border-color: #ffd34d; color: #fff; }
+.ahl-cups button.is-locked { color: #8494b0; cursor: default; }
+.ahl-cols { display: grid; gap: 0.9rem; }
+.ahl-next { display: grid; justify-items: center; align-content: center; gap: 0.45rem; padding: 1rem 0.9rem; border-radius: 0.4rem; background: color-mix(in srgb, var(--c) 22%, #14203a); text-align: center; }
+.ahl-next h3 { margin: 0; font-size: 1.25rem; font-weight: 900; color: #fff; }
+.ahl-next p { margin: 0; max-width: 24rem; font-size: 0.92rem; line-height: 1.9; }
+.ahl-go { width: 100%; min-height: 3.1rem; padding: 0.5rem 1rem; border-radius: 0.3rem; background: #ffc233; color: #1a1204; font-size: 1.05rem; font-weight: 900; touch-action: manipulation; }
+.ahl-go:hover { background: #ffd15f; }
+.ahl-next .ahl-go { max-width: 20rem; margin-top: 0.3rem; }
+.ahl-kick { font-weight: 800; color: var(--c); }
+.ahl-note { font-size: 0.82rem !important; color: #ffd9a0; }
+.ahl-duel { display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.ahl-duel i { width: 0.9rem; height: 0.9rem; border: 3px solid #cbd5e1; border-radius: 50%; background: #fff; }
+.ah-face { display: block; flex: none; }
+.ahl-side { display: grid; align-content: start; gap: 0.6rem; min-width: 0; }
+.ahl-table { display: grid; gap: 2px; }
+.ahl-row { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 2.3rem 2.1rem 3rem 2.9rem; align-items: center; min-height: 2.5rem; padding-inline: 0.3rem; background: #17243d; font-size: 0.86rem; text-align: center; font-variant-numeric: tabular-nums; animation: ahl-slide 0.6s 0.35s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+.ahl-row:first-of-type { min-height: 2rem; }
+.ahl-row--h { min-height: 1.9rem; background: none; font-size: 0.74rem; font-weight: 700; color: #9fb0cc; animation: none; }
+.ahl-row.is-me { position: relative; z-index: 1; background: #3a2f1c; color: #ffe6b5; }
+.ahl-row > :first-child { display: flex; align-items: center; justify-content: center; gap: 0.25rem; font-weight: 900; }
+.ahl-name { display: flex; align-items: center; gap: 0.45rem; min-width: 0; text-align: start; }
+.ahl-name b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; color: #fff; }
+.ahl-row i { width: 0; height: 0; border: 4px solid transparent; }
+.ahl-row i.is-up { border-bottom-color: #4ade80; transform: translateY(-2px); }
+.ahl-row i.is-down { border-top-color: #fb7185; transform: translateY(2px); }
+@keyframes ahl-slide { from { transform: translateY(calc(var(--from, 0) * (100% + 2px))); } }
+.ahl-sub { margin: 0; font-size: 0.8rem; font-weight: 700; color: #9fb0cc; }
+.ahl-res { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.ahl-res li { display: grid; grid-template-columns: minmax(0, 1fr) 1.6rem 1.6rem minmax(0, 1fr); align-items: center; gap: 0.25rem; font-size: 0.82rem; }
+.ahl-res span { display: flex; align-items: center; gap: 0.35rem; min-width: 0; color: #9fb0cc; }
+.ahl-res li > :first-child { justify-content: flex-end; }
+.ahl-res .is-w { font-weight: 800; color: #fff; }
+.ahl-res b { padding: 0.15rem 0; border-radius: 0.2rem; background: #24365a; text-align: center; color: #fff; }
+.ahl-case { justify-self: stretch; }
+
+.ahl.is-end .ahl__in { align-content: center; }
+.ahl-end { position: relative; display: grid; justify-items: center; gap: 0.6rem; text-align: center; }
+.ahl-end > p { margin: 0; font-size: 0.95rem; line-height: 1.9; }
+.ahl-end > .ahl-cup { animation: ahl-drop 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.ahl-end .ahl-title { font-size: 1.6rem; }
+.ahl-prizes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
+.ahl-prize { display: grid; justify-items: center; align-content: start; gap: 0.25rem; min-width: 9.5rem; padding: 0.8rem; border-radius: 0.4rem; background: #1b2a47; }
+.ahl-prize small { color: #ffd34d; font-weight: 800; font-size: 0.78rem; }
+.ahl-prize b { color: #fff; font-size: 1.02rem; font-weight: 900; }
+.ahl-prize .ahl-pic { display: grid; place-items: center; height: 7rem; animation: ahl-reveal 1s 0.9s both; }
+.ahl-prize:nth-child(2) .ahl-pic { animation-delay: 1.4s; }
+.ahl-prize:nth-child(3) .ahl-pic { animation-delay: 1.9s; }
+.ahl-prize canvas { width: 7rem; height: auto; border-radius: 0.3rem; }
+.ahl-acts { display: grid; gap: 0.5rem; width: min(100%, 20rem); margin-top: 0.4rem; }
+@keyframes ahl-drop { from { transform: translateY(-70cqi) rotate(-14deg); } }
+@keyframes ahl-reveal { 0% { filter: brightness(0) opacity(0.6); transform: scale(0.8); } 55% { filter: brightness(0) opacity(0.6); transform: scale(1.06) rotate(-4deg); } 75% { filter: brightness(1.9); transform: scale(1.14) rotate(3deg); } 100% { filter: none; transform: none; } }
+.ahl-paper { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ahl-paper i { position: absolute; top: -1rem; inset-inline-start: var(--x); width: 0.5rem; height: 0.8rem; background: var(--c); animation: ahl-fall 3.4s calc(0.4s + var(--d)) linear 2 both; }
+@keyframes ahl-fall { from { transform: translateY(0) rotate(var(--r)); } to { transform: translateY(110cqb) rotate(calc(var(--r) + 540deg)); } }
+
+.ahl-shelf h3 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 900; color: #fff; }
+.ahl-shelf ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ahl-item { display: grid; justify-items: center; align-content: start; gap: 0.2rem; width: 100%; height: 100%; min-height: 8.6rem; padding: 0.6rem 0.3rem; border-radius: 0.4rem; background: #17243d; border: 2px solid transparent; touch-action: manipulation; }
+.ahl-item[aria-pressed='true'] { border-color: #ffd34d; background: #24365a; }
+.ahl-item .ahl-pic { position: relative; display: grid; place-items: center; height: 4.9rem; }
+.ahl-item canvas { width: auto; height: 4.6rem; border-radius: 0.25rem; }
+.ahl-item b { font-size: 0.86rem; font-weight: 900; color: #fff; }
+.ahl-item small { font-size: 0.74rem; line-height: 1.6; color: #b6c4db; }
+.ahl-item.is-locked .ahl-pic > :first-child { filter: grayscale(1) brightness(0.32) contrast(0.85); }
+.ahl-lock { position: absolute; inset-inline-end: 0; bottom: 0.1rem; }
+.ahl :is(button):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+@container (min-width: 44rem) {
+	.ahl__in { padding: 1.2rem 1.5rem; gap: 1.1rem; }
+	.ahl-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+	.ahl-title { font-size: 1.7rem; }
+}
+@container (min-width: 60rem) {
+	.ahl-shelf ul { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+	.ahl-shelf ~ .ahl-shelf ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+/* a phone on its side: the button of the next match without scrolling */
+@media (max-height: 460px) and (orientation: landscape) {
+	.ahl-cups button { grid-template-columns: auto auto; align-content: center; min-height: 2.75rem; padding: 0.2rem; }
+	.ahl-cups svg { width: 1.3rem; height: 1.3rem; }
+	.ahl__in { gap: 0.6rem; padding: 0.7rem 1rem; }
+	.ahl-next { padding: 0.6rem; gap: 0.2rem; }
+	.ahl-duel .ah-face { width: 3.4rem; height: 3.4rem; }
+	.ahl-next p { line-height: 1.7; }
+	.ahl-end > .ahl-cup { width: 3.4rem; height: 3.4rem; }
+	.ahl-end { gap: 0.3rem; }
+	.ahl-end .ahl-title { font-size: 1.25rem; }
+	.ahl-prize { padding: 0.5rem; min-width: 8.5rem; }
+	.ahl-prize .ahl-pic { height: 4.4rem; }
+	.ahl-prize .ah-face { width: 4.4rem; height: 4.4rem; }
+	.ahl-prize canvas { width: 4.4rem; }
+	.ahl-acts { grid-template-columns: 1fr 1fr; width: min(100%, 26rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.ahl * { animation: none !important; transition: none !important; }
+}

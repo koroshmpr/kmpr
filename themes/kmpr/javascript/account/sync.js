@@ -185,7 +185,8 @@ export function apply(blob) {
 			changed = true;
 		}
 	});
-	if (blob.avatar && JSON.stringify(blob.avatar) !== JSON.stringify(p.avatar)) {
+	// the picture chosen last wins (`at` = the server's stamp), as in kmpr_acct_merge()
+	if (blob.avatar && (blob.avatar.at || 0) >= ((p.avatar && p.avatar.at) || 0) && canon(blob.avatar) !== canon(p.avatar || null)) {
 		p.avatar = blob.avatar;
 		changed = true;
 	}

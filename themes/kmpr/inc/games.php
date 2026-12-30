@@ -37,6 +37,7 @@ require_once __DIR__ . '/games-film-duel.php';
 require_once __DIR__ . '/games-style.php';
 require_once __DIR__ . '/games-badal.php';
 require_once __DIR__ . '/games-sky.php';
+require_once __DIR__ . '/games-air-hockey.php'; // two people + the wire; loads games-air-hockey-table.php (two against two)
 require_once __DIR__ . '/games-golchin.php';
 require_once __DIR__ . '/games-rafigh.php';
 require_once __DIR__ . '/games-pasur.php';
@@ -75,7 +76,7 @@ function kmpr_game_engines()
         'color-race'   => array('label' => 'رنگ‌بازی (آنلاین)', 'max' => 20000, 'pps' => 600, 'min_ms' => 5000, 'online' => true),
         'iran-quiz'    => array('label' => 'ایران‌گرد', 'max' => 60000, 'pps' => 400, 'min_ms' => 8000),
         'haft-sin'     => array('label' => 'سفره هفت‌سین', 'max' => 100000, 'pps' => 500, 'min_ms' => 4000),
-        'air-hockey'   => array('label' => 'ایرهاکی (دو نفره)', 'max' => 20000, 'pps' => 400, 'min_ms' => 8000),
+        'air-hockey'   => array('label' => 'ایرهاکی (آنلاین)', 'max' => 20000, 'pps' => 400, 'min_ms' => 8000, 'online' => true),
         'penalty'      => array('label' => 'ضربات پنالتی (دو نفره)', 'max' => 10000, 'pps' => 300, 'min_ms' => 8000),
         'basket'       => array('label' => 'پرتاب سه‌امتیازی (چند نفره)', 'max' => 20000, 'pps' => 300, 'min_ms' => 5000),
         'slide-puzzle' => array('label' => 'پازل کشویی', 'max' => 60000, 'pps' => 200, 'min_ms' => 6000),
@@ -396,6 +397,8 @@ add_action('acf/include_fields', function () {
             $o('gs_rating_on', 'امتیاز ستاره‌ای بازی‌ها', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'ستاره‌ها در صفحه هر بازی و صفحه پایان. میانگین از ۳ امتیاز به بالا نشان داده می‌شود.')),
             $o('gs_feedback_on', 'انتقاد و پیشنهاد در صفحه هر بازی', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'فرم «انتقاد و پیشنهاد». پیام‌ها در «بازی‌ها › بازخوردها» و پنل ذخیره و به تلگرام و بله فرستاده می‌شوند.')),
             $o('gs_suggest_on', 'پیشنهاد بازی تازه در Karcade', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'فرم «چه بازی‌ای بسازم؟» پایین صفحه بازی‌ها.')),
+            $o('gs_rtc_on', 'ایرهاکی آنلاین: اتصال مستقیم دو مرورگر', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'اگر شبکه دو نفر اجازه بدهد، دیسک مستقیم بین مرورگرها می‌رود و روان‌تر دیده می‌شود. در اتصال مستقیم، مرورگر هر نفر نشانی شبکه (IP) دیگری را می‌گیرد. اگر وصل نشود یا خاموش باشد، بازی از همین سایت می‌گذرد.')),
+            $o('gs_rtc_stun', 'سرور STUN (اختیاری)', 'text', array('placeholder' => 'stun:example.com:3478', 'instructions' => 'خالی = هیچ سرور دیگری در کار نیست و فقط دستگاه‌های یک شبکه (مثلاً یک وای‌فای) مستقیم وصل می‌شوند. با یک سرور STUN، دو نفر از دو اینترنت جدا هم شانس اتصال مستقیم دارند؛ آن سرور نشانی شبکه بازیکن‌ها را می‌بیند. چند نشانی را با فاصله جدا کن.')),
             $o('gs_install_offer_on', 'پیشنهاد نصب به کسانی که از اینستاگرام می‌آیند', 'true_false', array('ui' => 1, 'default_value' => 1, 'instructions' => 'داخل اینستاگرام و برنامه‌های مانند آن، اول پیشنهاد باز کردن در مرورگر گوشی و بعد نصب Karcade روی صفحه اصلی نشان داده می‌شود. لینک با ?install=1 هم همین راهنمای نصب را باز می‌کند.')),
             array('key' => 'field_kmpr_game_opt_tab4', 'label' => 'ذخیره‌سازی', 'type' => 'tab'),
             array('key' => 'field_kmpr_game_opt_gs_storage', 'name' => 'gs_storage', 'label' => 'حالت ذخیره‌سازی', 'type' => 'radio', 'layout' => 'vertical', 'default_value' => 'light', 'choices' => array(
@@ -684,6 +687,7 @@ add_action('wp_enqueue_scripts', function () {
             $v = function_exists('get_field') ? get_field('gs_snapshot_hours', 'option') : null;
             return ($v === null || $v === '' || $v === false) ? 12 : max(0, (float) $v);
         })(),
+        'rtc'      => is_singular('game') && kmpr_game_engine_for(get_queried_object_id()) === KMPR_AH ? kmpr_ah_rtc() : null, // «ایرهاکی»: browser to browser
         'userName' => $user && $user->exists() ? (function_exists('kmpr_acct_game_name') ? kmpr_acct_game_name($user) : $user->display_name) : '',
     ));
 }, 20);
@@ -1333,11 +1337,11 @@ add_action('admin_init', function () {
         'air-hockey' => array(
             'title'   => 'ایرهاکی',
             'slug'    => 'air-hockey',
-            'content' => 'ایرهاکی دوبعدی سریع: با دسته، دیسک را به دروازه حریف بزن. مقابل ربات در سه سطح یا دو نفره روی یک گوشی (هر نفر یک سمت صفحه).',
-            'tagline' => 'دو نفره روی یک گوشی یا مقابل ربات',
-            'how'     => "دسته‌ات را با انگشت یا موس حرکت بده\nدیسک را به دروازه بالای صفحه بزن\nدو نفره: هر نفر نیمه خودش را لمس کند",
-            'desk'    => "موس | حرکت دسته بازیکن ۱\nجهت‌نماها | بازیکن ۱\nW A S D | بازیکن ۲",
-            'mob'     => 'هر نفر نیمه خودش را لمس کند',
+            'content' => 'ایرهاکی سریع: با مهره‌ات دیسک را به دروازه حریف بزن. یک به یک یا دو به دو، با ربات، روی یک گوشی یا آنلاین با دوستت. در لیگ هم شش جام و کلی قیافه تازه برای مهره‌ات منتظر توست.',
+            'tagline' => 'یک به یک، دو به دو یا لیگ؛ با ربات یا آنلاین',
+            'how'     => "مهره‌ات را با انگشت یا موس حرکت بده\nدیسک را به دروازه آبی بزن\nدیسک بیشتر از ۷ ثانیه در یک نیمه بماند، به حریف می‌رسد\nدو به دو: هر کس گوشه خودش را دارد؛ جای خالی را ربات پر می‌کند\nلیگ: پنج حریف را ببر، اول شو و یک قیافه تازه باز کن",
+            'desk'    => "موس | حرکت مهره\nجهت‌نماها یا W A S D | حرکت مهره\nدو نفره | جهت‌نماها و W A S D\nP | مکث",
+            'mob'     => "انگشتت را روی میز بکش؛ مهره کمی جلوتر از انگشتت است\nدو نفره: هر نفر نیمه خودش را لمس کند",
             'accent'  => 'sky',
             'diff'    => 'medium',
             'cat'     => 'sport',

@@ -47,7 +47,7 @@ return array(
         'game:xo'               => 'دوز، دوز بازی، سه در سه، ایکس او، ایکس و او، ضربدر دایره، xo، ox، tic tac toe، دونفره',
         'game:dice-poker'       => 'پوکر، تاس، یاتزی، یاهتزی، yahtzee، poker، dice، پوکر تاس آنلاین',
         'game:rps-15'           => 'سنگ کاغذ قیچی، سنگ، کاغذ، قیچی، rock paper scissors، rps',
-        'game:air-hockey'       => 'ایر هاکی، هاکی روی میز، هاکی روی هوا، هاکی، دونفره، air hockey',
+        'game:air-hockey'       => 'ایر هاکی، هاکی روی میز، هاکی روی هوا، هاکی، دونفره، چهارنفره، دو به دو، آنلاین، لیگ، جام، air hockey',
         'game:foosball'         => 'فوتبال، فوتبال دستی، فوتبال‌دستی، دستی، دونفره، foosball، table football',
         'game:penalty'          => 'پنالتی، فوتبال، شوت، دروازه بان، گل زدن، penalty',
         'game:basket-shot'      => 'بسکتبال، بسکت، توپ و حلقه، سه امتیازی، basketball',

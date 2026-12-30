@@ -213,12 +213,16 @@ export const CATALOG = {
 	'air-hockey': {
 		title: 'ایرهاکی',
 		kind: 'match',
+		online: true,
 		category: 'sport',
 		achievements: [
 			{ id: 'first_win', title: 'اولین برد', desc: 'ربات را شکست بده', icon: '🏒' },
 			{ id: 'clean', title: 'دروازه بسته', desc: 'بدون خوردن گل ببر', icon: '🧱' },
 			{ id: 'rocket', title: 'موشک', desc: 'یک ضربه خیلی سریع بزن', icon: '🚀' },
 			{ id: 'pro', title: 'حرفه‌ای', desc: 'ربات حرفه‌ای را ببر', icon: '🏆' },
+			{ id: 'online_win', title: 'برد آنلاین', desc: 'یک مسابقه آنلاین را ببر', icon: '🌐' },
+			{ id: 'cup', title: 'جام اول', desc: 'در یکی از لیگ‌ها اول شو', icon: '🏅' },
+			{ id: 'crown', title: 'ستاره لیگ‌ها', desc: 'هر شش لیگ را ببر', icon: '👑' },
 		],
 	},
 	penalty: {

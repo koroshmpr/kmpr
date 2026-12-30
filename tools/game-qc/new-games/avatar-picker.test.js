@@ -29,7 +29,7 @@ const [n, w, h, touch] = SIZES.find((s) => s[0] === (process.argv[2] || 'p390'))
 	await p.reload({ waitUntil: 'domcontentloaded' }); await sleep(2500);
 	const id = await p.evaluate(() => JSON.parse(localStorage.kmpr_arcade_v1).id);
 	const srv = await p.evaluate(async (id) => (await (await fetch('/wp-json/kmpr/v1/games/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: id }) })).json()), id);
-	ok(JSON.stringify(await av()) === '{"style":"roobah","hue":200}' && /roobah/.test(JSON.stringify(srv)), 'kept here and on the server ' + JSON.stringify(srv).slice(0, 90));
+	ok(((x) => x.style === 'roobah' && x.hue === 200 && x.at > 0)(await av()) && /roobah/.test(JSON.stringify(srv)), 'kept here and on the server ' + JSON.stringify(srv).slice(0, 90));
 	ok(!errs.length, 'no script errors ' + errs.join('|')); console.log(`${n} ${bad ? bad + ' FAILED' : 'all pass'}  id ${id}`);
 	b.process().kill('SIGKILL'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.log(e); process.exit(1); });

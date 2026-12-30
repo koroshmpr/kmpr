@@ -315,6 +315,7 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 ## Online flow (`lib/match.js`, `shell.js`)
 - Three cards `[data-mx-card]`: robot, friend (link or code), random rival. `?find=1` goes straight to the search. A robot game can run while waiting and switches when a person arrives. `naqqash` has its own menu.
 - Tests: `online-flow.test.js [size] [slugs]` (all states of the sheet and the lobby), `online-play.test.js [slug] [sizeA] [sizeB]` (a whole match for two). Do not build while they run: the chunks change under them.
+- `variants[].modes` = the ways of this variant (`['ai', 'local', 'online']`, may be a getter); a variant with one way starts at once (`['solo']`: the league of «ایرهاکی»). An invitation shows only variants that can be played online.
 
 - Turn time for a room game: `'clock' => array(time, slow, bot, show)` in its handler (`kmpr_room_with_clock()` in `inc/games-online.php`) + `clock: <seconds>` in `createMatchUI` (ring `.mx.is-timed`). xo 25/8 s, dice-poker 30/7 s. When time is up the bot plays for the seat, only with what that player can see. Test: `online-clock.test.js --php`, `online-clock.test.js xo|dice-poker [sizeA] [sizeB]`.
 
@@ -449,6 +450,17 @@ Local testing: WP CLI-less — run PHP with Local's binary `~/Library/Applicatio
 - Time: own `tick`, 20 s to throw (then the dice fall by themselves), 50 s to move (then a careful turn is played), 4 / 10 s for whoever was silent last time. `state.tt` = the length for the ring. What was moved but not confirmed is finished and sent in the last moment (`lastMoment()`).
 - `onlineBar(ps, view)` of `createMatchUI` = own players bar of an online match.
 - Test: `takhte.test.js --rules | --api | play [a] [b] | late [a] [b]`.
+
+## «ایرهاکی»: online, two against two, league (`engines/air-hockey.js`, `engines/air-hockey/`, `inc/games-air-hockey.php`, `inc/games-air-hockey-table.php`, `games/air-hockey.css`)
+- Files: `rules.js` sizes, zones, puck · `bot.js` the robot, also with a character · `relay.js` one match, alone or shared (pure, runs in Node; how the online game works is written at its top) · `net.js` room and what the server says · `wire.js` + `gaps.js` packets and how often · `league.js` + `league-ui.js` leagues, saved in `kmpr_ah_league` · `faces.js`, `art.js` looks, pucks, tables. `air-hockey.js` = drawing, input, texts.
+- **Online = everybody in their own time.** A mallet has a zone (2–2: the left or right part of the own half) and is run by one browser; whoever has the puck in their zone simulates it alone, so the own mallet never waits. Only «legs» (from here, this fast, since then) and mallet places travel. The price of a slow line is a puck that slows down on the far side until the other one's hit is known, never a jump. The one who lets a goal in tells it.
+- Server: no physics. `state.e` = round of the match, grows over all matches of a room and whenever `run` (seat → whose browser holds that mallet) changes; packets of another `e` are void. A goal `{ a: 'goal', e, q: goals before, c: seat that let it in, w }` is taken only from the browser that runs seat `c`, once, 900 ms after the last one at the earliest.
+- Two ways for the same packets: `POST games/air-hockey/{CODE}/wire` (one request = up and down, each repeats 1.6 s; about 180 a minute per person, 130 when more than two play; a slow server is asked less) and, where the networks allow it, a WebRTC data channel (then 25 a minute). Switches in the dashboard: `gs_rtc_on`; `gs_rtc_stun` is empty = no third party, only people in one network connect directly.
+- Table of 2–4 (`air-hockey4`): chairs like «حکم», robots on the free ones are run by the partner's browser. Hidden page = robot at once, 12 s without a sign = robot, back = own mallet again.
+- A look is one number in the packet (`o`), cut to `KMPR_AH_LOOKS` on the server. New look: `faces.js` + that number. Puck and table are only on the own screen. Looks never change the play.
+- Films: `kmprDebug.demo({…})`, `kmprDebug.league.film({…})` (comments there): nothing is saved, everything hangs on `requestAnimationFrame`.
+- `[data-am-wait]` on a visible element keeps the coffee window away (the cup).
+- Test: `air-hockey.test.js api | league | solo | cups | two | direct | four | line <seconds>` (`QC_LAG=150-400`, `QC_RTC=40-70`), bad lines in virtual time: `air-hockey.sim.mjs [minutes]`. Needs a calm machine: with two PHP workers under load the local server itself becomes the slow line.
 
 ## «دست پنهان» (`engines/panj-dast.js`, `engines/panj-dast/`, `inc/games-panj-dast.php`, `games/panj-dast.css`)
 - Name: «پوکر پنج‌دست» until 2026-12-27 (engine, slug and files keep `panj-dast`; the old name still finds it, `inc/data/search-words.php`).

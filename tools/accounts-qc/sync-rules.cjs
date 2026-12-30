@@ -85,5 +85,16 @@ try { D.apply(ba); server([D.collect(), a]); } catch (e) { threw = e.message; }
 ok('broken data does no harm', !threw, threw);
 const big = Object.values(ba.kv).join('').length;
 ok(`size of this account's progress: ${(big / 1024).toFixed(1)} KB`, big < 8000, big);
+// The profile picture: the one chosen last wins, whoever syncs last; one without a stamp (before 2026-12-30) loses to a stamped one.
+const face = (avatar) => device({ kmpr_arcade_v1: { id: '11111111-2222-4333-8444-555555555555', games: {}, avatar } }), pic = (d) => d.readProfile().avatar.style;
+const at0 = Date.now() - 60000, fresh = face({ style: 'panda', hue: 200, at: at0 }), stale = face({ style: 'pesteh', hue: 85 }), older = face({ style: 'shir', hue: 1, at: at0 - 9000 });
+for (const [name, list] of [['new, then old', [fresh, stale, older]], ['old, then new', [older, stale, fresh]]]) same(`picture: ${name}`, server(list.map((d) => d.collect())).pop().avatar.style, 'panda');
+stale.apply(fresh.collect()); same('picture: an old device takes the new one', pic(stale), 'panda');
+fresh.apply(older.collect()); fresh.apply({ avatar: { style: 'pesteh', hue: 85 } }); same('picture: a page with the old account copy does not bring it back', pic(fresh), 'panda');
+same('picture: the same one is no news', fresh.apply(server([fresh.collect()])[0]), false);
+// The league of «ایرهاکی»: cups add up, the running league is the one further on, the look that is worn stays on its device.
+const cup = (max, n, l, pick) => ({ kmpr_ah_league: { max, clean: 0, n, cups: max, run: { l, res: [[0, 1, 3, n % 3]] }, pick: { m: pick, p: 0, t: 0 } } }), one = device(cup(2, 11, 2, 1)), two = device(cup(1, 6, 1, 2));
+const [, lg] = server([one.collect(), two.collect()]);
+two.apply(lg); same('league: cups, running league and own look', (({ max, n, run, pick }) => [max, n, run && run.l, pick.m])(two.val('kmpr_ah_league')), [2, 11, 2, 2]);
 console.log(bad ? `${bad} failed` : 'all passed');
 process.exit(bad ? 1 : 0);

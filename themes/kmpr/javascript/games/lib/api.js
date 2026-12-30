@@ -92,7 +92,7 @@ export const online = {
 		quick: (body) => roomReq(`${at}/quick`, { method: 'POST', body }),
 		join: (code, body) => roomReq(`${at}/${code}/join`, { method: 'POST', body }),
 		state: (code, token, v) => roomReq(`${at}/${code}`, { token, query: { v }, wait: 9000 }),
-		move: (code, token, v, move) => roomReq(`${at}/${code}/move`, { method: 'POST', token, body: { v, move } }),
+		move: (code, token, v, move, wait) => roomReq(`${at}/${code}/move`, { method: 'POST', token, body: { v, move }, wait }),
 		react: (code, token, r) => roomReq(`${at}/${code}/react`, { method: 'POST', token, body: { r } }),
 		leave: (code, token) => roomReq(`${at}/${code}/leave`, { method: 'POST', token, body: {} }),
 	}),
@@ -104,4 +104,6 @@ export const online = {
 	react: (code, token, r) => roomReq(`/rooms/${code}/react`, { method: 'POST', token, body: { r } }),
 	rematch: (code, token) => roomReq(`/rooms/${code}/rematch`, { method: 'POST', token, body: {} }),
 	leave: (code, token) => roomReq(`/rooms/${code}/leave`, { method: 'POST', token, body: {} }),
+	/** «ایرهاکی»: my newest packet up, those of the others down (engines/air-hockey/wire.js). */
+	wire: (code, token, body) => roomReq(`/air-hockey/${code}/wire`, { method: 'POST', token, body, wait: 5000 }),
 };

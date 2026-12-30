@@ -302,6 +302,7 @@ function kmpr_acct_sync_keys()
             'kmpr_fd_v1'          => array('only' => array('won')),
             'kmpr_rafigh_v1'      => array('only' => array('done')),
             'kmpr_style_v1'       => array('only' => array('days', 'votes')),
+            'kmpr_ah_league'      => array('only' => array('max', 'clean', 'n', 'cups', 'run'), 'groups' => array(array(array('max', 'n'), array('n', 'run')))),
         ),
     ));
 }
@@ -379,6 +380,9 @@ function kmpr_acct_clean_blob($in)
             if (is_scalar($v)) {
                 $av[sanitize_key((string) $k)] = is_numeric($v) ? (int) $v : substr(sanitize_key((string) $v), 0, 24);
             }
+        }
+        if (isset($av['at'])) { // when it was chosen (ms, stamped by the server): never in the future
+            $av['at'] = max(0, min((int) $av['at'], (int) (microtime(true) * 1000)));
         }
         $out['avatar'] = $av;
     }
@@ -504,7 +508,8 @@ function kmpr_acct_merge($a, $b)
     foreach ($b['kv'] as $k => $v) {
         $a['kv'][$k] = isset($a['kv'][$k]) ? kmpr_acct_merge_kv($a['kv'][$k], $v, $k) : $v;
     }
-    if (!empty($b['avatar'])) {
+    // The picture chosen last wins: another device or an open tab that still holds the old one must not bring it back.
+    if (!empty($b['avatar']) && (int) ($b['avatar']['at'] ?? 0) >= (int) ($a['avatar']['at'] ?? 0)) {
         $a['avatar'] = $b['avatar'];
     }
     return $a;
@@ -524,6 +529,14 @@ function kmpr_acct_save_data($uid, $blob)
     }
     update_user_meta($uid, 'kmpr_acct_data', wp_slash($json));
     return true;
+}
+
+/** A member saved a new picture: into the account at once, so that a page opened right after it already has it. */
+function kmpr_acct_set_avatar($uid, $avatar, $at)
+{
+    $data           = kmpr_acct_get_data($uid);
+    $data['avatar'] = kmpr_game_avatar_clean($avatar) + array('at' => (int) $at);
+    return kmpr_acct_save_data($uid, $data);
 }
 
 /* =========================================================================

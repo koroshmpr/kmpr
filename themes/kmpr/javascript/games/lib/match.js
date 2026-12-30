@@ -21,7 +21,7 @@
  *   faceActs: [[selector, shared?]]  // the engine's own buttons to mirror into both strips (engine code stays the same)
  *   variants: [{ id, title, desc, go, pic, look?, ways?, room? }]   // first question of the sheet (hokm: two or four players);
  *                        // the choice travels as options.v. look = { ai | online: [title, desc, button] }, ways = { title, quick: [h, p, button],
- *                        // invite: [h, p, button] }, room = { engine, path, lobby(view, kit) → html } for a table with its own routes.
+ *                        // invite: [h, p, button] }, modes = ['ai', 'local', …] (only these; one alone = a game that starts at once), room = { engine, path, lobby(view, kit) → html } for a table with its own routes.
  *   variantDefault: id   // for saved games from before the variants
  *   table: { look?, ways?, room }   // no variants, but every online game is a table for more than two (mench); same keys as a variant.
  *                        // room.pace(view) → ms until the next poll (0 = the usual)
@@ -31,7 +31,7 @@
  *   clock: 25            // online: seconds of a turn (server: `clock` of the handler, state.dl): a ring around the picture that
  *                        // empties, the last ten seconds in words, and a line when the time played for me (state.tt = the length of this step, when steps differ)
  *   onlineBar(ps, view)  // optional: the players bar of an online match → { list, active, score } (ps = [seat 0, seat 1] as drawn by default)
- *   ownBar: true         // the engine draws the players bar itself
+ *   ownBar: true         // the engine draws the players bar itself (may be a getter)
  * An option may have when(variant, kind) → bool, online: true (the room knows it too) and note: 'one line under it'.
  * });
  */
@@ -249,7 +249,8 @@ export function createMatchUI(stage, api, cfg) {
 	const variantOf = (m) => cfg.variants.find((x) => x.id === (m.options || {}).v) || variant();
 	const look = (id) => (variant().look && variant().look[id]) || LOOK[id];
 	const hasCurrent = () => !!mode;
-	const modes = [cfg.solo && 'solo', cfg.ai && 'ai', cfg.local && 'local', cfg.online && 'online'].filter(Boolean);
+	const allModes = [cfg.solo && 'solo', cfg.ai && 'ai', cfg.local && 'local', cfg.online && 'online'].filter(Boolean);
+	const modesOf = (x = variant()) => (x.modes ? allModes.filter((id) => x.modes.includes(id)) : allModes);
 	const LOOK = {
 		solo: cfg.solo && [cfg.solo.title, cfg.solo.desc, cfg.solo.go || 'شروع', cfg.solo.color || '#7a4a1c'],
 		ai: ['با ربات', 'حریفت کامپیوتر است. سختی‌اش را خودت انتخاب می‌کنی.', 'انتخاب سختی', '#1b57a6'],
@@ -282,13 +283,14 @@ export function createMatchUI(stage, api, cfg) {
 	const variantView = () => {
 		const cur = mode;
 		const last = lastRead().v;
-		const first = cfg.variants.some((x) => x.id === last) ? last : cfg.variants[0].id;
+		const list = cfg.variants.filter((x) => !intent || modesOf(x).includes('online'));
+		const first = list.some((x) => x.id === last) ? last : list[0].id;
 		showLayer(
 			`<div class="mxm">
 				${cur ? currentBox(cur, summaryOf(cur)) : sheetTop(1)}
 				${heading(cur ? 'یا یک بازی تازه:' : cfg.variantTitle || 'چند نفره؟')}
-				<div class="mxm-cards" data-n="${cfg.variants.length}">
-					${cfg.variants
+				<div class="mxm-cards" data-n="${list.length}">
+					${list
 						.map((x) => `<button type="button" class="mxm-card" data-mx-variant="${esc(x.id)}" style="--c:${x.color}"${!cur && x.id === first ? ' data-autofocus' : ''}>
 							<svg class="mxm-pic" viewBox="10 0 100 72" aria-hidden="true" focusable="false">${x.pic}</svg>
 							<span class="mxm-card__text"><b>${x.title}</b><span>${x.desc}</span></span>
@@ -306,6 +308,7 @@ export function createMatchUI(stage, api, cfg) {
 	const homeView = (back = '') => {
 		const cur = back ? null : mode; // with variants the running game was offered one step earlier
 		const last = lastRead().card;
+		const modes = modesOf();
 		const first = modes.includes(last) ? last : modes[0];
 		showLayer(
 			`<div class="mxm">
@@ -442,7 +445,7 @@ export function createMatchUI(stage, api, cfg) {
 	const show = (id, focusBack = false) => {
 		view = id;
 		cfg.onVariant && cfg.onVariant(options.v);
-		const back = id !== 'home' && (modes.length > 1 || hasCurrent()) ? 'back' : '';
+		const back = id !== 'home' && (modesOf().length > 1 || hasCurrent()) ? 'back' : '';
 		if (id === 'variant') variantView();
 		else if (id === 'ai') aiView(back);
 		else if (id === 'local') localView(back);
@@ -455,7 +458,7 @@ export function createMatchUI(stage, api, cfg) {
 		statusEl.dataset.keep = '1';
 		// Only one way to play: nothing to choose, go to its own step.
 		intent = '';
-		show(cfg.variants ? 'variant' : modes.length === 1 && !hasCurrent() ? modes[0] : 'home');
+		show(cfg.variants ? 'variant' : allModes.length === 1 && !hasCurrent() ? allModes[0] : 'home');
 	};
 	const openCard = (id) => {
 		lastWrite({ card: id });
@@ -535,7 +538,7 @@ export function createMatchUI(stage, api, cfg) {
 	const onlineAgain = (msg, code) => {
 		resetCurrent();
 		view = 'online';
-		if (code) onlineView(modes.length > 1 ? 'back' : '', code);
+		if (code) onlineView(modesOf().length > 1 ? 'back' : '', code);
 		else show('online');
 		statusEl.textContent = '';
 		if (msg) setErr(msg);
@@ -1032,7 +1035,7 @@ export function createMatchUI(stage, api, cfg) {
 			lastWrite({ v: options.v });
 			const go = intent;
 			intent = '';
-			if (!go) return show('home');
+			if (!go) return modesOf().length === 1 ? openCard(modesOf()[0]) : show('home');
 			show('online');
 			return startOnline(go);
 		}
@@ -1170,14 +1173,14 @@ export function createMatchUI(stage, api, cfg) {
 	/** With variants: a search goes where somebody waits (else the last choice), a new room asks «two or four?» first. */
 	const fromHubVariant = async (kind) => {
 		if (kind === 'create') {
-			show('variant');
 			intent = kind;
+			show('variant');
 			return;
 		}
 		const res = await online.lobby(api.gameId).catch(() => null);
 		const wait = ((res && res.rooms) || []).filter((r) => r.player !== store.player.hash).map((r) => cfg.variants.find((x) => roomKind(x) === (r.kind || r.engine))).find(Boolean);
 		if (hasCurrent() || room) return;
-		options.v = wait ? wait.id : cfg.variants.some((x) => x.id === lastRead().v) ? lastRead().v : options.v;
+		options.v = wait ? wait.id : cfg.variants.some((x) => x.id === lastRead().v && modesOf(x).includes('online')) ? lastRead().v : cfg.variants.find((x) => modesOf(x).includes('online')).id;
 		show('online');
 		startOnline(kind);
 	};
