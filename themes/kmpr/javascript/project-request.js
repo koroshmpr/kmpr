@@ -56,7 +56,7 @@ export default function projectRequest(config = {}) {
 		trackingCode: '',
 		copied: false,
 		more: false, // more content below the fold of this step
-		kbPad: 0,
+		kbHeight: 0, // height of the form while the keyboard is open: down to the keyboard, so the button sits right above it
 		trail: [1], // steps behind the browser's back button
 		requestId: newId(),
 		startedAt: performance.now(),
@@ -124,7 +124,7 @@ export default function projectRequest(config = {}) {
 			if (state && Array.isArray(state) && this.form.type) {
 				this.trail = state;
 				this.step = Math.min(Math.max(state[state.length - 1] || 1, 1), this.totalSteps);
-				if (this.step > 1) requestAnimationFrame(() => (this.isCompact() ? this.$refs.card : this.$root).scrollIntoView({ block: 'start' }));
+				if (this.step > 1) requestAnimationFrame(() => (this.isCompact() ? this.$refs.hold : this.$root).scrollIntoView({ behavior: 'instant', block: 'start' }));
 			}
 			window.addEventListener('popstate', (e) => {
 				const trail = e.state && e.state.rq;
@@ -159,12 +159,12 @@ export default function projectRequest(config = {}) {
 			return window.matchMedia('(max-width: 1023.98px)').matches;
 		},
 
-		// Phones: links to #smart-configurator land on the card itself (one full screen), not on the intro above it.
-		// Keyboard: track the visual viewport so the progress header collapses while typing.
+		// Phones: links to #smart-configurator land on the form's own screen, not on the intro above it.
+		// Keyboard: the form ends at the keyboard's edge, and the progress header collapses while typing.
 		initViewport() {
 			const toCard = (smooth) => {
-				if (!this.isCompact() || !this.$refs.card) return;
-				this.$refs.card.scrollIntoView({ behavior: smooth && !reduceMotion() ? 'smooth' : 'auto', block: 'start' });
+				if (!this.isCompact()) return;
+				this.toScreen(smooth);
 			};
 			if (window.location.hash === '#smart-configurator') {
 				requestAnimationFrame(() => toCard(false));
@@ -179,21 +179,32 @@ export default function projectRequest(config = {}) {
 				toCard(true);
 			});
 			if ('IntersectionObserver' in window && this.$refs.card) {
+				// The form has (nearly) the whole screen: the site's header and tab bar step aside, and come back a bit later than they left.
+				const root = document.documentElement;
 				new IntersectionObserver(([entry]) => {
-					document.documentElement.classList.toggle('rq-focus', entry.isIntersecting);
-				}, { threshold: 0.6 }).observe(this.$refs.card);
+					const seen = entry.intersectionRatio;
+					if (seen > 0.9) root.classList.add('rq-focus');
+					else if (seen < 0.8) root.classList.remove('rq-focus');
+				}, { threshold: [0, 0.5, 0.8, 0.9, 0.95] }).observe(this.$refs.card);
+				const typing = (on) => root.classList.toggle('rq-typing', on);
+				this.$refs.card.addEventListener('focusin', (e) => typing(e.target.matches('input:not([type=radio]), textarea')));
+				this.$refs.card.addEventListener('focusout', () => typing(false));
 			}
 			const vv = window.visualViewport;
 			if (vv) {
 				const onResize = () => {
 					this.kb = this.isCompact() && vv.height < window.innerHeight * 0.78;
-					const box = this.$refs.viewport;
-					// The part of the step area behind the keyboard becomes extra scroll room, so its last field can come up.
-					this.kbPad = this.kb && box ? Math.max(0, Math.round(box.getBoundingClientRect().bottom - (vv.offsetTop + vv.height))) : 0;
+					this.kbHeight = this.kb && this.$refs.card ? Math.round(vv.offsetTop + vv.height - Math.max(0, this.$refs.card.getBoundingClientRect().top)) : 0;
 					if (this.kb && document.activeElement) this.$nextTick(() => this.revealField(document.activeElement));
 				};
 				vv.addEventListener('resize', onResize, { passive: true });
+				vv.addEventListener('scroll', () => this.kb && onResize(), { passive: true });
 			}
+		},
+
+		// Phones: the page stops where the form fills the screen.
+		toScreen(smooth = true) {
+			this.$refs.hold.scrollIntoView({ behavior: smooth && !reduceMotion() ? 'smooth' : 'instant', block: 'start' });
 		},
 
 		// Keep the focused field visible above the keyboard by scrolling only the card's own step area
@@ -331,7 +342,7 @@ export default function projectRequest(config = {}) {
 				const r = card.getBoundingClientRect();
 				if (this.isCompact()) {
 					// Phones: the card is one screen — make sure all of it (incl. the action bar) is visible.
-					if (r.top < 0 || r.bottom > window.innerHeight) card.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+					if (Math.abs(r.top) > 4) this.toScreen();
 				} else if (r.top < -40) {
 					// Desktop: only nudge when the card's top is genuinely out of sight (never jump).
 					window.scrollBy({ top: r.top - 96, behavior: 'smooth' });
@@ -471,7 +482,7 @@ export default function projectRequest(config = {}) {
 			setTimeout(() => {
 				const { card, doneTitle } = this.$refs;
 				if (doneTitle) doneTitle.focus({ preventScroll: true });
-				if (card && this.isCompact()) card.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+				if (card && this.isCompact() && Math.abs(card.getBoundingClientRect().top) > 4) this.toScreen();
 			}, 80);
 		},
 

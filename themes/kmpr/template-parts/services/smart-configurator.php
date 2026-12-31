@@ -38,9 +38,9 @@ $kmpr_type_desc = array(
     <div class="absolute top-1/4 start-1/4 size-[40rem] -translate-y-1/3 rq-glow rq-glow-amber pointer-events-none" aria-hidden="true"></div>
     <div class="absolute bottom-10 end-1/4 size-[40rem] rq-glow rq-glow-blue pointer-events-none" aria-hidden="true"></div>
 
-    <div class="container mx-auto px-3 sm:px-6 relative z-10 max-w-6xl w-full">
+    <div class="rq-wrap lg:container mx-auto lg:px-6 relative z-10 lg:max-w-6xl w-full">
         <header class="text-center max-w-3xl mx-auto mb-5 sm:mb-7 lg:mb-6 px-1">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-secondary/15 border border-secondary/30 mb-3">
+            <div class="rq-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-secondary/15 border border-secondary/30 mb-3">
                 <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
                 <span class="text-xs font-black text-secondary">ثبت درخواست پروژه · کمتر از ۲ دقیقه</span>
             </div>
@@ -54,8 +54,9 @@ $kmpr_type_desc = array(
 
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] gap-6 items-stretch">
 
-            <!-- ============ Wizard Card (phone: one app screen per step, sized to the visible viewport) ============ -->
-            <div x-ref="card" class="rq-card flex flex-col bg-slate-900 border border-white/10 rounded-[1.75rem] sm:rounded-3xl shadow-2xl overflow-hidden" :class="{ 'rq-kb': kb }">
+            <!-- ============ Wizard Card (phone and tablet: a screen of its own, .rq-hold keeps it in place while the page scrolls past; tailwind/custom/form.css) ============ -->
+            <div x-ref="hold" class="rq-hold">
+            <div x-ref="card" class="rq-card flex flex-col bg-slate-900 lg:border lg:border-white/10 lg:rounded-3xl lg:shadow-2xl overflow-hidden" :class="{ 'rq-kb': kb, 'rq-kb-low': kb && kbHeight < 260 }" :style="kbHeight ? `height:${kbHeight}px` : ''">
 
                 <!-- Fallback when the wizard script cannot run: direct contact options (shown by CSS / inline timer). -->
                 <div class="rq-fallback flex-1 flex-col items-center justify-center gap-4 p-6 text-center" role="note">
@@ -99,12 +100,12 @@ $kmpr_type_desc = array(
                         <label>این کادر را خالی بگذارید <input type="text" tabindex="-1" autocomplete="off" x-model="form.website_url_confirm"></label>
                     </div>
 
-                    <div x-ref="viewport" class="rq-viewport flex-1 min-h-0 grid px-4 sm:px-7 overflow-x-hidden overflow-y-auto overscroll-contain" :class="more && 'rq-more'" @scroll.passive="measure()" :style="`--dir:${dir};--kb-pad:${kbPad}px`">
+                    <div x-ref="viewport" class="rq-viewport flex-1 min-h-0 grid px-4 sm:px-7 overflow-x-hidden overflow-y-auto" :class="more && 'rq-more'" @scroll.passive="measure()" :style="`--dir:${dir}`">
                     <!-- STEP 1 -->
                     <fieldset class="rq-step pb-3" x-show="step === 1" x-transition:enter="rq-step-enter" x-transition:enter-start="rq-from" x-transition:enter-end="rq-to" x-transition:leave="rq-step-leave" x-transition:leave-start="rq-to" x-transition:leave-end="rq-out">
                         <legend class="rq-title text-lg sm:text-xl font-black text-white mb-1" tabindex="-1">چه چیزی می‌خواهید بسازیم؟</legend>
                         <p class="rq-sub text-sm text-slate-400 mb-4">نزدیک‌ترین گزینه را انتخاب کنید.</p>
-                        <div class="grid grid-cols-2 gap-2 sm:gap-3">
+                        <div class="rq-types grid grid-cols-2 gap-2 sm:gap-3">
                             <?php foreach ($kmpr_opts['types'] as $id => $title) : if ($id === 'shop') { continue; } // shop orders go through /shop/ ?>
                                 <button type="button" @click="pickType('<?= esc_js($id); ?>')"
                                         :aria-pressed="form.type === '<?= esc_js($id); ?>'"
@@ -131,7 +132,7 @@ $kmpr_type_desc = array(
                                 <button type="button" @click="toggleFeature('<?= esc_js($id); ?>')"
                                         :aria-pressed="form.features.includes('<?= esc_js($id); ?>')"
                                         :class="form.features.includes('<?= esc_js($id); ?>') ? 'bg-secondary text-slate-950 border-secondary' : 'bg-white/[0.03] text-slate-200 border-white/10 hover:border-white/30'"
-                                        class="inline-flex items-center gap-2 px-4 py-2 min-h-11 rounded-full border text-[13px] font-bold whitespace-nowrap transition-[color,background-color,border-color,transform] cursor-pointer active:scale-95">
+                                        class="rq-chip inline-flex items-center gap-2 px-4 py-2 min-h-11 rounded-full border text-[13px] font-bold whitespace-nowrap transition-[color,background-color,border-color,transform] cursor-pointer active:scale-95">
                                     <svg width="14" height="14" class="shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"
                                          x-show="form.features.includes('<?= esc_js($id); ?>')"><path fill-rule="evenodd" d="M16.7 4.15a.75.75 0 0 1 .15 1.05l-8 10.5a.75.75 0 0 1-1.13.08l-4.5-4.5a.75.75 0 1 1 1.06-1.06l3.9 3.9 7.47-9.82a.75.75 0 0 1 1.05-.15Z" clip-rule="evenodd"/></svg>
                                     <?= esc_html($title); ?>
@@ -141,12 +142,12 @@ $kmpr_type_desc = array(
                     </fieldset>
 
                     <!-- STEP 3: budget + timeline -->
-                    <div x-show="step === 3" x-cloak x-transition:enter="rq-step-enter" x-transition:enter-start="rq-from" x-transition:enter-end="rq-to" x-transition:leave="rq-step-leave" x-transition:leave-start="rq-to" x-transition:leave-end="rq-out" class="rq-step pb-3 grid grid-cols-1 md:grid-cols-2 gap-5 content-start">
+                    <div x-show="step === 3" x-cloak x-transition:enter="rq-step-enter" x-transition:enter-start="rq-from" x-transition:enter-end="rq-to" x-transition:leave="rq-step-leave" x-transition:leave-start="rq-to" x-transition:leave-end="rq-out" class="rq-step rq-two pb-3 grid grid-cols-1 md:grid-cols-2 gap-5 content-start">
                         <fieldset>
                             <legend class="rq-title text-base sm:text-lg font-black text-white mb-3" tabindex="-1">بودجه تقریبی <span class="text-xs font-bold text-slate-400">(تومان، اختیاری)</span></legend>
                             <div class="grid grid-cols-2 md:grid-cols-1 gap-2">
                                 <?php foreach ($kmpr_opts['budgets'] as $id => $title) : ?>
-                                    <label class="flex items-center gap-2.5 px-3 sm:px-4 py-2 min-h-12 rounded-xl border cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-secondary/60 <?= $id === 'unknown' ? 'col-span-2 md:col-span-1' : ''; ?>"
+                                    <label class="rq-opt flex items-center gap-2.5 px-3 sm:px-4 py-2 min-h-12 rounded-xl border cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-secondary/60 <?= $id === 'unknown' ? 'col-span-2 md:col-span-1' : ''; ?>"
                                            :class="form.budget === '<?= esc_js($id); ?>' ? 'border-secondary bg-secondary/10 text-white' : 'border-white/10 bg-white/[0.02] text-slate-300 hover:border-white/25'">
                                         <input type="radio" name="budget" value="<?= esc_attr($id); ?>" x-model="form.budget" class="rq-radio">
                                         <span class="text-[13px] sm:text-sm font-bold leading-snug"><?= esc_html(str_replace(' تومان', '', $title)); ?></span>
@@ -158,7 +159,7 @@ $kmpr_type_desc = array(
                             <legend class="text-base sm:text-lg font-black text-white mb-3">زمان‌بندی <span class="text-xs font-bold text-slate-400">(اختیاری)</span></legend>
                             <div class="grid grid-cols-2 md:grid-cols-1 gap-2">
                                 <?php foreach ($kmpr_opts['timelines'] as $id => $title) : ?>
-                                    <label class="flex items-center gap-2.5 px-3 sm:px-4 py-2 min-h-12 rounded-xl border cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-secondary/60"
+                                    <label class="rq-opt flex items-center gap-2.5 px-3 sm:px-4 py-2 min-h-12 rounded-xl border cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-secondary/60"
                                            :class="form.timeline === '<?= esc_js($id); ?>' ? 'border-secondary bg-secondary/10 text-white' : 'border-white/10 bg-white/[0.02] text-slate-300 hover:border-white/25'">
                                         <input type="radio" name="timeline" value="<?= esc_attr($id); ?>" x-model="form.timeline" class="rq-radio">
                                         <span class="text-[13px] sm:text-sm font-bold leading-snug"><?= esc_html($title); ?></span>
@@ -182,7 +183,7 @@ $kmpr_type_desc = array(
                                 <input id="rq-ref" type="text" inputmode="url" dir="ltr" x-model="form.reference" maxlength="300" autocomplete="url" enterkeyhint="next" class="kmpr-input text-left" placeholder="example.com">
                             </div>
                         </div>
-                        <div>
+                        <div class="rq-fill-y">
                             <label for="rq-msg" class="block text-sm font-bold text-slate-200 mb-2">ایده و هدف پروژه</label>
                             <textarea id="rq-msg" rows="4" enterkeyhint="enter" x-model="form.message" maxlength="2000" class="kmpr-input resize-none min-h-28"
                                       placeholder="مخاطب شما چه کسانی هستند؟ مهم‌ترین چیزی که سایت باید انجام دهد چیست؟"></textarea>
@@ -191,10 +192,10 @@ $kmpr_type_desc = array(
                     </fieldset>
 
                     <!-- STEP 5: contact -->
-                    <fieldset x-show="step === 5" x-cloak x-transition:enter="rq-step-enter" x-transition:enter-start="rq-from" x-transition:enter-end="rq-to" x-transition:leave="rq-step-leave" x-transition:leave-start="rq-to" x-transition:leave-end="rq-out" class="rq-step pb-3">
+                    <fieldset data-step="contact" x-show="step === 5" x-cloak x-transition:enter="rq-step-enter" x-transition:enter-start="rq-from" x-transition:enter-end="rq-to" x-transition:leave="rq-step-leave" x-transition:leave-start="rq-to" x-transition:leave-end="rq-out" class="rq-step pb-3">
                         <legend class="rq-title text-lg sm:text-xl font-black text-white mb-1" tabindex="-1">چطور با شما در ارتباط باشم؟</legend>
                         <!-- What was chosen so far; each chip opens its step again. -->
-                        <ul class="flex flex-wrap items-center gap-1.5 mt-2 mb-4 lg:mb-3" aria-label="انتخاب‌های شما">
+                        <ul class="rq-picks flex flex-wrap items-center gap-1.5 mt-2 mb-4 lg:mb-3" aria-label="انتخاب‌های شما">
                             <template x-for="item in picks" :key="item.step + item.text">
                                 <li><button type="button" @click="go(item.step)" :aria-label="'ویرایش: ' + item.text"
                                             class="rq-pick inline-flex items-center gap-1.5 px-3 min-h-8 rounded-full bg-white/[0.06] hover:bg-white/10 text-xs font-bold text-slate-200 cursor-pointer transition-colors">
@@ -307,9 +308,10 @@ $kmpr_type_desc = array(
                     </div>
                 </div>
             </div>
+            </div>
 
             <!-- ============ Live Summary ============ -->
-            <aside class="flex flex-col gap-4 lg:h-[clamp(500px,calc(100svh-17.75rem),680px)] min-h-0" aria-label="بعد از ارسال چه می‌شود">
+            <aside class="rq-aside flex flex-col gap-4 min-h-0" aria-label="بعد از ارسال چه می‌شود">
                 <?php if (!empty($kmpr_config['service'])) : ?>
                     <p class="text-xs font-bold text-slate-400">خدمت انتخابی: <span class="text-secondary"><?= esc_html($kmpr_config['service']); ?></span></p>
                 <?php endif; ?>

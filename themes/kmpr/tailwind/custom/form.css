@@ -90,7 +90,7 @@
 .rq-viewport > * { grid-area: 1 / 1; min-width: 0; } /* steps overlap → no height change while switching */
 /* The fade is a sign that more is below; at the end of a step nothing is dimmed. */
 .rq-viewport.rq-more { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
-.rq-viewport { padding-bottom: var(--kb-pad, 0); scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
+.rq-viewport { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
 .rq-step-enter { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.08s, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s; }
 .rq-step-leave { transition: opacity 0.22s ease-in, transform 0.25s ease-in; pointer-events: none; }
 
@@ -101,28 +101,85 @@
 .rq-out { opacity: 0; transform: translate3d(calc(var(--dir, 1) * 20px), 0, 0) scale(0.985); }
 .rq-to { opacity: 1; transform: none; }
 
-/* ===== Project request wizard: app-like card =====
-   Phone/tablet: the card is exactly one screen between the fixed header and the bottom tab bar
-   (svh = stable while the browser chrome shows/hides, so nothing jumps); the action bar is always visible. */
-.rq-card { scroll-margin-top: calc(4.25rem + env(safe-area-inset-top)); }
+/* ===== Project request wizard =====
+   Phone and tablet: a screen of its own. .rq-hold is a little taller than the largest viewport and never changes (no jump when the
+   browser bar comes or goes); the card inside sticks to the top and is exactly as tall as what is visible (dvh), never taller.
+   While it fills the screen (html.rq-focus) the site's header and tab bar step aside. */
 @media (max-width: 1023.98px) {
-	.rq-card {
-		--rq-top: calc(3.5rem + env(safe-area-inset-top) + 0.5rem);
-		--rq-bottom: calc(5.75rem + env(safe-area-inset-bottom));
-		height: calc(100vh - var(--rq-top) - var(--rq-bottom));
-		height: calc(100svh - var(--rq-top) - var(--rq-bottom));
-		min-height: 25rem;
-		max-height: 46rem;
-		scroll-margin-top: var(--rq-top);
+	/* The form goes from edge to edge; what is above and below it keeps its margins. */
+	.rq-wrap > header, .rq-aside { padding-inline: max(1rem, calc(50% - 19rem)); }
+	.rq-hold {
+		height: calc(100vh + 4rem);
+		height: calc(100lvh + 4rem);
+		scroll-margin-top: 0;
+		scroll-snap-align: start;
 	}
-	.rq-bar { padding-bottom: 0.875rem; }
+	.rq-card {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		height: 100vh;
+		height: 100dvh;
+		scroll-margin-top: 0;
+		padding-top: env(safe-area-inset-top);
+	}
+	/* The rest of the page stays free: only a stop close to the form settles on it. Not while typing. */
+	html:has(.rq-live):not(.rq-typing) { scroll-snap-type: y proximity; }
+	.rq-bar { padding-bottom: calc(0.875rem + env(safe-area-inset-bottom)); }
+	.rq-kb .rq-bar { padding-bottom: 0.875rem; }
+	.rq-kb .rq-viewport { overscroll-behavior: contain; }
+	#header, .kmpr-tabbar { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s, background-color 0.3s, box-shadow 0.3s; }
+	html.rq-focus #header { transform: translateY(-110%); visibility: hidden; }
+	html.rq-focus .kmpr-tabbar { transform: translateY(calc(100% + 3rem)); visibility: hidden; }
+	/* A step uses the whole height: the choices and the big text box grow into it. */
+	.rq-step { min-height: 100%; }
+	fieldset.rq-step { display: flex; flex-direction: column; }
+	.rq-types { flex: 1 1 auto; grid-auto-rows: 1fr; max-height: 34rem; }
+	.rq-fill-y { flex: 1 1 auto; display: flex; flex-direction: column; max-height: 17rem; }
+	.rq-fill-y textarea { flex: 1 1 auto; }
 }
+/* Tablet: the same screen with a readable column in the middle. */
 @media (min-width: 640px) and (max-width: 1023.98px) {
-	.rq-card { --rq-top: calc(4rem + env(safe-area-inset-top) + 0.75rem); }
+	.rq-head, .rq-viewport, .rq-bar { padding-inline: max(1.75rem, calc(50vw - 19rem)) !important; }
+}
+/* Tall phones and tablets: larger things to touch instead of an empty lower half. */
+@media (max-width: 1023.98px) and (min-height: 760px) {
+	.rq-card .rq-head { padding-top: 1.5rem !important; }
+	.rq-card .rq-form { padding-top: 1.75rem; }
+	.rq-step .rq-title, .rq-two legend { font-size: 1.375rem; }
+	.rq-types { gap: 0.75rem !important; }
+	.rq-type { justify-content: center; }
+	.rq-type > :first-child { width: 3rem; height: 3rem; }
+	.rq-chip { min-height: 3.25rem !important; padding-inline: 1.125rem !important; font-size: 0.875rem !important; }
+	.rq-opt { min-height: 3.75rem !important; }
+	.rq-two { gap: 2rem !important; }
+	.rq-step .kmpr-input { min-height: 3.5rem; }
+	.rq-picks { margin-block: 0.75rem 1.5rem !important; }
+	[data-step='contact'] > .mt-4 { margin-top: 1.375rem !important; }
+	[data-step='contact'] > .grid { row-gap: 1.375rem !important; }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) and (min-height: 900px) {
+	.rq-card .rq-form { padding-top: 4rem; }
 }
 @media (min-width: 1024px) {
-	.rq-card { height: clamp(500px, calc(100svh - 17.75rem), 680px); } /* card + intro fit one screen when landing on #smart-configurator */
+	.rq-hold { display: contents; }
+	.rq-card, .rq-aside { height: clamp(24rem, calc(100svh - 17.75rem), 42.5rem); } /* card + intro fit one screen when landing on #smart-configurator */
 	.rq-bar { padding-bottom: 1rem; }
+}
+/* Low laptop windows: the intro keeps only its title, the form gets the height. */
+@media (min-width: 1024px) and (max-height: 800px) {
+	.rq-section { padding-block: 1rem !important; }
+	.rq-section header { margin-bottom: 0.75rem !important; }
+	.rq-section header p, .rq-badge { display: none !important; }
+	.rq-card, .rq-aside { height: clamp(24rem, calc(100svh - 10.75rem), 42.5rem); }
+	.rq-card .rq-head { padding-top: 1rem !important; }
+	[data-step='contact'] > .mt-4 { margin-top: 0.75rem !important; }
+}
+@media (min-width: 1024px) and (max-height: 660px) {
+	.rq-section .rq-sub, .rq-card .rq-desc { display: none !important; }
+	.rq-section .rq-title { margin-bottom: 0.625rem !important; }
+	.rq-card .rq-opt { min-height: 2.75rem !important; }
+	.rq-card .rq-bar { padding-block: 0.625rem !important; }
 }
 /* Short phones (≤ 700px tall, e.g. 360×640): drop secondary copy so a step still fits without scrolling. */
 @media (max-height: 700px) and (max-width: 1023.98px) {
@@ -130,6 +187,11 @@
 	.rq-type { min-height: 4.5rem !important; flex-direction: row !important; align-items: center; padding: 0.625rem !important; gap: 0.5rem !important; }
 	.rq-type > :first-child { width: 2.25rem; height: 2.25rem; }
 	.rq-title { margin-bottom: 0.75rem !important; }
+	.rq-chip { padding-inline: 0.75rem !important; }
+	.rq-picks { margin-block: -0.25rem 0.75rem !important; }
+	[data-step='contact'] > .mt-4 { margin-top: 0.75rem !important; }
+	[data-step='contact'] > .grid { row-gap: 0.75rem !important; }
+	[data-step='contact'] .mb-2 { margin-bottom: 0.375rem !important; }
 }
 /* While the wizard fills the phone screen, the floating back-to-top button would sit on the action bar. */
 @media (max-width: 1023.98px) {
@@ -157,18 +219,18 @@
 .rq-pick::after { content: ''; position: absolute; inset: -6px -2px; } /* 44px to touch, small to look at */
 .rq-glow-amber { background: radial-gradient(closest-side, rgb(217 119 6 / 0.1), transparent); }
 .rq-glow-blue { background: radial-gradient(closest-side, rgb(37 99 235 / 0.1), transparent); }
-/* A phone on its side: the wizard gets the whole height while it is in view. */
+/* A phone on its side. */
 @media (max-width: 1023.98px) and (max-height: 480px) {
-	html.rq-focus .kmpr-tabbar { opacity: 0 !important; pointer-events: none !important; }
-	.rq-card { --rq-bottom: 0.75rem; min-height: 17.5rem; }
 	.rq-head > :first-child { margin-bottom: 0.375rem; }
+	.rq-types { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 	.rq-card .rq-head { padding-top: 0.75rem; }
 	.rq-form { padding-top: 0.75rem !important; }
-	.rq-bar { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+	.rq-bar { padding-block: 0.5rem calc(0.5rem + env(safe-area-inset-bottom)) !important; }
 }
 /* On-screen keyboard open: give the field the room (progress header collapses). */
 .rq-kb .rq-head { display: none !important; }
 .rq-kb .rq-form { padding-top: 0.75rem; }
+.rq-kb-low .rq-bar { display: none; } /* a phone on its side: only the field fits above the keyboard */
 /* Fallback when the wizard cannot start (no JS / failed bundle). */
 .rq-fallback { display: none; }
 .rq-failed:not(.rq-live) .rq-fallback { display: flex; }
