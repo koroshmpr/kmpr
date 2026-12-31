@@ -741,19 +741,20 @@ function kmpr_panel_rest_player_delete(WP_REST_Request $req)
     return array('ok' => true, 'deleted' => kmpr_game_delete_players(array($pid)));
 }
 
-/** Bulk delete players inactive for N days (dry run returns the count only). */
+/** Bulk delete guests inactive for N days (dry run returns the count only). People with an account are never cleaned away. */
 function kmpr_panel_rest_players_prune(WP_REST_Request $req)
 {
     global $wpdb;
     $pt     = kmpr_games_players_table();
     $cut    = gmdate('Y-m-d H:i:s', time() - (int) $req['days'] * DAY_IN_SECONDS);
-    $count  = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$pt} WHERE last_seen_at < %s", $cut)); // phpcs:ignore
+    $guests = 'AND player_id NOT IN (' . kmpr_store_members_sql() . ')';
+    $count  = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$pt} WHERE last_seen_at < %s {$guests}", $cut)); // phpcs:ignore
     if ($req['dry']) {
         return array('ok' => true, 'count' => $count, 'dry' => true);
     }
     $deleted = 0;
     for ($i = 0; $i < 50; $i++) { // ≤ 25k rows per call
-        $ids = $wpdb->get_col($wpdb->prepare("SELECT player_id FROM {$pt} WHERE last_seen_at < %s LIMIT 500", $cut)); // phpcs:ignore
+        $ids = $wpdb->get_col($wpdb->prepare("SELECT player_id FROM {$pt} WHERE last_seen_at < %s {$guests} LIMIT 500", $cut)); // phpcs:ignore
         if (!$ids) {
             break;
         }

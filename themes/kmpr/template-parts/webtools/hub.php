@@ -80,7 +80,7 @@ get_header();
         <?php if (!$tools) : ?>
             <p class="mt-6 text-slate-300">در این دسته هنوز ابزاری نیست. <a href="<?= esc_url(kmpr_webtools_url()); ?>" class="text-amber-300 underline underline-offset-4">همه ابزارها را ببین</a>.</p>
         <?php else : ?>
-            <ul class="mt-8 grid gap-4 md:grid-cols-2">
+            <ul class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <?php foreach ($tools as $t) :
                     $ex = kmpr_webtools_sample($t['widget']); ?>
                     <li data-vt-card>
@@ -114,7 +114,7 @@ get_header();
         <section id="wt-collections" class="mt-16 scroll-mt-28" aria-labelledby="wt-col-h">
             <h2 id="wt-col-h" class="text-2xl font-black text-slate-100 md:text-3xl">برای سازنده‌های سایت</h2>
             <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-400">اگر سایت می‌سازی یا با هوش مصنوعی کار می‌کنی، این دو مجموعه‌ی آماده هم رایگان است.</p>
-            <ul class="mt-6 grid gap-4 md:grid-cols-2">
+            <ul class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <?php foreach ($cols as $c) :
                     $ccats = array_slice(kmpr_tool_cats($c['key']), 0, 4, true); ?>
                     <li class="flex flex-col rounded-3xl border border-white/10 bg-slate-900 p-6 md:p-7">
