@@ -21,7 +21,7 @@
 }
 
 .kmpr-input {
-	@apply block w-full min-h-12 rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-base font-medium text-slate-100 outline-none transition-colors placeholder:text-slate-500 focus:border-secondary focus:ring-2 focus:ring-secondary/20;
+	@apply block w-full min-h-12 rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-base font-medium text-slate-100 outline-none transition-colors placeholder:text-slate-400/80 focus:border-secondary focus:ring-2 focus:ring-secondary/20;
 }
 
 /* ===== Project request: live build preview ===== */
@@ -79,31 +79,23 @@
 	60% { transform: translate(2px, 2px) rotate(-45deg); }
 	100% { transform: translate(60px, -120px) rotate(-45deg) scale(0.8); opacity: 0; }
 }
-/* Progress fill (RTL): starts at the right, bright leading edge on the left, shine travels right → left. */
+/* Progress fill (RTL): starts at the right, bright leading edge on the left. */
 .rq-fill {
 	position: relative;
 	overflow: hidden;
 	background-image: linear-gradient(to left, #b45309 0%, #f59e0b 55%, #fcd34d 100%);
 }
-.rq-fill::after {
-	content: '';
-	position: absolute;
-	inset: 0;
-	width: 45%;
-	background: linear-gradient(to left, transparent, rgb(255 255 255 / 0.45), transparent);
-	animation: rq-shine 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-	transform: translateX(260%);
-}
-@keyframes rq-shine { to { transform: translateX(-260%); } }
 
 /* Wizard step slides */
 .rq-viewport > * { grid-area: 1 / 1; min-width: 0; } /* steps overlap → no height change while switching */
-.rq-viewport { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
+/* The fade is a sign that more is below; at the end of a step nothing is dimmed. */
+.rq-viewport.rq-more { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+.rq-viewport { padding-bottom: var(--kb-pad, 0); scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
 .rq-step-enter { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.08s, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s; }
 .rq-step-leave { transition: opacity 0.22s ease-in, transform 0.25s ease-in; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-	.bp-in, .bp-bar, .bp-gauge, .bp-pop, .bp-rocket, .rq-fill::after { animation: none !important; opacity: 1; stroke-dashoffset: 4; }
+	.bp-in, .bp-bar, .bp-gauge, .bp-pop, .bp-rocket, .bp-caret, .bp-typing, .bp-link, .bp-pulse { animation: none !important; opacity: 1; stroke-dashoffset: 4; }
 }
 .rq-from { opacity: 0; transform: translate3d(calc(var(--dir, 1) * -28px), 0, 0); }
 .rq-out { opacity: 0; transform: translate3d(calc(var(--dir, 1) * 20px), 0, 0) scale(0.985); }
@@ -129,18 +121,50 @@
 	.rq-card { --rq-top: calc(4rem + env(safe-area-inset-top) + 0.75rem); }
 }
 @media (min-width: 1024px) {
-	.rq-card { height: clamp(500px, calc(100svh - 19.5rem), 680px); } /* card + intro fit one screen when landing on #smart-configurator */
-	.rq-bar { padding-bottom: 1.5rem; }
+	.rq-card { height: clamp(500px, calc(100svh - 17.75rem), 680px); } /* card + intro fit one screen when landing on #smart-configurator */
+	.rq-bar { padding-bottom: 1rem; }
 }
 /* Short phones (≤ 700px tall, e.g. 360×640): drop secondary copy so a step still fits without scrolling. */
 @media (max-height: 700px) and (max-width: 1023.98px) {
 	.rq-desc, .rq-sub { display: none !important; }
-	.rq-type { min-height: 3.5rem !important; flex-direction: row !important; align-items: center; }
+	.rq-type { min-height: 4.5rem !important; flex-direction: row !important; align-items: center; padding: 0.625rem !important; gap: 0.5rem !important; }
+	.rq-type > :first-child { width: 2.25rem; height: 2.25rem; }
 	.rq-title { margin-bottom: 0.75rem !important; }
 }
 /* While the wizard fills the phone screen, the floating back-to-top button would sit on the action bar. */
 @media (max-width: 1023.98px) {
 	html.rq-focus .kmpr-totop { opacity: 0 !important; pointer-events: none !important; }
+}
+/* Step in progress / own radio / field errors / quiet light behind the card (gradients, no blur filters). */
+.rq-now { background: #fbbf24; }
+.rq-radio {
+	appearance: none;
+	flex-shrink: 0;
+	width: 1.125rem;
+	height: 1.125rem;
+	border-radius: 9999px;
+	border: 2px solid rgb(148 163 184 / 0.6);
+	cursor: pointer;
+	outline: none;
+	transition: border-color 0.15s, border-width 0.15s;
+}
+.rq-radio:checked { border: 5px solid var(--color-secondary); background: #fff; }
+.rq-bad, .rq-bad:focus { border-color: #fb7185 !important; }
+.rq-err { margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.5; font-weight: 700; color: #fda4af; }
+.rq-title:focus { outline: none; }
+.rq-tab:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: -4px; border-radius: 0.75rem; }
+.rq-pick { position: relative; }
+.rq-pick::after { content: ''; position: absolute; inset: -6px -2px; } /* 44px to touch, small to look at */
+.rq-glow-amber { background: radial-gradient(closest-side, rgb(217 119 6 / 0.1), transparent); }
+.rq-glow-blue { background: radial-gradient(closest-side, rgb(37 99 235 / 0.1), transparent); }
+/* A phone on its side: the wizard gets the whole height while it is in view. */
+@media (max-width: 1023.98px) and (max-height: 480px) {
+	html.rq-focus .kmpr-tabbar { opacity: 0 !important; pointer-events: none !important; }
+	.rq-card { --rq-bottom: 0.75rem; min-height: 17.5rem; }
+	.rq-head > :first-child { margin-bottom: 0.375rem; }
+	.rq-card .rq-head { padding-top: 0.75rem; }
+	.rq-form { padding-top: 0.75rem !important; }
+	.rq-bar { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
 }
 /* On-screen keyboard open: give the field the room (progress header collapses). */
 .rq-kb .rq-head { display: none !important; }

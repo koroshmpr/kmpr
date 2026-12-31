@@ -4,7 +4,7 @@
  *
  * - Stores every project request as a private `project_request` post (nothing is lost if Telegram is down).
  * - Sends a rich notification to a Telegram chat via the official Bot API (+ email fallback).
- * - Secured REST endpoint: WP REST nonce, honeypot, time-trap, per-IP rate limit, strict sanitization.
+ * - Public REST endpoint (no nonce: the pages are cached): honeypot, time-trap, per-IP rate limit, one id per request, strict sanitization.
  * - Admin: list columns, status workflow, detail meta box, dashboard widget, settings page with test button.
  *
  * Secrets: define KMPR_TG_BOT_TOKEN / KMPR_TG_CHAT_ID in wp-config.php (preferred),
@@ -209,6 +209,15 @@ function kmpr_latin_digits($value)
     ));
 }
 
+/**
+ * Iranian mobile number as 09xxxxxxxxx: accepts +98 / 0098 / 98 / a missing 0, any digits and separators.
+ */
+function kmpr_request_phone($value)
+{
+    $digits = preg_replace('/\D+/', '', kmpr_latin_digits($value));
+    return preg_replace('/^(?:0098|98|0)?0?(9\d{9})$/', '0$1', $digits);
+}
+
 function kmpr_request_error($message, $status = 400, $field = '')
 {
     return new WP_REST_Response(array('ok' => false, 'message' => $message, 'field' => $field), $status);
@@ -223,9 +232,15 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     if (!empty($p['website_url_confirm'])) { // honeypot: silently accept, do nothing
         return new WP_REST_Response(array('ok' => true, 'code' => 'KM-' . strtoupper(wp_generate_password(6, false))), 200);
     }
-    $started = isset($p['started_at']) ? (int) $p['started_at'] : 0;
-    if ($started && (time() * 1000 - $started) < 4000) {
+    // The browser measures the time itself: a phone whose clock runs ahead must never be refused.
+    if (isset($p['elapsed']) && (int) $p['elapsed'] < 2000) {
         return kmpr_request_error('ارسال بیش از حد سریع بود. لطفاً دوباره تلاش کنید.', 429);
+    }
+    // The same request sent again (slow line, second tap): answer with the code it already has.
+    $rid     = preg_match('/^[A-Za-z0-9-]{16,40}$/', (string) ($p['rid'] ?? '')) ? (string) $p['rid'] : '';
+    $rid_key = $rid ? 'kmpr_rq_id_' . md5($rid) : '';
+    if ($rid_key && ($known = get_transient($rid_key))) {
+        return new WP_REST_Response(array('ok' => true, 'code' => $known, 'message' => 'درخواست شما ثبت شد.'), 200);
     }
     $ip_key = 'kmpr_rq_' . md5(($_SERVER['REMOTE_ADDR'] ?? '') . wp_salt('nonce'));
     $hits   = (int) get_transient($ip_key);
@@ -240,9 +255,9 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     $timeline  = sanitize_key($p['timeline'] ?? '');
     $channel   = sanitize_key($p['channel'] ?? '');
     $name      = sanitize_text_field(mb_substr($p['name'] ?? '', 0, 80));
-    $phone     = preg_replace('/\D+/', '', kmpr_latin_digits($p['phone'] ?? ''));
+    $phone     = kmpr_request_phone($p['phone'] ?? '');
     $email     = sanitize_email($p['email'] ?? '');
-    $telegram  = ltrim(sanitize_text_field(mb_substr($p['telegram'] ?? '', 0, 40)), '@');
+    $telegram  = ltrim(preg_replace('~^(https?://)?(t|telegram)\.me/~i', '', sanitize_text_field(mb_substr($p['telegram'] ?? '', 0, 60))), '@');
     $business  = sanitize_text_field(mb_substr($p['business'] ?? '', 0, 120));
     $reference = esc_url_raw(mb_substr($p['reference'] ?? '', 0, 300));
     $message   = sanitize_textarea_field(mb_substr($p['message'] ?? '', 0, 2000));
@@ -254,9 +269,6 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     }
     if (mb_strlen($name) < 2) {
         return kmpr_request_error('نام خود را وارد کنید.', 422, 'name');
-    }
-    if (strpos($phone, '98') === 0 && strlen($phone) === 12) {
-        $phone = '0' . substr($phone, 2);
     }
     if (!preg_match('/^09\d{9}$/', $phone)) {
         return kmpr_request_error('شماره موبایل معتبر نیست (مثال: ۰۹۱۲۱۲۳۴۵۶۷).', 422, 'phone');
@@ -273,11 +285,17 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     if (!isset($opts['channels'][$channel])) {
         $channel = 'call';
     }
+    if ($channel === 'email' && !$email) {
+        return kmpr_request_error('برای ارتباط از طریق ایمیل، آدرس ایمیل را وارد کنید.', 422, 'email');
+    }
 
     set_transient($ip_key, $hits + 1, 10 * MINUTE_IN_SECONDS);
 
     // --- Store -----------------------------------------------------------
     $code    = 'KM-' . wp_date('ymd') . '-' . strtoupper(wp_generate_password(4, false));
+    if ($rid_key) {
+        set_transient($rid_key, $code, HOUR_IN_SECONDS);
+    }
     $post_id = wp_insert_post(array(
         'post_type'   => 'project_request',
         'post_status' => 'publish',
@@ -285,6 +303,9 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     ), true);
 
     if (is_wp_error($post_id)) {
+        if ($rid_key) {
+            delete_transient($rid_key);
+        }
         return kmpr_request_error('خطای داخلی در ثبت درخواست. لطفاً مستقیم در تلگرام پیام دهید.', 500);
     }
 
@@ -295,8 +316,17 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     }
 
     // --- Notify ----------------------------------------------------------
-    $sent = kmpr_notify_request($post_id, $meta);
-    update_post_meta($post_id, '_kmpr_tg_sent', $sent ? 1 : 0);
+    // After the answer is out: the request is stored, the visitor never waits for Telegram.
+    add_action('shutdown', function () use ($post_id, $meta) {
+        ignore_user_abort(true);
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
+        }
+        $sent = kmpr_notify_request($post_id, $meta);
+        update_post_meta($post_id, '_kmpr_tg_sent', $sent ? 1 : 0);
+    }, 1);
 
     return new WP_REST_Response(array(
         'ok'      => true,

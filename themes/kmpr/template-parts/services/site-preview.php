@@ -5,7 +5,7 @@
  * Purely decorative wireframe — no real data.
  */
 ?>
-<div class="bp-frame lg:h-full lg:flex lg:flex-col relative rounded-3xl border border-white/10 bg-slate-900/80 backdrop-blur-xl shadow-2xl shadow-black/40 overflow-hidden" aria-hidden="true">
+<div class="bp-frame lg:h-full lg:flex lg:flex-col relative rounded-3xl border border-white/10 bg-slate-900 shadow-2xl shadow-black/40 overflow-hidden" aria-hidden="true">
 
     <!-- Browser chrome -->
     <div class="flex items-center gap-3 px-4 h-11 bg-slate-950/70 border-b border-white/10" dir="ltr">
@@ -107,10 +107,9 @@
                 <div x-cloak x-show="form.type === 'seo'" class="bp-variant h-full flex flex-col gap-2.5">
                         <div class="bp-in h-8 rounded-full bg-white/[0.07] border border-white/10 flex items-center px-3 gap-2"><svg width="12" height="12" class="shrink-0 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg><span class="h-1.5 w-1/3 rounded bg-white/30"></span></div>
                         <div class="bp-in rounded-xl border border-secondary/40 bg-secondary/10 p-3 flex flex-col gap-1.5" style="animation-delay:150ms">
-                            <span class="flex items-center gap-1.5"><span class="px-1.5 rounded bg-secondary text-[8px] font-black text-slate-950">۱</span><span class="text-[9px] text-emerald-300 truncate" dir="ltr" x-text="previewUrl"></span></span>
-                            <span class="text-[11px] font-black text-sky-300 truncate" x-text="brandName + ' | بهترین انتخاب'"></span>
+                            <span class="flex items-center gap-1.5"><span class="text-[9px] text-emerald-300 truncate" dir="ltr" x-text="previewUrl"></span></span>
+                            <span class="text-[11px] font-black text-sky-300 truncate" x-text="brandName + ' | وب‌سایت رسمی'"></span>
                             <span class="h-1.5 w-full rounded bg-white/40"></span><span class="h-1.5 w-4/5 rounded bg-white/40"></span>
-                            <span class="text-[9px] text-amber-300">★★★★★</span>
                         </div>
                         <?php for ($i = 1; $i <= 2; $i++) : ?><div class="bp-in rounded-xl bg-white/[0.08] p-3 flex flex-col gap-1.5 opacity-60" style="animation-delay:<?= 200 + $i * 120; ?>ms"><span class="h-1.5 w-1/4 rounded bg-white/30"></span><span class="h-2 w-1/2 rounded bg-white/40"></span><span class="h-1.5 w-full rounded bg-white/10"></span></div><?php endfor; ?>
                     </div>
@@ -130,11 +129,11 @@
                         </span>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-1.5" dir="rtl">
-                        <span x-show="has('speed')" x-transition:enter="transition duration-500" x-transition:enter-start="opacity-0 translate-y-2" class="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 backdrop-blur text-[9px] font-black text-emerald-200">
+                        <span x-show="has('speed')" x-transition:enter="transition duration-500" x-transition:enter-start="opacity-0 translate-y-2" class="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-black text-emerald-200">
                             <svg width="10" height="10" class="shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>فوق‌سریع
                         </span>
-                        <span x-show="has('seo') && form.type !== 'seo'" x-transition:enter="transition duration-500" x-transition:enter-start="opacity-0 translate-y-2" class="px-2 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 backdrop-blur text-[9px] font-black text-sky-200">رتبه ۱ گوگل</span>
-                        <span x-show="has('support')" x-transition:enter="transition duration-500" x-transition:enter-start="opacity-0 translate-y-2" class="flex items-center gap-1 px-2 py-1 rounded-full bg-white/15 border border-white/20 backdrop-blur text-[9px] font-black text-slate-100">
+                        <span x-show="has('seo') && form.type !== 'seo'" x-transition:enter="transition duration-500" x-transition:enter-start="opacity-0 translate-y-2" class="px-2 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-[9px] font-black text-sky-200">آماده گوگل</span>
+                        <span x-show="has('support')" x-transition:enter="transition duration-500" x-transition:enter-start="opacity-0 translate-y-2" class="flex items-center gap-1 px-2 py-1 rounded-full bg-white/15 border border-white/20 text-[9px] font-black text-slate-100">
                             <svg width="10" height="10" class="shrink-0 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>پشتیبانی
                         </span>
                     </div>
@@ -148,7 +147,7 @@
         </div>
 
         <!-- Launch overlay -->
-        <div x-show="launched" x-cloak x-transition.opacity.duration.300ms class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-slate-950/85 backdrop-blur-sm">
+        <div x-show="launched" x-cloak x-transition.opacity.duration.300ms class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-slate-950/95">
             <svg width="54" height="54" class="shrink-0 bp-rocket text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
             <span class="text-sm font-black text-white">بریف شما ارسال شد!</span>
             <span class="text-xs text-slate-300">ساخت سایت <span x-text="brandName"></span> از همین‌جا شروع می‌شود</span>
@@ -158,7 +157,7 @@
     <!-- Build meter -->
     <div class="px-5 py-4 border-t border-white/10">
         <div class="flex items-center justify-between gap-3 mb-2.5">
-            <span class="text-sm font-bold text-slate-200" x-text="completion >= 100 ? 'آماده ارسال برای من!' : (completion >= 60 ? 'تقریباً آماده است…' : (completion > 0 ? 'در حال ساخت سایت شما…' : 'منتظر انتخاب شما'))"></span>
+            <span class="text-sm font-bold text-slate-200" x-text="completion >= 100 ? 'بریف آماده ارسال است' : (completion >= 60 ? 'تقریباً آماده است…' : (completion > 0 ? 'در حال ساخت سایت شما…' : 'منتظر انتخاب شما'))"></span>
             <span class="text-base font-black text-secondary tabular-nums" x-text="completion.toLocaleString('fa-IR') + '٪'"></span>
         </div>
         <div class="h-2 rounded-full bg-white/20 overflow-hidden">

@@ -36,7 +36,7 @@
                     <?php
                     wp_nav_menu(array(
                         'theme_location' => 'headerMenuLocation',
-                        'menu_class'     => 'flex items-center gap-0.5 text-xs font-bold text-slate-300 whitespace-nowrap [&_a]:inline-flex [&_a]:items-center [&_a]:gap-1.5 [&_.kmpr-nav-ico]:opacity-60 [&_a:hover_.kmpr-nav-ico]:opacity-100 [&_.current-menu-item_.kmpr-nav-ico]:opacity-100 [&_a]:px-2.5 [&_a]:py-1.5 [&_a]:rounded-lg [&_a]:transition-all [&_a:hover]:text-white [&_a:hover]:bg-white/5 [&_.current-menu-item>a]:!text-secondary [&_.current-menu-item>a]:!bg-secondary/15 [&_.current-menu-item>a]:!font-black [&_.active>a]:!text-secondary [&_.active>a]:!bg-secondary/15 [&_.active>a]:!font-black',
+                        'menu_class'     => 'flex items-center gap-0.5 text-xs font-bold text-slate-300 whitespace-nowrap [&_.kmpr-nav-ico]:hidden [&_a]:inline-flex [&_a]:items-center [&_a]:gap-1.5 [&_.kmpr-nav-ico]:opacity-60 [&_a:hover_.kmpr-nav-ico]:opacity-100 [&_.current-menu-item_.kmpr-nav-ico]:opacity-100 [&_a]:px-2.5 [&_a]:py-1.5 [&_a]:rounded-lg [&_a]:transition-all [&_a:hover]:text-white [&_a:hover]:bg-white/5 [&_.current-menu-item>a]:!text-secondary [&_.current-menu-item>a]:!bg-secondary/15 [&_.current-menu-item>a]:!font-black [&_.active>a]:!text-secondary [&_.active>a]:!bg-secondary/15 [&_.active>a]:!font-black',
                         'container'      => false,
                         'depth'          => 1,
                     ));
