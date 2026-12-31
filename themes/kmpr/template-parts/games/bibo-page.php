@@ -117,9 +117,25 @@ $rooms = array('roof' => 'پشت‌بام', 'home' => 'نشیمن', 'past' => '�
                     <div class="bw-abc__r" data-abc="0" role="group" aria-label="بالای نشانه"></div>
                     <div class="bw-abc__r is-v" data-abc="1" role="group" aria-label="پایین نشانه"></div>
                 </div>
+                <div class="bw-make">
+                    <h3>جمله بساز، بیبو می‌گوید</h3>
+                    <p class="bw-sub" data-dict-n></p>
+                    <div class="bw-line">
+                        <p class="bw-line__w" data-line aria-live="polite"></p>
+                        <button type="button" class="bw-b" data-line-say disabled>بگو بیبو</button>
+                        <button type="button" class="bw-b is-2" data-line-off disabled>پاکش کن</button>
+                    </div>
+                    <ul class="bw-dict" data-dict></ul>
+                    <h4>سه قانون زبانش</h4>
+                    <ul class="bw-words bw-rules">
+                        <li><button type="button" data-rule="pe kisu"><b>«په» جلوی کلمه یعنی نه: دست نزن!</b></button></li>
+                        <li><button type="button" data-rule="loli ma"><b>«ما» آخر جمله یعنی سؤال: دوستیم؟</b></button></li>
+                        <li><button type="button" data-rule="lila lila"><b>دو بار گفتن یعنی خیلی: خیلی قشنگ!</b></button></li>
+                    </ul>
+                </div>
                 <div class="bw-book">
                     <h3>دفترچهٔ حرف‌هایش</h3>
-                    <p class="bw-sub">هر چه از او شنیده باشی اینجا نوشته می‌شود. از این به بعد وقتی حرف می‌زند، معنی‌اش هم زیرش می‌آید.</p>
+                    <p class="bw-sub">هر چه از او شنیده باشی اینجا نوشته می‌شود، با معنی تک‌تک کلمه‌ها. از این به بعد وقتی حرف می‌زند، معنی‌اش هم زیرش می‌آید.</p>
                     <ul class="bw-words" data-words></ul>
                     <button type="button" class="bw-b is-2" data-more hidden>بقیه‌اش را نشان بده</button>
                 </div>

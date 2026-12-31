@@ -7,7 +7,8 @@ import { store } from './lib/store.js';
 import { bubble, gapo, seenActs, voice } from './lib/gapo.js';
 import { ARMS } from './lib/gapo-acts.js';
 import { dancer, music } from './lib/gapo-dance.js';
-import { letter, mark as vowel, PHRASE, SOUNDS } from './lib/gapo-tongue.js';
+import { WORDS } from './lib/gapo-dictionary.js';
+import { letter, mark as vowel, PHRASE, SOUNDS, syllables } from './lib/gapo-tongue.js';
 import { heard, learnt, MEAN } from './lib/gapo-words.js';
 import { hubMusic } from './lib/hub-music.js';
 import { freed, has, LIST, play, unlock } from './lib/secrets.js';
@@ -19,7 +20,7 @@ const face = (f) => `<svg viewBox="0 0 10 10" aria-hidden="true"><use href="#kc-
 const any = (a) => a[Math.floor(Math.random() * a.length)];
 
 /* ---------- his language: any name becomes his syllables ---------- */
-const CONS = { b: 'بوbvw', p: 'پفpf', m: 'منهحmnh', r: 'رلیrly', t: 'تطدضظسشصثtdsz', k: 'کكگقخغجچزژذkgqcjx' };
+const CONS = { b: 'بوbvw', p: 'پفpf', m: 'منmn', r: 'ریry', t: 'تطدجچtdj', k: 'کكگقخغkgqc', s: 'سشصثزژذضظszx', l: 'لl', h: 'هحh' };
 const VOW = { a: 'اآأعaع', i: 'یيi', u: 'وu', o: 'o', e: 'هةeئء' };
 const find = (map, c) => Object.keys(map).find((k) => map[k].includes(c));
 /** The letter «n» exists only for who has heard him say it (lib/gapo-story.js); before that his «m» stands in for it. */
@@ -41,7 +42,7 @@ export function toBibo(name) {
 	}
 	return out;
 }
-const FA = { n: 'ن', k: 'ک', p: 'پ', t: 'ت', m: 'م', r: 'ر', b: 'ب', a: 'ا', i: 'ی', u: 'و', o: 'ُ', e: 'ِ' };
+const FA = { n: 'ن', k: 'ک', p: 'پ', t: 'ت', m: 'م', r: 'ر', b: 'ب', s: 'س', l: 'ل', h: 'ه', a: 'ا', i: 'ی', u: 'و', o: 'ُ', e: 'ِ' };
 const spoken = (syl) => syl.map((s) => FA[s[0]] + FA[s[1]]).join(' - ');
 
 /* ---------- what hangs in the museum: name, his face, what he holds ---------- */
@@ -186,6 +187,19 @@ export function initWorld() {
 			row.append(b);
 		});
 	});
+	/* ---------- his words ---------- */
+	const split = (words) => words.split(' ');
+	/** Words with their letters and, under each, its meaning. */
+	const parts = (words, tag = 'span') => split(words).map((w) => `<${tag} class="bw-w"><span aria-hidden="true">${syllables(w).map(letter).join('')}</span><small>${WORDS[w] || '…'}</small></${tag}>`).join('');
+	/** He says it; every word lights up while he is at it. */
+	let lit = [];
+	const speakOut = (words, mood, els = []) => {
+		lit.forEach(clearTimeout);
+		$$('.bw-w.is-said').forEach((e) => e.classList.remove('is-said'));
+		const q = syllables(words), t = voice((f) => f.say(q, { mood, vol: 0.34 }), true) || q.map((_, i) => i * 0.2), starts = t.filter((_, i) => !i || q[i][0] === ' ');
+		lit = starts.map((s, i) => setTimeout(() => { els.forEach((e, k) => e.classList.toggle('is-said', k === i)); if (els[i]) hop(els[i].firstElementChild, -5, 220); }, s * 1000));
+		lit.push(setTimeout(() => els.forEach((e) => e.classList.remove('is-said')), t[t.length - 1] * 1000 + 420));
+	};
 	// what he has said to this visitor, with its meaning
 	const list = $('[data-words]'), more = $('[data-more]');
 	let all = false;
@@ -193,20 +207,43 @@ export function initWorld() {
 		const mine = heard().filter((k) => PHRASE[k] && MEAN[k]).reverse();
 		list.innerHTML = mine.length ? '' : '<li class="is-none">هنوز چیزی به تو نگفته. یک بار دستش بزن!</li>';
 		(all ? mine : mine.slice(0, 6)).forEach((k) => {
-			const [mood, words] = PHRASE[k][0], w = words.split(' ');
-			const li = h(`<li><button type="button"><span class="bw-words__l" aria-hidden="true">${w.map(letter).join('')}</span><span>${MEAN[k]}</span></button></li>`);
-			li.firstChild.addEventListener('click', () => {
-				const t = voice((f) => f.say(w, { mood, vol: 0.34 }), true) || w.map((_, i) => i * 0.2);
-				t.forEach((s, i) => hop(li.querySelectorAll('svg')[i], -5, { duration: 220, delay: s * 1000 }));
-			});
+			const [mood, words] = PHRASE[k][0];
+			const li = h(`<li><button type="button"><b>${MEAN[k]}</b><span class="bw-words__l">${parts(words)}</span></button></li>`);
+			li.firstChild.addEventListener('click', () => speakOut(words, mood, [...li.querySelectorAll('.bw-w')]));
 			list.append(li);
 		});
 		more.hidden = all || mine.length <= 6;
 	};
+	// the dictionary: the words he has used in front of this visitor, and a few to begin with; a sentence can be made of them
+	const START = ['bibo', 'tu', 'tika', 'lila', 'hosi', 'loli', 'pe', 'ma', 'so', 'mita'], dict = $('[data-dict]'), line = $('[data-line]'), sayIt = $('[data-line-say]'), wipe = $('[data-line-off]'), count = $('[data-dict-n]');
+	let made = [];
+	const sentence = () => {
+		line.innerHTML = made.length ? parts(made.join(' ')) : '<span class="bw-line__0">روی چند کلمه بزن تا جمله شود.</span>';
+		sayIt.disabled = wipe.disabled = !made.length;
+		dict.querySelectorAll('button').forEach((b) => (b.disabled = made.length >= 6));
+	};
+	const moodOf = (w) => (w[w.length - 1] === 'ma' || w.includes('mako') ? 'ask' : w.includes('raku') || w[0] === 'pe' ? 'angry' : w.includes('pumo') || w.includes('miro') ? 'sad' : 'glad');
+	const words = () => {
+		const seen = new Set(START);
+		heard().forEach((k) => (PHRASE[k] || []).forEach(([, w]) => split(w).forEach((x) => WORDS[x] && seen.add(x))));
+		const ids = Object.keys(WORDS), mine = ids.filter((w) => seen.has(w));
+		count.textContent = mine.length === ids.length ? `هر ${fa(ids.length)} کلمهٔ زبانش را بلدی!` : `${fa(mine.length)} کلمه از ${fa(ids.length)} تا را بلدی. بقیه را وقتی یاد می‌گیری که خودش بگوید.`;
+		dict.innerHTML = '';
+		mine.forEach((w) => {
+			const li = h(`<li><button type="button">${parts(w)}</button></li>`);
+			li.firstChild.addEventListener('click', () => { made.push(w); sentence(); speakOut(w, 'calm', [li.querySelector('.bw-w')]); });
+			dict.append(li);
+		});
+		sentence();
+	};
+	sayIt.addEventListener('click', () => speakOut(made.join(' '), moodOf(made), [...line.querySelectorAll('.bw-w')]));
+	wipe.addEventListener('click', () => { made = []; sentence(); });
+	$$('[data-rule]').forEach((b) => { const w = b.dataset.rule; b.insertAdjacentHTML('afterbegin', `<span class="bw-words__l">${parts(w)}</span>`); b.addEventListener('click', () => speakOut(w, moodOf(split(w)), [...b.querySelectorAll('.bw-w')])); });
 	more.addEventListener('click', () => { all = true; book(); });
-	addEventListener('kmpr:gapo-heard', ({ detail: k }) => { book(); if (k === 'nino') abc(); });
+	addEventListener('kmpr:gapo-heard', ({ detail: k }) => { book(); words(); if (k === 'nino') abc(); });
 	abc();
 	book();
+	words();
 	new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; learnt(); o.disconnect(); }, { threshold: 0.4 }).observe($('.bw-abc'));
 	$('[data-photo]').addEventListener('click', async (e) => {
 		const b = e.currentTarget;

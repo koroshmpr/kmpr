@@ -172,13 +172,13 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 	const ending = (T) => {
 		const back = PAN(), home = back + 0.35, t = s.pt, fin = level === 4;
 		cue('off', 0.35, () => { him.cone(false); him.pose('front'); snd.play('flip', 0.24); });
-		cue('huh', 0.8, () => him.bubble('ask', 'te ma', 500));
+		cue('huh', 0.8, () => him.bubble('ask', 'mako', 500));
 		cue('turn', 1.35, () => him.pose('', { how: 'scaleX(-1)', lips: true }));
 		const u = t < 1.7 ? 0 : t < back ? (t - 1.7) / (back - 1.7) : t < home ? 1 : Math.max(0, 1 - (t - home) / 0.7), ease = u * u * (3 - 2 * u), steps = Math.max(1, memos.length);
 		s.pan = wide * (calm ? Math.round(ease * steps) / steps : ease);
-		cue('wow', home + 0.45, () => { him.pose('front', { wow: true }); him.act(['none', 'translateY(-10px)', 'none'], 260); him.bubble('ask', 'mi ta bi bo', 700); tell(fin ? FINALE[0] : closing(), 9); });
+		cue('wow', home + 0.45, () => { him.pose('front', { wow: true }); him.act(['none', 'translateY(-10px)', 'none'], 260); him.bubble('ask', 'mita ma', 700); tell(fin ? FINALE[0] : closing(), 9); });
 		cue('blush', home + 1.35, () => { him.pose('blush'); snd.dip(0.8, 0.8); gift = { t: 0 }; });
-		cue('hug', home + 2.1, () => { him.pose('front', { joy: true, how: 'translateX(9px) rotate(9deg)' }); him.shift(0, 10, 260); him.bubble('glad', 'mi ta ro', 800); snd.play('level', 0.16); });
+		cue('hug', home + 2.1, () => { him.pose('front', { joy: true, how: 'translateX(9px) rotate(9deg)' }); him.shift(0, 10, 260); him.bubble('glad', 'bitu loli', 800); snd.play('level', 0.16); });
 		cue('gift', home + 3.1, () => { if (fin) { gift.phones = true; tell(FINALE[1], 9); snd.play('ach', 0.16); } him.pose('front', { joy: true }); him.shift(10, 0, 260); });
 		cue('dance', home + 3.5, () => { him.pose('front', { joy: true }); him.dancing(true); });
 		if (gift) gift.t += T;
@@ -199,7 +199,7 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 		if (bits.length) bits = bits.filter((b) => { b.life -= T; b.vy += b.g * T; b.x += b.vx * T; b.y += b.vy * T; if (b.floor && b.y > v.g - 5) { b.y = v.g - 5; b.vy *= -0.4; b.vx *= 0.6; } return b.life > 0; });
 		if (s.phase === 'open') {
 			const t = s.t;
-			cue('look', 0.45, () => { if (level && !E) him.bubble('ask', 'te ma', 350); });
+			cue('look', 0.45, () => { if (level && !E) him.bubble('ask', 'mako', 350); });
 			cue('cone', 1.1, () => { him.cone(true); him.pose('front', { joy: true }); snd.play('flip', 0.26); him.act(['none', 'translateY(-8px)', 'none'], 240); });
 			if (t > 1.6) start();
 			return;
@@ -215,7 +215,7 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 		if (s.phase === 'lost') {
 			const t = s.pt;
 			if (fallAt) { him.shiftY(-24); s.y = -24; }
-			cue('sit', 1.5, () => { fallAt = null; s.y = 0; him.cone(false); him.pose('back', { how: 'translateY(2px) scaleY(.94)' }); him.bubble('sad', 'pu mo re', 900); });
+			cue('sit', 1.5, () => { fallAt = null; s.y = 0; him.cone(false); him.pose('back', { how: 'translateY(2px) scaleY(.94)' }); him.bubble('sad', 'bibo tepu', 900); });
 			cue('peek', 4.5, () => him.pose('peek', { how: 'translateY(2px) scaleY(.94)' }));
 			if (t > 2.3) finish('lost');
 			return;

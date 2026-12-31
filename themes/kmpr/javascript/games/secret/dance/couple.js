@@ -7,7 +7,7 @@
  * before he leaves the floor and when he lands, every change of place is walked, a turn shows his back, and a step ends standing.
  */
 import { BEAT, dancer, deck, music } from '../../lib/gapo-dance.js';
-import { letter, PHRASE } from '../../lib/gapo-tongue.js';
+import { letter, PHRASE, syllables } from '../../lib/gapo-tongue.js';
 import { hear, knows, MEAN } from '../../lib/gapo-words.js';
 import { HAND, paint, pic, PROP } from '../maestro/face.js';
 import { BACK, CARD, CARD_BACK, CARD_FEET, CHAIRS, DOOR, FEET, FINGER, OTHER, PAW, PLAN, PROPS, RIBBON, STANDER, TAPE, TRACKS, WINDOW } from './art.js';
@@ -158,7 +158,7 @@ export function couple(scene, { snd, calm, after, rate = () => 1 }) {
 	const talk = (key, ms = 700) => {
 		const list = PHRASE[key];
 		if (!list) return;
-		const [md, words] = list[Math.floor(Math.random() * list.length)], syl = words.split(' '), at = snd.say(words, md) || syl.map((_, i) => i * 0.13), my = ++sayT, line = knows() && MEAN[key];
+		const [md, words] = list[Math.floor(Math.random() * list.length)], syl = syllables(words), at = snd.say(words, md) || syl.map((_, i) => i * 0.13), my = ++sayT, line = knows() && MEAN[key];
 		say.innerHTML = `<span>${syl.map(letter).join('')}</span>` + (line ? `<small>${line}</small>` : '');
 		hear(key);
 		say.dataset.mood = md;

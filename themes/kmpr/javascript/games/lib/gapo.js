@@ -14,7 +14,7 @@ import { gobi } from './gapo-gobi.js';
 import { hours } from './gapo-hours.js';
 import { clock, lasts } from './gapo-clock.js';
 import { band, cue } from './hub-music.js';
-import { letter, PHRASE } from './gapo-tongue.js';
+import { letter, PHRASE, syllables } from './gapo-tongue.js';
 import { hear, knows, MEAN } from './gapo-words.js';
 
 export { voice };
@@ -44,7 +44,7 @@ export function leak(on) {
 }
 /** Fills a speech bubble letter by letter, in time with the voice; returns how long he speaks (ms). */
 export function bubble(say, k, loud = true) {
-	const [mood, words] = any(PHRASE[k]), syl = words.split(' ');
+	const [mood, words] = any(PHRASE[k]), syl = syllables(words);
 	const heard = loud && voice((f) => f.say(syl, { mood, vol: 0.32 }));
 	const at = heard && heard[0] < 0.8 ? heard : syl.map((_, i) => i * 0.13); // sound still locked by the browser: the letters do not wait for it
 	say.innerHTML = syl.map(letter).join('');

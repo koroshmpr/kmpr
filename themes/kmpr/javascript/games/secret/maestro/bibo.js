@@ -4,7 +4,7 @@
  * the scene 152 wide; the picture is scaled as a whole. act(name) resolves true when it is over, false when something cut it short.
  */
 import { BEAT, dancer, deck, music } from '../../lib/gapo-dance.js';
-import { letter, PHRASE } from '../../lib/gapo-tongue.js';
+import { letter, PHRASE, syllables } from '../../lib/gapo-tongue.js';
 import { hear, knows, MEAN } from '../../lib/gapo-words.js';
 import { BATON, BOW, HAND, LOST, paint, pic, PROP, SPECS, SPECS_SIDE } from './face.js';
 
@@ -82,7 +82,7 @@ export function actor(scene, { snd, calm, after, rate = () => 1 }) {
 	const talk = (key, ms = 700) => {
 		const list = PHRASE[key];
 		if (!list) return;
-		const [md, words] = list[Math.floor(Math.random() * list.length)], syl = words.split(' '), at = snd.say(words, md) || syl.map((_, i) => i * 0.13);
+		const [md, words] = list[Math.floor(Math.random() * list.length)], syl = syllables(words), at = snd.say(words, md) || syl.map((_, i) => i * 0.13);
 		const my = ++sayT;
 		const line = knows() && MEAN[key]; // who has been to his class understands him
 		say.innerHTML = `<span>${syl.map(letter).join('')}</span>` + (line ? `<small>${line}</small>` : '');

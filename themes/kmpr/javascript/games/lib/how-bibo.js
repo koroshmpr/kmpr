@@ -3,7 +3,7 @@
  * each one. In the guide window the steps come up as he gets to them, on the page they are simply there. A tap on a step calls him
  * back to it. What the mumbling means is not said (BIBO-STORY.md). Only transform and opacity; still for reduced motion.
  */
-import { PHRASE } from './gapo-tongue.js';
+import { PHRASE, syllables } from './gapo-tongue.js';
 import { reducedMotion } from './util.js';
 import { voice } from './voice.js';
 
@@ -20,7 +20,7 @@ function tell(ol) {
 	};
 	const say = (loud) => {
 		const [mood, words] = PHRASE[TALK[k++ % TALK.length]][0];
-		if (loud) voice((f) => f.say(words.split(' ').slice(0, 3), { mood, vol: 0.2 }));
+		if (loud) voice((f) => f.say(syllables(words).slice(0, 4), { mood, vol: 0.2 }));
 		me.classList.add('is-talk');
 		later(() => me.classList.remove('is-talk'), 460);
 	};

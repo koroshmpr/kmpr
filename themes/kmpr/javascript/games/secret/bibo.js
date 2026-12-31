@@ -5,7 +5,7 @@
  */
 import { acts } from '../lib/gapo-acts.js';
 import { BEAT, dancer, deck, music } from '../lib/gapo-dance.js';
-import { letter, PHRASE } from '../lib/gapo-tongue.js';
+import { letter, PHRASE, syllables } from '../lib/gapo-tongue.js';
 import { FACE, svg } from './sprites.js';
 
 const any = (a) => a[Math.floor(Math.random() * a.length)];
@@ -14,7 +14,7 @@ const anim = Element.prototype.animate;
 const ACTS = { chain: 3160, sword: 2740, gun: 3160, dodge: 680, cry: 2200, punch: 2080, charge: 2200, ghost: 2220, bow: 2000, mega: 2200, glare: 1700, bite: 2240, faint: 2040, bribe: 1600, spin: 1460 };
 /** Whole beats he stands still for it, so the walk stays on the music. */
 const beats = (name) => (ACTS[name] > 2100 ? 4 : 3);
-export const HUM = [['glad', 'ti ri ti'], ['glad', 'pa pa ri'], ['glad', 'ru ti ru'], ['calm', 'mi ta mi'], ['glad', 'bi bo bi']];
+export const HUM = [['glad', 'lalila'], ['glad', 'rali la'], ['glad', 'hoho'], ['calm', 'lila la'], ['glad', 'bibo']];
 
 export function bibo(host, { snd, calm }) {
 	host.innerHTML = `<div class="gg-him"><span class="kc-px" data-face="">${['a', 'b', 'c', 'd', 'e'].map((s) => `<svg class="is-${s}" viewBox="0 0 10 10"><use href="#kc-gapo-${s}"/></svg>`).join('')}${Object.entries(FACE).map(([n, g]) => svg(g, 0, 'is-x is-' + n)).join('')}<svg class="is-x is-sleep" viewBox="0 0 10 10"><use href="#kc-gapo-sleep"/></svg></span><span class="kc-arm" hidden></span><span class="kc-parade__say" aria-hidden="true" hidden></span><svg class="kc-parade__tok" width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true" hidden><circle r="8" fill="#f5a524" stroke="#05070f" stroke-width="2"/><path d="M-2-3.5V3.5M2.5-3.5-1.8 0 2.5 3.5" fill="none" stroke="#14110f" stroke-width="2"/></svg></div>`;
@@ -36,7 +36,7 @@ export function bibo(host, { snd, calm }) {
 	const settle = () => { gen++; busy = false; dance.stop(); [btn, ...btn.querySelectorAll('*')].forEach((n) => n.getAnimations().forEach((a) => a.animationName || a.cancel())); arm.hidden = true; arm.classList.remove('is-shot', 'is-cut'); tok.hidden = true; px.style.transform = px.style.transformOrigin = ''; px.style.opacity = ''; x = 0; put(); };
 	const walk = () => { const from = x; settle(); if (Math.abs(from) > 2 && !calm) anim.call(btn, [{ transform: `translateX(${from}px)` }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out' }); mode = 'walk'; face('walk', Math.random() < 0.4); px.toggleAttribute('data-lips', px.hasAttribute('data-joy') || Math.random() < 0.6); };
 	const bubble = (mood, words, ms = 900) => {
-		const syl = words.split(' '), at = snd.say(words, mood) || syl.map((_, i) => i * 0.13);
+		const syl = syllables(words), at = snd.say(words, mood) || syl.map((_, i) => i * 0.13);
 		sayT.forEach(clearTimeout);
 		say.innerHTML = syl.map(letter).join('');
 		say.dataset.mood = mood;

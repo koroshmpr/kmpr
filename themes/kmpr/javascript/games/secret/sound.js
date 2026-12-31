@@ -4,6 +4,7 @@
  * There is one music player and it holds one track: a new one always stops the old one first.
  */
 import { foley, speak } from '../lib/foley.js';
+import { syllables } from '../lib/gapo-tongue.js';
 import { HEAD, SONGS, VER } from './playlist.js';
 
 const LOUD = 0.5; // the music stays under his voice and the hits
@@ -54,7 +55,7 @@ export function sound(on, base) {
 		now = { g, p, src, i, t, beat, spb };
 		for (const k of files.keys()) if (k !== `${i + 1}` && k !== `${i + 1}-plus`) files.delete(k); // a decoded song is some 30 MB
 	};
-	const voice = (words, mood) => { const k = mood + words; if (!voices.has(k)) { const [d, at] = speak(words.split(' '), { mood, sr: ac.sampleRate }), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); voices.set(k, [b, at]); } return voices.get(k); };
+	const voice = (words, mood) => { const k = mood + words; if (!voices.has(k)) { const [d, at] = speak(syllables(words), { mood, sr: ac.sampleRate }), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); voices.set(k, [b, at]); } return voices.get(k); };
 	const api = {
 		get on() { return on; },
 		get track() { return now ? now.i : -1; },

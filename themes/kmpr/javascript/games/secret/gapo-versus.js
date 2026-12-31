@@ -6,7 +6,7 @@
  * lib/secrets.js. Everything runs on beats of the song.
  */
 import { fa, h, listeners, reducedMotion, shuffle } from '../lib/util.js';
-import { letter } from '../lib/gapo-tongue.js';
+import { letter, syllables } from '../lib/gapo-tongue.js';
 import { createLoop } from '../lib/canvas.js';
 import { SONGS, VERSUS } from './playlist.js';
 import { base, ICON, loud, MUTE, page, read, styles, write } from './shell.js';
@@ -18,7 +18,7 @@ import { ARM, head, SHAPE } from './versus/view.js';
 const BEST = 'kmpr_gapo_versus'; // turns survived in the endless hand (the hub shows it)
 const SAVE = 'kmpr_gapo_versus_p'; // { open: hands won, mem: what he knows about the player }
 const saved = () => { let o = {}; try { o = JSON.parse(read(SAVE)) || {}; } catch (e) { /* starts anew */ } return { open: Math.max(0, Math.min(5, Number(o.open) || 0)), mem: o.mem || {} }; };
-const SAY = { hit: [['sly', 'ka pa bi bo'], ['glad', 'bi bo ma'], ['glad', 'ti ka to']], miss: [['angry', 'ko mu te'], ['angry', 'ra ku'], ['sad', 'pu bo']], mask: [['ask', 'ki mu'], ['sly', 'ma bo ti']], trick: [['sly', 'ta ro ka pi'], ['sly', 'ku ra ti ra']], hello: [['sly', 'ma mi to ra']], friend: [['calm', 'mi ta ro']], boop: [['glad', 'bi bo']] };
+const SAY = { hit: [['sly', 'hoho paka'], ['glad', 'bibo bibo'], ['glad', 'paka lila']], miss: [['angry', 'raku mako'], ['angry', 'raku'], ['sad', 'tepu']], mask: [['ask', 'hosi ma'], ['sly', 'susu mako']], trick: [['sly', 'hoho lo mako'], ['sly', 'tika tika']], hello: [['sly', 'tora tu mita']], friend: [['calm', 'bitu loli']], boop: [['glad', 'hoho']] };
 const TITLE = ['بازی تمیز', 'پوزخند', 'سیم‌های جابه‌جا', 'دکمه‌های فراری', 'همه با هم', 'بی‌پایان'];
 const RULE = [
 	['به چشم‌هایش نگاه کن: هر جا را نگاه کند، همان‌جا را می‌زند.', 'صورتش را پوشاند؟ حدس می‌زند کجا می‌روی. کاری کن که عادتت نیست.'],
@@ -58,7 +58,7 @@ export async function open({ onClose, report } = {}) {
 	const later = (fn, ms) => { const id = setTimeout(() => { timers = timers.filter((q) => q !== id); fn(); }, ms); timers.push(id); };
 	const tell = (x, sec = 0) => { line.hidden = !x; line.textContent = x; clearTimeout(tell.t); if (sec) tell.t = setTimeout(() => (line.hidden = true), sec * 1000); };
 	const talk = (what, ms = 800) => {
-		const [mood, words] = pick(SAY[what]), syl = words.split(' '), t = snd.say(words, mood) || syl.map((_, i) => i * 0.13);
+		const [mood, words] = pick(SAY[what]), syl = syllables(words), t = snd.say(words, mood) || syl.map((_, i) => i * 0.13);
 		sayT.forEach(clearTimeout);
 		say.innerHTML = syl.map(letter).join('');
 		say.hidden = false;

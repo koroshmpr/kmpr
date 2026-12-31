@@ -469,7 +469,7 @@ body.single-game .gfoot { padding-bottom: 4.75rem; } /* the dock lies over it; o
 .kc-parade__say { position: absolute; bottom: calc(100% + 0.6rem); left: 0; z-index: 4; display: flex; direction: ltr; gap: 6px; padding: 0.5rem 0.6rem; border: 3px solid #05070f; background: #fff; box-shadow: 4px 4px 0 #05070f; pointer-events: none; }
 .kc-parade__say::after { content: ''; position: absolute; left: calc(var(--tail, 50%) - 9px); top: 100%; width: 12px; height: 9px; background: #05070f; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .kc-parade__say svg { flex: none; fill: #05070f; opacity: 0; }
-.kc-parade__say:has(small) { flex-wrap: wrap; justify-content: center; min-width: 9.5rem; }
+.kc-parade__say:has(small) { flex-wrap: wrap; justify-content: center; width: max-content; min-width: 9.5rem; max-width: calc(100vw - 1rem); }
 .kc-parade__say small { width: 0; min-width: 100%; margin-top: 0.15rem; color: #05070f; font-size: 0.8125rem; font-weight: 800; line-height: 1.5; text-align: center; }
 .kc-parade__say svg.is-on { opacity: 1; animation: kc-say 0.14s steps(3); }
 .kc-parade__say[data-mood='angry'] { background: #ff4d5a; }

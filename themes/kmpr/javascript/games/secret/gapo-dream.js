@@ -21,8 +21,8 @@ const SAVE = 'kmpr_gapo_dream_p'; // { stars: one number per level, day: last so
 const DAY = 'day';
 const saved = () => { let o = {}; try { o = JSON.parse(read(SAVE)) || {}; } catch (e) { /* starts anew */ } return { stars: LEVELS.map((_, i) => Math.max(0, Math.min(3, Number(Array.isArray(o.stars) && o.stars[i]) || 0))), day: Number(o.day) || 0, run: Number(o.run) || 0, met: !!o.met }; };
 const keep = (o) => { write(SAVE, JSON.stringify(o)); write(BEST, o.stars.reduce((a, b) => a + b, 0)); };
-const MUMBLE = [['calm', 'mu mu'], ['calm', 'mo ma mi'], ['ask', 'ma mu'], ['calm', 'ru mo mu'], ['glad', 'mo ma']];
-const CROSS = [['angry', 'ko mu te'], ['angry', 'ra ku bo'], ...PHRASE.glare];
+const MUMBLE = [['calm', 'mumu'], ['calm', 'moma mumu'], ['ask', 'mumu ma'], ['calm', 'hapo mumu'], ['glad', 'moma lila']];
+const CROSS = [['angry', 'raku mumu'], ['angry', 'pe mumu ma'], ...PHRASE.glare];
 const WOKE = { alarm: 'ساعت بیدارش کرد!', snake: 'مار خورد به بیبو!', chess: 'مهره او را دید!' };
 const ARROW = icon('...KKKKK....|..KKKKKKK...|.KKK...KKK..|.KK.....KK..|.KK...KKKKKK|.......KKKK.|........KK..', 48);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -203,7 +203,7 @@ export async function open({ onClose, report } = {}) {
 		d.classList.add('is-end');
 		toBed('sleep');
 		later(() => { $('.gd-old').hidden = false; }, 1200); // something he dreams, for a second
-		later(() => { $('.gd-old').hidden = true; him.pose('front'); sleep(false); him.act(['scale(1.1,.85)', 'none'], 240); him.bubble('ask', 'ma ko pe', 600); tell('بیدار شد. هیچ‌چیز یادش نیست.'); }, 2250);
+		later(() => { $('.gd-old').hidden = true; him.pose('front'); sleep(false); him.act(['scale(1.1,.85)', 'none'], 240); him.bubble('ask', 'mako lo', 600); tell('بیدار شد. هیچ‌چیز یادش نیست.'); }, 2250);
 		later(() => { him.pose('hm'); tell('ولی چرا این‌طور نگاهت می‌کند؟'); }, 5100);
 		later(() => him.act(['none', 'rotate(-7deg)', 'rotate(-7deg)', 'none'], 1700, 'ease-in-out'), 6500);
 		later(() => card(stars, p), 9000);
@@ -275,6 +275,6 @@ export async function open({ onClose, report } = {}) {
 	menu();
 	ro.observe(d);
 	snd.music(DREAM);
-	const warm = setTimeout(() => snd.warm([...MUMBLE, ...CROSS, ['ask', 'ma ko pe']], ['flip', 'body', 'wood', 'n_wood', 'alarm', 'level']), 500);
+	const warm = setTimeout(() => snd.warm([...MUMBLE, ...CROSS, ['ask', 'mako lo']], ['flip', 'body', 'wood', 'n_wood', 'alarm', 'level']), 500);
 	return d;
 }
