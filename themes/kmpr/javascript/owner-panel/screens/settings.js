@@ -1,9 +1,10 @@
 /**
- * تنظیمات — sign-in length + trusted devices, Telegram test, llms.txt regeneration, links to wp-admin.
+ * تنظیمات — news on this device, sign-in length + trusted devices, Telegram test, llms.txt regeneration, links to wp-admin.
  * (Everything about the games is in screens/arcade.js.)
  */
 import { h, fill, icon, num, bytes, ago, toast, confirmBox, skeleton, errorBox, chips, linkBtn } from '../ui.js';
 import { api } from '../api.js';
+import { newsCard } from './news-card.js';
 
 export default {
 	first: () => [['settings'], ['auth']], // what render() asks for first (fetched ahead by index.js)
@@ -115,6 +116,7 @@ export default {
 			h(
 				'div',
 				{ class: 'op-grid2' },
+				newsCard(),
 				h(
 					'section',
 					{ class: 'op-card' },
@@ -130,8 +132,8 @@ export default {
 				h(
 					'section',
 					{ class: 'op-card' },
-					h('h2', { class: 'op-card__title' }, 'اعلان تلگرام'),
-					h('p', null, d.telegram ? h('span', { class: 'op-tag is-good' }, 'تنظیم شده') : h('span', { class: 'op-tag is-amber' }, 'تنظیم نشده'), ' درخواست‌های پروژه و پیش‌ثبت‌نام‌ها به تلگرام شما فرستاده می‌شوند.'),
+					h('h2', { class: 'op-card__title' }, 'اتصال تلگرام'),
+					h('p', null, d.telegram ? h('span', { class: 'op-tag is-good' }, 'تنظیم شده') : h('span', { class: 'op-tag is-amber' }, 'تنظیم نشده'), ' خبرهای پنل، اگر «تلگرام هم بیاید» روشن باشد، از این راه هم می‌رسند.'),
 					h(
 						'div',
 						{ class: 'op-actions' },

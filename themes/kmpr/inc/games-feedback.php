@@ -266,6 +266,7 @@ function kmpr_gfb_rest(WP_REST_Request $req)
     set_transient($k, $n + 1, HOUR_IN_SECONDS);
     set_transient($same, 1, 10 * MINUTE_IN_SECONDS);
     kmpr_gfb_notify_later($id);
+    kmpr_owner_news('feedback', $is_new ? 'پیشنهاد بازی تازه: ' . $want : $kinds[$kind] . ' دربارهٔ «' . ($hub ? 'گیم‌سنتر' : get_the_title($game)) . '»', get_post_field('post_content', $id), 'feedback/' . (int) $id . '/');
     return array('ok' => true);
 }
 

@@ -2,7 +2,8 @@
  * Owner panel SPA — shell, history router, nav badges, pull-to-refresh, PWA registration.
  */
 import { h, icon, clear, sheet, toast, num, errorBox } from './ui.js';
-import { api, boot, changed, fromMemory, warm } from './api.js';
+import { api, boot, changed, forget, fromMemory, warm } from './api.js';
+import { keepNews, newsState } from './notices.js';
 import home from './screens/home.js';
 import games from './screens/games.js';
 import players from './screens/players.js';
@@ -150,6 +151,8 @@ export function setBadges(b) {
 	}
 	const reqs = Number(state.badges.requests || 0);
 	document.title = (reqs ? '(' + num(reqs) + ') ' : '') + 'پنل مدیریت';
+	const wait = ['requests', 'comments', 'subs', 'feedback'].reduce((a, k) => a + Number(state.badges[k] || 0), 0); // as kmpr_news_waiting()
+	if (navigator.setAppBadge) (wait ? navigator.setAppBadge(wait) : navigator.clearAppBadge()).catch(() => null);
 }
 
 /* ---------------- router ---------------- */
@@ -310,8 +313,36 @@ async function pollBadges() {
 		/* offline: keep old */
 	}
 }
-setInterval(pollBadges, 60000);
+// With news on this device the server says when something happened; asking is only for what it does not tell (live tables).
+let asked = Date.now();
+setInterval(() => {
+	if (Date.now() - asked < (newsState() === 'on' ? 300000 : 59000)) return;
+	asked = Date.now();
+	pollBadges();
+}, 60000);
 document.addEventListener('visibilitychange', () => !document.hidden && pollBadges());
+
+/* ---------------- news from the server, by way of the worker ---------------- */
+const SHOWS = { home: 1, requests: ['request'], subs: ['money'], revenue: ['money'], feedback: ['feedback'], channels: ['trouble'], roadmap: ['roadmap'], players: ['signup'] };
+async function news({ kind, title: what, path }) {
+	forget();
+	pollBadges();
+	const here = SHOWS[state.key];
+	const calmNow = touched !== turn && !document.querySelector('dialog[open]') && window.scrollY < window.innerHeight;
+	if ((here === 1 || here?.includes(kind)) && calmNow) await route({ soft: true });
+	if (kind !== 'test') toast(what, { act: { label: 'ببین', run: () => navigate(path || '', { detail: /\d\/$/.test(path || '') }) } });
+}
+if ('serviceWorker' in navigator) {
+	navigator.serviceWorker.addEventListener('message', ({ data }) => {
+		if (data?.type === 'news') news(data);
+		if (data?.type === 'open') {
+			forget();
+			const d = document.querySelector('dialog[open]');
+			d?.close();
+			setTimeout(() => navigate(data.path || ''), d ? 120 : 0); // a closing sheet still puts its own address back
+		}
+	});
+}
 
 /* ---------------- pull to refresh (touch) ---------------- */
 (() => {
@@ -353,7 +384,7 @@ document.addEventListener('visibilitychange', () => !document.hidden && pollBadg
 if (/[?&]k=/.test(location.search)) history.replaceState(history.state, '', location.pathname);
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-	navigator.serviceWorker.register(boot.sw, { scope: boot.base }).catch(() => null);
+	navigator.serviceWorker.register(boot.sw, { scope: boot.base }).then(keepNews, () => null);
 }
 window.addEventListener('offline', () => toast('اتصال اینترنت قطع شد', { tone: 'warn' }));
 

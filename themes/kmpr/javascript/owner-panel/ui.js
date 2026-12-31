@@ -81,6 +81,7 @@ const ICONS = {
 	menu: 'M4 7h16M4 12h16M4 17h10',
 	pass: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v12',
 	sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+	bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
 	clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
 };
 
@@ -210,7 +211,7 @@ export function jalaliToYmd(s) {
 
 /* ---------- toasts (with optional undo) ---------- */
 let toastHost;
-export function toast(message, { tone = 'ok', undo = null, ms = 4500 } = {}) {
+export function toast(message, { tone = 'ok', undo = null, act = undo && { label: 'برگردان', run: undo }, ms = 4500 } = {}) {
 	if (!toastHost) {
 		toastHost = h('div', { class: 'op-toasts', role: 'status', 'aria-live': 'polite' });
 		document.body.append(toastHost);
@@ -223,20 +224,20 @@ export function toast(message, { tone = 'ok', undo = null, ms = 4500 } = {}) {
 		t.classList.add('is-out');
 		setTimeout(() => t.remove(), 220);
 	};
-	if (undo) {
+	if (act) {
 		t.append(
 			h('button', {
 				type: 'button',
 				class: 'op-toast__undo',
 				onClick: () => {
 					close();
-					undo();
+					act.run();
 				},
-			}, 'برگردان'),
+			}, act.label),
 		);
 	}
 	toastHost.append(t);
-	setTimeout(close, undo ? ms + 1500 : ms);
+	setTimeout(close, act ? ms + 1500 : ms);
 	return close;
 }
 

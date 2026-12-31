@@ -2,6 +2,7 @@
  * خانه — four figures for the picked period, what waits for the owner, top games, 14-day trend, who came, pending comments.
  */
 import { h, fill, icon, num, ago, skeleton, svg, toast, errorBox, linkBtn, seg } from '../ui.js';
+import { newsOffer } from './news-card.js';
 import { api } from '../api.js';
 import { setPlayerFilter } from './players.js';
 
@@ -165,6 +166,7 @@ export default {
 				figure('بازیکن جدید', c.players.cur, delta(c.players.cur, c.players.was), () => goPlayers({ kind: 'new' })),
 				figure('مسابقه آنلاین', c.matches.cur, c.matches.live ? h('span', { class: 'op-delta is-up' }, num(c.matches.live) + ' زنده') : null, 'online/'),
 			),
+			newsOffer(),
 			todo.length ? h('section', { class: 'op-card' }, h('h2', { class: 'op-card__title' }, 'منتظر شما'), h('div', { class: 'op-toggles' }, todo.map(todoRow))) : null,
 			h(
 				'div',

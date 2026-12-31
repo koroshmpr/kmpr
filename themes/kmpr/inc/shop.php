@@ -1273,6 +1273,7 @@ function kmpr_shop_notify($post_id, $m, $product)
     $e = function ($v) {
         return htmlspecialchars((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     };
+    kmpr_owner_news('request', 'سفارش تازه از ' . $m['name'], $product['title'] . ($m['plan_name'] ? ' · ' . $m['plan_name'] : ''), 'requests/' . (int) $post_id . '/', (string) $post_id);
     $channels = kmpr_shop_channels();
     $lines    = array();
     $lines[]  = '🛒 <b>سفارش جدید فروشگاه</b>  <code>' . $e($m['code']) . '</code>';

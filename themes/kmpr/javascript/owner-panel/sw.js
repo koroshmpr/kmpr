@@ -3,6 +3,7 @@
  * - Static panel assets (JS/CSS/fonts/icons under the theme's /public/): stale-while-revalidate.
  * - Navigations: always network (the shell carries a fresh nonce); offline → tiny offline page.
  * - REST API and everything else: untouched (never cached).
+ * - News for the owner (inc/owner-panel/notices.php): shown on the phone, and told to an open panel, which refreshes in place.
  */
 /* global self, caches */
 const CFG = self.__PANEL || { v: '0', scope: '/panel/', assets: '/' };
@@ -48,4 +49,49 @@ self.addEventListener('fetch', (e) => {
 			}),
 		);
 	}
+});
+
+/* ---------------- news ---------------- */
+const panels = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => all.filter((c) => new URL(c.url).pathname.startsWith(CFG.scope)));
+
+self.addEventListener('push', (e) => {
+	let d = {};
+	try {
+		d = e.data.json();
+	} catch (err) {
+		/* the browser still wants something shown */
+	}
+	e.waitUntil(
+		(async () => {
+			const open = await panels();
+			const seen = open.some((c) => c.visibilityState === 'visible' && c.focused);
+			for (const c of open) c.postMessage({ type: 'news', kind: d.k, title: d.t, path: d.u });
+			if (self.navigator.setAppBadge) await (d.n ? self.navigator.setAppBadge(d.n) : self.navigator.clearAppBadge()).catch(() => null);
+			// Browsers want a notice for every message. In front of the open panel it makes no sound.
+			await self.registration.showNotification(d.t || 'خبر تازه در پنل', {
+				body: d.b || '',
+				tag: d.g || 'news',
+				renotify: !d.q && !seen,
+				silent: !!d.q || seen,
+				dir: 'rtl',
+				lang: 'fa',
+				icon: CFG.assets + 'images/panel/icon-192.png',
+				badge: CFG.assets + 'images/arcade/badge-96.png',
+				data: { u: d.u || '' },
+			});
+		})(),
+	);
+});
+
+self.addEventListener('notificationclick', (e) => {
+	e.notification.close();
+	const path = String(e.notification.data?.u || '').replace(/^\/+/, '');
+	e.waitUntil(
+		(async () => {
+			const [c] = (await panels()).sort((a, b) => (b.visibilityState === 'visible') - (a.visibilityState === 'visible'));
+			if (!c) return self.clients.openWindow(CFG.scope + path);
+			c.postMessage({ type: 'open', path });
+			return c.focus();
+		})(),
+	);
 });

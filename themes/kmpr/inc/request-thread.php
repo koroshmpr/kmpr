@@ -321,6 +321,7 @@ function kmpr_thread_notify($id)
     $e    = fn($v) => htmlspecialchars((string) $v, ENT_NOQUOTES, 'UTF-8');
     $all  = kmpr_thread($id);
     $last = end($all);
+    kmpr_owner_news('request', 'پیام از ' . get_post_meta($id, '_kmpr_name', true), $last['text'], 'requests/' . (int) $id . '/', (string) $id);
     $html = '💬 <b>پیام مشتری</b>  <code>' . $e(get_post_meta($id, '_kmpr_code', true)) . "</code>\n\n👤 <b>" . $e(get_post_meta($id, '_kmpr_name', true)) . "</b>\n\n" . $e($last['text']);
     $sent = kmpr_tg_send($html, kmpr_thread_buttons($id));
     $to   = get_option('kmpr_request_email', get_option('admin_email'));

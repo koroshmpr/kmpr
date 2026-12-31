@@ -409,6 +409,9 @@ function kmpr_ch_fail_track($c, $ok, $msg, $item)
     }
     $f[$c['id']] = (int) ($f[$c['id']] ?? 0) + 1;
     update_option('kmpr_ch_fails', $f, false);
+    if ($f[$c['id']] === 3) {
+        kmpr_owner_news('trouble', 'کانال «' . $c['name'] . '» سه بار ارسال نشد', $item['title'] . ' · ' . kmpr_ch_redact($msg), 'channels/', 'ch' . $c['id']);
+    }
     if ($f[$c['id']] === 3 && function_exists('kmpr_tg_send') && function_exists('kmpr_tg_token') && kmpr_tg_token()) {
         kmpr_tg_send(
             "⚠️ <b>کانال «" . esc_html($c['name']) . '» (' . esc_html(kmpr_ch_networks()[$c['network']] ?? '') . ") سه بار پشت سر هم ارسال نشد</b>\n"

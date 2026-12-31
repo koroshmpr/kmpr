@@ -31,4 +31,5 @@ require_once __DIR__ . '/owner-panel/router.php';
 require_once __DIR__ . '/owner-panel/players-tools.php';
 require_once __DIR__ . '/owner-panel/games-tools.php';
 require_once __DIR__ . '/owner-panel/rest.php';
+require_once __DIR__ . '/owner-panel/notices.php';
 require_once __DIR__ . '/owner-panel/admin.php';

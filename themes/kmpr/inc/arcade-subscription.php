@@ -530,10 +530,11 @@ add_filter('woocommerce_get_return_url', function ($url, $order) {
 
 function kmpr_sub_notify($id)
 {
+    $r = kmpr_sub_req_meta($id);
+    kmpr_owner_news('money', $r['status'] === 'paid' ? 'اشتراک پرداخت شد' : 'درخواست اشتراک منتظر تأیید', $r['label'] . ' · ' . kmpr_fa_num(number_format($r['price'])) . ' تومان · ' . ($r['nick'] ?: 'بی‌نام'), 'subs/', 'sub' . (int) $id);
     if (!function_exists('kmpr_tg_send') || !function_exists('kmpr_tg_token') || !kmpr_tg_token()) {
         return;
     }
-    $r = kmpr_sub_req_meta($id);
     $e = function ($v) {
         return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     };

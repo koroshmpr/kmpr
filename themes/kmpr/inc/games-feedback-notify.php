@@ -194,7 +194,7 @@ function kmpr_gfb_notify($id, $force = false)
 {
     $it = kmpr_gfb_item($id);
     $o  = kmpr_gfb_notify_opts();
-    if (!$it || (!$force && !in_array($it['kind'], $o['kinds'], true))) {
+    if (!$it || (!$force && (!in_array($it['kind'], $o['kinds'], true) || kmpr_news_instead_of_telegram()))) {
         return array();
     }
     $sent    = $it['sent'];

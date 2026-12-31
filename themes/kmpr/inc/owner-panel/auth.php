@@ -567,6 +567,7 @@ function kmpr_panel_handle_login()
     delete_transient(kmpr_panel_rl_key());
     do_action('wp_login', $user->user_login, $user);
 
+    kmpr_owner_news('login', 'ورود به پنل', kmpr_panel_ua_label(kmpr_panel_client_ua()) . '. اگر شما نبودید، دستگاه را باطل و رمز را عوض کنید.', 'settings/');
     if (function_exists('kmpr_tg_token') && kmpr_tg_token() && function_exists('kmpr_tg_send')) {
         kmpr_tg_send("🔐 <b>ورود به پنل مدیریت</b>\n" . esc_html(kmpr_panel_ua_label(kmpr_panel_client_ua())) . ' · ' . esc_html(kmpr_panel_mask_ip(kmpr_panel_client_ip())) . "\nاگر شما نبودید، از پنل ← تنظیمات دستگاه را باطل و رمز را عوض کنید.");
     }

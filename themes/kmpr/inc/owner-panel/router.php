@@ -203,6 +203,8 @@ function kmpr_panel_boot()
         'user'     => $u->display_name,
         'avatar'   => get_avatar_url($u->ID, array('size' => 64)),
         'badges'   => kmpr_panel_badges(),
+        'pushKey'  => kmpr_push_keys()['pub'] ?? '',
+        'news'     => kmpr_news_data()['here'],
     );
 }
 

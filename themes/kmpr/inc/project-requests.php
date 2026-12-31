@@ -143,8 +143,12 @@ function kmpr_tg_chat_id()
  * 4. Telegram transport
  * ---------------------------------------------------------------------- */
 
-function kmpr_tg_send($html, $buttons = array())
+/** @param bool $always also when the owner gets his news in the panel instead (tests of the connection) */
+function kmpr_tg_send($html, $buttons = array(), $always = false)
 {
+    if (!$always && kmpr_news_instead_of_telegram()) {
+        return true;
+    }
     $token   = kmpr_tg_token();
     $chat_id = kmpr_tg_chat_id();
     if (!$token || !$chat_id) {
@@ -340,6 +344,7 @@ function kmpr_handle_project_request(WP_REST_Request $request)
 function kmpr_notify_request($post_id, $m)
 {
     $o   = kmpr_request_options();
+    kmpr_owner_news('request', 'درخواست تازه از ' . $m['name'], ($o['types'][$m['type']] ?? '') . ' · ' . ($o['budgets'][$m['budget']] ?? ''), 'requests/' . (int) $post_id . '/', (string) $post_id);
     $e   = function ($v) {
         return htmlspecialchars((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     };

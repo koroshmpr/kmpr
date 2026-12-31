@@ -1456,6 +1456,11 @@ a.op-kpi:active {
 	font-size: 13.5px;
 }
 
+/* news on this device */
+.op-news-top { display: grid; gap: 12px; padding-block: 4px 14px; }
+.op-news-top .op-actions { margin: 0; }
+.op-notice > svg { flex: none; }
+
 /* more sheet */
 .op-more {
 	display: grid;

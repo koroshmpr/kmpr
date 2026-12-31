@@ -89,6 +89,12 @@ export async function changed(urls) {
 	return r.includes(true);
 }
 
+/** Something happened on the server: every answer in memory is old. */
+export function forget() {
+	kept.clear();
+	onWay.clear();
+}
+
 /** Fetch ahead, one after the other: [[path, query], …]. Quiet when it fails. */
 export async function warm(list) {
 	for (const [path, query] of list) {

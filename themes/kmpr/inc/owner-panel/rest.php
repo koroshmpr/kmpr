@@ -1256,7 +1256,7 @@ function kmpr_panel_rest_tg_test()
     if (!kmpr_tg_token() || !kmpr_tg_chat_id()) {
         return kmpr_panel_err('توکن یا شناسه چت تلگرام تنظیم نشده است.', 400, 'tg_config');
     }
-    $ok = kmpr_tg_send("✅ <b>اتصال برقرار است</b>\nپیام آزمایشی از پنل مدیریت " . esc_html(wp_parse_url(home_url(), PHP_URL_HOST)) . '.');
+    $ok = kmpr_tg_send("✅ <b>اتصال برقرار است</b>\nپیام آزمایشی از پنل مدیریت " . esc_html(wp_parse_url(home_url(), PHP_URL_HOST)) . '.', array(), true);
     return $ok ? array('ok' => true) : kmpr_panel_err('ارسال پیام ناموفق بود (لاگ خطای PHP را ببینید).', 502, 'tg_failed');
 }
 

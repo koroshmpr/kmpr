@@ -1045,6 +1045,7 @@ function kmpr_acct_rest_register(WP_REST_Request $req)
     update_user_meta($uid, 'kmpr_acct', time());
     update_user_meta($uid, 'show_admin_bar_front', 'false');
     do_action('kmpr_acct_registered', $uid);
+    kmpr_owner_news('signup', 'حساب تازه: ' . $name, 'در سایت ثبت‌نام کرد.', 'players/');
 
     if (kmpr_acct_opt('acct_notify_signup', 1) && function_exists('kmpr_tg_token') && kmpr_tg_token() && function_exists('kmpr_tg_send')) {
         $total = count_users()['avail_roles']['subscriber'] ?? 0;

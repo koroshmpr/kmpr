@@ -128,7 +128,7 @@ add_action('admin_post_kmpr_tg_test', function () {
     if (!current_user_can('manage_options') || !check_admin_referer('kmpr_tg_test')) {
         wp_die('دسترسی غیرمجاز');
     }
-    $ok = kmpr_tg_send("✅ <b>اتصال برقرار است</b>\nاعلان‌های " . esc_html(wp_parse_url(home_url(), PHP_URL_HOST)) . ' (درخواست پروژه، خرید فروشگاه و نقشه راه محصولات) به این چت می‌رسد.');
+    $ok = kmpr_tg_send("✅ <b>اتصال برقرار است</b>\nاعلان‌های " . esc_html(wp_parse_url(home_url(), PHP_URL_HOST)) . ' (درخواست پروژه، خرید فروشگاه و نقشه راه محصولات) به این چت می‌رسد.', array(), true);
     wp_safe_redirect(kmpr_tg_settings_url(array('kmpr_test' => $ok ? 'ok' : 'fail')));
     exit;
 });

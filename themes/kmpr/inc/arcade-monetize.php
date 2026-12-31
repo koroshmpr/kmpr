@@ -530,6 +530,7 @@ function kmpr_am_rest_presignup(WP_REST_Request $request)
  */
 function kmpr_am_notify($id)
 {
+    kmpr_owner_news('money', 'پیش‌ثبت‌نام پاس آرکید', (get_post_meta($id, '_am_nick', true) ?: 'بی‌نام') . ' · ' . kmpr_fa_num(number_format((int) get_post_meta($id, '_am_price', true))) . ' تومان', 'revenue/', 'pass' . (int) $id);
     if (!function_exists('kmpr_tg_send') || !function_exists('kmpr_tg_token') || !kmpr_tg_token() || !kmpr_tg_chat_id()) {
         return 'skipped';
     }

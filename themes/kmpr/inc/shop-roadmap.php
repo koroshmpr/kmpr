@@ -875,6 +875,8 @@ function kmpr_roadmap_ingest($body, $delivery = '')
 /** Immediate Telegram notice (important change or a new version). */
 function kmpr_roadmap_notify($report, $vers, $urgent)
 {
+    $names = array_map(fn($pid) => get_the_title($pid), array_unique(array_merge(array_keys($report), array_keys($vers))));
+    kmpr_owner_news('roadmap', $urgent ? 'تغییر مهم در نقشهٔ راه' : 'نسخهٔ تازه آمادهٔ انتشار', implode('، ', $names), 'roadmap/');
     if (!function_exists('kmpr_tg_send') || !function_exists('kmpr_tg_token') || !kmpr_tg_token()) {
         return false;
     }

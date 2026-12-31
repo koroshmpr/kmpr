@@ -128,6 +128,7 @@ function kmpr_store_tell($why, $text)
         return;
     }
     set_transient($k, 1, WEEK_IN_SECONDS);
+    kmpr_owner_news('trouble', 'حافظه و بکاپ', $text, 'arcade/', 'store');
     kmpr_tg_send('<b>حافظه و بکاپ</b>' . "\n" . esc_html($text));
 }
 

@@ -6,6 +6,7 @@
  *  - Keys: option `kmpr_push_keys` (not autoloaded), made on first use. The private one never leaves the server and is never printed.
  *  - Devices: table {prefix}kmpr_push_subs, one row per browser (KMPR_PUSH_DEVICES per member). `sess` = hash of the login session
  *    that switched it on: signing out there ends it. A dead address (404 / 410) is removed by the next message to it.
+ *  - `place`: '' = the game center (invitations), 'panel' = the owner's panel (inc/owner-panel/notices.php). Each asks only for its own.
  *  - Addresses: only https at the push services of the known browsers (kmpr_push_endpoint_ok), no redirects.
  *  - Sending: after the answer has gone to the browser (kmpr_push_queue → shutdown), all devices at once, a few seconds at most.
  * Tests: tools/game-qc/new-games/push-crypto.test.js, invites.test.js.
@@ -17,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const KMPR_PUSH_DB      = '1';
+const KMPR_PUSH_DB      = '2';
 const KMPR_PUSH_DEVICES = 6;
 const KMPR_PUSH_KEEP    = 180; // days without a visit until a device is forgotten
 
@@ -29,7 +30,7 @@ function kmpr_push_table()
 add_action('init', 'kmpr_push_install');
 function kmpr_push_install()
 {
-    if (get_option('kmpr_push_db') === KMPR_PUSH_DB || !function_exists('kmpr_acct_on') || !kmpr_acct_on()) {
+    if (get_option('kmpr_push_db') === KMPR_PUSH_DB) { // also without accounts: the owner's panel keeps its devices here
         return;
     }
     global $wpdb;
@@ -42,6 +43,7 @@ function kmpr_push_install()
         p256dh varchar(100) NOT NULL,
         auth varchar(32) NOT NULL,
         sess char(64) NOT NULL DEFAULT '',
+        place varchar(8) NOT NULL DEFAULT '',
         fails tinyint(3) unsigned NOT NULL DEFAULT 0,
         seen_at datetime NOT NULL,
         PRIMARY KEY  (id),
@@ -201,7 +203,7 @@ function kmpr_push_session()
 }
 
 /** @param array $sub { endpoint, keys: { p256dh, auth } } as the browser gives it. False = refused. */
-function kmpr_push_save($uid, $sub)
+function kmpr_push_save($uid, $sub, $place = '', $sess = null)
 {
     global $wpdb;
     $ep   = is_array($sub) ? ($sub['endpoint'] ?? '') : '';
@@ -213,18 +215,22 @@ function kmpr_push_save($uid, $sub)
     }
     $t = kmpr_push_table();
     // One browser = one row: whoever signs in there last has it.
-    $wpdb->query($wpdb->prepare(
-        "INSERT INTO {$t} (user_id, ep_hash, endpoint, p256dh, auth, sess, fails, seen_at) VALUES (%d, %s, %s, %s, %s, %s, 0, %s)
-        ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), p256dh = VALUES(p256dh), auth = VALUES(auth), sess = VALUES(sess), fails = 0, seen_at = VALUES(seen_at)", // phpcs:ignore
+    $done = $wpdb->query($wpdb->prepare(
+        "INSERT INTO {$t} (user_id, ep_hash, endpoint, p256dh, auth, sess, place, fails, seen_at) VALUES (%d, %s, %s, %s, %s, %s, %s, 0, %s)
+        ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), p256dh = VALUES(p256dh), auth = VALUES(auth), sess = VALUES(sess), place = VALUES(place), fails = 0, seen_at = VALUES(seen_at)", // phpcs:ignore
         $uid,
         hash('sha256', $ep),
         $ep,
         kmpr_b64u($ua),
         kmpr_b64u($auth),
-        kmpr_push_session(),
+        $sess ?? kmpr_push_session(),
+        $place,
         gmdate('Y-m-d H:i:s')
     ));
-    $old = $wpdb->get_col($wpdb->prepare("SELECT id FROM {$t} WHERE user_id = %d ORDER BY seen_at DESC, id DESC LIMIT 50 OFFSET %d", $uid, KMPR_PUSH_DEVICES)); // phpcs:ignore
+    if ($done === false) {
+        return false;
+    }
+    $old = $wpdb->get_col($wpdb->prepare("SELECT id FROM {$t} WHERE user_id = %d AND place = %s ORDER BY seen_at DESC, id DESC LIMIT 50 OFFSET %d", $uid, $place, KMPR_PUSH_DEVICES)); // phpcs:ignore
     if ($old) {
         $wpdb->query("DELETE FROM {$t} WHERE id IN (" . implode(',', array_map('intval', $old)) . ')'); // phpcs:ignore
     }
@@ -237,10 +243,11 @@ function kmpr_push_forget($uid, $endpoint)
     $wpdb->delete(kmpr_push_table(), array('user_id' => $uid, 'ep_hash' => hash('sha256', (string) $endpoint)));
 }
 
-function kmpr_push_devices($uid)
+function kmpr_push_devices($uid, $place = '')
 {
     global $wpdb;
-    return (array) $wpdb->get_results($wpdb->prepare('SELECT id, endpoint, p256dh, auth FROM ' . kmpr_push_table() . ' WHERE user_id = %d ORDER BY seen_at DESC LIMIT %d', $uid, KMPR_PUSH_DEVICES), ARRAY_A); // phpcs:ignore
+    $rows = (array) $wpdb->get_results($wpdb->prepare('SELECT id, endpoint, p256dh, auth, sess FROM ' . kmpr_push_table() . ' WHERE user_id = %d AND place = %s ORDER BY seen_at DESC LIMIT %d', $uid, $place, KMPR_PUSH_DEVICES), ARRAY_A); // phpcs:ignore
+    return $place === 'panel' ? kmpr_news_alive($uid, $rows) : $rows;
 }
 
 /* The next person at this browser must not get the invitations of the one who signed out. */
@@ -275,14 +282,14 @@ add_action('kmpr_games_cleanup', function () {
  * A message for every device of $uid, sent when the answer of this request is out.
  * @param string $topic a newer message with the same one replaces the older one that was not delivered yet (≤ 32 letters)
  */
-function kmpr_push_queue($uid, $data, $ttl, $topic)
+function kmpr_push_queue($uid, $data, $ttl, $topic, $place = '')
 {
     global $kmpr_push_jobs;
     if (!$kmpr_push_jobs) {
         $kmpr_push_jobs = array();
         add_action('shutdown', 'kmpr_push_flush', 100);
     }
-    $kmpr_push_jobs[] = array('to' => (int) $uid, 'data' => $data, 'ttl' => (int) $ttl, 'topic' => $topic, 'until' => time() + $ttl);
+    $kmpr_push_jobs[] = array('to' => (int) $uid, 'data' => $data, 'ttl' => (int) $ttl, 'topic' => $topic, 'until' => time() + $ttl, 'place' => $place);
 }
 
 function kmpr_push_flush()
@@ -293,7 +300,9 @@ function kmpr_push_flush()
     if (!$jobs) {
         return;
     }
-    if (function_exists('fastcgi_finish_request')) {
+    if (PHP_SAPI === 'cli' || wp_doing_cron()) {
+        // nobody waits for this one
+    } elseif (function_exists('fastcgi_finish_request')) {
         fastcgi_finish_request();
     } elseif (function_exists('litespeed_finish_request')) {
         litespeed_finish_request();
@@ -318,7 +327,10 @@ function kmpr_push_deliver($jobs)
             continue;
         }
         $text = wp_json_encode($j['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        foreach (kmpr_push_devices($j['to']) as $d) {
+        foreach (kmpr_push_devices($j['to'], $j['place'] ?? '') as $d) {
+            if (!empty($j['only']) && (int) $d['id'] !== $j['only']) {
+                continue;
+            }
             $body = kmpr_push_endpoint_ok($d['endpoint']) ? kmpr_push_encrypt($text, kmpr_b64u_in($d['p256dh'], 65), kmpr_b64u_in($d['auth'], 16)) : null;
             $sign = $body !== null ? kmpr_push_vapid($d['endpoint']) : '';
             if ($sign === '') {
