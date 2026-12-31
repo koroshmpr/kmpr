@@ -384,88 +384,86 @@ const WRONG = {
 export const wrongOf = (engine) => Object.keys(WRONG).find((k) => WRONG[k].includes(engine)) || 'wood';
 
 /* ---------- «بیبو» speaks his own language (letters: lib/gapo-tongue.js) ---------- */
-// The box resonates at three places; where they sit makes the vowel (Hz). Second value: how long it is held.
-const BOX = { a: [[840, 1330, 2900], 1.15], e: [[520, 2050, 2900], 0.95], i: [[330, 2500, 3300], 0.85], o: [[500, 880, 2700], 1.15], u: [[330, 680, 2500], 1] };
+// how round a vowel sounds: level of the 2nd, 3rd and 4th partial, and of the breath
+const VOWEL = { a: [0.34, 0.16, 0.05, 1], i: [0.12, 0.2, 0.1, 0.7], o: [0.42, 0.05, 0.01, 0.9], e: [0.2, 0.22, 0.05, 0.8], u: [0.16, 0.02, 0, 1.1] };
 // Every syllable has its own note: the vowel gives the step, a bright consonant lifts it by one. A word is therefore always the same small tune.
-const SCALE = [-5, -3, 0, 2, 4, 7, 9], STEP = { u: 0, o: 1, a: 2, e: 4, i: 5 }, BRIGHT = 'tslh';
-// How a consonant opens: [seconds, resonances the mouth comes from, voice while it is closed]
-const OPEN = {
-	k: [0.034, [500, 1700, 2600], 0], t: [0.032, [380, 1900, 2900], 0], p: [0.042, [380, 750, 2300], 0], s: [0.1, [380, 1900, 2900], 0], h: [0.075, null, 0],
-	b: [0.046, [300, 700, 2300], 0.4], m: [0.082, [270, 800, 2200], 0.62], n: [0.08, [270, 1650, 2600], 0.55], l: [0.074, [360, 1150, 2700], 0.6], r: [0.096, [450, 1250, 2000], 0.7],
-};
-const SINE = Float32Array.from({ length: 2049 }, (_, i) => Math.sin((TAU * i) / 2048));
+const SCALE = [-4, -2, 0, 3, 5, 7], STEP = { u: 0, o: 1, a: 2, e: 3, i: 4 }, BRIGHT = 'tslh';
+// How the note moves inside a syllable (semitones) and how long it is held; from where a consonant slides into it.
+const BEND = { a: -0.8, i: 1.8, o: -2, e: 0.9, u: 0 }, LONG = { a: 1.12, i: 0.84, o: 1.2, e: 0.95, u: 1.02 }, FROM = { l: 0.8, m: 0.9, n: 1.12, r: 0.88 };
+const ease = (x) => { const k = x < 0 ? 0 : x > 1 ? 1 : x; return k * k * (3 - 2 * k); };
+/** Something alive is never quite still: a slow wander between -1 and 1. */
+const wander = (sr, rate) => { let a = rnd(-1, 1), b = rnd(-1, 1), k = 0; const step = rate / sr; return () => { k += step; if (k >= 1) { k -= 1; a = b; b = rnd(-1, 1); } return a + (b - a) * k * k * (3 - 2 * k); }; };
+// How a consonant begins: [seconds until the note stands, how much of the breath goes on through it inside a word]
+const SOFT = { k: [0.016, 0], t: [0.014, 0], p: [0.02, 0], s: [0.034, 0.05], h: [0.045, 0.12], b: [0.028, 0.12], m: [0.05, 0.42], n: [0.045, 0.42], l: [0.04, 0.55], r: [0.034, 0.4] };
+// Where the mouth stands for a vowel (Hz).
+const MOUTH = { a: 1250, i: 1900, o: 720, e: 1550, u: 560 };
 /**
- * He is a hollow wooden box, so he speaks like one somebody blows over: round, low and airy, no throat and no edge. The hole of the
- * box changes with the vowel, and every consonant has a sound of its own: k a wood block, t a tick, p a puff, b a soft skin, s and h
- * only air, m and n hummed with the lid on, l a slide, r a roll.
- * syl: ['ka', 'ri', ' bo', …], a space in front = a new word (gapo-tongue.js); mood shapes pace and melody.
+ * He is a hollow wooden box, so he speaks like a bottle somebody blows over: round, soft and warm. Neither a person nor a machine:
+ * no vocal folds and no formants (with them he sounded like a robot), but a breath that is never quite even, one breath for a
+ * word, and a small mouth that opens and closes with the vowel. Soft taps on the wood are his consonants, s and h are a little air.
+ * Too much breath on the note makes it sound cheap, and below 400 Hz a phone hardly speaks: keep both when changing this.
+ * syl: ['ka', 'ri', ' bo', …], a space in front = a new word (gapo-tongue.js); mood shapes the melody.
  * Returns [samples, start of every syllable in seconds]. f0 fixes the pitch (he hums while he eats).
  */
 export function speak(syl, { mood = 'calm', f0 = 0, sr = 44100 } = {}) {
-	// pitch, slope from first to last syllable, pace, grumble (slow flutter of the air), how far the melody jumps
-	const [base, rise, pace, grum, jump] = { calm: [247, 0.94, 1.05, 0, 0.8], angry: [196, 0.86, 0.88, 0.5, 0.9], ask: [252, 1.12, 1, 0, 1], sad: [220, 0.8, 1.45, 0.12, 0.6], glad: [294, 1.08, 0.88, 0, 1.15], sly: [202, 1.04, 1.2, 0.25, 0.85] }[mood];
-	const N = syl.length, at = [], open = [], held = [];
+	// pitch, melody from first to last syllable, pace, grumble (uneven flutter of the breath)
+	const [base, rise, pace, grum] = { calm: [262, 0.94, 1, 0], angry: [196, 0.78, 0.92, 0.5], ask: [262, 1.34, 1, 0], sad: [233, 0.68, 1.5, 0.12], glad: [311, 1.19, 0.85, 0], sly: [208, 1.12, 1.25, 0.25] }[mood];
+	const N = syl.length, at = [], len = [];
 	let t = 0.02;
 	syl.forEach((s, i) => {
-		const [c, w] = s.trim(), first = !i || s[0] === ' ', last = i === N - 1;
-		if (i && first) t += 0.075 * pace; // a breath between two words
+		if (i && s[0] === ' ') t += 0.06 * pace;
 		at.push(t);
-		open.push(OPEN[c][0]);
-		held.push((0.098 * BOX[w][1] * (first ? 1.18 : 1) + rnd(0, 0.012) + (last ? 0.12 : 0)) * pace);
-		t += open[i] + held[i];
+		const l = ((0.112 + rnd(0, 0.014)) * LONG[s.trim()[1]] + (i === N - 1 ? 0.13 : 0)) * pace;
+		len.push(l + 0.02);
+		t += l + 0.02;
 	});
-	const d = new Float32Array(Math.floor((t + 0.45) * sr)), lp1 = lowpass(sr), lp2 = lowpass(sr), A1 = reso(sr), A2 = reso(sr), hiss = reso(sr), BLOCK = 32;
-	let ph = 0, from = 0, mouth = null;
-	const K = 12, amp = new Float32Array(K), inc = new Float32Array(K), now = [0, 0, 0];
+	const total = Math.floor((t + 0.5) * sr), voice = new Float32Array(total), taps = new Float32Array(total);
+	const drift = wander(sr, 5), shake = wander(sr, 9), growl = wander(sr, 34), breath = reso(sr), wide = reso(sr), bodyA = reso(sr), bodyB = reso(sr), mouth = reso(sr), P = 8, h = new Float32Array(P), slew = 1 - Math.exp(-1 / (0.022 * sr));
+	let ph = rnd(0, 1), from = 0, place = 0;
 	syl.forEach((q, i) => {
-		const [c, w] = q.trim(), first = !i || q[0] === ' ', lastOne = i === N - 1, end = lastOne || syl[i + 1][0] === ' ';
-		const [, closed, hum] = OPEN[c], goal = BOX[w][0], T = at[i], tOpen = open[i], tail = end ? 0.06 : 0.012, dur = tOpen + held[i] + tail, n = Math.floor(dur * sr), s0 = Math.floor(T * sr);
-		const note = SCALE[Math.min(6, STEP[w] + (BRIGHT.includes(c) ? 1 : 0))] * jump;
-		const p = f0 || base * rise ** (N > 1 ? i / (N - 1) : 0) * 2 ** (note / 12) * rnd(0.99, 1.01), start = first || !from ? p * 0.93 : from;
-		if (c === 'k') { modes(d, sr, T, [[470, 0.3, 0.013], [1130, 0.12, 0.007]], 1); burst(d, sr, T, 0.006, 2300, 700, 0.16); }
-		else if (c === 't') { modes(d, sr, T, [[980, 0.2, 0.008], [2100, 0.08, 0.004]], 1); }
-		else if (c === 'p') { thump(d, sr, T, 230, 110, 0.012, 0.02, 0.34); burst(d, sr, T + 0.004, 0.016, 1200, 300, 0.32, 0.004); }
-		else if (c === 'b') thump(d, sr, T, 170, 92, 0.02, 0.032, 0.42);
-		const src = closed || goal, begin = mouth && !first ? mouth : src;
-		amp.fill(0);
-		for (let j = 0; j < n && s0 + j < d.length; j++) {
-			const u = j / sr, v = u - tOpen;
-			if (j % BLOCK === 0) {
-				// the mouth: from where it was to the consonant, then open to the vowel
-				for (let m = 0; m < 3; m++) {
-					const x = v < 0 ? Math.min(1, u / (tOpen * 0.7)) : Math.min(1, v / 0.055), k = x * x * (3 - 2 * x);
-					now[m] = v < 0 ? begin[m] + (src[m] - begin[m]) * k : src[m] + (goal[m] - src[m]) * k;
-				}
-				const f = (ph && f0) || p;
-				for (let k = 0; k < K; k++) {
-					const F = f * (k + 1), g = (m, bw) => 1 / (1 + ((F - now[m]) / bw) ** 2);
-					const want = F > 3800 ? 0 : (k ? 0 : 0.5) + (g(0, 170) + 0.62 * g(1, 230) + 0.16 * g(2, 320)) / (1 + k * 0.1);
-					inc[k] = (want * 0.62 - amp[k]) / BLOCK;
-				}
-			}
-			const sl = Math.max(0, Math.min(1, (v + 0.02) / 0.06)), r = Math.max(0, v) / held[i];
-			const bend = lastOne ? (mood === 'ask' ? 1 + 0.24 * Math.min(1, r) ** 2 : 1 - 0.09 * Math.min(1, r) ** 2) : end ? 1 - 0.03 * Math.min(1, r) : 1;
-			const f = (start + (p - start) * sl * sl * (3 - 2 * sl)) * (1 + 0.006 * Math.sin(TAU * 5.2 * u)) * bend;
+		const [c, w] = q.trim(), first = !i || q[0] === ' ', last = i === N - 1, end = last || syl[i + 1][0] === ' ', T = at[i], L = len[i], s0 = Math.floor(T * sr);
+		const step = SCALE[STEP[w] + (BRIGHT.includes(c) ? 1 : 0)], p = f0 || base * rise ** (N > 1 ? i / (N - 1) : 0) * 2 ** (step / 12) * rnd(0.992, 1.008), start = FROM[c] ? p * FROM[c] : from || p * 0.9;
+		if (c === 'k') modes(taps, sr, T, [[430, 0.16, 0.016], [910, 0.05, 0.009], [1480, 0.02, 0.005]], 1);
+		else if (c === 'p') thump(taps, sr, T, 210, 110, 0.014, 0.022, 0.22);
+		else if (c === 'b') thump(taps, sr, T, 165, 95, 0.02, 0.03, 0.26);
+		else if (c === 't') modes(taps, sr, T, [[720, 0.11, 0.01], [1650, 0.03, 0.005]], 1);
+		else if (c === 'r') for (let j = 0; j < 3; j++) modes(taps, sr, T + j * 0.026, [[520 + j * 60, 0.08, 0.01]], 1);
+		const [rise1, dip] = SOFT[c], next = end ? 0 : SOFT[syl[i + 1].trim()[0]][1], out = end ? 0.085 : 0.03, n = Math.floor((L + (end ? out : 0)) * sr), [v2, v3, v4, br] = VOWEL[w];
+		const want = [1, v2 * 1.5 + 0.12, v3 * 1.5 + 0.09, v4 * 1.6 + 0.07, 0.055, 0.034, 0.02, 0.012], stay = L - (end ? 0 : out);
+		for (let j = 0; j < n && s0 + j < total; j++) {
+			const u = j / sr, r = Math.min(1, u / L);
+			// one breath carries a word: between its syllables the note gives way and does not stop
+			let e = (first ? 0 : dip) + (1 - (first ? 0 : dip)) * ease(u / rise1);
+			if (u > stay) e *= 1 - (1 - next) * ease((u - stay) / out);
+			e *= (first ? 1 : 0.88) * (1 - 0.2 * ease(r)) * (1 + 0.05 * shake());
+			if (grum) e *= 1 - grum * 0.42 * (0.5 + 0.5 * growl());
+			const sing = last ? 0.007 * ease((u - 0.1) / 0.12) * Math.sin(TAU * 5 * u) : 0;
+			const f = (start + (p - start) * ease(u / 0.05)) * 2 ** ((f0 ? 0 : BEND[w] * r) / 12) * (1 + sing + 0.005 * drift()) * (last ? (mood === 'ask' ? 1 + 0.22 * r * r : 1 - 0.07 * r * r) : 1);
 			ph += f / sr;
 			if (ph >= 1) ph -= 1;
-			let x = 0;
-			for (let k = 0; k < K; k++) { amp[k] += inc[k]; if (amp[k] > 0.002) x += SINE[((ph * (k + 1)) % 1) * 2048 | 0] * amp[k]; }
-			const voiced = v < 0 ? hum * Math.min(1, u / 0.018) * (c === 'r' ? 0.5 + 0.5 * Math.cos(TAU * 31 * u) : 1) : hum + (1 - hum) * Math.min(1, v / 0.016);
-			const e = voiced * Math.min(1, (dur - u) / (end ? 0.065 : 0.014)) * (first ? 1 : 0.82) * (1 - grum * 0.45 * (0.5 + 0.5 * Math.sin(TAU * 17 * u)));
-			const noise = rnd(-1, 1), blow = v < 0 ? (c === 'h' ? 1.5 * Math.sin((Math.PI * u) / (tOpen * 1.15)) : 0) : 0.16;
-			d[s0 + j] += x * e * 0.5 + (blow ? (A1(noise, now[0], 150) + A2(noise, now[1], 260) * 0.7) * blow * (v < 0 ? 1 : e) : 0);
-			if (c === 's' && v < 0.02) d[s0 + j] += hiss(noise, 2700, 1100) * 0.4 * Math.sin((Math.PI * Math.min(1, u / (tOpen + 0.02)))) ** 1.5;
+			let x = 0, loud = 1;
+			for (let k = 0; k < P; k++) { h[k] += (want[k] - h[k]) * slew; x += Math.sin(TAU * ph * (k + 1)) * h[k] * loud; loud *= 0.72 + 0.28 * e; } // a stronger breath is a brighter one
+			place += (MOUTH[w] - place) * slew * 0.6;
+			const z = rnd(-1, 1), chiff = first || !dip ? Math.exp(-u / 0.022) * ease(u / 0.004) : 0;
+			voice[s0 + j] += x * 0.42 * e + breath(z, f * 1.01, 90) * 0.045 * br * e + wide(z, 2600, 1900) * (0.03 * br * e + 0.09 * chiff + (c === 's' || c === 'h' ? 0.16 * Math.sin(Math.PI * Math.min(1, u / 0.06)) : 0))
+				+ mouth((x * 0.42 + z * 0.01) * e, place, 300) * (place / 5200);
 		}
-		from = f0 ? 0 : p;
-		mouth = end ? null : goal;
+		from = f0 ? 0 : p * 2 ** (BEND[w] / 12);
 	});
-	let peak = 0, dc = 0;
-	for (let i = 0; i < d.length; i++) { const x = lp2(lp1(d[i], 3400), 4600); dc += (x - dc) * (200 / sr); d[i] = x - dc; }
-	const e1 = Math.floor(sr * 0.029), e2 = Math.floor(sr * 0.047); // a little room, darker than the voice
-	for (let i = d.length - 1; i > e2; i--) d[i] += d[i - e1] * 0.1 + d[i - e2] * 0.07;
-	for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+	const d = new Float32Array(total), lp = lowpass(sr), lt = lowpass(sr);
+	let dc = 0;
+	for (let i = 0; i < total; i++) {
+		const x = Math.tanh(voice[i] * 1.15) + lt(taps[i], 3200), y = lp(x + bodyA(x, 235, 90) * 0.01 + bodyB(x, 780, 420) * 0.07, 9000);
+		dc += (y - dc) * (190 / sr);
+		d[i] = y - dc;
+	}
+	// a small wooden room: many weak reflections, none of them an echo of its own
+	const dry = d.slice(), soft = lowpass(sr), wet = new Float32Array(total);
+	for (const [ms, g] of [[7.3, 0.1], [11.9, -0.085], [17.1, 0.075], [23.7, -0.06], [31.3, 0.052], [41.9, -0.042], [53.3, 0.034], [67.1, -0.026]]) { const o = Math.floor(ms * sr / 1000); for (let i = o; i < total; i++) wet[i] += dry[i - o] * g; }
+	let peak = 0;
+	for (let i = 0; i < total; i++) { d[i] += soft(wet[i], 2400); peak = Math.max(peak, Math.abs(d[i])); }
 	const g = 0.7 / (peak || 1), f = Math.floor(sr * 0.05);
-	for (let i = 0; i < d.length; i++) d[i] *= g * Math.min(1, (d.length - i) / f);
+	for (let i = 0; i < total; i++) d[i] *= g * Math.min(1, (total - i) / f);
 	return [d, at];
 }
 
