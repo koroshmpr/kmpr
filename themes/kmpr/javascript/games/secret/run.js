@@ -3,7 +3,7 @@
  * small picture (view.js), 10 of them a metre. Time is counted in beats of the music: s.W beats walked, and every hazard belongs
  * to one of them. When he stops (somebody touched him, he stumbled) W stands still, and with it everything that could hurt him.
  */
-import { clamp, lerp, pick, rand } from '../lib/util.js';
+import { clamp, fa, lerp, pick, rand } from '../lib/util.js';
 import { art, COL, sprite, ART } from './sprites.js';
 import { HUM } from './bibo.js';
 import { blit, fill, memo, prop, WIDE } from './props.js';
@@ -11,10 +11,11 @@ import { closing, ENDLESS, FINALE, HINTS, LEVELS, NAMES, opening, POUR, ROAD, ro
 
 const M = 10, WIDTH = { hole: 26, puddle: 30, dog: 34, crab: 24 };
 const FLY = ['bat', 'melon', 'rain'];
+const CLOSE = { crate: 1.15, branch: 1.15 }; // beats before it meets him: saved in the last moment
 
 export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
-	const E = level === ENDLESS, L = E ? ROAD : LEVELS[level], ppb = L.ppb, known = new Set(seen), next = route(level, seen);
-	const s = { phase: 'open', t: 0, pt: 0, B: 0, W: 0, x: 0, hold: 0, inv: 0, hearts: E ? 1 : 3, max: E ? 1 : 3, saved: 0, streak: 0, over: 0, fall: 0, y: 0, dx: 0, place: E ? 0 : level, track: level, log: [], shake: 0, pan: 0, cards: false };
+	const E = level === ENDLESS, L = E ? ROAD : LEVELS[level], ppb = L.ppb, known = new Set(seen), fresh = level === 0 && !known.has('hole'), next = route(level, seen);
+	const s = { phase: 'open', t: 0, pt: 0, B: 0, W: 0, x: 0, hold: 0, inv: 0, hearts: E ? 1 : 3, max: E ? 1 : 3, saved: 0, close: 0, streak: 0, over: 0, fall: 0, y: 0, dx: 0, place: E ? 0 : level, track: level, log: [], shake: 0, pan: 0, cards: false };
 	let hz = [], bits = [], hand = null, more = true, end = 0, line = '', lineT = 0, anchor = 0, pad = 8, beat = -1, count = 0, fallAt = null, loaded = -1, bird = 0, gift = null, wide = 0, memos = [];
 	const p = { x: -99, y: -99, mouse: false, key: false, down: new Map() };
 	him.tempo(snd.bpm(level));
@@ -36,6 +37,13 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 		s.log.push(h.k);
 		known.add(h.k);
 		snd.streak(s.streak >= 5 ? 1 : 0);
+		if (h.k !== 'rain') {
+			const [x, y] = mid(h), close = left(h) < (CLOSE[h.k] || 0.8);
+			if (close) s.close++;
+			burst(v.cam + x, y, close ? 16 : 8, [COL.Y, COL.W, COL.T], close ? 85 : 55);
+			snd.play('coin', close ? 0.1 : 0.06, { rate: 1 + Math.min(s.streak, 12) * 0.045 });
+			if (close) on.word('لب مرز!', x, y); else if (s.streak % 5 === 0) on.word(`${fa(s.streak)} تا پشت هم!`, x, y);
+		}
 		if (h.hint && line === h.hint) tell('');
 		on.score();
 	};
@@ -110,6 +118,9 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 		s.taps = (s.taps || 0) + 1;
 		snd.play('body', 0.12);
 	};
+
+	/** The very first hole of a new player: he likes this part of his song and dances on the spot until somebody helps. */
+	const lesson = () => (fresh && s.phase === 'walk' && s.saved === 0 && hz.find((h) => h.k === 'hole' && h.first && h.st === 'wait' && left(h) < 1.3)) || null;
 
 	const moveHazard = (h, T, dW) => {
 		const d = left(h), px = d * ppb;
@@ -221,6 +232,8 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 			return;
 		}
 		let dW = dB;
+		const wait = lesson();
+		if (wait) { dW = 0; if (!s.wait) { s.wait = true; him.pose('front', { joy: true }); him.bubble('glad', 'lalila', 900); } if (!line) tell(HINTS.hole, 7); } else if (s.wait) { s.wait = false; if (!him.busy) { him.walk(); him.happy(); } }
 		if (s.hold > 0) { const q = Math.min(dW, s.hold); s.hold -= q; dW -= q; if (s.hold <= 1e-9) { s.hold = 0; him.walk(); if (!fallAt) him.happy(); } }
 		s.W += dW;
 		s.x = s.W * ppb;
@@ -249,20 +262,24 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 	};
 	const onBeat = (n) => {
 		if (s.phase === 'lost') return;
+		if (s.wait) { if (!him.busy && !calm) him.act(['none', 'translateY(-5px)', 'none'], 300); return; }
 		if (s.phase === 'walk') him.beat(n, !(rain() || fallAt));
 		else him.beat(n);
 		if (s.phase !== 'walk' || calm) return;
-		if (!him.busy && n % 14 === 5) { const [m, w] = pick(HUM); him.bubble(m, w, 500); }
+		if (!him.busy && n % 14 === 5 && !hz.some((h) => h.st === 'wait' && left(h) < 3 && seenNow(h))) { // his bubble never covers what the player has to see
+			 const [m, w] = pick(HUM); him.bubble(m, w, 500); }
 		// the world as he sees it
 		if (n % 2 === 0) bit({ x: s.x + rand(-16, 22), y: v.g - rand(24, 40), vx: rand(4, 26), vy: rand(-14, -6), life: 1.2, spr: pick([ART.petal, ART.petal, ART.note, ART.heart]) });
 		if (s.streak >= 5) bit({ x: s.x - 12, y: v.g - 26, vx: rand(-8, 8), vy: -20, life: 0.9, spr: ART.note });
 	};
 
 	/* ---------- drawing ---------- */
+	/** Only what comes next is marked, and what follows it at once: two or three marks on one picture are none. */
+	const marked = () => { const q = hz.filter((h) => h.st === 'wait' && seenNow(h) && left(h) > -1 - (h.k === 'rain' ? POUR : 0)), to = Math.min(...q.map(left)); return q.filter((h) => left(h) - to < 2.2); };
 	const mark = (x, h) => {
 		if (h.st !== 'wait' || !seenNow(h) || (h.k === 'rain' && (h.dry || left(h) < -POUR))) return;
 		const r = h.k === 'rain' ? [me()[0] - 8, me()[1] - 24, 38, 50] : rect(h), o = beat % 2 ? 2 : 4, [a, b, w, q] = r;
-		x.fillStyle = COL.A;
+		x.fillStyle = h.k !== 'rain' && left(h) < 1.6 && !s.wait ? COL.R : COL.A;
 		for (const i of [0, 1]) for (const j of [0, 1]) { const X = i ? a + w + o - 6 : a - o, Y = j ? b + q + o - 2 : b - o; x.fillRect(X, Y, 6, 2); x.fillRect(i ? X + 4 : X, j ? Y - 4 : Y, 2, 6); }
 		const c = h.k === 'rain' ? cloudAt(h) - v.cam : a + w / 2;
 		x.drawImage(art('warn'), clamp(c - 8, 2, v.w - 18), Math.max(20, (h.k === 'rain' ? v.g - 104 : b) - 20 - o));
@@ -307,7 +324,9 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 		if (s.phase === 'walk' && !calm) { bird = s.hold ? bird * 0.9 : Math.min(1, bird + 0.01); if (bird > 0.05) f.drawImage(art(Math.floor(s.t * 7) % 2 ? 'bird0' : 'bird1'), anchor - 30 + Math.sin(s.t * 1.1) * 12 - (1 - bird) * 60, v.g - 48 + Math.sin(s.t * 2.3) * 5 - (1 - bird) * 30); }
 		for (const o of bits) { if (o.life < 0.25 && Math.floor(o.life * 40) % 2) continue; const X = o.x - v.cam; if (o.spr) { const c = sprite(o.spr); f.drawImage(c, X - c.width / 2, o.y - c.height / 2); } else { f.fillStyle = o.col; f.fillRect(X, o.y, o.size, o.size); } }
 		if (gift) { const u = Math.min(1, gift.t * 2.4), X = anchor + s.pan + lerp(70, 13, 1 - (1 - u) ** 3), c = art('hand'); if (!(gift.t > 2.2 && !gift.phones)) { f.drawImage(c, X, v.g - 20, 20, 20); if (gift.phones) f.drawImage(sprite(ART.coneFront), X - 3, v.g - 38); } }
-		for (const h of hz) mark(f, h);
+		for (const h of marked()) mark(f, h);
+		// how it is done, shown once
+		if (s.wait && !hand) { const h = lesson(), u = (s.t * 1.4) % 1; if (h && !(fine && p.x > -50 && near(rect(h), p.x, p.y) < 20)) { const [X, Y] = mid(h); f.drawImage(art('hand'), X - 8, Y + (u < 0.5 ? 10 - u * 20 : (u - 0.5) * 20)); } }
 		if (hand) f.drawImage(art('hand'), hand.x - 8, hand.y + (hand.t < 0.1 ? (0.1 - hand.t) * 80 : 0));
 		else if (p.mouse && fine && p.x > -50 && !hz.some((h) => h.um > 0.3) && !s.cards) f.drawImage(art('hand'), p.x - 8, him.busy && over(p) ? Math.max(p.y - 1, v.g + 1) : p.y - 1);
 	};
@@ -315,7 +334,7 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 	spawn();
 	intro();
 	return {
-		s, p, draw, target, rect, add,
+		s, p, draw, target, rect, add, marked,
 		step,
 		get hazards() { return hz; },
 		get line() { return line; },
@@ -349,6 +368,6 @@ export function run({ level, view: v, him, snd, calm, fine, seen, on }) {
 		},
 		seen: () => [...known],
 		progress: () => (E ? 0 : clamp(s.W / L.beats, 0, 1)),
-		result: () => { const m = Math.max(0, Math.floor(s.x / M)); return { m, saved: s.saved, score: m + s.saved }; },
+		result: () => { const m = Math.max(0, Math.floor(s.x / M)); return { m, saved: s.saved, close: s.close, score: m + s.saved + s.close * 2 }; },
 	};
 }

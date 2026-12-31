@@ -3,9 +3,9 @@
  * steps of one screen pixel although its own pixels are big. Drawn anew each frame: two small canvases, `world` for things that
  * stand on the road (whole art pixels, moved along with the road) and `front` for what flies (finer steps).
  *
- *   .gg-stage > .gg-place × 2 (sky, far, mid, near) · .gg-road × 2 (ground) · canvas world · .gg-bibo · canvas front
+ *   .gg-stage > .gg-place × 2 (sky, far, mid, near) · .gg-haze · .gg-road × 2 (ground) · canvas world · .gg-bibo · canvas front
  */
-import { paint, STRIPS } from './world.js';
+import { HAZE, paint, STRIPS } from './world.js';
 
 const PACE = { far: 0.12, mid: 0.35, near: 0.7, ground: 1 };
 export const FINE = 3; // steps of `front` in one art pixel
@@ -13,8 +13,8 @@ export const FINE = 3; // steps of `front` in one art pixel
 export function view(stage) {
 	const v = { w: 0, h: 0, g: 0, k: 1, dpr: 1, cam: 0, base: 0 }; // art pixels; k: css pixels of one of them
 	const make = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
-	const sets = [], world = make('canvas', 'gg-w'), front = make('canvas', 'gg-f'), backs = make('div', 'gg-backs'), roads = make('div', 'gg-roads'), dark = make('div', 'gg-dark');
-	stage.prepend(backs, dark, roads, world);
+	const sets = [], world = make('canvas', 'gg-w'), front = make('canvas', 'gg-f'), backs = make('div', 'gg-backs'), roads = make('div', 'gg-roads'), dark = make('div', 'gg-dark'), haze = make('div', 'gg-haze');
+	stage.prepend(backs, haze, dark, roads, world);
 	stage.append(front);
 	const wx = world.getContext('2d'), fx = front.getContext('2d');
 	const css = (c) => { c.style.width = c.width * v.k + 'px'; c.style.height = c.height * v.k + 'px'; };
@@ -33,7 +33,7 @@ export function view(stage) {
 	const show = (i, on) => { const s = sets[i]; if (s && s.shown !== on) { s.shown = on; s.back.style.display = s.road.style.display = on ? '' : 'none'; } };
 	let jobs = [], timer = 0;
 	const work = () => { timer = 0; const j = jobs.shift(); if (!j) return; layer(...j); timer = setTimeout(work, 30); };
-	let jolt = 0;
+	let jolt = 0, veil = -1;
 	return Object.assign(v, {
 		wx, fx, dark,
 		jolt(n) { if (n !== jolt) { jolt = n; stage.style.translate = n ? `${n}px 0` : ''; } },
@@ -59,6 +59,8 @@ export function view(stage) {
 			const px = Math.round(x * v.k * v.dpr) / v.dpr;
 			v.cam = px / v.k;
 			v.base = Math.floor(v.cam + 1e-6);
+			const now = mix < 0.5 ? a : b;
+			if (now !== veil) { veil = now; haze.style.backgroundColor = HAZE[now][0]; haze.style.setProperty('--haze', HAZE[now][1]); }
 			world.style.transform = `translate3d(${-(px - v.base * v.k)}px,0,0)`;
 			sets.forEach((s, i) => {
 				const on = i === b || (i === a && (mix < 1 || edge > 0));

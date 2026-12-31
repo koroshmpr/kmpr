@@ -63,10 +63,22 @@ async function run(b, size) {
 	await p.evaluate(() => document.querySelector('[data-gh-switch]').click());
 	await sleep(500);
 	const list = () => p.$$eval('[data-gsw-item]:not([hidden])', (l) => l.slice(0, 3).map((x) => x.dataset.engine).join());
+	const openTab = (c) => p.evaluate((c) => { document.querySelector(`[data-gsw-cat="${c}"]`).click(); }, c);
+	const tabs = await p.$$eval('[data-gsw-cat]', (l) => l.slice(0, 3).map((b) => b.textContent.trim()).join());
+	const newest = await list(), hearts = await p.$$eval('[data-gsw-item].is-fav', (l) => l.length);
+	await p.screenshot({ path: `${__dirname}/out/fav-${size}-newest.png` });
+	ok(tabs === 'جدیدترین,مورد علاقه‌ها,محبوب‌ترین' && hearts === 2 && (await p.$eval('[data-gsw-cat=""]', (b) => b.getAttribute('aria-pressed'))) === 'true', 'the list opens with the newest; tabs in order', [tabs, newest, hearts]);
+	await openTab('hot');
+	const hot = await p.$$eval('[data-gsw-item]:not([hidden])', (l) => l.map((x) => Number(x.dataset.hot)));
+	ok(hot.length > 0 && hot.length <= 12 && hot.every((v, i) => v === i), 'most played, in order', hot);
+	await p.screenshot({ path: `${__dirname}/out/fav-${size}-hot.png` });
+	await openTab('fav');
 	const first = await list();
 	await p.screenshot({ path: `${__dirname}/out/fav-${size}-search.png` });
 	const found = await p.evaluate(() => { const q = document.querySelector('[data-gsw-q]'); q.value = 'شطرنج'; q.dispatchEvent(new Event('input')); const n = document.querySelectorAll('[data-gsw-item]:not([hidden])').length, one = document.querySelector('[data-gsw-item]:not([hidden])').dataset.engine; q.value = ''; q.dispatchEvent(new Event('input')); return one + n; });
-	ok(first.startsWith('snake,merge,') && found === 'chess1' && (await list()) === first, 'header search: mine first, a search finds as before', [first, found]);
+	ok(first === 'snake,merge' && found === 'chess1' && (await list()) === newest, 'my games in their tab, a search looks through all games', [first, found]);
+	const way = await p.$eval('.gsw__all', (a) => { const r = a.getBoundingClientRect(), t = document.getElementById('gsw-title').getBoundingClientRect(), x = document.querySelector('[data-gsw-close]').getBoundingClientRect(); return { h: r.height, order: r.left > t.right && t.left > x.right, to: new URL(a.href).pathname }; });
+	ok(way.h >= 44 && way.order && way.to === '/games/', 'the way to the Game Center stands on the right', way);
 	/* the profile */
 	await P.go(p);
 	ok((await names(p)) === 'neon-snake,merge', 'both are in the profile, the newest first', await names(p));

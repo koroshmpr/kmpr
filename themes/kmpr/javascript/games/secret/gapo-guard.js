@@ -26,6 +26,7 @@ export async function open({ onClose, report } = {}) {
 	const d = h(`<dialog class="gg is-menu" dir="rtl" aria-label="بادیگارد بیبو">
 		<div class="gg-stage" role="img" aria-label="بیبو با هدفونش راه می‌رود و تو مراقبش هستی" tabindex="0"><div class="gg-bibo"></div></div>
 		<div class="gg-top"><div class="gg-hearts" role="img"></div><p class="gg-num"></p><div class="gg-btns"><button type="button" class="gg-i gg-mute" aria-pressed="false">${ICON.snd}</button><button type="button" class="gg-i gg-x" aria-label="بستن">${ICON.x}</button></div></div>
+		<p class="gg-word" aria-hidden="true" hidden></p>
 		<p class="gg-line" aria-live="polite" hidden></p>
 		<section class="gg-menu"><h2>بادیگارد بیبو</h2><p>بیبو با هدفونش راه می‌رود و حواسش به هیچ‌چیز نیست. تو مراقبش باش.</p><div class="gg-levels" role="group" aria-label="مرحله‌ها"></div><div class="gg-row"><button type="button" class="gg-b is-main" data-story></button><button type="button" class="gg-b" data-endless><span>بی‌پایان</span><small></small></button></div></section>
 		<button type="button" class="gg-wait" hidden>ادامه</button>
@@ -70,7 +71,7 @@ export async function open({ onClose, report } = {}) {
 		scene.dark.classList.remove('is-on');
 		d.classList.add('is-menu');
 		d.classList.remove('is-over');
-		$('.gg-end').hidden = $('.gg-line').hidden = $('.gg-wait').hidden = true;
+		$('.gg-end').hidden = $('.gg-line').hidden = $('.gg-word').hidden = $('.gg-wait').hidden = true;
 		$('.gg-menu').hidden = false;
 		$('.gg-levels').innerHTML = NAMES.map((n, i) => { const ok = i < p.open; return `<button type="button" data-level="${i}" class="${i < p.open - (p.done ? 0 : 1) ? 'is-done' : ''}"${ok ? '' : ' disabled'} aria-label="مرحله ${fa(i + 1)}: ${ok ? n : 'قفل'}">${ok ? fa(i + 1) : ICON.lock}</button>`; }).join('');
 		$('[data-story]').textContent = p.done ? 'از اول' : p.open > 1 ? `مرحله ${fa(p.open)}` : 'شروع';
@@ -92,11 +93,12 @@ export async function open({ onClose, report } = {}) {
 		snd.load(i);
 		scene.dark.classList.remove('is-on');
 		d.classList.remove('is-menu', 'is-over', 'is-end');
-		$('.gg-menu').hidden = $('.gg-end').hidden = $('.gg-line').hidden = $('.gg-wait').hidden = true;
+		$('.gg-menu').hidden = $('.gg-end').hidden = $('.gg-word').hidden = $('.gg-line').hidden = $('.gg-word').hidden = $('.gg-wait').hidden = true;
 		$('.gg-num').innerHTML = i === ENDLESS ? '<b data-m>۰</b> متر<i></i><b data-s>۰</b> نجات' : `مرحله <b>${fa(i + 1)}</b><em><span></span></em>`;
 		shown = '';
 		game = run({ level: i, view: scene, him, snd, calm, fine, seen: p.seen, on: {
 			hearts: (n) => hearts(n, i === ENDLESS ? 1 : 3), score,
+			word(t, x, y) { const el = $('.gg-word'); el.textContent = t; el.style.left = `${Math.max(64, Math.min(d.clientWidth - 64, x * scene.k))}px`; el.style.top = `${Math.max(90, y * scene.k - 34)}px`; el.hidden = true; void el.offsetWidth; el.hidden = false; },
 			line(t) { const el = $('.gg-line'); el.hidden = !t; el.textContent = t; },
 			end(how) { if (how === 'soon') { d.classList.add('is-end'); keep(true); if (i < 4) snd.load(i + 1); } else finish(how); },
 		} });
@@ -124,7 +126,7 @@ export async function open({ onClose, report } = {}) {
 		const r = game.result(), E = level === ENDLESS, won = how === 'won', far = story().far;
 		if (!won) keep(false);
 		$('.gg-end h2').textContent = won ? (level === 4 ? 'رفیق تا فردا صبح' : 'حالا رفیقید') : E ? 'بیبو برگشت خانه' : 'بیبو قهر کرد';
-		$('.gg-sum').innerHTML = won ? `<b>${fa(r.saved)}</b> بار نجاتش دادی. امتیاز: <b>${fa(r.score)}</b>` : `<b>${fa(r.m)}</b> متر راه رفت و <b>${fa(r.saved)}</b> بار نجاتش دادی.`;
+		$('.gg-sum').innerHTML = won ? `<b>${fa(r.saved)}</b> بار نجاتش دادی${r.close ? `، <b>${fa(r.close)}</b> بارش لب مرز` : ''}. امتیاز: <b>${fa(r.score)}</b>` : `<b>${fa(r.m)}</b> متر راه رفت و <b>${fa(r.saved)}</b> بار نجاتش دادی.`;
 		$('.gg-best').textContent = E ? (r.m > far ? 'رکورد تازه! بیبو می‌گوید کار خودش بوده.' : `دورترین راه: ${fa(far)} متر`) : top ? 'بهترین امتیازت تا حالا!' : `بهترین امتیاز: ${fa(was)}`;
 		$('[data-again]').textContent = won ? (level === 4 ? 'بی‌پایان' : 'مرحله بعد') : 'یک بار دیگر';
 		$('[data-again]').dataset.go = won ? (level === 4 ? ENDLESS : level + 1) : level;

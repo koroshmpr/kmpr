@@ -111,16 +111,26 @@ $gh_count  = kmpr_games_live_count();
 </header>
 
 <?php
-$gh_games   = get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => array('menu_order' => 'ASC', 'date' => 'DESC'), 'no_found_rows' => true));
+$gh_games   = get_posts(array('post_type' => 'game', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'date', 'order' => 'DESC', 'no_found_rows' => true)); // newest first
 $gh_current = is_singular('game') ? get_the_ID() : 0;
 $gh_terms   = $gh_games ? get_terms(array('taxonomy' => 'game_category', 'hide_empty' => true, 'orderby' => 'count', 'order' => 'DESC')) : array();
+// «محبوب‌ترین»: the twelve most played, id => place
+$gh_plays = array_filter(array_map(fn($row) => (int) ($row['plays'] ?? 0), kmpr_games_stats()['games'] ?? array()));
+$gh_plays = array_intersect_key($gh_plays, array_flip(wp_list_pluck($gh_games, 'ID')));
+arsort($gh_plays);
+$gh_hot = array_flip(array_slice(array_keys($gh_plays), 0, 12));
 if ($gh_games) : ?>
 <dialog id="gh-switcher" class="gsw" aria-labelledby="gsw-title">
     <div class="gsw__panel">
         <span class="gsw__handle" data-gsw-drag aria-hidden="true"></span>
         <div class="gsw__head" data-gsw-drag>
+            <?php if (!$on_hub) : ?>
+                <a href="<?= esc_url($games_url); ?>" class="gsw__all">
+                    <svg width="22" height="22" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6h10a5 5 0 0 1 4.900 4l.9 5.200a3 3 0 0 1-5.300 2.300L16 16H8l-1.500 1.500a3 3 0 0 1-5.300-2.300L2.100 10A5 5 0 0 1 7 6Z"/><path d="M8 9.500v3M6.500 11h3M15 11h.01M17.500 11h.01"/></svg>
+                    صفحه گیم‌سنتر
+                </a>
+            <?php endif; ?>
             <p id="gsw-title" class="gsw__title" tabindex="-1" autofocus>بازی‌ها</p>
-            <?php if (!$on_hub) : ?><a href="<?= esc_url($games_url); ?>" class="gsw__all">صفحه گیم‌سنتر</a><?php endif; ?>
             <button type="button" class="gh__icon" data-gsw-close aria-label="بستن">
                 <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
@@ -130,19 +140,19 @@ if ($gh_games) : ?>
             <input type="search" data-gsw-q placeholder="اسم بازی، بین <?= esc_attr(kmpr_fa_num($gh_count)); ?> بازی" aria-label="جستجوی بازی" autocomplete="off" enterkeyhint="search">
             <button type="button" class="gsw__clear" data-gsw-clear aria-label="پاک کردن جستجو" hidden><svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </label>
-        <?php if ($gh_terms && !is_wp_error($gh_terms)) : ?>
-            <div class="gsw__cats" role="group" aria-label="دسته بازی‌ها">
-                <button type="button" data-gsw-cat="" aria-pressed="true">همه</button>
-                <?php foreach ($gh_terms as $gt) : ?><button type="button" data-gsw-cat="<?= (int) $gt->term_id; ?>" aria-pressed="false"><?= esc_html($gt->name); ?></button><?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+        <div class="gsw__cats" role="group" aria-label="ترتیب و دسته بازی‌ها">
+            <button type="button" data-gsw-cat="" aria-pressed="true">جدیدترین</button>
+            <button type="button" data-gsw-cat="fav" aria-pressed="false">مورد علاقه‌ها</button>
+            <?php if ($gh_hot) : ?><button type="button" data-gsw-cat="hot" aria-pressed="false">محبوب‌ترین</button><?php endif; ?>
+            <?php foreach (is_wp_error($gh_terms) ? array() : $gh_terms as $gt) : ?><button type="button" data-gsw-cat="<?= (int) $gt->term_id; ?>" aria-pressed="false"><?= esc_html($gt->name); ?></button><?php endforeach; ?>
+        </div>
         <ul class="gsw__grid" role="list">
             <?php foreach ($gh_games as $g) :
                 $terms = get_the_terms($g, 'game_category');
                 $genre = ($terms && !is_wp_error($terms)) ? $terms[0]->name : '';
                 $thumb = kmpr_game_shot_url($g->ID, 'poster') ?: get_the_post_thumbnail_url($g, 'medium_large');
                 $is_cur = (int) $g->ID === (int) $gh_current; ?>
-                <li data-cats="<?= esc_attr($terms && !is_wp_error($terms) ? ' ' . implode(' ', wp_list_pluck($terms, 'term_id')) . ' ' : ''); ?>" data-engine="<?= esc_attr((string) get_post_meta($g->ID, 'game_engine', true)); ?>" data-gsw-item="<?= esc_attr(mb_strtolower(get_the_title($g) . ' ' . $genre . ' ' . $g->post_name . ' ' . kmpr_game_aliases($g->post_name))); ?>">
+                <li data-cats="<?= esc_attr($terms && !is_wp_error($terms) ? ' ' . implode(' ', wp_list_pluck($terms, 'term_id')) . ' ' : ''); ?>"<?= isset($gh_hot[$g->ID]) ? ' data-hot="' . (int) $gh_hot[$g->ID] . '"' : ''; ?> data-engine="<?= esc_attr((string) get_post_meta($g->ID, 'game_engine', true)); ?>" data-gsw-item="<?= esc_attr(mb_strtolower(get_the_title($g) . ' ' . $genre . ' ' . $g->post_name . ' ' . kmpr_game_aliases($g->post_name))); ?>">
                     <a href="<?= esc_url(get_permalink($g)); ?>" class="gsw__card<?= $is_cur ? ' is-current' : ''; ?>"<?= $is_cur ? ' aria-current="page"' : ''; ?>>
                         <span class="gsw__art"><?php if ($thumb) : ?><img src="<?= esc_url($thumb); ?>"<?= kmpr_game_srcset($thumb, '(max-width: 639px) 30vw, 135px'); // phpcs:ignore ?> alt="" width="800" height="500" loading="lazy" decoding="async"><?php else : echo kmpr_game_art_html(kmpr_game_data($g->ID, 'medium_large')); // phpcs:ignore -- same generated art as the hub cards
                         endif; ?></span>
@@ -166,22 +176,26 @@ if ($gh_games) : ?>
     const norm = (t) => t.toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[آأإ]/g, 'ا').replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 1776).replace(/[\u200c\s]+/g, '');
     items.forEach((li) => { li.dataset.gswItem = norm(li.dataset.gswItem); });
     const clear = d.querySelector('[data-gsw-clear]');
-    // Empty search box: «بازی‌های من» first (lib/fav.js), then the usual order.
+    // Tabs: '' = all, newest first (the order of the page) · fav = hearts (lib/fav.js), last one first · hot = most played · a category
     const grid = d.querySelector('.gsw__grid');
-    let sorted = '';
-    const mineFirst = (on) => {
+    const none = empty.textContent;
+    const hearts = () => {
         let fav = {};
-        try { fav = (on && JSON.parse(localStorage.getItem('kmpr_fav') || '{}')) || {}; } catch (e) { /* private mode */ }
-        const at = (li) => (fav[li.dataset.engine] % 2 === 1 ? fav[li.dataset.engine] : 0);
-        const mine = items.filter(at).sort((a, b) => at(b) - at(a)), key = mine.map((li) => li.dataset.engine).join();
-        if (key === sorted) return;
-        sorted = key;
-        items.forEach((li) => li.classList.toggle('is-fav', mine.includes(li)));
-        grid.append(...mine, ...items.filter((li) => !mine.includes(li)));
+        try { fav = JSON.parse(localStorage.getItem('kmpr_fav') || '{}') || {}; } catch (e) { /* private mode */ }
+        return (li) => (fav[li.dataset.engine] % 2 === 1 ? fav[li.dataset.engine] : 0);
     };
-    const filter = () => { const t = norm(q.value); mineFirst(!t); clear.hidden = !q.value; let n = 0; items.forEach((li) => { const ok = (!t || li.dataset.gswItem.includes(t)) && (!cat || li.dataset.cats.includes(` ${cat} `)); li.hidden = !ok; n += ok; }); empty.hidden = n > 0; };
-    const setCat = (c) => { cat = c; cats.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gswCat === c))); filter(); };
-    cats.forEach((b) => b.addEventListener('click', () => { setCat(b.dataset.gswCat); d.querySelector('.gsw__grid').scrollTop = 0; }));
+    const filter = () => {
+        const t = norm(q.value), at = hearts();
+        const list = cat === 'fav' ? items.filter(at).sort((a, b) => at(b) - at(a)) : cat === 'hot' ? items.filter((li) => li.dataset.hot).sort((a, b) => a.dataset.hot - b.dataset.hot) : items.filter((li) => !cat || li.dataset.cats.includes(` ${cat} `));
+        const shown = new Set(list.filter((li) => !t || li.dataset.gswItem.includes(t)));
+        items.forEach((li) => { li.hidden = !shown.has(li); li.classList.toggle('is-fav', at(li) > 0); });
+        grid.append(...shown, ...items.filter((li) => !shown.has(li)));
+        clear.hidden = !q.value;
+        empty.textContent = cat === 'fav' && !t ? 'هنوز خالی است. در صفحهٔ هر بازی روی قلب بزن تا به این فهرست بیاید.' : none;
+        empty.hidden = shown.size > 0;
+    };
+    const setCat = (c) => { cat = c; cats.forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.gswCat === c)); }); filter(); };
+    cats.forEach((b) => b.addEventListener('click', () => { setCat(b.dataset.gswCat); grid.scrollTop = 0; b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); }));
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const close = () => {
         if (!d.open || d.classList.contains('is-closing')) return;
@@ -205,7 +219,8 @@ if ($gh_games) : ?>
     document.addEventListener('click', (e) => {
         if (d.open || !e.target.closest('[data-gh-switch]')) return;
         q.value = ''; setCat(''); dockTo(); d.showModal();
-        d.querySelector('.gsw__grid').scrollTop = 0;
+        grid.scrollTop = 0;
+        d.querySelector('.gsw__cats').scrollLeft = 0;
     });
     d.querySelector('[data-gsw-close]').addEventListener('click', close);
     d.addEventListener('click', (e) => {
@@ -223,7 +238,8 @@ if ($gh_games) : ?>
         h.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); d.style.setProperty('--drag', dy + 'px'); }, { passive: true });
         h.addEventListener('touchend', () => { d.classList.remove('is-dragging'); if (dy > 90) close(); else d.style.removeProperty('--drag'); y0 = null; });
     });
-    q.addEventListener('input', filter);
+    // Who types looks through all games, whatever tab was open.
+    q.addEventListener('input', () => { if (cat && q.value) setCat(''); else filter(); });
 })();
 </script>
 <?php endif; ?>

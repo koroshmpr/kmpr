@@ -1,0 +1,177 @@
+/* «فایروال»: a rainy city at night. Night #0b1226, amber #f5a524, code green #34d399. */
+.fw { position: absolute; inset: 0; overflow: hidden; color: #f1f5f9; background: #0a1024; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: none; }
+.fw__view { position: absolute; inset: 0; }
+.fw canvas:is(.fw__back, .fw__play) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fw [hidden] { display: none !important; }
+.fw svg { display: block; flex: none; }
+.fw button { font: inherit; color: inherit; cursor: pointer; }
+.fw button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.fw button:active:not(:disabled) { transform: scale(0.96); }
+.fw__hurt, .fw__night { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.fw__hurt { background: radial-gradient(ellipse at center, rgb(190 30 45 / 0.12) 40%, rgb(190 30 45 / 0.75)); }
+.fw__night { background: #050914; }
+.fw.is-hurt .fw__hurt { animation: fw-gone 0.7s ease-out; }
+.fw.is-night .fw__night { animation: fw-gone 0.9s ease-in; }
+.fw.is-jolt .fw__view { animation: fw-jolt 0.28s linear; }
+
+/* while playing */
+.fw-hud { position: absolute; inset: 0; pointer-events: none; }
+.fw-hud button { pointer-events: auto; }
+.fw-bar { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; }
+.fw-x { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; background: rgb(11 18 38 / 0.9); border: 1.5px solid rgb(148 163 184 / 0.35); border-radius: 0.8rem; }
+.fw-way { flex: 1; display: flex; gap: 0.35rem; max-width: 26rem; margin-inline: auto; }
+.fw-way i { flex: 1; height: 0.6rem; overflow: hidden; background: rgb(5 9 18 / 0.85); border: 1.5px solid rgb(148 163 184 / 0.45); border-radius: 1rem; }
+.fw-way u { display: block; height: 100%; background: #f5a524; transform: scaleX(0); transform-origin: right; transition: transform 0.2s ease-out; }
+.fw-combo { direction: ltr; width: 2.75rem; flex: none; text-align: center; font-size: 1.1rem; font-weight: 900; color: #ffcf73; text-shadow: 0 0 4px #050914, 0 1px 3px #050914; }
+.fw-side { position: absolute; bottom: max(0.7rem, env(safe-area-inset-bottom)); left: 0.7rem; display: none; gap: 0.5rem; direction: ltr; }
+.is-touch .fw-side { display: flex; }
+.fw-side button { display: grid; place-items: center; width: 3.9rem; height: 3.9rem; background: rgb(11 18 38 / 0.86); border: 2px solid rgb(148 163 184 / 0.5); border-radius: 1.1rem; }
+.fw-duck { position: absolute; bottom: max(0.7rem, env(safe-area-inset-bottom)); right: 0.7rem; display: grid; justify-items: center; align-content: center; gap: 0.25rem; min-width: 7.6rem; height: 3.9rem; padding: 0 0.8rem; background: rgb(11 18 38 / 0.86); border: 2px solid rgb(148 163 184 / 0.5); border-radius: 1.1rem; }
+.fw-duck > span:first-child { display: flex; align-items: center; gap: 0.4rem; font-size: 1.05rem; line-height: 1.3; }
+.fw-duck b { font-weight: 900; }
+.fw-ammo { display: flex; gap: 0.24rem; direction: ltr; }
+.fw-ammo i { width: 0.42rem; height: 1rem; background: linear-gradient(#ffe0a0 30%, #f5a524 30%); border-radius: 0.3rem 0.3rem 0.1rem 0.1rem; }
+.fw-ammo i.is-gone { background: #36425f; }
+.fw-duck.is-low { border-color: #f5a524; }
+.fw-duck.is-down { background: #f5a524; color: #10182c; }
+.fw-duck.is-down .fw-ammo i { background: #10182c; }
+.fw-duck.is-down .fw-ammo i.is-gone { background: rgb(16 24 44 / 0.3); }
+.fw-duck.is-call { animation: fw-call 0.45s ease-out; }
+.fw-tip { position: absolute; bottom: 5.4rem; left: 50%; width: max-content; max-width: min(92%, 34rem); padding: 0.45rem 1.1rem; text-align: center; font-size: 1rem; font-weight: 700; line-height: 1.7; text-wrap: balance; background: rgb(11 18 38 / 0.94); border: 1.5px solid #f5a524; border-radius: 0.9rem; transform: translateX(-50%); pointer-events: none; animation: fw-in 0.2s ease-out; }
+
+/* before a stage */
+.fw-talk { position: absolute; inset: 0; display: grid; align-content: center; pointer-events: none; background: rgb(5 9 20 / 0.55); }
+.fw-talk__in { display: grid; justify-items: center; gap: 0.35rem; padding: 1rem; text-align: center; background: rgb(11 18 38 / 0.95); border-block: 2px solid #f5a524; animation: fw-in 0.25s ease-out; }
+.fw-talk__no { font-size: 0.95rem; font-weight: 800; color: #ffcf73; }
+.fw-talk h3 { font-size: clamp(1.8rem, 8vw, 2.7rem); font-weight: 900; line-height: 1.4; }
+.fw-talk__at { font-size: 0.95rem; color: #b9c5dc; }
+.fw-new { display: flex; align-items: center; gap: 0.9rem; max-width: 33rem; margin-top: 0.5rem; text-align: start; }
+.fw-new canvas { flex: none; width: 6rem; height: 7rem; background: #26345c; border-radius: 0.9rem; }
+.fw-new p { font-size: 1.05rem; font-weight: 700; line-height: 1.85; }
+.fw-how { max-width: 33rem; margin-top: 0.4rem; font-size: 1rem; line-height: 2; text-wrap: balance; }
+.fw-how kbd { display: inline-block; min-width: 1.7rem; padding: 0 0.4rem; text-align: center; font: 700 0.9rem/1.6 ui-monospace, monospace; background: #26345c; border-radius: 0.35rem; }
+.fw-skip { margin-top: 0.4rem; font-size: 0.9rem; color: #b9c5dc; }
+.fw-talk.is-wait .fw-skip { font-size: 0; }
+.fw-talk.is-wait .fw-skip::after { content: "تصویرها در راه‌اند…"; font-size: 0.9rem; }
+
+/* pages */
+.fw-page { position: absolute; inset: 0; z-index: 2; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; cursor: default; padding: 0.9rem; background: rgb(8 13 30 / 0.94); }
+.fw-page.is-menu { display: grid; align-content: space-between; justify-items: center; gap: 1rem; padding-block: clamp(1rem, 7vh, 3.5rem) 1.2rem; background: linear-gradient(rgb(8 13 30 / 0.8), rgb(8 13 30 / 0.05) 42%, rgb(8 13 30 / 0.85)); }
+.fw-logo { text-align: center; text-shadow: 0 2px 10px #050914, 0 0 3px #050914; }
+.fw-logo h2 { font-size: clamp(3rem, 15vw, 5.4rem); font-weight: 900; line-height: 1.35; color: #ffcf73; }
+.fw-logo p { font-size: 1.05rem; font-weight: 700; }
+.fw-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; width: min(100%, 28rem); }
+.fw-menu button { display: flex; align-items: center; gap: 0.65rem; min-width: 0; min-height: 3.7rem; padding: 0.35rem 0.8rem; text-align: start; line-height: 1.5; background: rgb(16 24 44 / 0.96); border: 1.5px solid rgb(148 163 184 / 0.35); border-radius: 0.95rem; }
+.fw-menu svg { color: #f5a524; }
+.fw-menu span { min-width: 0; }
+.fw-menu b { display: block; font-size: 1rem; font-weight: 900; }
+.fw-menu small { display: block; font-size: 0.82rem; color: #c3cee2; }
+.fw button.fw-go { color: #10182c; background: #f5a524; border-color: #ffcf73; }
+.fw-go svg, .fw-menu .fw-go svg { color: #10182c; }
+.fw-menu .fw-go { min-height: 4.2rem; }
+.fw-menu .fw-go b { font-size: 1.2rem; }
+.fw-menu .fw-go small { color: #3b2a08; font-weight: 700; }
+.fw-head { display: flex; align-items: center; gap: 0.8rem; max-width: 56rem; margin: 0 auto 0.9rem; }
+.fw-head h3 { font-size: 1.35rem; font-weight: 900; line-height: 1.4; }
+.fw-head p { font-size: 0.9rem; color: #ffcf73; }
+.fw-back { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.75rem; padding: 0 0.9rem; font-weight: 800; background: #1b2747; border: 1.5px solid rgb(148 163 184 / 0.35); border-radius: 0.8rem; }
+.fw-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.8rem; max-width: 56rem; margin-inline: auto; padding-bottom: 1rem; }
+.fw-map section { position: relative; overflow: hidden; padding: 0.7rem; border: 1.5px solid rgb(148 163 184 / 0.3); border-radius: 1.1rem; }
+.fw-map section > i { position: absolute; inset: 0; background: center 45% / cover; }
+.fw-map section > i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(8 13 30 / 0.15), rgb(8 13 30 / 0.7)); }
+.fw-map .is-shut > i { filter: grayscale(1) brightness(0.55); }
+.fw-map h4 { position: relative; display: inline-block; padding: 0 0.7rem; font-size: 1.05rem; font-weight: 900; line-height: 1.9; background: rgb(8 13 30 / 0.85); border-radius: 0.6rem; }
+.fw-map section > div { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 2.6rem; }
+.fw-map button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.55rem; min-height: 3.9rem; padding: 0.3rem 0.65rem; text-align: start; line-height: 1.5; background: rgb(16 24 44 / 0.95); border: 1.5px solid rgb(148 163 184 / 0.3); border-radius: 0.85rem; }
+.fw-map button b { grid-row: span 2; font-size: 1.5rem; font-weight: 900; }
+.fw-map button span { font-size: 0.92rem; font-weight: 800; }
+.fw-map button:disabled { cursor: default; color: #a9b5cc; }
+.fw-map button:disabled span { grid-row: span 2; }
+.fw-map button.is-now { color: #10182c; background: #f5a524; border-color: #ffcf73; }
+.fw-st { display: inline-flex; gap: 0.12rem; }
+.fw-st i { width: 0.95rem; color: #4a5878; }
+.fw-st i.is-on { color: #ffcf73; }
+.is-now .fw-st i { color: #b0700c; }
+.is-now .fw-st i.is-on { color: #10182c; }
+.fw-st svg, .fw-goals svg { width: 100%; fill: currentColor; }
+.fw-look { display: grid; gap: 1rem; max-width: 44rem; margin-inline: auto; padding-bottom: 1rem; }
+.fw-look__see canvas { display: block; width: 100%; height: 9rem; border: 1.5px solid rgb(148 163 184 / 0.35); border-radius: 1rem; }
+.fw-look__pick { display: grid; gap: 0.9rem; }
+.fw-look fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.fw-look legend { margin-bottom: 0.35rem; font-size: 0.95rem; font-weight: 800; color: #ffcf73; }
+.fw-look fieldset > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+.fw-look fieldset > .is-colour { grid-template-columns: repeat(6, 1fr); }
+.fw-look fieldset > :is(.is-shape, .is-wear) { grid-template-columns: 1fr 1fr; }
+.fw-look button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; min-height: 2.9rem; padding: 0.3rem 0.6rem; font-weight: 800; line-height: 1.5; background: #1b2747; border: 2px solid transparent; border-radius: 0.8rem; }
+.fw-look button[aria-pressed="true"] { background: #33456f; border-color: #f5a524; }
+.fw-look button:disabled { color: #c3cee2; background: #131c36; cursor: default; }
+.fw-look button small { display: block; font-size: 0.8rem; font-weight: 600; color: #c3cee2; }
+.fw-look .is-colour i { width: 1.6rem; height: 1.6rem; border: 2px solid #0b1226; border-radius: 50%; }
+.fw-look .is-wear canvas { width: 4.6rem; height: 5rem; }
+.fw-look .is-wear button:disabled canvas { opacity: 0.35; }
+
+/* after a stage */
+.fw-page.is-card { display: grid; align-content: center; justify-items: center; background: rgb(8 13 30 / 0.72); }
+.fw-card { width: min(100%, 26rem); padding: 1.2rem 1rem 1rem; text-align: center; background: #131c36; border: 1.5px solid rgb(148 163 184 / 0.35); border-top: 4px solid #fb7185; border-radius: 1.3rem; animation: fw-in 0.28s ease-out; }
+.fw-card.is-won { border-top-color: #34d399; }
+.fw-card > small { font-size: 0.92rem; font-weight: 700; color: #ffcf73; }
+.fw-card h3 { font-size: 1.9rem; font-weight: 900; line-height: 1.5; }
+.fw-say { margin-top: 0.3rem; font-size: 1.02rem; line-height: 1.9; text-wrap: balance; }
+.fw-goals { display: grid; gap: 0.35rem; margin: 0.7rem 0 0; padding: 0; list-style: none; }
+.fw-goals li { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.8rem; font-weight: 700; color: #a9b5cc; background: #0e1630; border-radius: 0.8rem; }
+.fw-goals li i { width: 1.5rem; color: #3a4768; }
+.fw-goals li.is-on { color: #fff; }
+.fw-goals li.is-on i { color: #ffcf73; }
+.fw-sum { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0.2rem 0.8rem; margin-top: 0.7rem; font-size: 0.95rem; color: #c3cee2; }
+.fw-sum b { font-size: 1.45rem; font-weight: 900; color: #fff; }
+.fw-sum span::before { content: "·"; margin-inline-end: 0.8rem; }
+.fw-got { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-top: 0.5rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; line-height: 1.7; text-align: start; background: #123a35; border-radius: 0.8rem; }
+.fw-got canvas { flex: none; width: 3.6rem; height: 3.8rem; }
+.fw-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.9rem; }
+.fw-acts button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.1rem; background: #26345c; border: 1.5px solid rgb(148 163 184 / 0.3); border-radius: 0.9rem; }
+.fw-acts b { font-size: 1.05rem; font-weight: 900; }
+.fw-acts .fw-go:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+.fw-dawn { position: relative; display: grid; justify-items: center; align-items: end; height: 10.5rem; margin: -1.2rem -1rem 0.8rem; overflow: hidden; background: linear-gradient(rgb(255 178 92 / 0.55), rgb(255 120 90 / 0.25)), var(--pic) center 30% / cover; border-radius: 1.1rem 1.1rem 0 0; }
+.fw-dawn canvas { width: 11rem; height: 9.6rem; }
+
+@keyframes fw-gone { from { opacity: 1; } }
+@keyframes fw-in { from { transform: translate(var(--x, 0), 1.2rem); opacity: 0; } }
+@keyframes fw-call { 30% { transform: scale(1.14); border-color: #fb7185; } }
+@keyframes fw-jolt { 20% { transform: translate(-6px, 4px); } 45% { transform: translate(5px, -4px); } 70% { transform: translate(-3px, 2px); } }
+.fw-tip { --x: -50%; }
+@media (min-height: 471px) and (max-height: 800px) {
+	.fw-dawn { height: 7rem; }
+	.fw-dawn canvas { height: 6.4rem; }
+	.is-end .fw-goals li { padding-block: 0.2rem; }
+	.is-end .fw-got canvas { display: none; }
+	.is-end .fw-acts button { min-height: 2.9rem; }
+}
+@media (max-height: 470px) {
+	.fw-page.is-menu { grid-template-columns: auto minmax(0, 25rem); align-content: center; align-items: center; justify-content: center; gap: 1.6rem; padding-block: 0.6rem; background: rgb(8 13 30 / 0.45); }
+	.fw-logo h2 { font-size: 3.2rem; }
+	.fw-menu button, .fw-menu .fw-go { min-height: 3.5rem; }
+	.fw-bar { padding: 0.35rem 0.6rem; }
+	.fw-tip { bottom: 0.9rem; max-width: calc(100% - 20rem); padding-inline: 0.8rem; font-size: 0.95rem; }
+	.fw-talk__in { gap: 0.1rem; padding: 0.6rem; }
+	.fw-talk h3 { font-size: 1.6rem; }
+	.fw-new { max-width: 40rem; margin-top: 0.1rem; }
+	.fw-new canvas { width: 4.6rem; height: 5rem; }
+	.fw-new p, .fw-how { font-size: 0.98rem; line-height: 1.7; }
+	.fw-how { max-width: 44rem; margin-top: 0; }
+	.fw-look { grid-template-columns: 12rem 1fr; max-width: 50rem; }
+	.fw-card { width: min(100%, 38rem); padding-block: 0.7rem; }
+	.fw-card h3 { font-size: 1.5rem; line-height: 1.35; }
+	.fw-goals { grid-template-columns: repeat(3, 1fr); margin-top: 0.4rem; }
+	.fw-goals li { padding: 0.35rem 0.6rem; font-size: 0.88rem; line-height: 1.5; text-align: start; }
+	.fw-acts { grid-template-columns: repeat(3, 1fr); margin-top: 0.6rem; }
+	.fw-acts .fw-go:first-child:nth-last-child(3) { grid-column: auto; }
+	.fw-card { position: relative; }
+	.fw-dawn { position: absolute; inset: 0 auto 0 0; width: 26%; height: auto; margin: 0; border-radius: 1.1rem 0 0 1.1rem; }
+	.fw-dawn canvas { width: 9rem; height: 8rem; }
+	.fw-card.is-end { padding-left: calc(26% + 1rem); width: min(100%, 48rem); }
+	.is-end .fw-say { font-size: 0.92rem; line-height: 1.6; }
+	.is-end .fw-goals li { display: flex; align-items: center; justify-content: flex-start; font-size: 0.8rem; }
+	.is-end .fw-got { margin-top: 0.4rem; padding-block: 0.2rem; }
+	.is-end .fw-got canvas { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .fw *, .fw { animation-duration: 0.01s !important; transition: none !important; } .fw.is-hurt .fw__hurt { animation-duration: 0.4s !important; } }

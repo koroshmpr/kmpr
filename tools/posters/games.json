@@ -410,6 +410,16 @@
   "diff": "آسان"
  },
  {
+  "slug": "firewall",
+  "title": "فایروال",
+  "engine": "firewall",
+  "genre": "آرکید",
+  "tagline": "پناه بگیر، نشانه برو، زودتر بزن",
+  "accent": "amber",
+  "accent_hex": "#f59e0b",
+  "diff": "متوسط"
+ },
+ {
   "slug": "sky-shooter",
   "title": "گشنه‌سواران",
   "engine": "sky-shooter",

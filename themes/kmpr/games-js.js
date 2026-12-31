@@ -5,7 +5,8 @@
  *   public/js/games/chunks/core-*.js    everything every games page needs (javascript/games/core.js), in ONE file
  *   public/js/games/chunks/<engine>-*   one game and what it shares with others
  *   public/js/games/files.json          which files a page needs, for <link rel="modulepreload"> and the service worker
- *                                       (inc/games-pwa.php): the browser asks for all of them at once, not one after another
+ *                                       (inc/games-pwa.php); `before`: files of the release that is live now. They stay for one
+ *                                       more release, for whoever is playing in a page of it while the new one comes: the browser asks for all of them at once, not one after another
  *
  * esbuild makes one chunk per group of entries that share a module: 30 small files on every page. Each lazily loaded
  * module therefore gets `import core.js` in front, so all core modules belong to the same group, which is one file.
@@ -14,11 +15,33 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const esbuild = require('esbuild');
 
 const SRC = path.join(__dirname, 'javascript/games');
 const CORE = path.join(SRC, 'core.js');
 const rel = (f) => path.relative(SRC, path.resolve(__dirname, f)).split(path.sep).join('/');
+
+const all = (files) => [...files.core, ...Object.values(files.lazy).flat()];
+const git = (what) => execFileSync('git', ['show', what], { cwd: __dirname, maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] });
+
+/** The files of the release before this one: name → bytes. In the workflow they lie in the checkout, here they are read from git. */
+function filesBefore(out, now) {
+	const kept = new Map();
+	try {
+		if (process.env.CI) {
+			for (const f of JSON.parse(fs.readFileSync(path.join(out, 'files.json'), 'utf8')).before || []) kept.set(f, fs.readFileSync(path.join(out, f)));
+		} else {
+			const at = 'origin/main:./' + path.relative(__dirname, out).split(path.sep).join('/') + '/';
+			const live = JSON.parse(git(at + 'files.json'));
+			const same = JSON.stringify(live.core) === JSON.stringify(now.core); // nothing new since the last release
+			for (const f of new Set(same ? live.before || [] : all(live))) kept.set(f, git(at + f));
+		}
+	} catch (e) {
+		console.warn('games js: the files of the release before are not kept (' + e.message.split('\n')[0] + ')');
+	}
+	return kept;
+}
 
 async function build({ out = path.join(__dirname, 'public/js/games'), minify = true } = {}) {
 	const opts = {
@@ -62,11 +85,14 @@ async function build({ out = path.join(__dirname, 'public/js/games'), minify = t
 	entries.filter((f) => f !== index).forEach((f) => {
 		files.lazy[rel(outputs[f].entryPoint).replace(/\.js$/, '')] = [...need(f)].filter((x) => x !== index && !shared.includes(x)).map(name);
 	});
+	const before = filesBefore(out, files);
 	fs.rmSync(out, { recursive: true, force: true });
 	r.outputFiles.forEach((o) => {
 		fs.mkdirSync(path.dirname(o.path), { recursive: true });
 		fs.writeFileSync(o.path, o.contents);
 	});
+	before.forEach((bytes, f) => fs.existsSync(path.join(out, f)) || fs.writeFileSync(path.join(out, f), bytes));
+	files.before = [...before.keys()].filter((f) => !all(files).includes(f)).sort();
 	fs.writeFileSync(path.join(out, 'files.json'), JSON.stringify(files));
 	return files;
 }

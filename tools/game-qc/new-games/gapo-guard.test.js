@@ -11,7 +11,7 @@ const path = require('path');
 const { launch, SIZES, OUT, BASE, sleep } = require('./_lib');
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--')), shots = process.argv.includes('--shots');
 const dir = path.join(__dirname, '../../../themes/kmpr/public/js/games/chunks');
-const URL_ = `/wp-content/themes/kmpr/public/js/games/chunks/${fs.readdirSync(dir).find((f) => f.startsWith('gapo-guard-'))}`;
+const URL_ = `/wp-content/themes/kmpr/public/js/games/chunks/${path.basename(JSON.parse(fs.readFileSync(path.join(dir, '../files.json'), 'utf8')).lazy['secret/gapo-guard'][0])}`; // not the first in the folder: the chunks of the release before stay there
 const THEME = path.join(__dirname, '../../../themes/kmpr');
 const DEV = process.env.QC_DEV && [require('child_process').execFileSync('npx', ['esbuild', 'javascript/games/secret/gapo-guard.js', '--bundle', '--format=esm', '--log-level=error'], { cwd: THEME, maxBuffer: 1e8 }), fs.readFileSync(path.join(THEME, 'tailwind/custom/games/gapo-guard.css'))];
 let fails = 0;
@@ -68,6 +68,16 @@ const KINDS = { hole: 1, crate: 1, puddle: 1, dog: 1, branch: 1, crab: 1, melon:
 		ok((await fits('button')) && (await fits('.gg-num')) && (await fits('.gg-line')), 'game screen fits');
 		const drift = await page.evaluate(() => { const d = document.querySelector('.gg'), k = d.kmprSound.beat(), B = d.kmprDebug.s.B, e = k - B; return Math.abs(e - Math.round(e)); });
 		ok(drift < 0.12, 'he walks on the beat', `off by ${drift.toFixed(3)} beats`);
+
+		// the first hole of a new player: he waits there until somebody helps, however long that takes
+		await skip(12);
+		const les = await page.evaluate(() => { const g = document.querySelector('.gg').kmprDebug; return { wait: g.s.wait, hearts: g.s.hearts, W: g.s.W, line: g.line, marked: g.marked().map((h) => h.k).join(), haze: Number(getComputedStyle(document.querySelector('.gg-haze')).opacity) }; });
+		await shot('lesson');
+		ok(les.wait && les.hearts === 3 && les.marked === 'hole' && /تخته/.test(les.line) && les.haze > 0.5, 'first hole: he waits, only it is marked, the street is dimmed', JSON.stringify(les));
+		await tap(...(await middle('hole')));
+		await sleep(700);
+		z = await st();
+		ok(z.saved === 1 && z.hearts === 3 && z.W > les.W, 'one tap and he walks on', JSON.stringify([z.saved, z.W.toFixed(1)]));
 
 		// every hazard, one real tap (keys on the desktop, every other one)
 		let i = 0;

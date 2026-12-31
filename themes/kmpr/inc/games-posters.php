@@ -45,6 +45,7 @@ return array(
     'haft-sin' => array('#fb7185', '#e85aad', 'dots', 96, 50, 1.04),
     'iran-gard' => array('#2dd4bf', '#38bdf8', 'grid', 97, 58, 1.35),
     'color-race' => array('#f6a821', '#fb8c3c', 'rays', 50, 100, 1.12),
+    'firewall' => array('#f5a524', '#101a36', 'rays', 50, 60, 1),
     'sky-shooter' => array('#ff9d5c', '#3a1448', 'rays', 0, 50, 1),
     'neon-snake' => array('#a3e635', '#4fd47a', 'grid', 56, 64, 1.35),
     'hex-hunter' => array('#fb7185', '#e85aad', 'rings', 50, 95, 1.35),

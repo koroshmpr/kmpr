@@ -1,0 +1,14 @@
+{
+  "layout": "bleed",
+  "a": "#f5a524",
+  "b": "#0c1530",
+  "ink": "#fff3dc",
+  "shadow": "#050914",
+  "hl": "#f5a524",
+  "pattern": "none",
+  "size": 128,
+  "tag": "پناه بگیر، نشانه برو، زودتر بزن",
+  "picture": "figures/firewall.webp",
+  "focus": [0, 50],
+  "shade": 74
+}

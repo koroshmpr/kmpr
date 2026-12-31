@@ -7,10 +7,13 @@ import { ENDLESS } from './playlist.js';
 
 export { ENDLESS };
 export const NAMES = ['خیابان، دم غروب', 'بام بازار', 'پارک، زیر باران', 'پل، نیمه‌شب', 'ساحل، دم سحر'];
-/** ppb: art pixels he walks on one beat · beats: length · pair: chance of two hazards close together */
+/**
+ * ppb: art pixels he walks on one beat · beats: length · pair: chance of two hazards close together
+ * later: something new once half of the level is over · rush: the last beats, things follow each other faster
+ */
 export const LEVELS = [
-	{ ppb: 20, beats: 104, pair: 0, first: ['hole', 'crate', 'puddle'], pool: ['hole', 'crate', 'puddle'] },
-	{ ppb: 20, beats: 112, pair: 0.15, first: ['melon', 'dog'], pool: ['melon', 'dog', 'hole', 'crate', 'melon'] },
+	{ ppb: 20, beats: 108, pair: 0, first: ['hole', 'crate', 'puddle'], later: 'melon', rush: 26, pool: ['hole', 'crate', 'puddle', 'melon'] },
+	{ ppb: 20, beats: 112, pair: 0.15, first: ['dog', 'melon'], pool: ['melon', 'dog', 'hole', 'crate', 'melon'] },
 	{ ppb: 22, beats: 112, pair: 0.3, first: ['rain', 'branch'], pool: ['rain', 'branch', 'puddle', 'dog', 'melon'] },
 	{ ppb: 21, beats: 124, pair: 0.45, first: ['bat'], pool: ['bat', 'hole', 'rain', 'bat', 'crate', 'melon'] },
 	{ ppb: 22, beats: 136, pair: 0.6, first: ['crab'], pool: ['crab', 'bat', 'rain', 'melon', 'puddle', 'dog', 'hole'] },
@@ -23,13 +26,15 @@ const GROUND = ['hole', 'crate', 'puddle', 'dog', 'crab'], AIR = ['melon', 'bat'
 /** Hands out hazards one after another. level 0…4 or ENDLESS; seen: the kinds this player has met before. */
 export function route(level, seen) {
 	const E = level === ENDLESS, L = LEVELS[level], met = new Set(seen);
-	let n = E ? 6 : 8, last = '', slot = 0, rains = 0;
+	let n = E ? 6 : 8, last = '', slot = 0, rains = 0, later = !E && L.later;
 	const todo = E ? [] : [...L.first];
 	return () => {
 		if (!E && n > L.beats - 7) return null;
 		const stage = E ? Math.floor(n / ROAD.stage) : level, place = LEVELS[stage % 5], hard = E ? Math.min(1, n / 420) : 0;
 		const pair = E ? hard * 0.75 : L.pair, all = E && stage > 3 ? [...new Set(LEVELS.flatMap((q) => q.pool))] : place.pool;
-		const k = todo.shift() || pick(all.filter((q) => q !== last && !(q === 'rain' && rains > 0))), first = !met.has(k), out = [];
+		const rush = !E && L.rush && n > L.beats - L.rush, half = later && n > L.beats * 0.4;
+		if (half) { todo.push(later); later = ''; }
+		const k = todo.shift() || pick(all.filter((q) => q !== last && q !== later && !(q === 'rain' && rains > 0))), first = !met.has(k), out = [];
 		if (first) n += 1;
 		out.push({ k, n, first });
 		met.add(k);
@@ -46,8 +51,10 @@ export function route(level, seen) {
 			const other = (AIR.includes(k) ? GROUND : AIR).filter((q) => met.has(q));
 			if (k !== 'branch' && other.length) { out.push({ k: pick(other), n: n + 2 }); n += 2; }
 			n += 4;
-		} else n += first ? 5 : E ? (Math.random() < 0.3 + hard * 0.5 ? 3 : 4) : level > 2 && Math.random() < 0.4 ? 3 : 4;
-		if (slot % 7 === 0) n += 4; // a breath
+		} else if (rush) n += slot % 2 ? 2 : 3;
+		else if (!E && L.rush) n += first ? 5 : n > L.beats * 0.4 ? 3 : 4;
+		else n += first ? 5 : E ? (Math.random() < 0.3 + hard * 0.5 ? 3 : 4) : level > 2 && Math.random() < 0.4 ? 3 : 4;
+		if (slot % 7 === 0 && !rush) n += 4; // a breath
 		return out;
 	};
 }

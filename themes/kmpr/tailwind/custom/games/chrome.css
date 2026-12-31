@@ -210,9 +210,14 @@ html.game-rotate .is-focus .gnav__t { display: none; }
 @keyframes gsw-down { to { transform: translateY(100%); } }
 .gsw__panel { display: flex; flex-direction: column; gap: 0.6rem; height: 100%; padding: 1rem 1rem 0; }
 .gsw__handle { display: none; }
-.gsw__head { display: flex; align-items: center; gap: 0.25rem; }
-.gsw__title { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 900; color: var(--kc-tx); }
-.gsw__all { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.6rem; font-size: 0.85rem; font-weight: 700; color: var(--kc-ac); white-space: nowrap; }
+.gsw__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; }
+/* the way to the Game Center on the right, the name in the middle, close on the left */
+.gsw__head:has(.gsw__all) { display: grid; grid-template-columns: 1fr auto 1fr; }
+.gsw__head > .gh__icon { justify-self: end; }
+.gsw__title { margin: 0; font-size: 1.15rem; font-weight: 900; color: var(--kc-tx); outline: 0; } /* takes the focus when the window opens, so no ring (Safari draws one) */
+.gsw__all { display: inline-flex; align-items: center; justify-self: start; gap: 0.45rem; min-height: 2.75rem; padding: 0 0.85rem; border-radius: 0.6rem; background: var(--kc-ac); color: var(--kc-ink); font-size: 0.875rem; font-weight: 900; white-space: nowrap; transition: transform 0.15s; }
+.gsw__all:active { transform: scale(0.96); }
+.gsw__all:focus-visible { outline: 2.5px solid var(--kc-tx); outline-offset: 2px; }
 .gsw__search { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; height: 3.1rem; padding-inline: 1rem 0.25rem; border-radius: 0.6rem; background: var(--kc-s1); color: var(--kc-mu); cursor: text; transition: background-color 0.2s, color 0.2s; }
 .gsw__search:focus-within { background: var(--kc-s2); color: var(--kc-ac); }
 .gsw__search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--kc-tx); font-size: 1rem; font-weight: 700; appearance: none; }

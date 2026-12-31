@@ -83,10 +83,10 @@ const PLACES = [
 			p.box(0, 0, p.w, 2, '#8a92c8');
 			for (let a = 0; a < p.w; a += 20) p.box(a, 2, 1, 8, '#272c54');
 			p.box(0, 10, p.w, 2, '#20244a');
-			for (let i = 0; i < 46; i++) p.box(p.ri(0, 80) * 2, p.ri(9, h / 2) * 2, p.ri(1, 4) * 2, 2, ['#232650', '#0f1129', '#2f2a5c'][i % 3]);
-			p.box(0, 44, p.w, 8, '#3a3f74'); p.box(0, 44, p.w, 2, '#5a62a4'); p.box(60, 42, 8, 12, '#4b5190'); // pipe
-			p.box(24, 70, 14, 3, '#aab6de'); for (const [a, y] of [[22, 68], [22, 72], [36, 68], [36, 72]]) p.box(a, y, 4, 3, '#aab6de'); // bone
-			p.box(110, 84, 10, 10, '#a8650f'); p.box(112, 86, 6, 6, '#f5a524'); // a token someone lost
+			for (let i = 0; i < 24; i++) p.box(p.ri(0, 80) * 2, p.ri(9, h / 2) * 2, p.ri(1, 4) * 2, 2, ['#1c1f44', '#0f1129', '#211f4a'][i % 3]);
+			p.box(0, 44, p.w, 8, '#242850'); p.box(0, 44, p.w, 2, '#343a6c'); p.box(60, 42, 8, 12, '#2c3160'); // pipe
+			p.box(24, 70, 14, 3, '#4d5580'); for (const [a, y] of [[22, 68], [22, 72], [36, 68], [36, 72]]) p.box(a, y, 4, 3, '#4d5580'); // bone
+			p.box(110, 84, 10, 10, '#3f2f2a'); p.box(112, 86, 6, 6, '#6d4f2a'); // a token someone lost
 		},
 	},
 	{ // bazaar roofs
@@ -252,6 +252,8 @@ const PLACES = [
 		},
 	},
 ];
+/** What lies over a place while somebody plays, so that the road and what is on it stand out: its colour and how much of it. */
+export const HAZE = [['#12163a', 0.62], ['#0b1434', 0.5], ['#0a222c', 0.4], ['#060b22', 0.45], ['#3a3462', 0.4]];
 /** Colours of a hole in each place: inside, and its edge. */
 export const HOLE = [['#05070f', '#20244a'], ['#120a1c', '#30182d'], ['#050d12', '#0b1a22'], ['#01030c', '#6a5a8c'], ['#3b2218', '#8f5f3c']];
 
