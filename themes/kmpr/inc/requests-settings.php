@@ -413,6 +413,7 @@ function kmpr_tg_settings_page()
             </div>
 
             <aside>
+                <?php kmpr_tg_hook_card(); ?>
                 <div class="kt-card">
                     <h2>🔔 چه چیزهایی اعلان می‌شود؟</h2>
                     <p class="kt-h-sub">همه به همین ربات و همین چت.</p>

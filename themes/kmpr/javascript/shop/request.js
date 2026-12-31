@@ -1,11 +1,12 @@
 /**
  * Shop purchase request dialog — Alpine.data('shopRequest', productId) (template-parts/shop/request.php).
  * Boot JSON: <script type="application/json" data-shop-boot="ID"> from kmpr_shop_request_boot().
- * POST {rest} with X-WP-Nonce → 201 {ok, code, message} | 4xx {ok:false, message, field}.
+ * POST {rest} with X-WP-Nonce → 201 {ok, code, track, message} | 4xx {ok:false, message, field}.
  * First step 'plan' = plan radios and/or add-on checkboxes (boot.product.addons); add-on picks live in $store.shop.addons
  * so toggles made on the page (template-parts/shop/addons.php) are already ticked here. Sends `addons: [keys]`.
  */
 import { latin, fa, lockScroll, copyText } from './utils';
+import { saveTrackLink } from '../request-saved';
 
 /** 09xxxxxxxxx from «۰۹۱۲ ۳۴۵ ۶۷۸۹», «+98 912…», «0098…», «912…». '' when it can't be a mobile number. */
 export function normalizePhone(raw) {
@@ -36,6 +37,7 @@ export default function shopRequest(pid = 0) {
 		error: '',
 		errors: EMPTY_ERRORS(),
 		code: '',
+		track: '/track/',
 		doneMessage: '',
 		sentAddons: [], // names of the add-ons sent with the request (success screen)
 		copied: false,
@@ -207,6 +209,8 @@ export default function shopRequest(pid = 0) {
 				const sent = this.pickedAddons();
 				this.sentAddons = addons.filter((a) => sent.includes(a.key)).map((a) => a.name);
 				this.code = data.code || '';
+				this.track = data.track || '/track/';
+				saveTrackLink(this.track, `خرید ${document.querySelector('h1')?.textContent.trim() || ''}`);
 				this.doneMessage = data.message || 'درخواست شما رسید. به‌زودی از راهی که انتخاب کردید با شما تماس می‌گیرم.';
 				this.sending = false;
 				this.step = 'done';

@@ -1,6 +1,7 @@
 import Alpine from 'alpinejs';
 import intersect from '@alpinejs/intersect';
 import projectRequest from './project-request';
+import requestTrack from './request-track';
 import initHeroPortrait from './hero-portrait';
 import initBlog from './blog';
 import initHomeCourses from './home-courses';
@@ -13,6 +14,7 @@ import { isGame, leave, watchGoing } from './games/lib/going';
 window.Alpine = Alpine;
 Alpine.plugin(intersect);
 window.projectRequest = projectRequest;
+window.requestTrack = requestTrack; // /track/
 initBlog(Alpine);
 initHomeCourses(Alpine);
 initHomeKarcade();

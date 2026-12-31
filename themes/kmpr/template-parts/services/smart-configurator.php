@@ -49,6 +49,7 @@ $kmpr_type_desc = array(
             </h2>
             <p class="text-slate-300 text-sm sm:text-base leading-relaxed mt-3">
                 چند انتخاب ساده؛ درخواست مستقیم به خودم می‌رسد و معمولاً ظرف چند ساعت کاری جواب می‌دهم.
+                <a href="/track/" class="inline-block py-1 font-bold text-secondary underline underline-offset-4 hover:text-amber-300 whitespace-nowrap">پیگیری درخواست قبلی</a>
             </p>
         </header>
 
@@ -296,6 +297,10 @@ $kmpr_type_desc = array(
                         <button type="button" @click="copyCode()" class="text-xs font-bold text-slate-300 hover:text-white cursor-pointer min-h-11 min-w-16 px-2" aria-label="کپی کد پیگیری"><span x-text="copied ? 'کپی شد' : 'کپی'" aria-live="polite">کپی</span></button>
                     </div>
                     <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-8">
+                        <a :href="trackUrl || '/track/'"
+                           class="inline-flex items-center justify-center w-full sm:w-auto px-6 py-3 min-h-11 rounded-full bg-secondary hover:bg-amber-500 text-slate-950 text-sm font-black whitespace-nowrap transition-colors">
+                            دیدن وضعیت و جواب من
+                        </a>
                         <a :href="telegramLink" target="_blank" rel="noopener"
                            class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 min-h-11 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-sm font-black whitespace-nowrap transition-colors">
                             <svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m20.67 3.72-17.73 6.83c-1.21.49-1.2 1.16-.22 1.47l4.55 1.42 10.53-6.65c.5-.3.95-.14.58.19l-8.53 7.7-.31 4.68c.46 0 .66-.21.92-.46l2.21-2.15 4.6 3.4c.85.47 1.46.23 1.67-.79l3.02-14.23c.31-1.24-.47-1.8-1.28-1.43z"/></svg>
@@ -325,7 +330,8 @@ $kmpr_type_desc = array(
                         <li class="flex gap-3"><span class="size-6 rounded-full bg-white/[0.06] text-secondary font-black flex items-center justify-center shrink-0">۳</span>پیشنهاد مکتوب شامل محدوده کار، زمان‌بندی و هزینه.</li>
                     </ol>
                     <div class="mt-3 pt-3 border-t border-white/10 lg:mt-0 lg:pt-0 lg:border-0 flex items-center justify-between gap-3">
-                        <span class="text-xs text-slate-400">عجله دارید؟</span>
+                        <span class="text-xs text-slate-400 lg:hidden">عجله دارید؟</span>
+                        <a href="/track/" class="hidden lg:inline-flex items-center min-h-11 text-xs font-bold text-slate-300 hover:text-white whitespace-nowrap underline underline-offset-4">پیگیری درخواست قبلی</a>
                         <a href="<?= esc_url(kmpr_contact_url('telegram')); ?>" target="_blank" rel="noopener"
                            class="inline-flex items-center gap-1.5 text-xs font-black text-sky-400 hover:text-sky-300 whitespace-nowrap min-h-11">
                             پیام مستقیم در تلگرام

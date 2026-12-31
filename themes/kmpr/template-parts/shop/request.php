@@ -209,6 +209,7 @@ $aria = function ($field) use ($uid) {
                         <code dir="ltr" class="text-base font-black text-secondary tracking-wider" x-text="code"></code>
                         <button type="button" @click="copyCode()" class="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-slate-100 whitespace-nowrap transition-colors" x-text="copied ? 'کپی شد' : 'کپی'">کپی</button>
                     </div>
+                    <a :href="track" class="mt-5 mx-auto flex w-fit min-h-12 items-center rounded-full bg-secondary px-8 text-sm font-black text-slate-950 transition-colors hover:bg-amber-500">دیدن وضعیت و جواب من</a>
                     <p class="mt-6 text-xs sm:text-sm text-slate-300">برای پیگیری سریع‌تر، کد را در پیام‌رسان بفرستید:</p>
                     <?php get_template_part('template-parts/shop/channels', null, array(
                         'channels' => array_intersect_key((array) ($boot['channels'] ?? array()), array('telegram' => 1, 'bale' => 1, 'whatsapp' => 1)),

@@ -1,6 +1,7 @@
 /**
  * درخواست‌ها — project-request inbox: status filter, detail sheet (/panel/requests/<id>/),
  * status change, internal note, call / Telegram / WhatsApp / email buttons. Opening marks it as seen.
+ * Conversation with the customer: what is answered here is read on /track/ (inc/request-thread.php).
  * Shop purchase requests (kind 'shop') get a badge, product + plan (+ chosen add-ons), and a «فروشگاه» filter chip.
  */
 import { h, fill, icon, num, ago, sheet, toast, skeleton, errorBox, empty, chips, picker, copyText, linkBtn } from '../ui.js';
@@ -97,7 +98,7 @@ export default {
 							? h('span', { class: 'op-req__sub' }, h('span', { class: 'op-tag is-amber', title: 'درخواست خرید از فروشگاه' }, 'خرید'), ' ', it.product?.title || it.service, it.plan ? ' · ' + it.plan : '', addonsOf(it).length ? ' · + ' + num(addonsOf(it).length) + ' افزودنی' : '')
 							: h('span', { class: 'op-req__sub' }, it.type, it.budget ? ' · ' + it.budget : ''),
 					),
-					h('span', { class: 'op-req__side' }, h('span', { class: 'op-tag', style: { '--tag': color(it.status) } }, label(it.status)), h('small', null, ago(it.date.ts))),
+					h('span', { class: 'op-req__side' }, it.thread.length && it.waits ? h('span', { class: 'op-tag is-amber' }, 'پیام تازه') : null, h('span', { class: 'op-tag', style: { '--tag': color(it.status) } }, label(it.status)), h('small', null, ago(it.date.ts))),
 				),
 			);
 			return li;
@@ -145,6 +146,23 @@ export default {
 					toast(e.message, { tone: 'err' });
 				} finally {
 					saveNote.disabled = false;
+				}
+			});
+			const reply = h('textarea', { class: 'op-input', rows: '3', maxlength: '2000', 'aria-label': 'جواب به مشتری', placeholder: 'جواب؛ مشتری آن را در صفحهٔ پیگیری می‌بیند' });
+			const sendReply = h('button', { type: 'button', class: 'op-btn is-sm is-primary' }, icon('send', 16), 'فرستادن جواب');
+			sendReply.addEventListener('click', async () => {
+				if (!reply.value.trim()) return reply.focus();
+				sendReply.disabled = true;
+				try {
+					const r = await api('requests/' + id, { method: 'POST', body: { reply: reply.value } });
+					st.items.set(id, r);
+					ctx.setBadges(r.badges);
+					redrawRow(r);
+					toast('جواب ثبت شد');
+					if (detail) openDetail(id);
+				} catch (e) {
+					toast(e.message, { tone: 'err' });
+					sendReply.disabled = false;
 				}
 			});
 			const L = it.links;
@@ -199,6 +217,15 @@ export default {
 				it.message ? h('blockquote', { class: 'op-quote' }, it.message) : null,
 				h('dl', { class: 'op-dl' }, info.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
 				it.reference ? h('p', null, 'سایت مرجع: ', h('a', { href: it.reference, target: '_blank', rel: 'noopener noreferrer', dir: 'ltr' }, it.reference)) : null,
+				h('div', { class: 'op-field' },
+					h('span', { class: 'op-field__label' }, 'گفت‌وگو با مشتری'),
+					it.thread.map((m) => h('blockquote', { class: 'op-quote' }, h('small', { class: 'op-muted' }, (m.own ? 'شما' : 'مشتری') + ' · ' + m.date.fa), h('br'), m.text)),
+					it.thread.at(-1)?.own ? h('small', { class: 'op-muted' }, it.read ? 'مشتری جواب را دید.' : 'مشتری هنوز جواب را ندیده؛ با دکمهٔ زیر خبرش کنید.') : null,
+					reply,
+					h('div', { class: 'op-actions is-tight' }, sendReply,
+						it.thread.at(-1)?.own && it.hint.wa ? h('a', { class: 'op-btn is-ghost is-sm', href: it.hint.wa, target: '_blank', rel: 'noopener' }, 'خبر در واتساپ') : null,
+						it.thread.at(-1)?.own && it.hint.tg ? h('a', { class: 'op-btn is-ghost is-sm', href: it.hint.tg, target: '_blank', rel: 'noopener' }, 'خبر در تلگرام') : null,
+						h('button', { type: 'button', class: 'op-btn is-ghost is-sm', onClick: () => copyText(it.track) }, icon('copy', 16), 'لینک مشتری'))),
 				h('div', { class: 'op-field' }, h('span', { class: 'op-field__label' }, 'یادداشت داخلی'), note, h('div', { class: 'op-actions is-tight' }, saveNote)),
 				h('div', { class: 'op-actions' }, linkBtn(it.edit, 'باز کردن در وردپرس', 'wp', 'op-btn is-ghost is-sm', false), it.tgSent ? null : h('span', { class: 'op-tag is-muted' }, 'اعلان تلگرام ارسال نشد')),
 			);

@@ -83,7 +83,8 @@ function kmpr_panel_count_new_requests()
 {
     global $wpdb;
     return (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_kmpr_status' WHERE p.post_type = %s AND p.post_status = 'publish' AND m.meta_value = 'new'",
+        // new, or the customer wrote again (_kmpr_unread, inc/request-thread.php)
+        "SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND ((m.meta_key = '_kmpr_status' AND m.meta_value = 'new') OR m.meta_key = '_kmpr_unread') WHERE p.post_type = %s AND p.post_status = 'publish'",
         'project_request'
     ));
 }
@@ -1068,6 +1069,11 @@ function kmpr_panel_request_item($id)
         'service'   => (string) $get('service'),
         'status'    => $status,
         'note'      => (string) $get('note'),
+        'thread'    => array_map(fn($m) => array('own' => $m['by'] === 'owner', 'text' => $m['text'], 'date' => kmpr_panel_when($m['t'])), kmpr_thread($id)),
+        'waits'     => kmpr_thread_waits($id),
+        'read'      => (bool) get_post_meta($id, '_kmpr_seen_t', true),
+        'track'     => kmpr_request_track_url($id),
+        'hint'      => kmpr_thread_links($id),
         'seen'      => (bool) get_post_meta($id, '_kmpr_panel_seen', true),
         'tgSent'    => (bool) $get('tg_sent'),
         'date'      => kmpr_panel_when(get_post_time('U', true, $id)),
@@ -1147,6 +1153,9 @@ function kmpr_panel_rest_request_update(WP_REST_Request $req)
     }
     if (!empty($p['seen'])) {
         update_post_meta($id, '_kmpr_panel_seen', 1);
+    }
+    if (isset($p['reply']) && ($err = kmpr_thread_reply($id, (string) $p['reply'])) !== '') {
+        return kmpr_panel_err($err);
     }
     $item           = kmpr_panel_request_item($id);
     $item['badges'] = kmpr_panel_badges();

@@ -240,7 +240,8 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     $rid     = preg_match('/^[A-Za-z0-9-]{16,40}$/', (string) ($p['rid'] ?? '')) ? (string) $p['rid'] : '';
     $rid_key = $rid ? 'kmpr_rq_id_' . md5($rid) : '';
     if ($rid_key && ($known = get_transient($rid_key))) {
-        return new WP_REST_Response(array('ok' => true, 'code' => $known, 'message' => 'درخواست شما ثبت شد.'), 200);
+        $id = kmpr_request_by_code($known);
+        return new WP_REST_Response(array('ok' => true, 'code' => $known, 'track' => $id ? kmpr_request_track_url($id) : '', 'message' => 'درخواست شما ثبت شد.'), 200);
     }
     $ip_key = 'kmpr_rq_' . md5(($_SERVER['REMOTE_ADDR'] ?? '') . wp_salt('nonce'));
     $hits   = (int) get_transient($ip_key);
@@ -331,6 +332,7 @@ function kmpr_handle_project_request(WP_REST_Request $request)
     return new WP_REST_Response(array(
         'ok'      => true,
         'code'    => $code,
+        'track'   => kmpr_request_track_url($post_id),
         'message' => 'درخواست شما ثبت شد.',
     ), 201);
 }
@@ -389,7 +391,7 @@ function kmpr_notify_request($post_id, $m)
         array_unshift($buttons[0], array('text' => '✈️ تلگرام', 'url' => 'https://t.me/' . $m['telegram']));
     }
 
-    $sent = kmpr_tg_send(implode("\n", $lines), $buttons);
+    $sent = kmpr_tg_send(implode("\n", $lines), array_merge(kmpr_thread_buttons($post_id), $buttons));
 
     // Email fallback / archive copy.
     $to = get_option('kmpr_request_email', get_option('admin_email'));

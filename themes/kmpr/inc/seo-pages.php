@@ -144,6 +144,9 @@ const KMPR_SEO_GAMES = 'Karcade'; // name of the game center in titles
 /** Pages without a post of their own (the plugins take them for the blog): array(kind, title, description, address, noindex) or null. */
 function kmpr_seo_virtual()
 {
+    if (kmpr_is_track_page()) {
+        return array('track', 'پیگیری درخواست | ' . kmpr_seo_brand(), 'با کد پیگیری و شماره موبایل، وضعیت درخواست و جواب آن را ببینید و گفت‌وگو را ادامه بدهید.', home_url('/track/'), true);
+    }
     if (function_exists('kmpr_is_me_page') && kmpr_is_me_page()) {
         $t = kmpr_me_tab();
         $d = array(

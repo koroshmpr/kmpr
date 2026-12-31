@@ -2,6 +2,8 @@
  * Project Request wizard (Alpine component).
  * Posts to /wp-json/kmpr/v1/project-request — server stores the lead and notifies Telegram.
  */
+import { saveTrackLink } from './request-saved';
+
 const DRAFT_KEY = 'kmpr_request_draft_v1'; // the project itself, 14 days
 const CONTACT_KEY = 'kmpr_request_contact_v1'; // name, phone, …: only while this tab is open (shared computers)
 const CONTACT_FIELDS = ['name', 'phone', 'email', 'telegram', 'channel'];
@@ -53,6 +55,7 @@ export default function projectRequest(config = {}) {
 		errorMessage: '', // general errors, shown above the action bar
 		offerTelegram: false,
 		errors: {}, // field → message, shown under the field
+		trackUrl: '',
 		trackingCode: '',
 		copied: false,
 		more: false, // more content below the fold of this step
@@ -452,7 +455,7 @@ export default function projectRequest(config = {}) {
 					if (['name', 'phone', 'email'].includes(data.field)) return this.failFields({ [data.field]: data.message });
 					return this.fail(data.message || 'سایت نتوانست درخواست را ثبت کند. نوشته‌هایتان همین‌جا مانده؛ دوباره بزنید.', true);
 				}
-				await this.finish(data.code);
+				await this.finish(data.code, data.track);
 			} catch (e) {
 				this.status = 'error';
 				this.fail(
@@ -466,8 +469,10 @@ export default function projectRequest(config = {}) {
 			}
 		},
 
-		async finish(code) {
+		async finish(code, track = '') {
 			this.trackingCode = code;
+			this.trackUrl = track;
+			saveTrackLink(track, this.label('types', this.form.type)); // /track/ opens it on this device without the code
 			writeStore('localStorage', DRAFT_KEY, null);
 			if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { project_type: this.form.type });
 			if (!this.isCompact() && !reduceMotion()) {
@@ -529,6 +534,7 @@ export default function projectRequest(config = {}) {
 			this.status = 'idle';
 			this.launched = false;
 			this.trackingCode = '';
+			this.trackUrl = '';
 			this.errors = {};
 			this.errorMessage = '';
 			this.requestId = newId();

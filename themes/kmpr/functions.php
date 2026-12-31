@@ -95,6 +95,7 @@ require_once KMPR_INC . 'resume-manager.php';
  */
 require_once KMPR_INC . 'project-requests.php';
 require_once KMPR_INC . 'requests-settings.php'; // Telegram settings page, relay, delivery log, e-mail copy mode
+require_once KMPR_INC . 'request-thread.php'; // /track/: the customer follows a request, the owner answers (Telegram, panel, wp-admin, desk)
 
 /**
  * Presentation helpers: experience years, portfolio covers, request URL

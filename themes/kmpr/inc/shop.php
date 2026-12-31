@@ -1263,6 +1263,7 @@ function kmpr_shop_handle_request(WP_REST_Request $request)
     return new WP_REST_Response(array(
         'ok'      => true,
         'code'    => $code,
+        'track'   => kmpr_request_track_url($post_id),
         'message' => 'درخواست شما ثبت شد. به‌زودی با شما تماس می‌گیرم.',
     ), 201);
 }
@@ -1316,7 +1317,7 @@ function kmpr_shop_notify($post_id, $m, $product)
         array_unshift($buttons[0], array('text' => '✈️ تلگرام', 'url' => 'https://t.me/' . $m['telegram']));
     }
 
-    $sent = function_exists('kmpr_tg_token') && kmpr_tg_token() ? kmpr_tg_send(implode("\n", $lines), $buttons) : false;
+    $sent = function_exists('kmpr_tg_token') && kmpr_tg_token() ? kmpr_tg_send(implode("\n", $lines), array_merge(kmpr_thread_buttons($post_id), $buttons)) : false;
 
     $to = get_option('kmpr_request_email', get_option('admin_email'));
     if ($to && (!function_exists('kmpr_request_email_needed') || kmpr_request_email_needed($sent))) {
