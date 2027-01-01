@@ -15,7 +15,7 @@ const ART = {
 	pizza: () => worn(['ddddddddd', '.oyyyryo.', '.yryyyyy.', '..yyyry..', '..yryyy..', '...yyy...', '...yry...', '....y....'], 'is-it', 18, -16),
 	stars: () => worn(['..k..', '.kyk.', 'kyyyk', '.kyk.', '..k..'], 'is-1st', -48, -40) + worn(['..k..', '.kyk.', 'kyyyk', '.kyk.', '..k..'], 'is-it', -10, -62) + worn(['..k..', '.kyk.', 'kyyyk', '.kyk.', '..k..'], 'is-3rd', 30, -44),
 	yawn: () => worn(['..yy..', '.yy...', 'yyy...', 'yyy...', '.yyy.y', '..yyy.'], 'is-moon', 24, -46) + worn(['rrr..rrr', 'rrr..rrr', 'kkk..kkk'], 'is-lids', -16, -8) + worn(['.mm.', 'mmmm', 'mppm', '.mm.'], 'is-mouth', -8, 2),
-	hush: () => worn(['..yy..', '.yy...', 'yyy...', 'yyy...', '.yyy.y', '..yyy.'], 'is-moon', 24, -46) + worn(['.kkk.', '.ktk.', '.ktk.', 'ktttk', 'ktttk', 'kkkkk'], 'is-it', -10, -2),
+	hush: () => worn(['..yy..', '.yy...', 'yyy...', 'yyy...', '.yyy.y', '..yyy.'], 'is-moon', 24, -46) + worn(['rrrr', 'rmmr'], 'is-lips', -8, 4) + worn(['w..w..w'], 'is-it', 24, 6),
 };
 /** scene → its lines */
 const DAY = {
@@ -102,12 +102,12 @@ export function hours(h) {
 			yield () => wait(420);
 			yield () => { px.removeAttribute('data-wow'); return say(); };
 		},
-		/** Looks around, a finger on his lips, and whispers. */
+		/** Looks around, purses his lips, «shh», and whispers. Never a single raised finger: on his square fist it reads as an insult. */
 		*hush(say) {
 			let g;
 			yield () => { front(); return play(px, [at('none'), at('rotate(-7deg)'), at('rotate(-7deg)'), at('rotate(7deg)'), at('rotate(7deg)'), at('none')], 1500); };
 			yield () => { g = show('hush'); return Promise.all([pop(g('.is-moon'), 260), pop(g('.is-it'), 200)]); };
-			yield () => play(g('.is-it'), [at('none'), at('translateY(-3px)'), at('none'), at('translateY(-3px)'), at('none')], 900);
+			yield () => play(g('.is-it'), [at('none'), at('translateX(5px)'), at('none'), at('translateX(5px)'), at('none')], 900);
 			yield () => { g('.is-moon').style.opacity = 0; return play(g('.is-moon'), [{ opacity: 1 }, { opacity: 0 }], 160); };
 			yield say;
 			yield away;
